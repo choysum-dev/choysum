@@ -11,6 +11,7 @@ import type MetaServiceModel from '@/meta/service/models/service';
 import type MetaUiResourceModel from '@/meta/service/models/ui_resource';
 import { uniqStrings } from '@/core/service/utils/normalization';
 import { parseModelFullName } from '@/core/service/utils/model_parsing';
+import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
 import { buildUiGrantCacheKey } from '../_request_cache_invalidation';
 import RoleMethodAccess from '../role_method_access';
 import RoleUiResource from '../role_ui_resource';
@@ -43,7 +44,7 @@ const MetaUiResource = createServiceByModel<typeof MetaUiResourceModel>('meta.Me
 
 async function metaModelId(appName: string, modelName: string): Promise<string> {
   const state = getMethodAccessReqState();
-  const key = `methodAccessMetaModel::${String(appName || '').trim()}::${String(modelName || '').trim()}`;
+  const key = buildMetaModelCacheKey(appName, modelName);
   return await memoizeInReqState(state, key, async () => {
     const rows = await MetaModel.Search(
       { And: [['Application', '=', appName], ['Name', '=', modelName]] },
@@ -55,7 +56,7 @@ async function metaModelId(appName: string, modelName: string): Promise<string> 
 
 async function metaApplicationId(appName: string): Promise<string> {
   const state = getMethodAccessReqState();
-  const key = `methodAccessMetaApp::${String(appName || '').trim()}`;
+  const key = buildMetaAppCacheKey(appName);
   return await memoizeInReqState(state, key, async () => {
     const rows = await MetaApplication.Search(['Name', '=', appName], {
       fields: ['Id'],
@@ -94,6 +95,207 @@ function buildMethodAccessMetaCacheKey(appName: string, modelName: string, metho
     .toLowerCase()}`;
 }
 
+function buildRequireAccessMetaCacheKey(modelKey: string, methodLower: string): string {
+  return `requireAccessMeta::${String(modelKey || '').trim()}::${String(methodLower || '')
+    .trim()
+    .toLowerCase()}`;
+}
+
+function buildMetaModelCacheKey(appName: string, modelName: string): string {
+  return `methodAccessMetaModel::${String(appName || '').trim()}::${String(modelName || '').trim()}`;
+}
+
+function buildMetaAppCacheKey(appName: string): string {
+  return `methodAccessMetaApp::${String(appName || '').trim()}`;
+}
+
+function buildMetaServicesCacheKey(modelId: string): string {
+  return `methodAccessMetaServices::${String(modelId || '').trim()}`;
+}
+
+const MODEL_SERVICE_SEARCH_LIMIT = 5000;
+
+type MethodAccessMeta = {
+  modelId: string;
+  irServiceId: string;
+  irApplicationId: string;
+  scopeOr: UntypedQueryCondition[];
+  modelKey: string;
+  methodLower: string;
+};
+
+type RequireAccessMeta = {
+  target: MethodAccessTarget;
+  modelKey: string;
+  methodLower: string;
+};
+
+type MetaServiceNameRow = {
+  Id?: unknown;
+  Name?: unknown;
+  ModelId?: unknown;
+};
+
+/**
+ * Store a resolved request-memo value when the key is still empty.
+ */
+function rememberReqState(state: Record<string, unknown> | undefined, key: string, value: unknown): void {
+  if (!state || key in state) return;
+  state[key] = value;
+}
+
+function matchServiceId(serviceRows: MetaServiceNameRow[], methodLower: string): string {
+  const matched = (serviceRows || []).find(
+    r =>
+      String(r.Name || '')
+        .trim()
+        .toLowerCase() === methodLower
+  );
+  return String(matched?.Id || '').trim();
+}
+
+function dbRowValue(row: Record<string, unknown>, key: string): unknown {
+  if (Object.prototype.hasOwnProperty.call(row, key)) return row[key];
+  const lower = key.toLowerCase();
+  for (const [k, v] of Object.entries(row)) {
+    if (k.toLowerCase() === lower) return v;
+  }
+  return undefined;
+}
+
+function dbPlaceholder(dialect: string, index: number): string {
+  return dialect === 'postgres' || dialect === 'postgresql' ? `$${index}` : '?';
+}
+
+/**
+ * Read MetaService id/name/model_id without hydrating MetaModel.
+ * Search selecting ModelId issues one related MetaModel load per service row.
+ */
+async function queryMetaServicesByModelIds(modelIds: string[]): Promise<MetaServiceNameRow[] | undefined> {
+  return await queryMetaServiceRows(modelIds);
+}
+
+/**
+ * Read MetaService rows for the given models, optionally restricted to method names.
+ * Name matching stays case-insensitive; unused sibling methods are left unloaded.
+ */
+async function queryMetaServiceRows(modelIds: string[], methodLowers?: string[]): Promise<MetaServiceNameRow[] | undefined> {
+  const ids = uniqStrings(modelIds).filter(Boolean);
+  if (ids.length === 0) return [];
+  const methods = uniqStrings((methodLowers || []).map(m => String(m || '').trim().toLowerCase()).filter(Boolean));
+  const choysum = resolveChoysum();
+  const query = choysum?.db?.query;
+  if (query == null) return undefined;
+  const dialect = String(choysum?.db?.dialectName || 'postgres').toLowerCase();
+  const params: string[] = [...ids];
+  const idPlaceholders = ids.map((_, i) => dbPlaceholder(dialect, i + 1)).join(', ');
+  let sql = `SELECT id, name, model_id FROM meta_service WHERE deleted_at IS NULL AND model_id IN (${idPlaceholders})`;
+  if (methods.length > 0) {
+    const methodPlaceholders = methods.map((_, i) => dbPlaceholder(dialect, ids.length + i + 1)).join(', ');
+    sql += ` AND lower(name) IN (${methodPlaceholders})`;
+    params.push(...methods);
+  }
+  try {
+    const raw = await query(sql, JSON.stringify(params));
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!Array.isArray(parsed)) return undefined;
+    return parsed.map(row => {
+      const rec = (row || {}) as Record<string, unknown>;
+      return {
+        Id: String(dbRowValue(rec, 'id') || '').trim(),
+        Name: String(dbRowValue(rec, 'name') || '').trim(),
+        ModelId: String(dbRowValue(rec, 'model_id') || '').trim(),
+      };
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+async function queryNamedIdRows(
+  sql: string,
+  params: string[]
+): Promise<Array<{ Id: string; Name: string; Application?: string }> | undefined> {
+  const choysum = resolveChoysum();
+  const query = choysum?.db?.query;
+  if (query == null) return undefined;
+  try {
+    const raw = await query(sql, JSON.stringify(params));
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!Array.isArray(parsed)) return undefined;
+    return parsed.map(row => {
+      const rec = (row || {}) as Record<string, unknown>;
+      return {
+        Id: String(dbRowValue(rec, 'id') || '').trim(),
+        Name: String(dbRowValue(rec, 'name') || '').trim(),
+        Application: String(dbRowValue(rec, 'application') || '').trim(),
+      };
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+async function queryMetaApplicationsByNames(appNames: string[]): Promise<Array<{ Id: string; Name: string }> | undefined> {
+  const names = uniqStrings(appNames).filter(Boolean);
+  if (names.length === 0) return [];
+  const dialect = String(resolveChoysum()?.db?.dialectName || 'postgres').toLowerCase();
+  const placeholders = names.map((_, i) => dbPlaceholder(dialect, i + 1)).join(', ');
+  const rows = await queryNamedIdRows(
+    `SELECT id, name FROM meta_application WHERE deleted_at IS NULL AND name IN (${placeholders})`,
+    names
+  );
+  return rows?.map(row => ({ Id: row.Id, Name: row.Name }));
+}
+
+async function queryMetaModelsByAppNames(
+  appNames: string[]
+): Promise<Array<{ Id: string; Name: string; Application: string }> | undefined> {
+  const names = uniqStrings(appNames).filter(Boolean);
+  if (names.length === 0) return [];
+  const dialect = String(resolveChoysum()?.db?.dialectName || 'postgres').toLowerCase();
+  const placeholders = names.map((_, i) => dbPlaceholder(dialect, i + 1)).join(', ');
+  const rows = await queryNamedIdRows(
+    `SELECT id, name, application FROM meta_model WHERE deleted_at IS NULL AND application IN (${placeholders})`,
+    names
+  );
+  return rows?.map(row => ({ Id: row.Id, Name: row.Name, Application: String(row.Application || '') }));
+}
+
+/**
+ * Load MetaService rows for one model, reusing the request-scoped list.
+ */
+async function metaServicesForModel(modelId: string): Promise<MetaServiceNameRow[]> {
+  const id = String(modelId || '').trim();
+  if (!id) return [];
+  const state = getMethodAccessReqState();
+  return await memoizeInReqState(state, buildMetaServicesCacheKey(id), async () => {
+    const serviceRows = await MetaService.Search(
+      { And: [['ModelId', '=', id]] },
+      { fields: ['Id', 'Name'], limit: MODEL_SERVICE_SEARCH_LIMIT }
+    );
+    return (serviceRows || []) as MetaServiceNameRow[];
+  });
+}
+
+function buildMethodAccessMeta(
+  appName: string,
+  modelName: string,
+  methodLower: string,
+  modelId: string,
+  irServiceId: string,
+  irApplicationId: string
+): MethodAccessMeta {
+  return {
+    modelId,
+    irServiceId,
+    irApplicationId,
+    scopeOr: buildMethodScopeOr(irServiceId, modelId, irApplicationId),
+    modelKey: `${appName}.${modelName}`,
+    methodLower,
+  };
+}
+
 /**
  * Resolve model/service/application metadata needed for method-access checks.
  */
@@ -101,17 +303,7 @@ export async function resolveMethodAccessMeta(
   appName: string,
   modelName: string,
   methodName: string
-): Promise<
-  | {
-      modelId: string;
-      irServiceId: string;
-      irApplicationId: string;
-      scopeOr: UntypedQueryCondition[];
-      modelKey: string;
-      methodLower: string;
-    }
-  | undefined
-> {
+): Promise<MethodAccessMeta | undefined> {
   const state = getMethodAccessReqState();
   const key = buildMethodAccessMetaCacheKey(appName, modelName, methodName);
   return await memoizeInReqState(state, key, async () =>
@@ -119,33 +311,14 @@ export async function resolveMethodAccessMeta(
       const modelId = await metaModelId(appName, modelName);
       if (!modelId) return undefined;
 
-      const serviceRows = await MetaService.Search(
-        { And: [['ModelId', '=', modelId]] },
-        { fields: ['Id', 'Name'], limit: 5000 }
-      );
       const methodLower = String(methodName || '')
         .trim()
         .toLowerCase();
-      const matched = (serviceRows || []).find(
-        r =>
-          String(r.Name || '')
-            .trim()
-            .toLowerCase() === methodLower
-      );
-      const irServiceId = String(matched?.Id || '').trim();
+      const irServiceId = matchServiceId(await metaServicesForModel(modelId), methodLower);
       if (!irServiceId) return undefined;
 
       const irApplicationId = await metaApplicationId(appName);
-      const scopeOr = buildMethodScopeOr(irServiceId, modelId, irApplicationId);
-
-      return {
-        modelId,
-        irServiceId,
-        irApplicationId,
-        scopeOr,
-        modelKey: `${appName}.${modelName}`,
-        methodLower,
-      };
+      return buildMethodAccessMeta(appName, modelName, methodLower, modelId, irServiceId, irApplicationId);
     })
   );
 }
@@ -154,20 +327,13 @@ export async function resolveMethodAccessMeta(
  * Resolve model/application ids for a Requires key, including wildcard methods
  * and named methods that are not yet present on MetaService.
  */
-export async function resolveRequireAccessMeta(requireKey: string): Promise<
-  | {
-      target: MethodAccessTarget;
-      modelKey: string;
-      methodLower: string;
-    }
-  | undefined
-> {
+export async function resolveRequireAccessMeta(requireKey: string): Promise<RequireAccessMeta | undefined> {
   const parsed = parseRpcRequire(requireKey);
   if (!parsed) return undefined;
   const modelParsed = parseModelFullName(parsed.modelKey);
   if (!modelParsed) return undefined;
   const state = getMethodAccessReqState();
-  const cacheKey = `requireAccessMeta::${parsed.modelKey}::${parsed.methodLower}`;
+  const cacheKey = buildRequireAccessMetaCacheKey(parsed.modelKey, parsed.methodLower);
   return await memoizeInReqState(state, cacheKey, async () => {
     if (parsed.methodLower !== '*') {
       const meta = await resolveMethodAccessMeta(modelParsed.appName, modelParsed.modelName, parsed.methodLower);
@@ -193,6 +359,139 @@ export async function resolveRequireAccessMeta(requireKey: string): Promise<
         methodLower: parsed.methodLower,
       };
     });
+  });
+}
+
+/**
+ * Prefill request-scoped method/require metadata for a batch of ACTION Requires keys.
+ */
+export async function preloadRequireAccessMeta(requireKeys: string[]): Promise<void> {
+  const parsedKeys: Array<{ modelKey: string; methodLower: string; appName: string; modelName: string }> = [];
+  const seen = new Set<string>();
+  for (const raw of requireKeys || []) {
+    const parsed = parseRpcRequire(raw);
+    if (!parsed) continue;
+    const modelParsed = parseModelFullName(parsed.modelKey);
+    if (!modelParsed) continue;
+    const dedupe = `${parsed.modelKey}::${parsed.methodLower}`;
+    if (seen.has(dedupe)) continue;
+    seen.add(dedupe);
+    parsedKeys.push({
+      modelKey: parsed.modelKey,
+      methodLower: parsed.methodLower,
+      appName: modelParsed.appName,
+      modelName: modelParsed.modelName,
+    });
+  }
+  if (parsedKeys.length === 0) return;
+
+  const state = getMethodAccessReqState();
+  await withPermissionGraphBypass(async () => {
+    const appNames = uniqStrings(parsedKeys.map(k => k.appName));
+    const sqlApps = await queryMetaApplicationsByNames(appNames);
+    const appRows =
+      sqlApps ||
+      ((await MetaApplication.Search(appNames.length === 1 ? ['Name', '=', appNames[0]] : ['Name', 'in', appNames], {
+        fields: ['Id', 'Name'],
+        limit: 100000,
+      })) as Array<{ Id?: unknown; Name?: unknown }>);
+    const appIdByName = new Map<string, string>();
+    for (const row of appRows || []) {
+      const name = String(row?.Name || '').trim();
+      if (!name) continue;
+      appIdByName.set(name, String(row?.Id || '').trim());
+    }
+    for (const appName of appNames) {
+      rememberReqState(state, buildMetaAppCacheKey(appName), appIdByName.get(appName) || '');
+    }
+
+    const sqlModels = await queryMetaModelsByAppNames(appNames);
+    const modelRows =
+      sqlModels ||
+      ((await MetaModel.Search(
+        appNames.length === 1 ? ['Application', '=', appNames[0]] : ['Application', 'in', appNames],
+        { fields: ['Id', 'Name', 'Application'], limit: 100000 }
+      )) as Array<{ Id?: unknown; Name?: unknown; Application?: unknown }>);
+    const modelIdByKey = new Map<string, string>();
+    for (const row of modelRows || []) {
+      const appName = String(row?.Application || '').trim();
+      const modelName = String(row?.Name || '').trim();
+      const id = String(row?.Id || '').trim();
+      if (!appName || !modelName || !id) continue;
+      modelIdByKey.set(`${appName}.${modelName}`, id);
+    }
+
+    const neededModelKeys = uniqStrings(parsedKeys.map(k => `${k.appName}.${k.modelName}`));
+    const modelIds: string[] = [];
+    for (const key of neededModelKeys) {
+      const parsedModel = parseModelFullName(key);
+      if (!parsedModel) continue;
+      const modelId = modelIdByKey.get(key) || '';
+      rememberReqState(state, buildMetaModelCacheKey(parsedModel.appName, parsedModel.modelName), modelId);
+      if (modelId) modelIds.push(modelId);
+    }
+
+    const servicesByModelId = new Map<string, MetaServiceNameRow[]>();
+    const uniqueModelIds = uniqStrings(modelIds);
+    for (const modelId of uniqueModelIds) servicesByModelId.set(modelId, []);
+    const methodLowers = uniqStrings(parsedKeys.map(k => k.methodLower).filter(m => m && m !== '*'));
+    const batchedServices =
+      (await queryMetaServiceRows(uniqueModelIds, methodLowers)) || (await queryMetaServicesByModelIds(uniqueModelIds));
+    if (batchedServices) {
+      for (const row of batchedServices) {
+        const modelId = String(row.ModelId || '').trim();
+        const list = servicesByModelId.get(modelId);
+        if (list) list.push(row);
+        else if (modelId) servicesByModelId.set(modelId, [row]);
+      }
+    } else {
+      await Promise.all(
+        uniqueModelIds.map(async modelId => {
+          servicesByModelId.set(modelId, await metaServicesForModel(modelId));
+        })
+      );
+      for (const rows of servicesByModelId.values()) {
+        if (rows.length >= MODEL_SERVICE_SEARCH_LIMIT) return;
+      }
+    }
+
+    for (const item of parsedKeys) {
+      const modelId = modelIdByKey.get(`${item.appName}.${item.modelName}`) || '';
+      const irApplicationId = appIdByName.get(item.appName) || '';
+      if (!modelId) {
+        rememberReqState(state, buildRequireAccessMetaCacheKey(item.modelKey, item.methodLower), undefined);
+        if (item.methodLower !== '*') {
+          rememberReqState(state, buildMethodAccessMetaCacheKey(item.appName, item.modelName, item.methodLower), undefined);
+        }
+        continue;
+      }
+
+      let methodMeta: MethodAccessMeta | undefined;
+      if (item.methodLower !== '*') {
+        const irServiceId = matchServiceId(servicesByModelId.get(modelId) || [], item.methodLower);
+        if (irServiceId) {
+          methodMeta = buildMethodAccessMeta(item.appName, item.modelName, item.methodLower, modelId, irServiceId, irApplicationId);
+        }
+        rememberReqState(state, buildMethodAccessMetaCacheKey(item.appName, item.modelName, item.methodLower), methodMeta);
+      }
+
+      const requireMeta: RequireAccessMeta = methodMeta
+        ? {
+            target: {
+              irServiceId: methodMeta.irServiceId,
+              modelId: methodMeta.modelId,
+              irApplicationId: methodMeta.irApplicationId,
+            },
+            modelKey: methodMeta.modelKey,
+            methodLower: methodMeta.methodLower,
+          }
+        : {
+            target: { irServiceId: '', modelId, irApplicationId },
+            modelKey: item.modelKey,
+            methodLower: item.methodLower,
+          };
+      rememberReqState(state, buildRequireAccessMetaCacheKey(item.modelKey, item.methodLower), requireMeta);
+    }
   });
 }
 
@@ -283,9 +582,10 @@ export async function loadMethodRowsByRole(
   const accessesRaw = await RoleMethodAccess.Search(
     scopeOr?.length ? condition({ And: [['RoleId', 'in', ids], { Or: scopeOr }] }) : (['RoleId', 'in', ids] as any),
     {
-    fields: ['Id', 'RoleId', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId', 'Allow', 'Source'],
-    limit: 50000,
-  });
+      fields: ['Id', 'RoleId', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId', 'Allow', 'Source'],
+      limit: 50000,
+    }
+  );
   return groupRowsByRoleId((accessesRaw || []) as MethodAccessRow[], ids);
 }
 
