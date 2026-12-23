@@ -186,9 +186,9 @@ func TestTaskWorkerUnary_LeaseLostAndCancelAfterStart(t *testing.T) {
 		var armed atomic.Bool
 		cancelHits := make(chan struct{}, 8)
 		_, dialCtx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {
-			payload := map[string]any{"job": map[string]any{}}
+			payload := map[string]any{"result": map[string]any{}}
 			if armed.Load() {
-				payload = map[string]any{"job": map[string]any{"status": "cancelled"}}
+				payload = map[string]any{"result": map[string]any{"Status": "cancelled"}}
 				select {
 				case cancelHits <- struct{}{}:
 				default:

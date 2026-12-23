@@ -27,23 +27,19 @@ import (
 
 const taskCancelGetJobProto = `syntax = "proto3";
 package task;
+import "google/protobuf/struct.proto";
 
 service Job {
-	rpc GetJob(GetJobReq) returns (GetJobResp);
+	rpc GetJob(Job_GetJob_Req) returns (Job_GetJob_Resp);
 }
 
-message GetJobReq {
-	string job_id = 1;
-	repeated string fields = 2;
+message Job_GetJob_Req {
+	string jobId = 1;
+	google.protobuf.Value fields = 2;
 }
 
-message JobRecord {
-	string cancelRequestedAt = 1;
-	string status = 2;
-}
-
-message GetJobResp {
-	JobRecord job = 1;
+message Job_GetJob_Resp {
+	google.protobuf.Value result = 1;
 }
 `
 
@@ -180,13 +176,14 @@ func TestIsCancelRequestedViaTask_DialMapAndTimestampGuards(t *testing.T) {
 	t.Run("request fields that do not match the descriptor", func(t *testing.T) {
 		registerTaskCancelProto(t, `syntax = "proto3";
 package task;
+import "google/protobuf/struct.proto";
 
 service Job {
-  rpc GetJob(GetJobReq) returns (GetJobResp);
+  rpc GetJob(Job_GetJob_Req) returns (Job_GetJob_Resp);
 }
 
-message GetJobReq { int32 job_id = 1; }
-message GetJobResp {}
+message Job_GetJob_Req { int32 jobId = 1; }
+message Job_GetJob_Resp { google.protobuf.Value result = 1; }
 `)
 		t.Cleanup(func() { registerTaskCancelProto(t, taskCancelGetJobProto) })
 
@@ -218,51 +215,30 @@ message GetJobResp {}
 		}
 	})
 
-	t.Run("snake case cancel timestamp", func(t *testing.T) {
-		registerTaskCancelProto(t, `syntax = "proto3";
-package task;
-
-service Job {
-  rpc GetJob(GetJobReq) returns (GetJobResp);
-}
-
-message GetJobReq {
-  string job_id = 1;
-  repeated string fields = 2;
-}
-
-message JobRecord {
-  string cancel_requested_at = 1;
-  string status = 2;
-}
-
-message GetJobResp {
-  JobRecord job = 1;
-}
-`)
-		t.Cleanup(func() { registerTaskCancelProto(t, taskCancelGetJobProto) })
-
-		md, err := loader.Global().GetMethodDescriptor("task.Job.GetJob")
-		if err != nil {
-			t.Fatalf("GetMethodDescriptor: %v", err)
-		}
+	t.Run("CancelRequestedAt on generated GetJob result", func(t *testing.T) {
+		md := mustTaskCancelGetJobMD(t)
 		store, ctx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {
-			if err := converter.MapToMessage(map[string]any{
-				"job": map[string]any{"cancel_requested_at": "2024-01-02T03:04:05Z"},
-			}, resp); err != nil {
+			if err := fillGetJobResult(resp, map[string]any{
+				"CancelRequestedAt": "2024-01-02T03:04:05Z",
+			}); err != nil {
 				t.Fatalf("MapToMessage: %v", err)
 			}
 		})
-		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-snake")
+		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-cancel-requested-at")
 		if !cancelled || !ok {
-			t.Fatalf("snake_case timestamp = %v,%v", cancelled, ok)
+			t.Fatalf("CancelRequestedAt timestamp = %v,%v", cancelled, ok)
 		}
 	})
 }
 
 func registerTaskCancelProto(t *testing.T, content string) {
 	t.Helper()
+	loader.Global().RegisterProto("google/protobuf/struct.proto", googleProtobufStructProto)
 	loader.Global().RegisterProto("task/taskworker_cancel_getjob.proto", content)
+}
+
+func fillGetJobResult(resp *dynamicpb.Message, job map[string]any) error {
+	return converter.MapToMessage(map[string]any{"result": job}, resp)
 }
 
 func cancelCheckStore(t *testing.T, md protoreflect.MethodDescriptor, fill func(*dynamicpb.Message)) (taskExecutionStore, context.Context) {
@@ -471,9 +447,9 @@ func TestHeartbeat_DefaultsWhenChannelsFull(t *testing.T) {
 		registerTaskCancelProto(t, taskCancelGetJobProto)
 		md := mustTaskCancelGetJobMD(t)
 		_, dialCtx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {
-			if err := converter.MapToMessage(map[string]any{
-				"job": map[string]any{"cancelRequestedAt": time.Now().UTC().Format(time.RFC3339)},
-			}, resp); err != nil {
+			if err := fillGetJobResult(resp, map[string]any{
+				"CancelRequestedAt": time.Now().UTC().Format(time.RFC3339),
+			}); err != nil {
 				t.Fatalf("MapToMessage: %v", err)
 			}
 		})

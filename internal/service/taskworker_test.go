@@ -794,27 +794,7 @@ func TestTaskExecutionStoreHeartbeatLeaseLostCancels(t *testing.T) {
 }
 
 func TestTaskExecutionStoreHeartbeatCancelsWhenTaskRequestsCancel(t *testing.T) {
-	loader.Global().RegisterProto("task/taskworker_cancel_getjob.proto", `syntax = "proto3";
-package task;
-
-service Job {
-	rpc GetJob(GetJobReq) returns (GetJobResp);
-}
-
-message GetJobReq {
-	string job_id = 1;
-	repeated string fields = 2;
-}
-
-message JobRecord {
-	string cancelRequestedAt = 1;
-	string status = 2;
-}
-
-message GetJobResp {
-	JobRecord job = 1;
-}
-`)
+	registerTaskCancelProto(t, taskCancelGetJobProto)
 	md, err := loader.Global().GetMethodDescriptor("task.Job.GetJob")
 	if err != nil {
 		t.Fatalf("GetMethodDescriptor(task.Job.GetJob) error = %v", err)
@@ -863,15 +843,12 @@ message GetJobResp {
 					return nil, err
 				}
 				respMsg := dynamicpb.NewMessage(md.Output())
-				jobField := respMsg.Descriptor().Fields().ByName("job")
-				jobMsg := dynamicpb.NewMessage(jobField.Message())
-				if err := converter.MapToMessage(map[string]any{
-					"cancelRequestedAt": now.Format(time.RFC3339),
-					"status":            "running",
-				}, jobMsg); err != nil {
+				if err := fillGetJobResult(respMsg, map[string]any{
+					"CancelRequestedAt": now.Format(time.RFC3339),
+					"Status":            "running",
+				}); err != nil {
 					return nil, err
 				}
-				respMsg.Set(jobField, protoreflect.ValueOfMessage(jobMsg))
 				return respMsg, nil
 			},
 		}},
@@ -1663,27 +1640,7 @@ message WorkerEchoRunResp { string result = 1; }
 	})
 
 	t.Run("internal caller cancels before invoke when task service reports cancelled", func(t *testing.T) {
-		loader.Global().RegisterProto("task/taskworker_cancel_getjob.proto", `syntax = "proto3";
-package task;
-
-service Job {
-	rpc GetJob(GetJobReq) returns (GetJobResp);
-}
-
-message GetJobReq {
-	string job_id = 1;
-	repeated string fields = 2;
-}
-
-message JobRecord {
-	string cancelRequestedAt = 1;
-	string status = 2;
-}
-
-message GetJobResp {
-	JobRecord job = 1;
-}
-`)
+		registerTaskCancelProto(t, taskCancelGetJobProto)
 		md, err := loader.Global().GetMethodDescriptor("task.Job.GetJob")
 		if err != nil {
 			t.Fatalf("GetMethodDescriptor(task.Job.GetJob) error = %v", err)
@@ -1702,12 +1659,9 @@ message GetJobResp {
 						return nil, err
 					}
 					respMsg := dynamicpb.NewMessage(md.Output())
-					jobField := respMsg.Descriptor().Fields().ByName("job")
-					jobMsg := dynamicpb.NewMessage(jobField.Message())
-					if err := converter.MapToMessage(map[string]any{"status": "cancelled"}, jobMsg); err != nil {
+					if err := fillGetJobResult(respMsg, map[string]any{"Status": "cancelled"}); err != nil {
 						return nil, err
 					}
-					respMsg.Set(jobField, protoreflect.ValueOfMessage(jobMsg))
 					return respMsg, nil
 				},
 			}},
@@ -1823,27 +1777,7 @@ message WorkerEchoRetryRunResp { string result = 1; }
 }
 
 func TestIsCancelRequestedViaTaskResponsePaths(t *testing.T) {
-	loader.Global().RegisterProto("task/taskworker_cancel_getjob.proto", `syntax = "proto3";
-package task;
-
-service Job {
-	rpc GetJob(GetJobReq) returns (GetJobResp);
-}
-
-message GetJobReq {
-	string job_id = 1;
-	repeated string fields = 2;
-}
-
-message JobRecord {
-	string cancelRequestedAt = 1;
-	string status = 2;
-}
-
-message GetJobResp {
-	JobRecord job = 1;
-}
-`)
+	registerTaskCancelProto(t, taskCancelGetJobProto)
 	md, err := loader.Global().GetMethodDescriptor("task.Job.GetJob")
 	if err != nil {
 		t.Fatalf("GetMethodDescriptor(task.Job.GetJob) error = %v", err)
@@ -1918,7 +1852,7 @@ message GetJobResp {
 
 	t.Run("cancelled status returns true true without internal header in production", func(t *testing.T) {
 		store, ctx, seenMD := newCancelCheckStore(t, "production", map[string]any{
-			"job": map[string]any{"status": "cancelled"},
+			"result": map[string]any{"Status": "cancelled"},
 		}, nil)
 
 		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-status-cancelled")
@@ -1932,12 +1866,12 @@ message GetJobResp {
 
 	t.Run("cancel requested timestamp returns true true and injects internal header outside production", func(t *testing.T) {
 		store, ctx, seenMD := newCancelCheckStore(t, "development", map[string]any{
-			"job": map[string]any{"cancelRequestedAt": time.Now().UTC().Format(time.RFC3339)},
+			"result": map[string]any{"CancelRequestedAt": time.Now().UTC().Format(time.RFC3339)},
 		}, nil)
 
 		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-cancel-requested-at")
 		if !ok || !cancelled {
-			t.Fatalf("expected cancelRequestedAt to return true,true, got %v,%v", cancelled, ok)
+			t.Fatalf("expected CancelRequestedAt to return true,true, got %v,%v", cancelled, ok)
 		}
 		if got := seenMD.Get(internalKeyHeader); len(got) != 1 || got[0] != "secret" {
 			t.Fatalf("expected internal auth metadata in development, got %#v", got)
@@ -1955,7 +1889,7 @@ message GetJobResp {
 
 	t.Run("response without cancellation markers returns false true", func(t *testing.T) {
 		store, ctx, _ := newCancelCheckStore(t, "development", map[string]any{
-			"job": map[string]any{},
+			"result": map[string]any{},
 		}, nil)
 
 		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-not-cancelled")
