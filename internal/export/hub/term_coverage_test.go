@@ -33,7 +33,7 @@ func TestCheckTerminologyExportAccessRequiresFields(t *testing.T) {
 		{"auth", "base", ""},
 	}
 	for _, tc := range cases {
-		err := checkTerminologyExportAccess(ctx, runtimeScope, tc.app, tc.module, tc.lang)
+		err := checkTerminologyExportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), tc.app, tc.module, tc.lang)
 		if err == nil || status.Code(err) != codes.InvalidArgument {
 			t.Fatalf("checkTerminologyExportAccess(%q,%q,%q) err = %v", tc.app, tc.module, tc.lang, err)
 		}
@@ -44,7 +44,7 @@ func TestCheckTerminologyExportAccessModuleNotInApp(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedInstalledModule(t, runtimeScope, "auth", "base")
 	ctx := authCtx(t)
-	err := checkTerminologyExportAccess(ctx, runtimeScope, "auth", "web", "zh_CN")
+	err := checkTerminologyExportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), "auth", "web", "zh_CN")
 	if err == nil || status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("err = %v", err)
 	}
@@ -53,8 +53,8 @@ func TestCheckTerminologyExportAccessModuleNotInApp(t *testing.T) {
 func TestCheckTerminologyExportAccessDenied(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedInstalledModule(t, runtimeScope, "auth", "base")
-	ctx := authCtxWithServer(t, denyAuthServer{})
-	err := checkTerminologyExportAccess(ctx, runtimeScope, "auth", "base", "zh_CN")
+	ctx := authCtxDenied(t)
+	err := checkTerminologyExportAccess(ctx, Deps{RuntimeScope: runtimeScope}, "auth", "base", "zh_CN")
 	if err == nil || status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("err = %v", err)
 	}
@@ -63,8 +63,8 @@ func TestCheckTerminologyExportAccessDenied(t *testing.T) {
 func TestCheckTerminologyExportAccessAuthRPCError(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedInstalledModule(t, runtimeScope, "auth", "base")
-	ctx := authCtxWithServer(t, errAuthServer{})
-	err := checkTerminologyExportAccess(ctx, runtimeScope, "auth", "base", "zh_CN")
+	ctx := authCtxError(t)
+	err := checkTerminologyExportAccess(ctx, Deps{RuntimeScope: runtimeScope}, "auth", "base", "zh_CN")
 	if err == nil || status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("err = %v", err)
 	}
@@ -74,7 +74,7 @@ func TestCheckTerminologyExportAccessAllowed(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedInstalledModule(t, runtimeScope, "auth", "base")
 	ctx := authCtx(t)
-	if err := checkTerminologyExportAccess(ctx, runtimeScope, "auth", "base", "zh_CN"); err != nil {
+	if err := checkTerminologyExportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), "auth", "base", "zh_CN"); err != nil {
 		t.Fatalf("checkTerminologyExportAccess: %v", err)
 	}
 }
@@ -227,7 +227,7 @@ func TestCheckTerminologyExportAccessCatalogLookupError(t *testing.T) {
 	t.Cleanup(func() { installedModulesByAppDBHook = prev })
 
 	ctx := authCtx(t)
-	err := checkTerminologyExportAccess(ctx, runtimeScope, "auth", "base", "zh_CN")
+	err := checkTerminologyExportAccess(ctx, Deps{RuntimeScope: runtimeScope}, "auth", "base", "zh_CN")
 	if err == nil || status.Code(err) != codes.Internal {
 		t.Fatalf("err = %v", err)
 	}

@@ -18,10 +18,11 @@ import (
 
 // Deps wires ImportHub runtime dependencies.
 type Deps struct {
-	RuntimeScope scope.Scope
-	JSExecutor   jsexecutor.JsExecutor
-	SourceReader SourceReader
-	Run          func(context.Context, scope.Scope, importpkg.Spec) (importpkg.Report, error)
+	RuntimeScope  scope.Scope
+	JSExecutor    jsexecutor.JsExecutor
+	HasGrpcMethod func(string) bool
+	SourceReader  SourceReader
+	Run           func(context.Context, scope.Scope, importpkg.Spec) (importpkg.Report, error)
 }
 
 // Hub implements import.ImportHub gRPC methods.
@@ -82,7 +83,7 @@ func (h *Hub) DescribeImportFields(ctx context.Context, req *importpb.DescribeIm
 		return nil, status.Error(codes.InvalidArgument, "model is required")
 	}
 	companyID := activeCompanyID(ctx)
-	if err := checkModelImportAccess(ctx, h.deps.RuntimeScope, modelName, companyID); err != nil {
+	if err := checkModelImportAccess(ctx, h.deps, modelName, companyID); err != nil {
 		return nil, err
 	}
 	return describeImportFields(ctx, h.deps.RuntimeScope, req)

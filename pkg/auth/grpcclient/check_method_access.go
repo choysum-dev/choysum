@@ -5,10 +5,20 @@ package grpcclient
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
-	"github.com/choysum-dev/choysum/pkg/auth/grpcclient/authpb"
 	"github.com/choysum-dev/choysum/pkg/grpc/client"
+	"github.com/choysum-dev/choysum/pkg/grpc/converter"
+	"github.com/choysum-dev/choysum/pkg/grpc/loader"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/protobuf/types/dynamicpb"
+)
+
+const (
+	authUserService          = "auth.User"
+	checkMethodAccessInvoke  = "/auth.User/CheckMethodAccess"
+	checkMethodAccessDescKey = "auth.User.CheckMethodAccess"
 )
 
 // MethodAccessDecision is the ACL outcome for a gRPC service method check.
@@ -32,43 +42,83 @@ func cloneMetadata(md metadata.MD) metadata.MD {
 	return out
 }
 
-func decisionFromProto(result *authpb.MethodAccessDecision) MethodAccessDecision {
-	if result == nil {
+func decisionFromMap(result any) MethodAccessDecision {
+	typed, ok := result.(map[string]interface{})
+	if !ok || typed == nil {
 		return MethodAccessDecision{}
 	}
-	hitRuleIds := result.GetHitRuleIds()
-	if len(hitRuleIds) > 0 {
-		hitRuleIds = append([]string(nil), hitRuleIds...)
-	}
+	allowed, _ := typed["allowed"].(bool)
+	reason, _ := typed["reason"].(string)
 	return MethodAccessDecision{
-		Allowed:    result.GetAllowed(),
-		Reason:     result.GetReason(),
-		HitRuleIds: hitRuleIds,
+		Allowed:    allowed,
+		Reason:     strings.TrimSpace(reason),
+		HitRuleIds: hitRuleIdsFromAny(typed["hitRuleIds"]),
 	}
 }
 
-// CheckMethodAccess calls auth.User.CheckMethodAccess over gRPC using typed request/response.
+func hitRuleIdsFromAny(raw any) []string {
+	switch typed := raw.(type) {
+	case nil:
+		return nil
+	case []string:
+		out := make([]string, 0, len(typed))
+		for _, item := range typed {
+			if id := strings.TrimSpace(item); id != "" {
+				out = append(out, id)
+			}
+		}
+		return out
+	case []any:
+		out := make([]string, 0, len(typed))
+		for _, item := range typed {
+			if id := strings.TrimSpace(fmt.Sprintf("%v", item)); id != "" {
+				out = append(out, id)
+			}
+		}
+		return out
+	default:
+		return nil
+	}
+}
+
+// CheckMethodAccess calls auth.User.CheckMethodAccess over gRPC using the
+// currently registered runtime proto descriptor.
 //
 // Fail-closed is enforced by the caller: errors are returned for the caller to treat as deny.
 func CheckMethodAccess(ctx context.Context, companyId, serviceFullName string) (MethodAccessDecision, error) {
-	conn, err := client.Dial(ctx, "auth.User")
+	md, err := loader.Global().GetMethodDescriptor(checkMethodAccessDescKey)
+	if err != nil {
+		return MethodAccessDecision{}, fmt.Errorf("load auth.User.CheckMethodAccess descriptor: %w", err)
+	}
+
+	reqMsg := dynamicpb.NewMessage(md.Input())
+	if err := converter.MapToMessage(map[string]interface{}{
+		"req": map[string]interface{}{
+			"CompanyId":       companyId,
+			"ServiceFullName": serviceFullName,
+		},
+	}, reqMsg); err != nil {
+		return MethodAccessDecision{}, fmt.Errorf("convert CheckMethodAccess request: %w", err)
+	}
+
+	conn, err := client.Dial(ctx, authUserService)
 	if err != nil {
 		return MethodAccessDecision{}, err
 	}
-	grpcClient := authpb.NewUserClient(conn)
 
-	req := &authpb.User_CheckMethodAccess_Req{
-		CompanyId:       companyId,
-		ServiceFullName: serviceFullName,
-	}
 	outCtx := ctx
 	if in, ok := metadata.FromIncomingContext(ctx); ok {
 		outCtx = metadata.NewOutgoingContext(ctx, cloneMetadata(in))
 	}
 
-	resp, err := grpcClient.CheckMethodAccess(outCtx, req)
-	if err != nil {
+	respMsg := dynamicpb.NewMessage(md.Output())
+	if err := conn.Invoke(outCtx, checkMethodAccessInvoke, reqMsg, respMsg); err != nil {
 		return MethodAccessDecision{}, err
 	}
-	return decisionFromProto(resp.GetResult()), nil
+
+	respMap, err := converter.MessageToMap(respMsg)
+	if err != nil {
+		return MethodAccessDecision{}, fmt.Errorf("convert CheckMethodAccess response: %w", err)
+	}
+	return decisionFromMap(respMap["result"]), nil
 }

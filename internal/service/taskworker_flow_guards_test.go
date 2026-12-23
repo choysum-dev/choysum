@@ -49,6 +49,8 @@ func TestTaskWorkerUnary_ParseAndMethodAccessFailures(t *testing.T) {
 	})
 
 	t.Run("method access failure is non retryable", func(t *testing.T) {
+		loader.Global().RegisterProto("google/protobuf/struct.proto", googleProtobufStructProto)
+		loader.Global().RegisterProto("auth/check_method_access.proto", guardACLTestProto)
 		cfg := &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()}
 		cfg.Auth.Enabled = true
 		cfg.Auth.GrpcMethodAccess = true

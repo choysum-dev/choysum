@@ -406,7 +406,7 @@ func TestDescribeImportFieldsSkipsBrokenNodes(t *testing.T) {
 }
 
 func TestHubDescribeImportFieldsAuthEdges(t *testing.T) {
-	h := New(Deps{})
+	h := New(withAllowACL(Deps{}))
 	if _, err := h.DescribeImportFields(context.Background(), &importpb.DescribeImportFieldsRequest{Model: "base.Country"}); err == nil {
 		t.Fatal("expected unauthenticated")
 	}
@@ -414,7 +414,7 @@ func TestHubDescribeImportFieldsAuthEdges(t *testing.T) {
 	if _, err := h.DescribeImportFields(ctx, &importpb.DescribeImportFieldsRequest{Model: "base.Country"}); err == nil || status.Code(err) != codes.Unavailable {
 		t.Fatalf("nil scope err = %v", err)
 	}
-	h = New(Deps{RuntimeScope: newHubTestScope(t)})
+	h = New(withAllowACL(Deps{RuntimeScope: newHubTestScope(t)}))
 	if _, err := h.DescribeImportFields(ctx, nil); err == nil || status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("nil req err = %v", err)
 	}
@@ -424,7 +424,7 @@ func TestHubDescribeImportFieldsAccessDenied(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	h := New(Deps{RuntimeScope: runtimeScope})
-	ctx := authCtxWithServer(t, denyAuthServer{})
+	ctx := authCtxDenied(t)
 	if _, err := h.DescribeImportFields(ctx, &importpb.DescribeImportFieldsRequest{Model: "base.Country"}); err == nil {
 		t.Fatal("expected denied")
 	}

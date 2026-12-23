@@ -5,10 +5,8 @@ package hub
 
 import (
 	"context"
-	"errors"
 	"io"
 	"log/slog"
-	"net"
 	"path/filepath"
 	"testing"
 
@@ -16,51 +14,15 @@ import (
 	"github.com/choysum-dev/choysum/internal/import/proto/importpb"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/auth"
-	"github.com/choysum-dev/choysum/pkg/auth/grpcclient/authpb"
 	"github.com/choysum-dev/choysum/pkg/config"
-	grpcclient "github.com/choysum-dev/choysum/pkg/grpc/client"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
-	"google.golang.org/grpc/test/bufconn"
 	"gorm.io/gorm"
 )
-
-type allowAuthServer struct {
-	authpb.UnimplementedUserServer
-}
-
-func (allowAuthServer) CheckMethodAccess(_ context.Context, _ *authpb.User_CheckMethodAccess_Req) (*authpb.User_CheckMethodAccess_Resp, error) {
-	return &authpb.User_CheckMethodAccess_Resp{
-		Result: &authpb.MethodAccessDecision{Allowed: true, Reason: "test_allow"},
-	}, nil
-}
-
-func authCtx(t *testing.T) context.Context {
-	t.Helper()
-	lis := bufconn.Listen(1024 * 1024)
-	grpcServer := grpc.NewServer()
-	authpb.RegisterUserServer(grpcServer, allowAuthServer{})
-	go func() { _ = grpcServer.Serve(lis) }()
-	t.Cleanup(grpcServer.Stop)
-
-	dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
-		if serviceName != "auth.User" {
-			return nil, errors.New("unexpected service")
-		}
-		return grpc.DialContext(ctx, "bufnet",
-			grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return lis.Dial() }),
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-		)
-	}
-	ctx := auth.ContextWithIdentity(context.Background(), stubIdentity{})
-	return grpcclient.ContextWithServiceDialer(ctx, dialer)
-}
 
 func TestEnsureIdentityAndActiveCompany(t *testing.T) {
 	if err := ensureIdentity(context.Background()); err == nil {
@@ -103,46 +65,23 @@ func TestCompanyFieldRequired(t *testing.T) {
 func TestCheckModelImportAccess(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	ctx := authCtx(t)
-	if err := checkModelImportAccess(ctx, runtimeScope, "base.Country", ""); err != nil {
+	if err := checkModelImportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), "base.Country", ""); err != nil {
 		t.Fatalf("country access: %v", err)
 	}
 	seedPartnerModelMeta(t, runtimeScope.Session().DB)
-	if err := checkModelImportAccess(ctx, runtimeScope, "partner.Partner", ""); err == nil {
+	if err := checkModelImportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), "partner.Partner", ""); err == nil {
 		t.Fatal("expected missing company_id")
 	}
-	if err := checkModelImportAccess(ctx, runtimeScope, "", "cmp"); err == nil {
+	if err := checkModelImportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), "", "cmp"); err == nil {
 		t.Fatal("expected missing target model")
 	}
 }
 
 func TestCheckModelImportAccessDenied(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
-	lis := bufconn.Listen(1024 * 1024)
-	grpcServer := grpc.NewServer()
-	authpb.RegisterUserServer(grpcServer, denyAuthServer{})
-	go func() { _ = grpcServer.Serve(lis) }()
-	t.Cleanup(grpcServer.Stop)
-	dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
-		return grpc.DialContext(ctx, "bufnet",
-			grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return lis.Dial() }),
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-		)
-	}
-	ctx := auth.ContextWithIdentity(context.Background(), stubIdentity{})
-	ctx = grpcclient.ContextWithServiceDialer(ctx, dialer)
-	if err := checkModelImportAccess(ctx, runtimeScope, "base.Country", ""); err == nil {
+	if err := checkModelImportAccess(authCtxDenied(t), Deps{RuntimeScope: runtimeScope}, "base.Country", ""); err == nil {
 		t.Fatal("expected denied")
 	}
-}
-
-type denyAuthServer struct {
-	authpb.UnimplementedUserServer
-}
-
-func (denyAuthServer) CheckMethodAccess(context.Context, *authpb.User_CheckMethodAccess_Req) (*authpb.User_CheckMethodAccess_Resp, error) {
-	return &authpb.User_CheckMethodAccess_Resp{
-		Result: &authpb.MethodAccessDecision{Allowed: false, Reason: "test_deny"},
-	}, nil
 }
 
 func TestActiveCompanyIDBranches(t *testing.T) {
@@ -169,7 +108,7 @@ func TestRunImportUsesActiveCompanyAndDefaultReader(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
-	h := New(Deps{
+	h := New(withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		SourceReader: StubSourceReader{"src-run": []byte("Name,Code,IsActive,ZipRequired,StateRequired\nX,1,true,true,false\n")},
 		Run: func(_ context.Context, _ scope.Scope, spec importpkg.Spec) (importpkg.Report, error) {
@@ -182,7 +121,7 @@ func TestRunImportUsesActiveCompanyAndDefaultReader(t *testing.T) {
 			}
 			return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, nil
 		},
-	})
+	}))
 	resp, err := h.Run(ctx, &importpb.ImportRunRequest{TargetModel: "base.Country", SourceRef: "src-run"})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
@@ -198,7 +137,7 @@ func TestHubPreviewAndRun(t *testing.T) {
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
 
-	h := New(Deps{
+	h := New(withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		SourceReader: StubSourceReader{"src-hub": csvBytes},
 		Run: func(_ context.Context, _ scope.Scope, spec importpkg.Spec) (importpkg.Report, error) {
@@ -207,7 +146,7 @@ func TestHubPreviewAndRun(t *testing.T) {
 			}
 			return importpkg.Report{Stats: importpkg.Stats{Total: 1, Ok: 1}, DryRun: true}, nil
 		},
-	})
+	}))
 
 	req := &importpb.ImportRunRequest{
 		TargetModel: "base.Country",
@@ -253,7 +192,7 @@ func TestHubParseHeadersErrors(t *testing.T) {
 }
 
 func TestRunAsyncRequiresExecutor(t *testing.T) {
-	h := New(Deps{})
+	h := New(withAllowACL(Deps{}))
 	_, err := h.RunAsync(context.Background(), &importpb.ImportRunAsyncRequest{})
 	if err == nil || status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("RunAsync err = %v", err)

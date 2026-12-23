@@ -13,8 +13,9 @@ func (s *GRPCWebServer) registerExportHubService() {
 		return
 	}
 	exportHub := hub.New(hub.Deps{
-		RuntimeScope: s.runtimeScope,
-		JSExecutor:   s.JSExecutor(),
+		RuntimeScope:  s.runtimeScope,
+		JSExecutor:    s.JSExecutor(),
+		HasGrpcMethod: s.hasGrpcMethod,
 	})
 	if err := s.registerGRPCServiceDesc(&exportpb.ExportHub_ServiceDesc, exportHub); err != nil {
 		if s.runtimeScope != nil {

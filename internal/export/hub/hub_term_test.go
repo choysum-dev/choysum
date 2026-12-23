@@ -73,13 +73,13 @@ func TestRun_Terminology_AssemblesSpec(t *testing.T) {
 	}
 	t.Cleanup(func() { runExportWithResultFn = prev })
 
-	h := New(Deps{
+	h := New(withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		Run: func(_ context.Context, _ scope.Scope, spec exportpkg.Spec) (importpkg.Report, error) {
 			t.Fatal("record Run callback must not be used for terminology exports")
 			return importpkg.Report{}, nil
 		},
-	})
+	}))
 
 	_, err := h.Run(ctx, &exportpb.ExportRunRequest{
 		Profile:     "terminology",
@@ -111,10 +111,10 @@ func TestRun_TerminologyReturnsPOBytes(t *testing.T) {
 	}
 	t.Cleanup(func() { runExportWithResultFn = prev })
 
-	resp, err := runExport(ctx, Deps{
+	resp, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor:   stubJSExecutor{},
-	}, &exportpb.ExportRunRequest{
+	}), &exportpb.ExportRunRequest{
 		Profile:     "terminology",
 		Application: "auth",
 		Module:      "base",
@@ -132,7 +132,7 @@ func TestPreview_TerminologyUnsupported(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedInstalledModule(t, runtimeScope, "auth", "base")
 	ctx := auth.ContextWithAccessToken(authCtx(t), "user-token")
-	h := New(Deps{RuntimeScope: runtimeScope})
+	h := New(withAllowACL(Deps{RuntimeScope: runtimeScope}))
 	_, err := h.Preview(ctx, &exportpb.ExportRunRequest{
 		Profile:     "terminology",
 		Application: "auth",
@@ -146,7 +146,7 @@ func TestPreview_TerminologyUnsupported(t *testing.T) {
 
 func TestCheckTerminologyExportAccessUnknownApplication(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
-	err := checkTerminologyExportAccess(context.Background(), runtimeScope, "missing", "base", "zh_CN")
+	err := checkTerminologyExportAccess(context.Background(), withAllowACL(Deps{RuntimeScope: runtimeScope}), "missing", "base", "zh_CN")
 	if err == nil || status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("err = %v", err)
 	}
@@ -155,7 +155,7 @@ func TestCheckTerminologyExportAccessUnknownApplication(t *testing.T) {
 func TestCheckTerminologyExportAccessInvalidLang(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedInstalledModule(t, runtimeScope, "auth", "base")
-	err := checkTerminologyExportAccess(context.Background(), runtimeScope, "auth", "base", "bad lang!")
+	err := checkTerminologyExportAccess(context.Background(), withAllowACL(Deps{RuntimeScope: runtimeScope}), "auth", "base", "bad lang!")
 	if err == nil || status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("err = %v", err)
 	}
@@ -174,13 +174,13 @@ func TestRun_TerminologyUsesResultRunnerEvenWithDepsRun(t *testing.T) {
 	}
 	t.Cleanup(func() { runExportWithResultFn = prev })
 
-	h := New(Deps{
+	h := New(withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		Run: func(_ context.Context, _ scope.Scope, _ exportpkg.Spec) (importpkg.Report, error) {
 			t.Fatal("record Run callback must not be used for terminology exports")
 			return importpkg.Report{}, nil
 		},
-	})
+	}))
 	resp, err := h.Run(ctx, &exportpb.ExportRunRequest{
 		Profile:     "terminology",
 		Application: "auth",
@@ -198,7 +198,7 @@ func TestRun_TerminologyUsesResultRunnerEvenWithDepsRun(t *testing.T) {
 func TestRunExportTerminologyAccessDenied(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedInstalledModule(t, runtimeScope, "auth", "base")
-	ctx := authCtxWithServer(t, denyAuthServer{})
+	ctx := authCtxDenied(t)
 	_, err := runExport(ctx, Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor:   stubJSExecutor{},

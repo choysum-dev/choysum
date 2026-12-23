@@ -8,12 +8,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/choysum-dev/choysum/internal/auth/methodaccess"
 	"github.com/choysum-dev/choysum/internal/export/proto/exportpb"
 	"github.com/choysum-dev/choysum/internal/export/registry"
 	"github.com/choysum-dev/choysum/internal/export/runner"
 	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/pkg/auth"
-	"github.com/choysum-dev/choysum/pkg/auth/grpcclient"
 	exportpkg "github.com/choysum-dev/choysum/pkg/export"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
@@ -29,14 +29,14 @@ const (
 	maxInlinePOBytes  = 16 * 1024 * 1024
 )
 
-func checkModelExportAccess(ctx context.Context, runtimeScope scope.Scope, targetModel, companyID string) error {
+func checkModelExportAccess(ctx context.Context, deps Deps, targetModel, companyID string) error {
 	targetModel = strings.TrimSpace(targetModel)
 	if targetModel == "" {
 		return status.Error(codes.InvalidArgument, "model is required")
 	}
 
 	companyID = strings.TrimSpace(companyID)
-	required, lookupErr := modelCompanyFieldRequired(ctx, runtimeScope, targetModel)
+	required, lookupErr := modelCompanyFieldRequired(ctx, deps.RuntimeScope, targetModel)
 	if lookupErr != nil {
 		return status.Errorf(codes.InvalidArgument, "model lookup failed: %v", lookupErr)
 	}
@@ -45,14 +45,32 @@ func checkModelExportAccess(ctx context.Context, runtimeScope scope.Scope, targe
 	}
 
 	serviceName := fmt.Sprintf("/%s/Search", targetModel)
-	decision, err := grpcclient.CheckMethodAccess(ctx, companyID, serviceName)
+	return checkHubMethodAccess(ctx, deps, companyID, serviceName, "export")
+}
+
+func checkHubMethodAccess(ctx context.Context, deps Deps, companyID, serviceFullName, action string) error {
+	result, err := methodaccess.Check(ctx, methodaccess.Options{
+		RuntimeScope:    deps.RuntimeScope,
+		JSExecutor:      deps.JSExecutor,
+		HasLocalMethod:  hubHasLocalMethod(deps),
+		JSCtx:           importcaller.AuthRPCContext(ctx, companyID),
+		CompanyID:       companyID,
+		ServiceFullName: serviceFullName,
+	})
 	if err != nil {
-		return status.Errorf(codes.PermissionDenied, "export access check failed: %v", err)
+		return status.Errorf(codes.PermissionDenied, "%s access check failed: %v", action, err)
 	}
-	if !decision.Allowed {
-		return status.Error(codes.PermissionDenied, "export access denied")
+	if !result.Allowed {
+		return status.Errorf(codes.PermissionDenied, "%s access denied", action)
 	}
 	return nil
+}
+
+func hubHasLocalMethod(deps Deps) func() bool {
+	if deps.HasGrpcMethod == nil {
+		return nil
+	}
+	return func() bool { return deps.HasGrpcMethod(methodaccess.FullMethod) }
 }
 
 func modelCompanyFieldRequired(ctx context.Context, runtimeScope scope.Scope, targetModel string) (bool, error) {
@@ -135,7 +153,7 @@ func runExport(
 	}
 	switch spec.Profile {
 	case exportpkg.ProfileTerminology:
-		if err := checkTerminologyExportAccess(ctx, deps.RuntimeScope, spec.Application, spec.Module, spec.Lang); err != nil {
+		if err := checkTerminologyExportAccess(ctx, deps, spec.Application, spec.Module, spec.Lang); err != nil {
 			return nil, err
 		}
 	default:
@@ -144,7 +162,7 @@ func runExport(
 			companyID = activeCompanyID(ctx)
 			spec.Options.CompanyID = companyID
 		}
-		if err := checkModelExportAccess(ctx, deps.RuntimeScope, spec.Model, companyID); err != nil {
+		if err := checkModelExportAccess(ctx, deps, spec.Model, companyID); err != nil {
 			return nil, err
 		}
 	}

@@ -13,8 +13,9 @@ func (s *GRPCWebServer) registerImportHubService() {
 		return
 	}
 	importHub := hub.New(hub.Deps{
-		RuntimeScope: s.runtimeScope,
-		JSExecutor:   s.JSExecutor(),
+		RuntimeScope:  s.runtimeScope,
+		JSExecutor:    s.JSExecutor(),
+		HasGrpcMethod: s.hasGrpcMethod,
 	})
 	if err := s.registerGRPCServiceDesc(&importpb.ImportHub_ServiceDesc, importHub); err != nil {
 		if s.runtimeScope != nil {

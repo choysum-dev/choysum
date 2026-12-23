@@ -25,8 +25,8 @@ import (
 func TestCheckModelExportAccessAuthRPCError(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
-	ctx := authCtxWithServer(t, errAuthServer{})
-	err := checkModelExportAccess(ctx, runtimeScope, "base.Country", "")
+	ctx := authCtxError(t)
+	err := checkModelExportAccess(ctx, Deps{RuntimeScope: runtimeScope}, "base.Country", "")
 	if err == nil || status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("err = %v", err)
 	}
@@ -35,8 +35,8 @@ func TestCheckModelExportAccessAuthRPCError(t *testing.T) {
 func TestCheckModelExportAccessDenied(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
-	ctx := authCtxWithServer(t, denyAuthServer{})
-	err := checkModelExportAccess(ctx, runtimeScope, "base.Country", "")
+	ctx := authCtxDenied(t)
+	err := checkModelExportAccess(ctx, Deps{RuntimeScope: runtimeScope}, "base.Country", "")
 	if err == nil || status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("err = %v", err)
 	}
@@ -46,7 +46,7 @@ func TestCheckModelExportAccessPartnerRequiresCompany(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedPartnerModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
-	err := checkModelExportAccess(ctx, runtimeScope, "partner.Partner", "")
+	err := checkModelExportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), "partner.Partner", "")
 	if err == nil || status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("err = %v", err)
 	}
@@ -55,7 +55,7 @@ func TestCheckModelExportAccessPartnerRequiresCompany(t *testing.T) {
 func TestCheckModelExportAccessMissingModelLookup(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	ctx := authCtx(t)
-	err := checkModelExportAccess(ctx, runtimeScope, "missing.App", "cmp-1")
+	err := checkModelExportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), "missing.App", "cmp-1")
 	if err == nil || status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("err = %v", err)
 	}
@@ -109,12 +109,12 @@ func TestRunExportValidateSpecFailure(t *testing.T) {
 	prev := validateExportSpec
 	validateExportSpec = func(exportpkg.Spec) error { return errors.New("bad spec") }
 	t.Cleanup(func() { validateExportSpec = prev })
-	_, err := runExport(ctx, Deps{
+	_, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		Run: func(context.Context, scope.Scope, exportpkg.Spec) (importpkg.Report, error) {
 			return importpkg.Report{}, nil
 		},
-	}, &exportpb.ExportRunRequest{Model: "base.Country"}, false)
+	}), &exportpb.ExportRunRequest{Model: "base.Country"}, false)
 	if err == nil || status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("err = %v", err)
 	}
@@ -124,7 +124,7 @@ func TestRunExportReturnsReportWhenRunHasMessages(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
-	resp, err := runExport(ctx, Deps{
+	resp, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		Run: func(context.Context, scope.Scope, exportpkg.Spec) (importpkg.Report, error) {
 			return importpkg.Report{
@@ -132,7 +132,7 @@ func TestRunExportReturnsReportWhenRunHasMessages(t *testing.T) {
 				Messages: []importpkg.Message{{Text: "row failed"}},
 			}, errors.New("run failed")
 		},
-	}, &exportpb.ExportRunRequest{Model: "base.Country"}, false)
+	}), &exportpb.ExportRunRequest{Model: "base.Country"}, false)
 	if err != nil {
 		t.Fatalf("expected report response, got err=%v", err)
 	}
@@ -169,13 +169,13 @@ func TestRunExportUsesActiveCompany(t *testing.T) {
 	seedPartnerModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
 	var captured exportpkg.Spec
-	_, err := runExport(ctx, Deps{
+	_, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		Run: func(_ context.Context, _ scope.Scope, spec exportpkg.Spec) (importpkg.Report, error) {
 			captured = spec
 			return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, nil
 		},
-	}, &exportpb.ExportRunRequest{Model: "partner.Partner"}, false)
+	}), &exportpb.ExportRunRequest{Model: "partner.Partner"}, false)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -248,17 +248,17 @@ func TestEnsureExportDeliverable(t *testing.T) {
 func TestRunExportLargeCSVWithoutArtifactRef(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
-	ctx := authCtxWithServer(t, allowAuthServer{})
+	ctx := authCtx(t)
 	ctx = auth.ContextWithIdentity(ctx, nilMetaIdentity{})
 	prev := runExportWithResultFn
 	runExportWithResultFn = func(_ context.Context, _ scope.Scope, _ exportpkg.Spec) (importpkg.Report, registry.Result, error) {
 		return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, registry.Result{CSVBytes: make([]byte, maxInlineCSVBytes+1)}, nil
 	}
 	t.Cleanup(func() { runExportWithResultFn = prev })
-	_, err := runExport(ctx, Deps{
+	_, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor:   stubJSExecutor{},
-	}, &exportpb.ExportRunRequest{Model: "base.Country"}, false)
+	}), &exportpb.ExportRunRequest{Model: "base.Country"}, false)
 	if err == nil || status.Code(err) != codes.FailedPrecondition {
 		t.Fatalf("err = %v", err)
 	}
@@ -281,7 +281,7 @@ func TestJsExecutorAdapter(t *testing.T) {
 func TestHubPreviewAndDescribeFieldsAuth(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
-	ctx := authCtxWithServer(t, denyAuthServer{})
+	ctx := authCtxDenied(t)
 	h := New(Deps{RuntimeScope: runtimeScope})
 	if _, err := h.DescribeFields(ctx, &exportpb.DescribeFieldsRequest{Model: "base.Country"}); err == nil {
 		t.Fatal("expected denied DescribeFields")
@@ -292,14 +292,14 @@ func TestHubPreviewAndDescribeFieldsAuth(t *testing.T) {
 }
 
 func TestHubDescribeFieldsUnauthenticated(t *testing.T) {
-	h := New(Deps{RuntimeScope: newHubTestScope(t)})
+	h := New(withAllowACL(Deps{RuntimeScope: newHubTestScope(t)}))
 	if _, err := h.DescribeFields(context.Background(), &exportpb.DescribeFieldsRequest{Model: "base.Country"}); err == nil {
 		t.Fatal("expected unauthenticated")
 	}
 }
 
 func TestHubDescribeFieldsNilRequest(t *testing.T) {
-	h := New(Deps{RuntimeScope: newHubTestScope(t)})
+	h := New(withAllowACL(Deps{RuntimeScope: newHubTestScope(t)}))
 	ctx := authCtx(t)
 	if _, err := h.DescribeFields(ctx, nil); err == nil || status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("err = %v", err)
@@ -315,7 +315,7 @@ func TestHubDescribeFieldsUnavailableScope(t *testing.T) {
 }
 
 func TestRunAsyncUnauthenticated(t *testing.T) {
-	h := New(Deps{})
+	h := New(withAllowACL(Deps{}))
 	if _, err := h.RunAsync(context.Background(), &exportpb.ExportRunAsyncRequest{}); err == nil {
 		t.Fatal("expected unauthenticated")
 	}
@@ -402,7 +402,7 @@ func TestToRecordSpecEmptyModel(t *testing.T) {
 }
 
 func TestHubDescribeFieldsEmptyModel(t *testing.T) {
-	h := New(Deps{RuntimeScope: newHubTestScope(t)})
+	h := New(withAllowACL(Deps{RuntimeScope: newHubTestScope(t)}))
 	ctx := authCtx(t)
 	_, err := h.DescribeFields(ctx, &exportpb.DescribeFieldsRequest{Model: "  "})
 	if err == nil || status.Code(err) != codes.InvalidArgument {
@@ -413,7 +413,7 @@ func TestHubDescribeFieldsEmptyModel(t *testing.T) {
 func TestCheckModelExportAccessEmptyModel(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	ctx := authCtx(t)
-	err := checkModelExportAccess(ctx, runtimeScope, "  ", "")
+	err := checkModelExportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), "  ", "")
 	if err == nil || status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("err = %v", err)
 	}
@@ -431,14 +431,14 @@ func TestRunExportWithExplicitCompanyID(t *testing.T) {
 	seedPartnerModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
 	var captured exportpkg.Spec
-	_, err := runExport(ctx, Deps{
+	_, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor:   stubJSExecutor{},
 		Run: func(_ context.Context, _ scope.Scope, spec exportpkg.Spec) (importpkg.Report, error) {
 			captured = spec
 			return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, nil
 		},
-	}, &exportpb.ExportRunRequest{Model: "partner.Partner", CompanyId: "cmp-explicit"}, false)
+	}), &exportpb.ExportRunRequest{Model: "partner.Partner", CompanyId: "cmp-explicit"}, false)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -451,25 +451,25 @@ func TestRunExportWithJSExecutorAndInlineCSV(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
-	_, err := runExport(ctx, Deps{
+	_, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor:   stubJSExecutor{},
 		Run: func(context.Context, scope.Scope, exportpkg.Spec) (importpkg.Report, error) {
 			return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, nil
 		},
-	}, &exportpb.ExportRunRequest{Model: "base.Country"}, false)
+	}), &exportpb.ExportRunRequest{Model: "base.Country"}, false)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 }
 
 func TestRunExportUnauthenticated(t *testing.T) {
-	_, err := runExport(context.Background(), Deps{
+	_, err := runExport(context.Background(), withAllowACL(Deps{
 		RuntimeScope: newHubTestScope(t),
 		Run: func(context.Context, scope.Scope, exportpkg.Spec) (importpkg.Report, error) {
 			return importpkg.Report{}, nil
 		},
-	}, &exportpb.ExportRunRequest{Model: "base.Country"}, false)
+	}), &exportpb.ExportRunRequest{Model: "base.Country"}, false)
 	if err == nil || status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("err = %v", err)
 	}
@@ -492,10 +492,10 @@ func TestRunExportWithJSExecutorOnlyRunPath(t *testing.T) {
 		return importpkg.Report{Stats: importpkg.Stats{Ok: 2}}, registry.Result{CSVBytes: []byte("Name\nA\n")}, nil
 	}
 	t.Cleanup(func() { runExportWithResultFn = prev })
-	resp, err := runExport(ctx, Deps{
+	resp, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor:   stubJSExecutor{},
-	}, &exportpb.ExportRunRequest{Model: "base.Country"}, false)
+	}), &exportpb.ExportRunRequest{Model: "base.Country"}, false)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -532,10 +532,10 @@ func TestRunExportJSExecutorOnlyReturnsReportWhenRunHasMessages(t *testing.T) {
 		}, registry.Result{}, errors.New("boom")
 	}
 	t.Cleanup(func() { runExportWithResultFn = prev })
-	resp, err := runExport(ctx, Deps{
+	resp, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor:   stubJSExecutor{},
-	}, &exportpb.ExportRunRequest{Model: "base.Country"}, false)
+	}), &exportpb.ExportRunRequest{Model: "base.Country"}, false)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -553,10 +553,10 @@ func TestRunExportJSExecutorOnlySkipsEmptyInlineCSV(t *testing.T) {
 		return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, registry.Result{}, nil
 	}
 	t.Cleanup(func() { runExportWithResultFn = prev })
-	resp, err := runExport(ctx, Deps{
+	resp, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor:   stubJSExecutor{},
-	}, &exportpb.ExportRunRequest{Model: "base.Country"}, false)
+	}), &exportpb.ExportRunRequest{Model: "base.Country"}, false)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -616,13 +616,13 @@ func TestRunExportWithRunAndJSExecutorSetsCaller(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
-	_, err := runExport(ctx, Deps{
+	_, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor:   stubJSExecutor{},
 		Run: func(context.Context, scope.Scope, exportpkg.Spec) (importpkg.Report, error) {
 			return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, nil
 		},
-	}, &exportpb.ExportRunRequest{Model: "base.Country"}, false)
+	}), &exportpb.ExportRunRequest{Model: "base.Country"}, false)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -633,13 +633,13 @@ func TestRunExportPreviewWithExplicitCompanyID(t *testing.T) {
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
 	var captured exportpkg.Spec
-	_, err := runExport(ctx, Deps{
+	_, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		Run: func(_ context.Context, _ scope.Scope, spec exportpkg.Spec) (importpkg.Report, error) {
 			captured = spec
 			return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, nil
 		},
-	}, &exportpb.ExportRunRequest{Model: "base.Country", CompanyId: "cmp-explicit"}, true)
+	}), &exportpb.ExportRunRequest{Model: "base.Country", CompanyId: "cmp-explicit"}, true)
 	if err != nil {
 		t.Fatalf("Preview: %v", err)
 	}
@@ -653,13 +653,13 @@ func TestRunExportUsesActiveCompanyWhenRequestCompanyEmpty(t *testing.T) {
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
 	var captured exportpkg.Spec
-	_, err := runExport(ctx, Deps{
+	_, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		Run: func(_ context.Context, _ scope.Scope, spec exportpkg.Spec) (importpkg.Report, error) {
 			captured = spec
 			return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, nil
 		},
-	}, &exportpb.ExportRunRequest{Model: "base.Country"}, false)
+	}), &exportpb.ExportRunRequest{Model: "base.Country"}, false)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -671,7 +671,7 @@ func TestRunExportUsesActiveCompanyWhenRequestCompanyEmpty(t *testing.T) {
 func TestRunExportDeniedByModelAccess(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
-	ctx := authCtxWithServer(t, denyAuthServer{})
+	ctx := authCtxDenied(t)
 	_, err := runExport(ctx, Deps{
 		RuntimeScope: runtimeScope,
 		Run: func(context.Context, scope.Scope, exportpkg.Spec) (importpkg.Report, error) {
@@ -692,10 +692,10 @@ func TestRunExportJSExecutorOnlyFailsWithoutReportMessages(t *testing.T) {
 		return importpkg.Report{}, registry.Result{}, errors.New("boom")
 	}
 	t.Cleanup(func() { runExportWithResultFn = prev })
-	_, err := runExport(ctx, Deps{
+	_, err := runExport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor:   stubJSExecutor{},
-	}, &exportpb.ExportRunRequest{Model: "base.Country"}, false)
+	}), &exportpb.ExportRunRequest{Model: "base.Country"}, false)
 	if err == nil || status.Code(err) != codes.Internal {
 		t.Fatalf("err = %v", err)
 	}

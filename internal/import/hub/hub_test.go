@@ -26,9 +26,9 @@ func (stubIdentity) IsValid() bool { return true }
 
 func TestParseHeaders_BOM(t *testing.T) {
 	csvBytes := []byte("\xef\xbb\xbfName,Code,IsActive\nAcme,ACME001,true\n")
-	h := New(Deps{
+	h := New(withAllowACL(Deps{
 		SourceReader: StubSourceReader{"src-bom": csvBytes},
-	})
+	}))
 
 	ctx := auth.ContextWithIdentity(context.Background(), stubIdentity{})
 	resp, err := h.ParseHeaders(ctx, &importpb.ParseHeadersRequest{SourceRef: "src-bom"})

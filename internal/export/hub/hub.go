@@ -21,9 +21,10 @@ const previewRowLimit = 5
 
 // Deps wires ExportHub runtime dependencies.
 type Deps struct {
-	RuntimeScope scope.Scope
-	JSExecutor   jsexecutor.JsExecutor
-	Run          func(context.Context, scope.Scope, exportpkg.Spec) (importpkg.Report, error)
+	RuntimeScope  scope.Scope
+	JSExecutor    jsexecutor.JsExecutor
+	HasGrpcMethod func(string) bool
+	Run           func(context.Context, scope.Scope, exportpkg.Spec) (importpkg.Report, error)
 }
 
 // Hub implements export.ExportHub gRPC methods.
@@ -53,7 +54,7 @@ func (h *Hub) DescribeFields(ctx context.Context, req *exportpb.DescribeFieldsRe
 		return nil, status.Error(codes.InvalidArgument, "model is required")
 	}
 	companyID := activeCompanyID(ctx)
-	if err := checkModelExportAccess(ctx, h.deps.RuntimeScope, modelName, companyID); err != nil {
+	if err := checkModelExportAccess(ctx, h.deps, modelName, companyID); err != nil {
 		return nil, err
 	}
 	return describeFields(ctx, h.deps.RuntimeScope, req)

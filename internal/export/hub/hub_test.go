@@ -39,7 +39,7 @@ func TestDescribeFields(t *testing.T) {
 		}
 	}
 
-	h := New(Deps{RuntimeScope: runtimeScope})
+	h := New(withAllowACL(Deps{RuntimeScope: runtimeScope}))
 	ctx := authCtx(t)
 	resp, err := h.DescribeFields(ctx, &exportpb.DescribeFieldsRequest{Model: "partner.Partner"})
 	if err != nil {
@@ -51,7 +51,7 @@ func TestDescribeFields(t *testing.T) {
 }
 
 func TestDescribeFieldsRequiresModel(t *testing.T) {
-	h := New(Deps{RuntimeScope: newHubTestScope(t)})
+	h := New(withAllowACL(Deps{RuntimeScope: newHubTestScope(t)}))
 	ctx := authCtx(t)
 	_, err := h.DescribeFields(ctx, &exportpb.DescribeFieldsRequest{})
 	if err == nil || status.Code(err) != codes.InvalidArgument {
@@ -65,13 +65,13 @@ func TestRun_Partner_WithIds(t *testing.T) {
 	ctx := authCtx(t)
 
 	var captured exportpkg.Spec
-	h := New(Deps{
+	h := New(withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		Run: func(_ context.Context, _ scope.Scope, spec exportpkg.Spec) (importpkg.Report, error) {
 			captured = spec
 			return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, nil
 		},
-	})
+	}))
 
 	_, err := h.Run(ctx, &exportpb.ExportRunRequest{
 		Model:     "partner.Partner",
@@ -98,13 +98,13 @@ func TestRun_DomainWhenNoIds(t *testing.T) {
 	ctx := authCtx(t)
 
 	var captured exportpkg.Spec
-	h := New(Deps{
+	h := New(withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		Run: func(_ context.Context, _ scope.Scope, spec exportpkg.Spec) (importpkg.Report, error) {
 			captured = spec
 			return importpkg.Report{Stats: importpkg.Stats{Ok: 3}}, nil
 		},
-	})
+	}))
 
 	domain := `{"And":[["IsActive","=",true]]}`
 	_, err := h.Run(ctx, &exportpb.ExportRunRequest{
@@ -134,7 +134,7 @@ func TestToRecordSpecPreviewLimit(t *testing.T) {
 }
 
 func TestRunAsyncRequiresRunRequest(t *testing.T) {
-	h := New(Deps{RuntimeScope: newHubTestScope(t), JSExecutor: stubJSExecutor{}})
+	h := New(withAllowACL(Deps{RuntimeScope: newHubTestScope(t), JSExecutor: stubJSExecutor{}}))
 	ctx := auth.ContextWithIdentity(context.Background(), stubIdentity{})
 	_, err := h.RunAsync(ctx, &exportpb.ExportRunAsyncRequest{})
 	if err == nil || status.Code(err) != codes.InvalidArgument {

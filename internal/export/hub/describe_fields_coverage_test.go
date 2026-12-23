@@ -200,7 +200,7 @@ func TestExportFieldNodeResolvedSpecBadRelationType(t *testing.T) {
 func TestDescribeFieldsJSONRoundTripFields(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedPartnerModelFields(t, runtimeScope.Session().DB)
-	h := New(Deps{RuntimeScope: runtimeScope})
+	h := New(withAllowACL(Deps{RuntimeScope: runtimeScope}))
 	ctx := authCtx(t)
 	resp, err := h.DescribeFields(ctx, &exportpb.DescribeFieldsRequest{Model: "partner.Partner"})
 	if err != nil {
@@ -303,7 +303,7 @@ func TestHubDescribeFieldsUnsupportedExportModel(t *testing.T) {
 	if err := db.Create(&meta.Field{Name: "Name", FieldType: "varchar", ModelId: model.Id, FieldString: "Name"}).Error; err != nil {
 		t.Fatal(err)
 	}
-	h := New(Deps{RuntimeScope: runtimeScope})
+	h := New(withAllowACL(Deps{RuntimeScope: runtimeScope}))
 	ctx := authCtx(t)
 	resp, err := h.DescribeFields(ctx, &exportpb.DescribeFieldsRequest{Model: "base.Currency"})
 	if err != nil {

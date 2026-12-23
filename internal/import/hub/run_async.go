@@ -68,7 +68,7 @@ func runImportAsync(
 		spec.Options.CompanyID = companyID
 	}
 	spec.Options.CompanyField = resolveModelCompanyField(ctx, deps.RuntimeScope, spec.Model)
-	if err := checkModelImportAccess(ctx, deps.RuntimeScope, spec.Model, companyID); err != nil {
+	if err := checkModelImportAccess(ctx, deps, spec.Model, companyID); err != nil {
 		return nil, err
 	}
 	if err := validateImportSpec(spec); err != nil {
