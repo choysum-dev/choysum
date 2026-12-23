@@ -116,6 +116,12 @@ func defaultGrpcEntryPolicy() map[string]*EntryMethodConfig {
 			},
 			SkipFieldRule: true,
 		},
+		// Session teardown stays authenticated; any signed-in user may revoke
+		// their own tokens without a RoleMethodAccess grant or company scope.
+		"auth.User/Logout": {
+			SkipMethodAccess:  true,
+			SkipCompanyFilter: true,
+		},
 		"auth.User/CheckMethodAccess": {
 			SkipMethodAccess:  true,
 			SkipCompanyFilter: true,

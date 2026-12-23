@@ -122,6 +122,13 @@ func TestNewDefaultAuthConfig(t *testing.T) {
 	if !entryAllowsModelOp(refresh.RecordRuleAllow, "base.Language", "read") {
 		t.Fatalf("expected RefreshTokens recordRuleAllow to include base.Language:read, got %#v", refresh.RecordRuleAllow)
 	}
+	logout := cfg.GrpcEntryPolicy["auth.User/Logout"]
+	if logout == nil || logout.SkipAuthentication || !logout.SkipMethodAccess || !logout.SkipCompanyFilter {
+		t.Fatalf("unexpected logout policy: %#v", logout)
+	}
+	if logout.SkipRecordRule || logout.SkipFieldRule {
+		t.Fatalf("logout must keep record and field rules: %#v", logout)
+	}
 	checkAccess := cfg.GrpcEntryPolicy["auth.User/CheckMethodAccess"]
 	if checkAccess == nil || !checkAccess.SkipMethodAccess || !checkAccess.SkipCompanyFilter || !checkAccess.SkipFieldRule {
 		t.Fatalf("unexpected CheckMethodAccess policy: %#v", checkAccess)
