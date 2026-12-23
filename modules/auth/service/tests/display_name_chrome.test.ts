@@ -10,6 +10,7 @@ import Session from '@/auth/service/models/session';
 import Token from '@/auth/service/models/token';
 import User from '@/auth/service/models/user/user';
 import { createServiceByModel } from '@/core/service/rpc';
+import { withContext } from '@/core/service/api/context';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { clientTransportPasswordHash } from '@/auth/service/models/user/_authz_shared';
 import type MetaServiceModel from '@/meta/service/models/service';
@@ -164,7 +165,7 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
   expect(String(uiRow.DisplayName || '')).toMatch(/(?:^| · )(?:false|0)(?: · |$)/);
 });
 
-test('auth chrome DisplayName: Session and Token titles are the record id', async () => {
+test('auth chrome DisplayName: Session and Token titles prefix the record id', async () => {
   const root: any = (globalThis as any).$choysum;
   if (!root?.request?.context) {
     throw new Error('display name tests require QuickJS request context');
@@ -207,30 +208,50 @@ test('auth chrome DisplayName: Session and Token titles are the record id', asyn
     const sessionId = String((sessionRow as any)?.Id || '').trim();
     expect(sessionId).toBeTruthy();
 
-    const session = (await Session.Browse(sessionId, ['DisplayName', 'Status'] as any)) as {
+    const session = (await withContext({ lang: 'en_US' }, () =>
+      Session.Browse(sessionId, ['DisplayName', 'Status'] as any),
+    )) as {
       DisplayName?: string;
       Status?: string;
     };
-    expect(String(session.DisplayName || '')).toBe(sessionId);
+    expect(String(session.DisplayName || '')).toBe(`Session · ${sessionId}`);
     expect(String(session.DisplayName || '')).not.toContain(username);
     expect(String(session.DisplayName || '')).not.toContain('active');
 
+    const sessionZh = (await withContext({ lang: 'zh_CN' }, () =>
+      Session.Browse(sessionId, ['DisplayName'] as any),
+    )) as { DisplayName?: string };
+    const sessionZhHit = String(
+      (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/session', 'Session', 'literal') || '',
+    );
+    expect(String(sessionZh.DisplayName || '')).toBe(`${sessionZhHit || 'Session'} · ${sessionId}`);
+
     const tokenJti = uid('tok');
-    const tokenRow = await Token.Create(
-      {
-        UserId: { Id: userId } as any,
-        TokenId: tokenJti,
-        TokenType: 'access',
-        ExpiresAt: expiresAt,
-      } as any,
-      ['Id', 'DisplayName', 'TokenType', 'TokenId'] as any,
+    const tokenRow = await withContext({ lang: 'en_US' }, () =>
+      Token.Create(
+        {
+          UserId: { Id: userId } as any,
+          TokenId: tokenJti,
+          TokenType: 'access',
+          ExpiresAt: expiresAt,
+        } as any,
+        ['Id', 'DisplayName', 'TokenType', 'TokenId'] as any,
+      ),
     );
     const createdTokenId = String((tokenRow as any)?.Id || '').trim();
     expect(createdTokenId).toBeTruthy();
-    expect(String((tokenRow as any).DisplayName || '')).toBe(createdTokenId);
+    expect(String((tokenRow as any).DisplayName || '')).toBe(`Token · ${createdTokenId}`);
     expect(String((tokenRow as any).DisplayName || '')).not.toContain(username);
     expect(String((tokenRow as any).DisplayName || '')).not.toContain('access');
     expect(String((tokenRow as any).DisplayName || '')).not.toContain(tokenJti);
+
+    const tokenZh = (await withContext({ lang: 'zh_CN' }, () =>
+      Token.Browse(createdTokenId, ['DisplayName'] as any),
+    )) as { DisplayName?: string };
+    const tokenZhHit = String(
+      (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/token', 'Token', 'literal') || '',
+    );
+    expect(String(tokenZh.DisplayName || '')).toBe(`${tokenZhHit || 'Token'} · ${createdTokenId}`);
   });
 });
 

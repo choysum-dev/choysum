@@ -316,32 +316,32 @@ msgctxt "auth.model.RoleUiResource.fields"
 msgid "UI Resource"
 msgstr "界面资源"
 
-#: service/models/session.ts:80
+#: service/models/session.ts:84
 msgctxt "auth.model.Session.fields"
 msgid "Access Token"
 msgstr "访问令牌"
 
-#: service/models/session.ts:64
+#: service/models/session.ts:68
 msgctxt "auth.model.Session.fields"
 msgid "Access Token ID"
 msgstr "访问令牌 ID"
 
-#: service/models/session.ts:153
+#: service/models/session.ts:157
 msgctxt "auth.model.Session.fields"
 msgid "Active"
 msgstr "有效"
 
-#: service/models/session.ts:162
+#: service/models/session.ts:166
 msgctxt "auth.model.Session.fields"
 msgid "Active, expired, or revoked. Other values are rejected."
 msgstr "有效、已过期或已撤销；其它值会被拒绝。"
 
-#: service/models/session.ts:108
+#: service/models/session.ts:112
 msgctxt "auth.model.Session.fields"
 msgid "Client device fingerprint captured at login."
 msgstr "登录时采集的客户端设备指纹。"
 
-#: service/models/session.ts:107
+#: service/models/session.ts:111
 msgctxt "auth.model.Session.fields"
 msgid "Device Info"
 msgstr "设备信息"
@@ -351,62 +351,62 @@ msgctxt "auth.model.Session.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/session.ts:154
+#: service/models/session.ts:158
 msgctxt "auth.model.Session.fields"
 msgid "Expired"
 msgstr "已过期"
 
-#: service/models/session.ts:132
+#: service/models/session.ts:136
 msgctxt "auth.model.Session.fields"
 msgid "Expires At"
 msgstr "过期时间"
 
-#: service/models/session.ts:120
+#: service/models/session.ts:124
 msgctxt "auth.model.Session.fields"
 msgid "IP Address"
 msgstr "IP 地址"
 
-#: service/models/session.ts:143
+#: service/models/session.ts:147
 msgctxt "auth.model.Session.fields"
 msgid "Last Activity"
 msgstr "最近活动"
 
-#: service/models/session.ts:174
+#: service/models/session.ts:178
 msgctxt "auth.model.Session.fields"
 msgid "Metadata"
 msgstr "元数据"
 
-#: service/models/session.ts:155
+#: service/models/session.ts:159
 msgctxt "auth.model.Session.fields"
 msgid "Revoked"
 msgstr "已撤销"
 
-#: service/models/session.ts:161
+#: service/models/session.ts:165
 msgctxt "auth.model.Session.fields"
 msgid "Status"
 msgstr "状态"
 
-#: service/models/session.ts:65
+#: service/models/session.ts:69
 msgctxt "auth.model.Session.fields"
 msgid "Token JTI identifier, not the bearer secret."
 msgstr "令牌 JTI 标识，不是 bearer 密钥本身。"
 
-#: service/models/session.ts:81
+#: service/models/session.ts:85
 msgctxt "auth.model.Session.fields"
 msgid "Token row whose Token ID equals the session access-token JTI."
 msgstr "Token ID 等于该会话访问令牌 JTI 的令牌记录。"
 
-#: service/models/session.ts:52
+#: service/models/session.ts:56
 msgctxt "auth.model.Session.fields"
 msgid "User"
 msgstr "用户"
 
-#: service/models/token.ts:112
+#: service/models/token.ts:116
 msgctxt "auth.model.Token.fields"
 msgid "Access"
 msgstr "访问令牌"
 
-#: service/models/token.ts:119
+#: service/models/token.ts:123
 msgctxt "auth.model.Token.fields"
 msgid "Access or refresh. Other values are rejected."
 msgstr "访问令牌或刷新令牌；其它值会被拒绝。"
@@ -416,62 +416,62 @@ msgctxt "auth.model.Token.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/token.ts:133
+#: service/models/token.ts:137
 msgctxt "auth.model.Token.fields"
 msgid "Expires At"
 msgstr "过期时间"
 
-#: service/models/token.ts:81
+#: service/models/token.ts:85
 msgctxt "auth.model.Token.fields"
 msgid "Login sessions bound to this token JTI. Refresh does not move the binding."
 msgstr "登录时绑定到此令牌 JTI 的会话。刷新令牌不会改绑。"
 
-#: service/models/token.ts:179
+#: service/models/token.ts:183
 msgctxt "auth.model.Token.fields"
 msgid "Metadata"
 msgstr "元数据"
 
-#: service/models/token.ts:113
+#: service/models/token.ts:117
 msgctxt "auth.model.Token.fields"
 msgid "Refresh"
 msgstr "刷新令牌"
 
-#: service/models/token.ts:169
+#: service/models/token.ts:173
 msgctxt "auth.model.Token.fields"
 msgid "Revocation Reason"
 msgstr "撤销原因"
 
-#: service/models/token.ts:146
+#: service/models/token.ts:150
 msgctxt "auth.model.Token.fields"
 msgid "Revoked"
 msgstr "已撤销"
 
-#: service/models/token.ts:157
+#: service/models/token.ts:161
 msgctxt "auth.model.Token.fields"
 msgid "Revoked At"
 msgstr "撤销时间"
 
-#: service/models/token.ts:80
+#: service/models/token.ts:84
 msgctxt "auth.model.Token.fields"
 msgid "Sessions"
 msgstr "登录会话"
 
-#: service/models/token.ts:65
+#: service/models/token.ts:69
 msgctxt "auth.model.Token.fields"
 msgid "Stable id embedded in the signed token payload."
 msgstr "嵌入已签名令牌载荷中的稳定标识。"
 
-#: service/models/token.ts:64
+#: service/models/token.ts:68
 msgctxt "auth.model.Token.fields"
 msgid "Token ID"
 msgstr "令牌 ID"
 
-#: service/models/token.ts:118
+#: service/models/token.ts:122
 msgctxt "auth.model.Token.fields"
 msgid "Type"
 msgstr "类型"
 
-#: service/models/token.ts:51
+#: service/models/token.ts:55
 msgctxt "auth.model.Token.fields"
 msgid "User"
 msgstr "用户"
@@ -731,62 +731,72 @@ msgctxt "service/models/role_ui_resource"
 msgid "invalid RoleUiResource Allow: must be a boolean"
 msgstr "无效的 RoleUiResource Allow：必须是布尔值"
 
-#: service/models/session.ts:211
+#: service/models/session.ts:215
 msgctxt "service/models/session"
 msgid "Failed to revoke session"
 msgstr "撤销会话失败"
 
-#: service/models/session.ts:240
+#: service/models/session.ts:244
 msgctxt "service/models/session"
 msgid "Failed to revoke user sessions"
 msgstr "撤销用户会话失败"
+
+#: service/models/session.ts:44
+msgctxt "service/models/session"
+msgid "Session"
+msgstr "会话"
 
 #: service/models/session.ts:20
 msgctxt "service/models/session"
 msgid "Session status must be active, expired, or revoked"
 msgstr "会话状态必须是 active、expired 或 revoked"
 
-#: service/models/token.ts:210 service/models/token.ts:257 service/models/token.ts:306 service/models/token.ts:328 service/models/token.ts:354 service/models/token.ts:400
+#: service/models/token.ts:214 service/models/token.ts:261 service/models/token.ts:310 service/models/token.ts:332 service/models/token.ts:358 service/models/token.ts:404
 msgctxt "service/models/token"
 msgid "Auth service is disabled"
 msgstr "认证服务已禁用"
 
-#: service/models/token.ts:245
+#: service/models/token.ts:249
 msgctxt "service/models/token"
 msgid "Failed to create token pair"
 msgstr "创建令牌对失败"
 
-#: service/models/token.ts:294
+#: service/models/token.ts:298
 msgctxt "service/models/token"
 msgid "Failed to refresh tokens"
 msgstr "刷新令牌失败"
 
-#: service/models/token.ts:316
+#: service/models/token.ts:320
 msgctxt "service/models/token"
 msgid "Failed to revoke token"
 msgstr "撤销令牌失败"
 
-#: service/models/token.ts:388
+#: service/models/token.ts:392
 msgctxt "service/models/token"
 msgid "Failed to revoke user access tokens"
 msgstr "撤销用户访问令牌失败"
 
-#: service/models/token.ts:338
+#: service/models/token.ts:342
 msgctxt "service/models/token"
 msgid "Failed to revoke user tokens"
 msgstr "撤销用户令牌失败"
+
+#: service/models/token.ts:43
+msgctxt "service/models/token"
+msgid "Token"
+msgstr "令牌"
 
 #: service/models/token.ts:19
 msgctxt "service/models/token"
 msgid "Token type must be access or refresh"
 msgstr "令牌类型必须是 access 或 refresh"
 
-#: service/models/token.ts:410
+#: service/models/token.ts:414
 msgctxt "service/models/token"
 msgid "Token validation failed"
 msgstr "令牌校验失败"
 
-#: service/models/token.ts:361
+#: service/models/token.ts:365
 msgctxt "service/models/token"
 msgid "userId is required"
 msgstr "userId 不能为空"
@@ -2536,37 +2546,37 @@ msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr "切换公司范围返回了无效响应"
 
-#: web/views/RoleDataRulesField.vue:128
+#: web/views/RoleDataRulesField.vue:130
 msgctxt "web/views/RoleDataRulesField"
 msgid "All fields"
 msgstr "全部字段"
 
-#: web/views/RoleDataRulesField.vue:134
+#: web/views/RoleDataRulesField.vue:136
 msgctxt "web/views/RoleDataRulesField"
 msgid "All methods"
 msgstr "全部方法"
 
-#: web/views/RoleDataRulesField.vue:169
+#: web/views/RoleDataRulesField.vue:171
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: web/views/RoleDataRulesField.vue:172
+#: web/views/RoleDataRulesField.vue:174
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules (Global)"
 msgstr "字段规则（全局）"
 
-#: web/views/RoleDataRulesField.vue:129 web/views/RoleDataRulesField.vue:135
+#: web/views/RoleDataRulesField.vue:131 web/views/RoleDataRulesField.vue:137
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr "全局"
 
-#: web/views/RoleDataRulesField.vue:170
+#: web/views/RoleDataRulesField.vue:172
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr "方法访问"
 
-#: web/views/RoleDataRulesField.vue:173
+#: web/views/RoleDataRulesField.vue:175
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access (Global)"
 msgstr "方法访问（全局）"
@@ -2576,12 +2586,12 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "No applications"
 msgstr "暂无应用"
 
-#: web/views/RoleDataRulesField.vue:168
+#: web/views/RoleDataRulesField.vue:170
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: web/views/RoleDataRulesField.vue:171
+#: web/views/RoleDataRulesField.vue:173
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules (Global)"
 msgstr "记录规则（全局）"
@@ -2591,7 +2601,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr "请选择记录、字段或方法叶子，以编辑该作用域下的规则。"
 
-#: web/views/RoleDataRulesField.vue:166
+#: web/views/RoleDataRulesField.vue:168
 msgctxt "web/views/RoleDataRulesField"
 msgid "Service Permissions"
 msgstr "服务权限"
@@ -2601,7 +2611,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Service permission catalog"
 msgstr "服务权限目录"
 
-#: web/views/RoleDataRulesField.vue:167
+#: web/views/RoleDataRulesField.vue:169
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr "未归属"
@@ -2961,27 +2971,27 @@ msgctxt "web/views/RoleRecordRuleListView"
 msgid "Global"
 msgstr "全局"
 
-#: web/views/RoleUiAccessField.vue:156
+#: web/views/RoleUiAccessField.vue:161
 msgctxt "web/views/RoleUiAccessField"
 msgid "Action"
 msgstr "动作"
 
-#: web/views/RoleUiAccessField.vue:268
+#: web/views/RoleUiAccessField.vue:273
 msgctxt "web/views/RoleUiAccessField"
 msgid "Actions"
 msgstr "操作"
 
-#: web/views/RoleUiAccessField.vue:198
+#: web/views/RoleUiAccessField.vue:203
 msgctxt "web/views/RoleUiAccessField"
 msgid "Allow all UI resources"
 msgstr "允许全部界面资源"
 
-#: web/views/RoleUiAccessField.vue:209
+#: web/views/RoleUiAccessField.vue:214
 msgctxt "web/views/RoleUiAccessField"
 msgid "Allow all UI resources in this application"
 msgstr "允许该应用下的全部界面资源"
 
-#: web/views/RoleUiAccessField.vue:206
+#: web/views/RoleUiAccessField.vue:211
 msgctxt "web/views/RoleUiAccessField"
 msgid "Application"
 msgstr "应用"
@@ -3001,7 +3011,7 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "Denied on the UI Resources ledger. Turn the switch on to allow this scope."
 msgstr "界面资源账本中已拒绝。打开开关可将该范围改为允许。"
 
-#: web/views/RoleUiAccessField.vue:197 web/views/RoleUiAccessField.vue:316
+#: web/views/RoleUiAccessField.vue:202 web/views/RoleUiAccessField.vue:321
 msgctxt "web/views/RoleUiAccessField"
 msgid "Global"
 msgstr "全局"
@@ -3011,7 +3021,7 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "Loading…"
 msgstr "加载中…"
 
-#: web/views/RoleUiAccessField.vue:156
+#: web/views/RoleUiAccessField.vue:161
 msgctxt "web/views/RoleUiAccessField"
 msgid "Menu"
 msgstr "菜单"
@@ -3021,12 +3031,12 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "No UI permissions"
 msgstr "暂无界面权限"
 
-#: web/views/RoleUiAccessField.vue:156
+#: web/views/RoleUiAccessField.vue:161
 msgctxt "web/views/RoleUiAccessField"
 msgid "Route"
 msgstr "路由"
 
-#: web/views/RoleUiAccessField.vue:252
+#: web/views/RoleUiAccessField.vue:257
 msgctxt "web/views/RoleUiAccessField"
 msgid "Routes"
 msgstr "路由"
@@ -3036,17 +3046,17 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "Select Global, an application, or a menu to edit its switches, routes, and actions."
 msgstr "请选择全局、某个应用或某个菜单，以编辑其开关、路由和动作。"
 
-#: web/views/RoleUiAccessField.vue:223
+#: web/views/RoleUiAccessField.vue:228
 msgctxt "web/views/RoleUiAccessField"
 msgid "This menu"
 msgstr "本菜单"
 
-#: web/views/RoleUiAccessField.vue:236
+#: web/views/RoleUiAccessField.vue:241
 msgctxt "web/views/RoleUiAccessField"
 msgid "This route"
 msgstr "本路由"
 
-#: web/views/RoleUiAccessField.vue:315
+#: web/views/RoleUiAccessField.vue:320
 msgctxt "web/views/RoleUiAccessField"
 msgid "UI Permissions"
 msgstr "界面权限"
@@ -3056,7 +3066,7 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "UI permission catalog"
 msgstr "界面权限目录"
 
-#: web/views/RoleUiAccessField.vue:317
+#: web/views/RoleUiAccessField.vue:322
 msgctxt "web/views/RoleUiAccessField"
 msgid "Ungrouped routes"
 msgstr "未分组路由"

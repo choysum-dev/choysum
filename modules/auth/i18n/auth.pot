@@ -324,32 +324,32 @@ msgctxt "auth.model.RoleUiResource.fields"
 msgid "UI Resource"
 msgstr ""
 
-#: service/models/session.ts:80
+#: service/models/session.ts:84
 msgctxt "auth.model.Session.fields"
 msgid "Access Token"
 msgstr ""
 
-#: service/models/session.ts:64
+#: service/models/session.ts:68
 msgctxt "auth.model.Session.fields"
 msgid "Access Token ID"
 msgstr ""
 
-#: service/models/session.ts:153
+#: service/models/session.ts:157
 msgctxt "auth.model.Session.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/session.ts:162
+#: service/models/session.ts:166
 msgctxt "auth.model.Session.fields"
 msgid "Active, expired, or revoked. Other values are rejected."
 msgstr ""
 
-#: service/models/session.ts:108
+#: service/models/session.ts:112
 msgctxt "auth.model.Session.fields"
 msgid "Client device fingerprint captured at login."
 msgstr ""
 
-#: service/models/session.ts:107
+#: service/models/session.ts:111
 msgctxt "auth.model.Session.fields"
 msgid "Device Info"
 msgstr ""
@@ -359,62 +359,62 @@ msgctxt "auth.model.Session.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/session.ts:154
+#: service/models/session.ts:158
 msgctxt "auth.model.Session.fields"
 msgid "Expired"
 msgstr ""
 
-#: service/models/session.ts:132
+#: service/models/session.ts:136
 msgctxt "auth.model.Session.fields"
 msgid "Expires At"
 msgstr ""
 
-#: service/models/session.ts:120
+#: service/models/session.ts:124
 msgctxt "auth.model.Session.fields"
 msgid "IP Address"
 msgstr ""
 
-#: service/models/session.ts:143
+#: service/models/session.ts:147
 msgctxt "auth.model.Session.fields"
 msgid "Last Activity"
 msgstr ""
 
-#: service/models/session.ts:174
+#: service/models/session.ts:178
 msgctxt "auth.model.Session.fields"
 msgid "Metadata"
 msgstr ""
 
-#: service/models/session.ts:155
+#: service/models/session.ts:159
 msgctxt "auth.model.Session.fields"
 msgid "Revoked"
 msgstr ""
 
-#: service/models/session.ts:161
+#: service/models/session.ts:165
 msgctxt "auth.model.Session.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/session.ts:65
+#: service/models/session.ts:69
 msgctxt "auth.model.Session.fields"
 msgid "Token JTI identifier, not the bearer secret."
 msgstr ""
 
-#: service/models/session.ts:81
+#: service/models/session.ts:85
 msgctxt "auth.model.Session.fields"
 msgid "Token row whose Token ID equals the session access-token JTI."
 msgstr ""
 
-#: service/models/session.ts:52
+#: service/models/session.ts:56
 msgctxt "auth.model.Session.fields"
 msgid "User"
 msgstr ""
 
-#: service/models/token.ts:112
+#: service/models/token.ts:116
 msgctxt "auth.model.Token.fields"
 msgid "Access"
 msgstr ""
 
-#: service/models/token.ts:119
+#: service/models/token.ts:123
 msgctxt "auth.model.Token.fields"
 msgid "Access or refresh. Other values are rejected."
 msgstr ""
@@ -424,62 +424,62 @@ msgctxt "auth.model.Token.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/token.ts:133
+#: service/models/token.ts:137
 msgctxt "auth.model.Token.fields"
 msgid "Expires At"
 msgstr ""
 
-#: service/models/token.ts:81
+#: service/models/token.ts:85
 msgctxt "auth.model.Token.fields"
 msgid "Login sessions bound to this token JTI. Refresh does not move the binding."
 msgstr ""
 
-#: service/models/token.ts:179
+#: service/models/token.ts:183
 msgctxt "auth.model.Token.fields"
 msgid "Metadata"
 msgstr ""
 
-#: service/models/token.ts:113
+#: service/models/token.ts:117
 msgctxt "auth.model.Token.fields"
 msgid "Refresh"
 msgstr ""
 
-#: service/models/token.ts:169
+#: service/models/token.ts:173
 msgctxt "auth.model.Token.fields"
 msgid "Revocation Reason"
 msgstr ""
 
-#: service/models/token.ts:146
+#: service/models/token.ts:150
 msgctxt "auth.model.Token.fields"
 msgid "Revoked"
 msgstr ""
 
-#: service/models/token.ts:157
+#: service/models/token.ts:161
 msgctxt "auth.model.Token.fields"
 msgid "Revoked At"
 msgstr ""
 
-#: service/models/token.ts:80
+#: service/models/token.ts:84
 msgctxt "auth.model.Token.fields"
 msgid "Sessions"
 msgstr ""
 
-#: service/models/token.ts:65
+#: service/models/token.ts:69
 msgctxt "auth.model.Token.fields"
 msgid "Stable id embedded in the signed token payload."
 msgstr ""
 
-#: service/models/token.ts:64
+#: service/models/token.ts:68
 msgctxt "auth.model.Token.fields"
 msgid "Token ID"
 msgstr ""
 
-#: service/models/token.ts:118
+#: service/models/token.ts:122
 msgctxt "auth.model.Token.fields"
 msgid "Type"
 msgstr ""
 
-#: service/models/token.ts:51
+#: service/models/token.ts:55
 msgctxt "auth.model.Token.fields"
 msgid "User"
 msgstr ""
@@ -740,14 +740,19 @@ msgctxt "service/models/role_ui_resource"
 msgid "invalid RoleUiResource Allow: must be a boolean"
 msgstr ""
 
-#: service/models/session.ts:211
+#: service/models/session.ts:215
 msgctxt "service/models/session"
 msgid "Failed to revoke session"
 msgstr ""
 
-#: service/models/session.ts:240
+#: service/models/session.ts:244
 msgctxt "service/models/session"
 msgid "Failed to revoke user sessions"
+msgstr ""
+
+#: service/models/session.ts:44
+msgctxt "service/models/session"
+msgid "Session"
 msgstr ""
 
 #: service/models/session.ts:20
@@ -755,39 +760,44 @@ msgctxt "service/models/session"
 msgid "Session status must be active, expired, or revoked"
 msgstr ""
 
-#: service/models/token.ts:210
-#: service/models/token.ts:257
-#: service/models/token.ts:306
-#: service/models/token.ts:328
-#: service/models/token.ts:354
-#: service/models/token.ts:400
+#: service/models/token.ts:214
+#: service/models/token.ts:261
+#: service/models/token.ts:310
+#: service/models/token.ts:332
+#: service/models/token.ts:358
+#: service/models/token.ts:404
 msgctxt "service/models/token"
 msgid "Auth service is disabled"
 msgstr ""
 
-#: service/models/token.ts:245
+#: service/models/token.ts:249
 msgctxt "service/models/token"
 msgid "Failed to create token pair"
 msgstr ""
 
-#: service/models/token.ts:294
+#: service/models/token.ts:298
 msgctxt "service/models/token"
 msgid "Failed to refresh tokens"
 msgstr ""
 
-#: service/models/token.ts:316
+#: service/models/token.ts:320
 msgctxt "service/models/token"
 msgid "Failed to revoke token"
 msgstr ""
 
-#: service/models/token.ts:388
+#: service/models/token.ts:392
 msgctxt "service/models/token"
 msgid "Failed to revoke user access tokens"
 msgstr ""
 
-#: service/models/token.ts:338
+#: service/models/token.ts:342
 msgctxt "service/models/token"
 msgid "Failed to revoke user tokens"
+msgstr ""
+
+#: service/models/token.ts:43
+msgctxt "service/models/token"
+msgid "Token"
 msgstr ""
 
 #: service/models/token.ts:19
@@ -795,12 +805,12 @@ msgctxt "service/models/token"
 msgid "Token type must be access or refresh"
 msgstr ""
 
-#: service/models/token.ts:410
+#: service/models/token.ts:414
 msgctxt "service/models/token"
 msgid "Token validation failed"
 msgstr ""
 
-#: service/models/token.ts:361
+#: service/models/token.ts:365
 msgctxt "service/models/token"
 msgid "userId is required"
 msgstr ""
@@ -2578,38 +2588,38 @@ msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:128
+#: web/views/RoleDataRulesField.vue:130
 msgctxt "web/views/RoleDataRulesField"
 msgid "All fields"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:134
+#: web/views/RoleDataRulesField.vue:136
 msgctxt "web/views/RoleDataRulesField"
 msgid "All methods"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:169
+#: web/views/RoleDataRulesField.vue:171
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:172
+#: web/views/RoleDataRulesField.vue:174
 msgctxt "web/views/RoleDataRulesField"
 msgid "Field Rules (Global)"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:129
-#: web/views/RoleDataRulesField.vue:135
+#: web/views/RoleDataRulesField.vue:131
+#: web/views/RoleDataRulesField.vue:137
 msgctxt "web/views/RoleDataRulesField"
 msgid "Global"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:170
+#: web/views/RoleDataRulesField.vue:172
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:173
+#: web/views/RoleDataRulesField.vue:175
 msgctxt "web/views/RoleDataRulesField"
 msgid "Method Access (Global)"
 msgstr ""
@@ -2619,12 +2629,12 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "No applications"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:168
+#: web/views/RoleDataRulesField.vue:170
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:171
+#: web/views/RoleDataRulesField.vue:173
 msgctxt "web/views/RoleDataRulesField"
 msgid "Record Rules (Global)"
 msgstr ""
@@ -2634,7 +2644,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Select a record, field, or method leaf to edit rules for that scope."
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:166
+#: web/views/RoleDataRulesField.vue:168
 msgctxt "web/views/RoleDataRulesField"
 msgid "Service Permissions"
 msgstr ""
@@ -2644,7 +2654,7 @@ msgctxt "web/views/RoleDataRulesField"
 msgid "Service permission catalog"
 msgstr ""
 
-#: web/views/RoleDataRulesField.vue:167
+#: web/views/RoleDataRulesField.vue:169
 msgctxt "web/views/RoleDataRulesField"
 msgid "Unassigned"
 msgstr ""
@@ -3010,27 +3020,27 @@ msgctxt "web/views/RoleRecordRuleListView"
 msgid "Global"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:156
+#: web/views/RoleUiAccessField.vue:161
 msgctxt "web/views/RoleUiAccessField"
 msgid "Action"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:268
+#: web/views/RoleUiAccessField.vue:273
 msgctxt "web/views/RoleUiAccessField"
 msgid "Actions"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:198
+#: web/views/RoleUiAccessField.vue:203
 msgctxt "web/views/RoleUiAccessField"
 msgid "Allow all UI resources"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:209
+#: web/views/RoleUiAccessField.vue:214
 msgctxt "web/views/RoleUiAccessField"
 msgid "Allow all UI resources in this application"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:206
+#: web/views/RoleUiAccessField.vue:211
 msgctxt "web/views/RoleUiAccessField"
 msgid "Application"
 msgstr ""
@@ -3050,8 +3060,8 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "Denied on the UI Resources ledger. Turn the switch on to allow this scope."
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:197
-#: web/views/RoleUiAccessField.vue:316
+#: web/views/RoleUiAccessField.vue:202
+#: web/views/RoleUiAccessField.vue:321
 msgctxt "web/views/RoleUiAccessField"
 msgid "Global"
 msgstr ""
@@ -3061,7 +3071,7 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "Loading…"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:156
+#: web/views/RoleUiAccessField.vue:161
 msgctxt "web/views/RoleUiAccessField"
 msgid "Menu"
 msgstr ""
@@ -3071,12 +3081,12 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "No UI permissions"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:156
+#: web/views/RoleUiAccessField.vue:161
 msgctxt "web/views/RoleUiAccessField"
 msgid "Route"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:252
+#: web/views/RoleUiAccessField.vue:257
 msgctxt "web/views/RoleUiAccessField"
 msgid "Routes"
 msgstr ""
@@ -3086,17 +3096,17 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "Select Global, an application, or a menu to edit its switches, routes, and actions."
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:223
+#: web/views/RoleUiAccessField.vue:228
 msgctxt "web/views/RoleUiAccessField"
 msgid "This menu"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:236
+#: web/views/RoleUiAccessField.vue:241
 msgctxt "web/views/RoleUiAccessField"
 msgid "This route"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:315
+#: web/views/RoleUiAccessField.vue:320
 msgctxt "web/views/RoleUiAccessField"
 msgid "UI Permissions"
 msgstr ""
@@ -3106,7 +3116,7 @@ msgctxt "web/views/RoleUiAccessField"
 msgid "UI permission catalog"
 msgstr ""
 
-#: web/views/RoleUiAccessField.vue:317
+#: web/views/RoleUiAccessField.vue:322
 msgctxt "web/views/RoleUiAccessField"
 msgid "Ungrouped routes"
 msgstr ""

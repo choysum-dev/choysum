@@ -29,7 +29,7 @@ function assertSessionStatus(values: Record<string, unknown> | null | undefined)
 @Model('Session')
 export default class Session extends BaseModel {
   /**
-   * Chrome title: session record id. Username, status, and IP stay on the form.
+   * Chrome title: translated Session prefix · record id. Username, status, and IP stay on the form.
    */
   @Field({
     type: 'varchar',
@@ -40,7 +40,11 @@ export default class Session extends BaseModel {
 
   @SqlCompute<Session>('DisplayName')
   sqlDisplayName() {
-    return this.$sql.field('Id');
+    return this.$sql.str.concatWs!(
+      ' · ',
+      _t('Session', { scope: 'service/models/session' }),
+      this.$sql.field('Id'),
+    );
   }
 
   /**

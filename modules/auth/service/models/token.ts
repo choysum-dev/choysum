@@ -28,7 +28,7 @@ function assertTokenType(values: Record<string, unknown> | null | undefined): vo
 @Model('Token')
 export default class Token extends BaseModel {
   /**
-   * Chrome title: token record id. Username, type, revoked, and TokenId stay on the form.
+   * Chrome title: translated Token prefix · record id. Username, type, revoked, and TokenId stay on the form.
    */
   @Field({
     type: 'varchar',
@@ -39,7 +39,11 @@ export default class Token extends BaseModel {
 
   @SqlCompute<Token>('DisplayName')
   sqlDisplayName() {
-    return this.$sql.field('Id');
+    return this.$sql.str.concatWs!(
+      ' · ',
+      _t('Token', { scope: 'service/models/token' }),
+      this.$sql.field('Id'),
+    );
   }
 
   /**
