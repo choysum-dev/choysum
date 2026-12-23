@@ -68,7 +68,8 @@ func catalogSchemaStateFor(db *gorm.DB) *catalogSchemaState {
 
 // ensureCatalogSchemaMigrated AutoMigrates CatalogEntities at most once per
 // underlying sql.DB in this process (success only), then re-checks the effective
-// app/name unique index when meta_model exists.
+// app/name unique index when meta_model exists and drops leftover exclusive
+// unique indexes on menu_route.route_ui_resource_id.
 func ensureCatalogSchemaMigrated(db *gorm.DB) error {
 	if db == nil {
 		return fmt.Errorf("ensure catalog schema: db is nil")
@@ -81,7 +82,10 @@ func ensureCatalogSchemaMigrated(db *gorm.DB) error {
 		// Pointer-keyed memo can outlive a closed pool; refuse a hit when the
 		// sentinel ops table is missing on this DB.
 		if db.Migrator().HasTable(&modmeta.ModuleOperation{}) {
-			return ensureEffectiveAppNameIndexIfModelExists(db)
+			if err := ensureEffectiveAppNameIndexIfModelExists(db); err != nil {
+				return err
+			}
+			return ensureMenuRouteManyToManyIfTableExists(db)
 		}
 		st.done = false
 	}
@@ -92,8 +96,18 @@ func ensureCatalogSchemaMigrated(db *gorm.DB) error {
 	if err := ensureEffectiveAppNameIndexIfModelExists(db); err != nil {
 		return err
 	}
+	if err := ensureMenuRouteManyToManyIfTableExists(db); err != nil {
+		return err
+	}
 
 	st.done = true
+	return nil
+}
+
+func ensureMenuRouteManyToManyIfTableExists(db *gorm.DB) error {
+	if err := modmeta.EnsureUiResourceMenuRouteManyToMany(db); err != nil {
+		return fmt.Errorf("ensure menu_route many-to-many: %w", err)
+	}
 	return nil
 }
 

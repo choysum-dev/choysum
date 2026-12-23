@@ -10,6 +10,8 @@ import {
   buildRoleUiAccessMenuChildren,
   buildRoleUiAccessUngroupedChildren,
   countRoleUiAccessForNode,
+  countRoleUiAccessGrantForNode,
+  mergeRoleUiAccessJoins,
   mergeRoleUiAccessResources,
   defaultRoleUiAccessRecord,
   isRoleUiAccessDenied,
@@ -36,6 +38,7 @@ const sampleResources = [
     Name: 'access',
     Type: 'MENU',
     ParentId: null,
+    ParentPath: 'menu-access/',
     Sequence: 1,
   },
   {
@@ -44,6 +47,7 @@ const sampleResources = [
     Name: 'users',
     Type: 'MENU',
     ParentId: 'menu-access',
+    ParentPath: 'menu-access/menu-users/',
     Sequence: 1,
     UiPath: '/auth/users',
     MetaApplicationId: 'app-auth',
@@ -54,6 +58,7 @@ const sampleResources = [
     Name: 'roles',
     Type: 'MENU',
     ParentId: 'menu-access',
+    ParentPath: 'menu-access/menu-roles/',
     Sequence: 2,
     UiPath: '/auth/roles',
     MetaApplicationId: 'app-auth',
@@ -136,6 +141,8 @@ const sampleResources = [
 
 const sampleMenuRoutes = [
   { MenuUiResourceId: 'menu-users', RouteUiResourceId: 'route-users' },
+  { MenuUiResourceId: 'menu-users', RouteUiResourceId: 'route-user-detail' },
+  { MenuUiResourceId: 'menu-users', RouteUiResourceId: 'route-user-create' },
   { MenuUiResourceId: 'menu-roles', RouteUiResourceId: 'route-roles' },
 ];
 const sampleRouteActions = [
@@ -221,7 +228,7 @@ test('buildRoleUiAccessCatalog keeps ParentId menus and omits ROUTE/ACTION leave
   });
 });
 
-test('pagesForMenu adds prefix siblings and does not steal another menu path', () => {
+test('pagesForMenu uses persisted menu_route links only', () => {
   const index = sampleIndex();
   expect(pagesForMenu(index, 'menu-users')).toEqual([
     'route-users',
@@ -235,9 +242,61 @@ test('pagesForMenu adds prefix siblings and does not steal another menu path', (
     'action-create',
     'action-edit',
   ]);
+  const exactOnly = buildRoleUiAccessIndex(
+    sampleResources,
+    [{ MenuUiResourceId: 'menu-users', RouteUiResourceId: 'route-users' }],
+    sampleRouteActions,
+  );
+  expect(pagesForMenu(exactOnly, 'menu-users')).toEqual(['route-users']);
+  expect(ungroupedRoutes(exactOnly)).toEqual([
+    'route-login',
+    'route-roles',
+    'route-user-detail',
+    'route-user-create',
+  ]);
 });
 
-test('pagesForMenu attaches per-application create/detail routes to that app menu', () => {
+test('pagesForMenu lists a shared route on every linked menu', () => {
+  const index = buildRoleUiAccessIndex(
+    sampleResources,
+    [
+      ...sampleMenuRoutes,
+      { MenuUiResourceId: 'menu-roles', RouteUiResourceId: 'route-users' },
+    ],
+    sampleRouteActions,
+  );
+  expect(pagesForMenu(index, 'menu-users')).toEqual([
+    'route-users',
+    'route-user-detail',
+    'route-user-create',
+  ]);
+  expect(pagesForMenu(index, 'menu-roles')).toEqual(['route-roles', 'route-users']);
+  expect(ungroupedRoutes(index)).toEqual(['route-login']);
+
+  const tree = buildRoleUiAccessCatalog(
+    [{ Id: 'app-auth', Name: 'auth' }],
+    sampleResources,
+    [
+      ...sampleMenuRoutes,
+      { MenuUiResourceId: 'menu-roles', RouteUiResourceId: 'route-users' },
+    ],
+    sampleRouteActions,
+    labels,
+  );
+  const access = tree[0]?.children?.find((n) => n.__id === 'resource:menu-access');
+  const users = access?.children?.find((n) => n.__id === 'resource:menu-users');
+  const roles = access?.children?.find((n) => n.__id === 'resource:menu-roles');
+  const rows = [{ Id: 'r1', MetaApplicationId: null, MetaUiResourceId: 'route-users' }];
+  expect(countRoleUiAccessForNode(users, rows, index)).toBe(1);
+  expect(countRoleUiAccessForNode(roles, rows, index)).toBe(1);
+  expect(countRoleUiAccessForNode(access, rows, index)).toBe(1);
+  expect(countRoleUiAccessGrantForNode(tree[0], rows, index)).toBe(1);
+  expect(countRoleUiAccessGrantForNode(access, rows, index)).toBe(1);
+  expect(countRoleUiAccessGrantForNode(users, rows, index)).toBe(1);
+  expect(countRoleUiAccessGrantForNode(roles, rows, index)).toBe(1);
+});
+
+test('pagesForMenu keeps per-application create/detail routes on the materialized owner menu', () => {
   const resources = [
     {
       Id: 'menu-props-auth',
@@ -297,7 +356,12 @@ test('pagesForMenu attaches per-application create/detail routes to that app men
   ];
   const index = buildRoleUiAccessIndex(
     resources,
-    [{ MenuUiResourceId: 'menu-props-auth', RouteUiResourceId: 'route-props-auth' }],
+    [
+      { MenuUiResourceId: 'menu-props-auth', RouteUiResourceId: 'route-props-auth' },
+      { MenuUiResourceId: 'menu-props-auth', RouteUiResourceId: 'route-props-create' },
+      { MenuUiResourceId: 'menu-props-auth', RouteUiResourceId: 'route-props-detail' },
+      { MenuUiResourceId: 'menu-props-sandbox', RouteUiResourceId: 'route-props-sandbox-create' },
+    ],
     [],
   );
   expect(routePathBelongsToMenu('/web/property-definitions/sandbox', '/web/property-definitions/sandbox/new')).toBe(
@@ -409,6 +473,36 @@ test('buildRoleUiAccessLazyCatalog keeps root menus unloaded and counts from the
   const merged = mergeRoleUiAccessResources(index, [{ Id: 'menu-users', Title: 'Users', Type: 'MENU' }]);
   expect(merged.resourcesById.get('menu-users')?.Title).toBe('Users');
   expect(merged.resourcesById.get('menu-users')?.ParentId).toBe('menu-access');
+});
+
+test('countRoleUiAccessGrantForNode rolls unexpanded ancestor counts from ParentPath', () => {
+  const rootOnly = buildRoleUiAccessIndex(
+    sampleResources.filter((row) => row.Id === 'menu-access' || row.Id === 'menu-base'),
+    [],
+    [],
+  );
+  const tree = buildRoleUiAccessLazyCatalog([{ Id: 'app-auth', Name: 'auth' }], rootOnly, labels);
+  const access = tree[0]?.children?.find((n) => n.__id === 'resource:menu-access');
+  expect(access?.__leafKnown).toBe(true);
+  expect(tree[0]?.children?.some((n) => n.__id === 'ungrouped-routes')).toBe(true);
+
+  let lookup = mergeRoleUiAccessResources(rootOnly, [
+    sampleResources.find((row) => row.Id === 'menu-users')!,
+    sampleResources.find((row) => row.Id === 'route-users')!,
+    sampleResources.find((row) => row.Id === 'route-user-detail')!,
+    sampleResources.find((row) => row.Id === 'action-create')!,
+  ]);
+  lookup = mergeRoleUiAccessJoins(lookup, sampleMenuRoutes, sampleRouteActions);
+  const rows = [
+    { Id: 'g1', MetaApplicationId: null, MetaUiResourceId: null },
+    { Id: 'a1', MetaApplicationId: 'app-auth', MetaUiResourceId: null },
+    { Id: 'r1', MetaApplicationId: null, MetaUiResourceId: 'route-users' },
+    { Id: 'r2', MetaApplicationId: null, MetaUiResourceId: 'action-create' },
+  ];
+  expect(countRoleUiAccessGrantForNode(tree[0], rows, lookup)).toBe(4);
+  expect(countRoleUiAccessGrantForNode(tree[0]?.children?.[0], rows, lookup)).toBe(2);
+  expect(countRoleUiAccessGrantForNode(access, rows, lookup)).toBe(2);
+  expect(countRoleUiAccessGrantForNode(access, [], lookup)).toBe(0);
 });
 
 test('applyRoleUiAccessSwitch upserts Allow and deletes the scope row', () => {

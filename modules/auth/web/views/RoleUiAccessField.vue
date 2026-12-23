@@ -177,8 +177,11 @@ import {
   defaultRoleUiAccessRecord,
   findRoleUiAccessRow,
   buildRoleUiAccessIndex,
-  countRoleUiAccessForNode,
+  countRoleUiAccessGrantForNode,
+  mergeRoleUiAccessJoins,
   mergeRoleUiAccessResources,
+  actionsForRoutes,
+  pagesForMenu,
   ungroupedRoutes,
   isRoleUiAccessDenied,
   isRoleUiAccessSwitchOn,
@@ -234,7 +237,9 @@ const inspectedKey = ref<string | null>(null);
 const applicationLabels = ref<Record<string, string>>({});
 const paneLoading = ref(false);
 const titledResourceIds = new Set<string>();
+const lookedUpGrantIds = new Set<string>();
 let paneSeq = 0;
+let grantLookupSeq = 0;
 const mainEl = ref<HTMLElement | null>(null);
 
 const activeLeaf = computed(() => parseRoleUiAccessLeaf(selectedNode.value));
@@ -482,17 +487,31 @@ const RESOURCE_FIELDS = [
   'Type',
   { ParentId: ['Id'] },
   { MetaApplicationId: ['Id'] },
+  'ParentPath',
   'Sequence',
   'UiPath',
 ] as const;
 
-/** Count skeleton: every resource id and grouping field, without Title / TitleText. */
-const RESOURCE_SKELETON_FIELDS = [
+/** Grant reverse lookup: type and menu ancestry, without titles. */
+const GRANT_LOOKUP_FIELDS = [
   'Id',
-  'Name',
   'Type',
   { ParentId: ['Id'] },
   { MetaApplicationId: ['Id'] },
+  'ParentPath',
+  'UiPath',
+] as const;
+
+/** Child MENU flags for expandability; titles load on expand. */
+const CHILD_MENU_FLAG_FIELDS = ['Id', 'Type', { ParentId: ['Id'] }] as const;
+
+/** Ungrouped folder listing; titles can load with the leftover routes. */
+const UNGROUPED_ROUTE_FIELDS = [
+  'Id',
+  'Name',
+  'Title',
+  'TitleText',
+  'Type',
   'Sequence',
   'UiPath',
 ] as const;
@@ -544,15 +563,126 @@ async function searchResources(condition: unknown, fields: readonly unknown[], l
   return rows;
 }
 
+function grantedResourceIds(): string[] {
+  const ids: string[] = [];
+  for (const row of uiResourceRows.value) {
+    const id = refId(row?.MetaUiResourceId);
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+function applyPaneToNode(node: RoleUiAccessNode | null): void {
+  const leaf = parseRoleUiAccessLeaf(node);
+  if (!node || !leaf) return;
+  if (leaf.scope === 'menu') {
+    const paneRouteIds = pagesForMenu(catalogIndex.value, leaf.resourceId);
+    node.paneRouteIds = paneRouteIds;
+    node.paneActionIds = actionsForRoutes(catalogIndex.value, paneRouteIds);
+    return;
+  }
+  if (leaf.scope === 'ungrouped-route') {
+    node.paneRouteIds = [leaf.resourceId];
+    node.paneActionIds = actionsForRoutes(catalogIndex.value, [leaf.resourceId]);
+  }
+}
+
+async function searchMenuRoutes(condition: unknown): Promise<any[]> {
+  const menuRouteStore = createModelStore('meta.MetaUiResourceMenuRoute');
+  const rows = asRows(
+    await menuRouteStore.Search(condition as any, {
+      fields: [...MENU_ROUTE_FIELDS],
+      limit: JOIN_LIMIT,
+    } as any),
+  );
+  assertCompleteSearch(rows, JOIN_LIMIT, 'MetaUiResourceMenuRoute');
+  return rows;
+}
+
+async function searchRouteActions(condition: unknown): Promise<any[]> {
+  const routeActionStore = createModelStore('meta.MetaUiResourceRouteAction');
+  const rows = asRows(
+    await routeActionStore.Search(condition as any, {
+      fields: [...ROUTE_ACTION_FIELDS],
+      limit: JOIN_LIMIT,
+    } as any),
+  );
+  assertCompleteSearch(rows, JOIN_LIMIT, 'MetaUiResourceRouteAction');
+  return rows;
+}
+
+async function ensureGrantLookup(): Promise<void> {
+  const missing = grantedResourceIds().filter((id) => !lookedUpGrantIds.has(id));
+  if (!missing.length) return;
+  const seq = ++grantLookupSeq;
+  try {
+  const grantedRows = await searchResources(['Id', 'in', missing], GRANT_LOOKUP_FIELDS, RESOURCE_LIMIT);
+  if (seq !== grantLookupSeq) return;
+  catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, grantedRows);
+
+  const actionIds = grantedRows
+    .filter((row) => String(row?.Type || '').trim().toUpperCase() === 'ACTION')
+    .map((row) => refId(row?.Id))
+    .filter(Boolean);
+  let routeActionRows: any[] = [];
+  if (actionIds.length) {
+    routeActionRows = await searchRouteActions(['ActionUiResourceId', 'in', actionIds]);
+    if (seq !== grantLookupSeq) return;
+    catalogIndex.value = mergeRoleUiAccessJoins(catalogIndex.value, [], routeActionRows);
+  }
+
+  const routeIds = [
+    ...grantedRows
+      .filter((row) => String(row?.Type || '').trim().toUpperCase() === 'ROUTE')
+      .map((row) => refId(row?.Id)),
+    ...routeActionRows.map((row) => refId(row?.RouteUiResourceId)),
+  ].filter((id, index, all) => !!id && all.indexOf(id) === index);
+
+  const missingRouteIds = routeIds.filter((id) => !catalogIndex.value.resourcesById.has(id));
+  if (missingRouteIds.length) {
+    const routeRows = await searchResources(['Id', 'in', missingRouteIds], GRANT_LOOKUP_FIELDS, RESOURCE_LIMIT);
+    if (seq !== grantLookupSeq) return;
+    catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, routeRows);
+  }
+
+  let menuRouteRows: any[] = [];
+  if (routeIds.length) {
+    menuRouteRows = await searchMenuRoutes(['RouteUiResourceId', 'in', routeIds]);
+    if (seq !== grantLookupSeq) return;
+    catalogIndex.value = mergeRoleUiAccessJoins(catalogIndex.value, menuRouteRows, []);
+  }
+
+  const menuIds = [
+    ...grantedRows
+      .filter((row) => String(row?.Type || '').trim().toUpperCase() === 'MENU')
+      .map((row) => refId(row?.Id)),
+    ...menuRouteRows.map((row) => refId(row?.MenuUiResourceId)),
+  ].filter((id, index, all) => !!id && all.indexOf(id) === index);
+  const missingMenuIds = menuIds.filter((id) => {
+    const row = catalogIndex.value.resourcesById.get(id);
+    return !row || !String(row.ParentPath || '').trim();
+  });
+  if (missingMenuIds.length) {
+    const menuRows = await searchResources(['Id', 'in', missingMenuIds], GRANT_LOOKUP_FIELDS, RESOURCE_LIMIT);
+    if (seq !== grantLookupSeq) return;
+    catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, menuRows);
+  }
+
+  for (const id of missing) lookedUpGrantIds.add(id);
+  } catch (e) {
+    if (seq !== grantLookupSeq) return;
+    console.warn('[RoleUiAccessField] grant lookup failed', e);
+  }
+}
+
 async function loadCatalog(): Promise<void> {
   catalogLoading.value = true;
   titledResourceIds.clear();
+  lookedUpGrantIds.clear();
   try {
     const appStore = createModelStore('meta.MetaApplication');
     const moduleStore = createModelStore('meta.MetaModule');
-    const menuRouteStore = createModelStore('meta.MetaUiResourceMenuRoute');
-    const routeActionStore = createModelStore('meta.MetaUiResourceRouteAction');
-    const [apps, modules, rootMenus, skeleton, menuRoutes, routeActions] = await Promise.all([
+    const [apps, modules, rootMenus] = await Promise.all([
       appStore.Search([], { fields: ['Id', 'Name'], limit: APP_LIMIT } as any),
       moduleStore.Search([], { fields: ['Name', 'Category'], limit: APP_LIMIT } as any),
       searchResources(
@@ -560,31 +690,22 @@ async function loadCatalog(): Promise<void> {
         RESOURCE_FIELDS,
         RESOURCE_LIMIT,
       ),
-      searchResources([], RESOURCE_SKELETON_FIELDS, RESOURCE_LIMIT),
-      menuRouteStore.Search([], {
-        fields: [...MENU_ROUTE_FIELDS],
-        limit: JOIN_LIMIT,
-      } as any),
-      routeActionStore.Search([], {
-        fields: [...ROUTE_ACTION_FIELDS],
-        limit: JOIN_LIMIT,
-      } as any),
     ]);
     const appRows = asRows(apps) as RoleUiAccessApplication[];
     const moduleRows = asRows(modules) as RoleUiAccessModule[];
     const rootRows = asRows(rootMenus) as RoleUiAccessResource[];
-    const skeletonRows = asRows(skeleton) as RoleUiAccessResource[];
-    const menuRouteRows = asRows(menuRoutes);
-    const routeActionRows = asRows(routeActions);
     assertCompleteSearch(appRows, APP_LIMIT, 'MetaApplication');
     assertCompleteSearch(moduleRows, APP_LIMIT, 'MetaModule');
-    assertCompleteSearch(menuRouteRows, JOIN_LIMIT, 'MetaUiResourceMenuRoute');
-    assertCompleteSearch(routeActionRows, JOIN_LIMIT, 'MetaUiResourceRouteAction');
     rememberTitledResources(rootRows);
-    const index = mergeRoleUiAccessResources(
-      buildRoleUiAccessIndex(skeletonRows, menuRouteRows, routeActionRows),
-      rootRows,
-    );
+    const rootIds = rootRows.map((row) => refId(row?.Id)).filter(Boolean);
+    const childFlags = rootIds.length
+      ? await searchResources(
+          { And: [['Type', '=', 'MENU'], ['ParentId', 'in', rootIds]] },
+          CHILD_MENU_FLAG_FIELDS,
+          RESOURCE_LIMIT,
+        )
+      : [];
+    let index = mergeRoleUiAccessResources(buildRoleUiAccessIndex(rootRows, [], []), childFlags);
     const labelsByApp: Record<string, string> = {};
     const titledRows = [...index.resourcesById.values()];
     for (const app of appRows) {
@@ -603,6 +724,7 @@ async function loadCatalog(): Promise<void> {
     applicationLabels.value = labelsByApp;
     catalogIndex.value = index;
     catalog.value = buildRoleUiAccessLazyCatalog(appRows, index, catalogLabels());
+    await ensureGrantLookup();
   } catch (e) {
     console.warn('[RoleUiAccessField] catalog load failed', e);
     applicationLabels.value = {};
@@ -618,11 +740,17 @@ const loadTreeChildren: ChoyTreeLoadFn = async (node: ChoyTreeNodeProxy, resolve
   const data = node?.data as RoleUiAccessNode | undefined;
   try {
     if (data?.__id === 'ungrouped-routes') {
-      const ids = ungroupedRoutes(catalogIndex.value);
-      if (ids.length) {
-        const rows = await searchResources(['Id', 'in', ids], RESOURCE_FIELDS, RESOURCE_LIMIT);
-        rememberTitledResources(rows);
-        catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, rows);
+      const routeRows = await searchResources(
+        { And: [['Type', '=', 'ROUTE']] },
+        UNGROUPED_ROUTE_FIELDS,
+        RESOURCE_LIMIT,
+      );
+      rememberTitledResources(routeRows);
+      catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, routeRows);
+      const routeIds = routeRows.map((row) => refId(row?.Id)).filter(Boolean);
+      if (routeIds.length) {
+        const menuRouteRows = await searchMenuRoutes(['RouteUiResourceId', 'in', routeIds]);
+        catalogIndex.value = mergeRoleUiAccessJoins(catalogIndex.value, menuRouteRows, []);
       }
       resolve(buildRoleUiAccessUngroupedChildren(catalogIndex.value));
       return;
@@ -636,6 +764,15 @@ const loadTreeChildren: ChoyTreeLoadFn = async (node: ChoyTreeNodeProxy, resolve
       );
       rememberTitledResources(rows);
       catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, rows);
+      const childIds = rows.map((row) => refId(row?.Id)).filter(Boolean);
+      if (childIds.length) {
+        const grandchildFlags = await searchResources(
+          { And: [['Type', '=', 'MENU'], ['ParentId', 'in', childIds]] },
+          CHILD_MENU_FLAG_FIELDS,
+          RESOURCE_LIMIT,
+        );
+        catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, grandchildFlags);
+      }
       resolve(buildRoleUiAccessMenuChildren(catalogIndex.value, leaf.resourceId));
       return;
     }
@@ -646,20 +783,61 @@ const loadTreeChildren: ChoyTreeLoadFn = async (node: ChoyTreeNodeProxy, resolve
   }
 };
 
-/** Fetch titles for the selected menu/route pane; tree labels already loaded stay cached. */
-async function ensurePaneTitles(node: RoleUiAccessNode | null): Promise<void> {
-  const ids = paneTitleIds(node).filter((id) => !titledResourceIds.has(id));
-  const seq = ++paneSeq;
-  if (!ids.length) {
-    paneLoading.value = false;
-    return;
+async function loadPaneResources(node: RoleUiAccessNode | null): Promise<void> {
+  const leaf = parseRoleUiAccessLeaf(node);
+  if (!leaf || (leaf.scope !== 'menu' && leaf.scope !== 'ungrouped-route')) return;
+  if (leaf.scope === 'menu') {
+    const menuRouteRows = await searchMenuRoutes(['MenuUiResourceId', '=', leaf.resourceId]);
+    catalogIndex.value = mergeRoleUiAccessJoins(catalogIndex.value, menuRouteRows, []);
+    const routeIds = menuRouteRows.map((row) => refId(row?.RouteUiResourceId)).filter(Boolean);
+    if (routeIds.length) {
+      const routeRows = await searchResources(['Id', 'in', routeIds], RESOURCE_FIELDS, RESOURCE_LIMIT);
+      rememberTitledResources(routeRows);
+      catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, routeRows);
+      const routeActionRows = await searchRouteActions(['RouteUiResourceId', 'in', routeIds]);
+      catalogIndex.value = mergeRoleUiAccessJoins(catalogIndex.value, [], routeActionRows);
+      const actionIds = routeActionRows.map((row) => refId(row?.ActionUiResourceId)).filter(Boolean);
+      const missingActions = actionIds.filter((id) => !titledResourceIds.has(id));
+      if (missingActions.length) {
+        const actionRows = await searchResources(['Id', 'in', missingActions], RESOURCE_FIELDS, RESOURCE_LIMIT);
+        rememberTitledResources(actionRows);
+        catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, actionRows);
+      }
+    }
+  } else {
+    if (!catalogIndex.value.resourcesById.has(leaf.resourceId) || !titledResourceIds.has(leaf.resourceId)) {
+      const routeRows = await searchResources(['Id', 'in', [leaf.resourceId]], RESOURCE_FIELDS, RESOURCE_LIMIT);
+      rememberTitledResources(routeRows);
+      catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, routeRows);
+    }
+    const routeActionRows = await searchRouteActions(['RouteUiResourceId', '=', leaf.resourceId]);
+    catalogIndex.value = mergeRoleUiAccessJoins(catalogIndex.value, [], routeActionRows);
+    const actionIds = routeActionRows.map((row) => refId(row?.ActionUiResourceId)).filter(Boolean);
+    const missingActions = actionIds.filter((id) => !titledResourceIds.has(id));
+    if (missingActions.length) {
+      const actionRows = await searchResources(['Id', 'in', missingActions], RESOURCE_FIELDS, RESOURCE_LIMIT);
+      rememberTitledResources(actionRows);
+      catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, actionRows);
+    }
   }
+  applyPaneToNode(node);
+}
+
+/** Fetch pane joins and titles for the selected menu/route. */
+async function ensurePaneTitles(node: RoleUiAccessNode | null): Promise<void> {
+  const seq = ++paneSeq;
   paneLoading.value = true;
   try {
-    const rows = await searchResources(['Id', 'in', ids], RESOURCE_FIELDS, RESOURCE_LIMIT);
+    await loadPaneResources(node);
     if (seq !== paneSeq) return;
-    rememberTitledResources(rows);
-    catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, rows);
+    const ids = paneTitleIds(node).filter((id) => !titledResourceIds.has(id));
+    if (ids.length) {
+      const rows = await searchResources(['Id', 'in', ids], RESOURCE_FIELDS, RESOURCE_LIMIT);
+      if (seq !== paneSeq) return;
+      rememberTitledResources(rows);
+      catalogIndex.value = mergeRoleUiAccessResources(catalogIndex.value, rows);
+      applyPaneToNode(node);
+    }
   } catch (e) {
     if (seq !== paneSeq) return;
     console.warn('[RoleUiAccessField] pane title load failed', e);
@@ -708,7 +886,7 @@ function setPaneItem(item: PaneItem, on: boolean): void {
 }
 
 function grantCountForNode(node: unknown): number {
-  return countRoleUiAccessForNode(node as RoleUiAccessNode, uiResourceRows.value, catalogIndex.value);
+  return countRoleUiAccessGrantForNode(node as RoleUiAccessNode, uiResourceRows.value, catalogIndex.value);
 }
 
 function nodeLabel(node: RoleUiAccessNode | null | undefined): string {
@@ -747,6 +925,14 @@ function toTreeWidthNodes(nodes: RoleUiAccessNode[] | undefined): TreeNavWidthNo
 }
 
 const treeWidthNodes = computed(() => toTreeWidthNodes(catalog.value));
+
+watch(
+  uiResourceRows,
+  () => {
+    void ensureGrantLookup();
+  },
+  { deep: true },
+);
 
 onMounted(() => {
   void loadCatalog();

@@ -64,6 +64,7 @@ export type RoleUiAccessResource = {
   TitleText?: unknown;
   Type?: unknown;
   ParentId?: unknown;
+  ParentPath?: unknown;
   Sequence?: unknown;
   Requires?: unknown;
   UiPath?: unknown;
@@ -83,9 +84,10 @@ export type RoleUiAccessRouteAction = {
 /** Join indexes used by the menu tree and the right-hand page/action groups. */
 export type RoleUiAccessIndex = {
   resourcesById: Map<string, RoleUiAccessResource>;
-  menuIdByRouteId: Map<string, string>;
+  menuIdByRouteId: Map<string, string[]>;
   exactRouteIdsByMenuId: Map<string, string[]>;
   actionIdsByRouteId: Map<string, string[]>;
+  routeIdsByActionId: Map<string, string[]>;
 };
 
 function resourceTypeOf(value: unknown): RoleUiAccessResourceType | '' {
@@ -225,7 +227,7 @@ function uniquePreserve(ids: string[]): string[] {
 }
 
 /**
- * Build join indexes for MENU → ROUTE exact links, prefix siblings, and ROUTE → ACTION.
+ * Build join indexes for persisted MENU → ROUTE links and ROUTE → ACTION.
  */
 export function buildRoleUiAccessIndex(
   resources: RoleUiAccessResource[],
@@ -239,7 +241,7 @@ export function buildRoleUiAccessIndex(
     resourcesById.set(id, row);
   }
 
-  const menuIdByRouteId = new Map<string, string>();
+  const menuIdByRouteId = new Map<string, string[]>();
   const exactRouteIdsByMenuId = new Map<string, string[]>();
   for (const link of menuRoutes || []) {
     const menuId = refId(link?.MenuUiResourceId);
@@ -247,52 +249,40 @@ export function buildRoleUiAccessIndex(
     if (!menuId || !routeId || !resourcesById.has(routeId)) continue;
     if (resourceTypeOf(resourcesById.get(routeId)?.Type) !== 'ROUTE') continue;
     if (resourceTypeOf(resourcesById.get(menuId)?.Type) !== 'MENU') continue;
-    menuIdByRouteId.set(routeId, menuId);
-    const list = exactRouteIdsByMenuId.get(menuId) || [];
-    if (!list.includes(routeId)) list.push(routeId);
-    exactRouteIdsByMenuId.set(menuId, list);
+    pushUniqueId(menuIdByRouteId, routeId, menuId);
+    pushUniqueId(exactRouteIdsByMenuId, menuId, routeId);
   }
 
   const actionIdsByRouteId = new Map<string, string[]>();
+  const routeIdsByActionId = new Map<string, string[]>();
   for (const link of routeActions || []) {
     const routeId = refId(link?.RouteUiResourceId);
     const actionId = refId(link?.ActionUiResourceId);
-    if (!routeId || !actionId || !resourcesById.has(actionId)) continue;
-    if (resourceTypeOf(resourcesById.get(actionId)?.Type) !== 'ACTION') continue;
-    const list = actionIdsByRouteId.get(routeId) || [];
-    if (!list.includes(actionId)) list.push(actionId);
-    actionIdsByRouteId.set(routeId, list);
+    if (!routeId || !actionId) continue;
+    if (resourcesById.has(actionId) && resourceTypeOf(resourcesById.get(actionId)?.Type) !== 'ACTION') {
+      continue;
+    }
+    const actions = actionIdsByRouteId.get(routeId) || [];
+    if (!actions.includes(actionId)) actions.push(actionId);
+    actionIdsByRouteId.set(routeId, actions);
+    const routes = routeIdsByActionId.get(actionId) || [];
+    if (!routes.includes(routeId)) routes.push(routeId);
+    routeIdsByActionId.set(actionId, routes);
   }
 
-  return { resourcesById, menuIdByRouteId, exactRouteIdsByMenuId, actionIdsByRouteId };
-}
-
-function routeOwnedByOtherMenu(index: RoleUiAccessIndex, routeId: string, menuId: string): boolean {
-  const owner = index.menuIdByRouteId.get(routeId);
-  return !!owner && owner !== menuId;
+  return { resourcesById, menuIdByRouteId, exactRouteIdsByMenuId, actionIdsByRouteId, routeIdsByActionId };
 }
 
 /**
- * Routes for a MENU: exact menu_route links, plus sibling routes whose path is the
- * menu path, a descendant segment, or a parameterized child of that prefix.
- * Routes already mapped to another menu stay out. Menu path `/` does not expand.
+ * Routes for a MENU: persisted menu_route links only.
+ * Prefix grouping is materialized at catalog sync; a route may belong to many menus.
  */
 export function pagesForMenu(index: RoleUiAccessIndex, menuId: string): string[] {
   const id = String(menuId || '').trim();
   if (!id) return [];
   const menu = index.resourcesById.get(id);
-  if (!menu || resourceTypeOf(menu.Type) !== 'MENU') return [];
-
-  const ids = new Set<string>(index.exactRouteIdsByMenuId.get(id) || []);
-  const menuPath = normalizeRoleUiAccessPath(menu.UiPath);
-  if (menuPath && menuPath !== '/') {
-    for (const [routeId, row] of index.resourcesById) {
-      if (resourceTypeOf(row?.Type) !== 'ROUTE') continue;
-      if (routeOwnedByOtherMenu(index, routeId, id)) continue;
-      if (routePathBelongsToMenu(menuPath, row.UiPath)) ids.add(routeId);
-    }
-  }
-  return sortResourceIds(index, [...ids]);
+  if (menu && resourceTypeOf(menu.Type) !== 'MENU') return [];
+  return sortResourceIds(index, [...(index.exactRouteIdsByMenuId.get(id) || [])]);
 }
 
 /** Unique ACTION ids declared on the given routes, stable by sequence then label. */
@@ -305,18 +295,13 @@ export function actionsForRoutes(index: RoleUiAccessIndex, routeIds: string[]): 
 }
 
 /**
- * ROUTE ids that no menu claims via exact menu_route or prefix grouping.
+ * ROUTE ids that have no persisted menu_route owner.
  */
 export function ungroupedRoutes(index: RoleUiAccessIndex): string[] {
-  const claimed = new Set<string>();
-  for (const [id, row] of index.resourcesById) {
-    if (resourceTypeOf(row?.Type) !== 'MENU') continue;
-    for (const routeId of pagesForMenu(index, id)) claimed.add(routeId);
-  }
   const leftover: string[] = [];
   for (const [id, row] of index.resourcesById) {
     if (resourceTypeOf(row?.Type) !== 'ROUTE') continue;
-    if (claimed.has(id)) continue;
+    if ((index.menuIdByRouteId.get(id) || []).length) continue;
     leftover.push(id);
   }
   return sortResourceIds(index, leftover);
@@ -353,6 +338,138 @@ export function mergeRoleUiAccessResources(
     resourcesById.set(id, prev ? { ...prev, ...row, Id: id } : row);
   }
   return { ...index, resourcesById };
+}
+
+function pushUniqueId(map: Map<string, string[]>, key: string, value: string): void {
+  if (!key || !value) return;
+  const list = map.get(key) || [];
+  if (!list.includes(value)) list.push(value);
+  map.set(key, list);
+}
+
+/** Merge menu_route / route_action slices without requiring every endpoint in resourcesById. */
+export function mergeRoleUiAccessJoins(
+  index: RoleUiAccessIndex,
+  menuRoutes?: RoleUiAccessMenuRoute[] | null,
+  routeActions?: RoleUiAccessRouteAction[] | null,
+): RoleUiAccessIndex {
+  const menuIdByRouteId = new Map(
+    [...index.menuIdByRouteId.entries()].map(([routeId, menuIds]) => [routeId, menuIds.slice()]),
+  );
+  const exactRouteIdsByMenuId = new Map(
+    [...index.exactRouteIdsByMenuId.entries()].map(([menuId, routeIds]) => [menuId, routeIds.slice()]),
+  );
+  for (const link of menuRoutes || []) {
+    const menuId = refId(link?.MenuUiResourceId);
+    const routeId = refId(link?.RouteUiResourceId);
+    if (!menuId || !routeId) continue;
+    pushUniqueId(menuIdByRouteId, routeId, menuId);
+    pushUniqueId(exactRouteIdsByMenuId, menuId, routeId);
+  }
+
+  const actionIdsByRouteId = new Map(
+    [...index.actionIdsByRouteId.entries()].map(([routeId, actionIds]) => [routeId, actionIds.slice()]),
+  );
+  const routeIdsByActionId = new Map(
+    [...index.routeIdsByActionId.entries()].map(([actionId, routeIds]) => [actionId, routeIds.slice()]),
+  );
+  for (const link of routeActions || []) {
+    const routeId = refId(link?.RouteUiResourceId);
+    const actionId = refId(link?.ActionUiResourceId);
+    if (!routeId || !actionId) continue;
+    pushUniqueId(actionIdsByRouteId, routeId, actionId);
+    pushUniqueId(routeIdsByActionId, actionId, routeId);
+  }
+
+  return {
+    ...index,
+    menuIdByRouteId,
+    exactRouteIdsByMenuId,
+    actionIdsByRouteId,
+    routeIdsByActionId,
+  };
+}
+
+function ancestorMenuIds(row: RoleUiAccessResource | undefined, fallbackId: string): string[] {
+  const path = String(row?.ParentPath ?? '')
+    .split('/')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (path.length) return path;
+  const id = refId(row?.Id) || fallbackId;
+  return id ? [id] : [];
+}
+
+function ownerNodeKeysForResource(index: RoleUiAccessIndex, resourceId: string): string[] {
+  const id = String(resourceId || '').trim();
+  if (!id) return [];
+  const row = index.resourcesById.get(id);
+  const type = resourceTypeOf(row?.Type);
+  if (type === 'MENU') {
+    return ancestorMenuIds(row, id).map((menuId) => `resource:${menuId}`);
+  }
+  if (type === 'ROUTE') {
+    const menuIds = index.menuIdByRouteId.get(id) || [];
+    if (!menuIds.length) return ['ungrouped-routes', `resource:${id}`];
+    const keys: string[] = [];
+    for (const menuId of menuIds) {
+      keys.push(
+        ...ancestorMenuIds(index.resourcesById.get(menuId), menuId).map((ancestorId) => `resource:${ancestorId}`),
+      );
+    }
+    return uniquePreserve(keys);
+  }
+  if (type === 'ACTION') {
+    const keys: string[] = [];
+    for (const routeId of index.routeIdsByActionId?.get(id) || []) {
+      keys.push(...ownerNodeKeysForResource(index, routeId));
+    }
+    return uniquePreserve(keys);
+  }
+  return [];
+}
+
+/**
+ * Count draft UiResources rows for a lazy tree node.
+ * Resource grants roll up MENU ParentPath so unexpanded ancestors stay accurate.
+ */
+export function countRoleUiAccessGrantForNode(
+  node: RoleUiAccessNode | null | undefined,
+  rows: Array<Record<string, any>> | null | undefined,
+  index: RoleUiAccessIndex,
+): number {
+  if (!node) return 0;
+  const leaf = parseRoleUiAccessLeaf(node);
+  if (leaf?.scope === 'global') {
+    return (rows || []).filter((row) => !refId(row?.MetaUiResourceId)).length;
+  }
+  if (leaf?.scope === 'application') {
+    return (rows || []).filter((row) => matchesRoleUiAccessRow(row, leaf)).length;
+  }
+  if (node.__id === 'catalog') {
+    let total = 0;
+    for (const row of rows || []) {
+      const resourceId = refId(row?.MetaUiResourceId);
+      if (!resourceId) {
+        total += 1;
+        continue;
+      }
+      if (ownerNodeKeysForResource(index, resourceId).length) total += 1;
+    }
+    return total;
+  }
+  if (leaf?.scope === 'ungrouped-route') {
+    const actionIds = index.actionIdsByRouteId?.get(leaf.resourceId) || node.paneActionIds || [];
+    return countRowsForResourceIds(rows, [leaf.resourceId, ...actionIds]);
+  }
+
+  let total = 0;
+  for (const row of rows || []) {
+    const resourceId = refId(row?.MetaUiResourceId);
+    if (!resourceId) continue;
+    if (ownerNodeKeysForResource(index, resourceId).includes(node.__id)) total += 1;
+  }
+  return total;
 }
 
 function childMenuIdsByParent(index: RoleUiAccessIndex): Map<string, string[]> {
@@ -477,14 +594,12 @@ export function buildRoleUiAccessLazyCatalog(
     if (node) children.push(node);
   }
 
-  if (ungroupedRoutes(index).length) {
-    children.push({
-      __id: 'ungrouped-routes',
-      __label: labels.ungroupedRoutes,
-      __leafKnown: false,
-      __icon: 'folder',
-    });
-  }
+  children.push({
+    __id: 'ungrouped-routes',
+    __label: labels.ungroupedRoutes,
+    __leafKnown: false,
+    __icon: 'folder',
+  });
 
   return [
     {

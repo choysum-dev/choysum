@@ -8,7 +8,7 @@ import "database/sql"
 type UiResourceMenuRoute struct {
 	BaseModel         `gorm:"embedded"`
 	MenuUiResourceId  sql.NullString `gorm:"type:char(20);not null;uniqueIndex:idx_ui_resource_menu_route_pair;index" json:"menuUiResourceId"`
-	RouteUiResourceId sql.NullString `gorm:"type:char(20);not null;uniqueIndex:idx_ui_resource_menu_route_pair;uniqueIndex;index" json:"routeUiResourceId"`
+	RouteUiResourceId sql.NullString `gorm:"type:char(20);not null;uniqueIndex:idx_ui_resource_menu_route_pair;index" json:"routeUiResourceId"`
 }
 
 func (r *UiResourceMenuRoute) TableName() string {

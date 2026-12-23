@@ -80,6 +80,7 @@ const sampleResources = [
     Name: 'auth.menu.root',
     Type: 'MENU',
     ParentId: null,
+    ParentPath: 'menu-access/',
     Sequence: 1,
   },
   {
@@ -88,6 +89,7 @@ const sampleResources = [
     Name: 'users',
     Type: 'MENU',
     ParentId: 'menu-access',
+    ParentPath: 'menu-access/menu-users/',
     Sequence: 1,
     UiPath: '/auth/users',
   },
@@ -97,6 +99,7 @@ const sampleResources = [
     Name: 'auth.menu.settings_app',
     Type: 'MENU',
     ParentId: null,
+    ParentPath: 'menu-settings-auth/',
     Sequence: 3,
   },
   {
@@ -151,6 +154,16 @@ function resourceMatches(row: (typeof sampleResources)[number], condition: unkno
   return true;
 }
 
+function joinMatches(row: Record<string, unknown>, condition: unknown): boolean {
+  for (const [field, op, value] of conditionLeaves(condition)) {
+    const raw = row[field];
+    const id = raw && typeof raw === 'object' ? (raw as { Id?: unknown }).Id : raw;
+    if (op === '=' && String(id ?? '') !== String(value ?? '')) return false;
+    if (op === 'in' && !(Array.isArray(value) && value.map(String).includes(String(id ?? '')))) return false;
+  }
+  return true;
+}
+
 function projectResource(
   row: (typeof sampleResources)[number],
   fields: unknown[],
@@ -181,8 +194,12 @@ function installCatalogStores() {
       .filter((row) => resourceMatches(row, condition))
       .map((row) => projectResource(row, fields));
   });
-  const menuRouteSearch = fnRecorder(async () => sampleMenuRoutes);
-  const routeActionSearch = fnRecorder(async () => sampleRouteActions);
+  const menuRouteSearch = fnRecorder(async (condition: unknown) =>
+    sampleMenuRoutes.filter((row) => joinMatches(row, condition)),
+  );
+  const routeActionSearch = fnRecorder(async (condition: unknown) =>
+    sampleRouteActions.filter((row) => joinMatches(row, condition)),
+  );
   const g = globalThis as typeof globalThis & {
     __choysumFeCreateModelStore?: (model: string) => unknown;
   };
@@ -295,25 +312,14 @@ test('RoleUiAccessField loads catalog root with general resources and menu tree'
     expect(stores.appSearch.calls.length).toBeGreaterThan(0);
     expect(stores.moduleSearch.calls.length).toBeGreaterThan(0);
     expect(stores.resourceSearch.calls.length).toBeGreaterThan(0);
-    expect(stores.menuRouteSearch.calls.length).toBeGreaterThan(0);
-    expect(stores.routeActionSearch.calls.length).toBeGreaterThan(0);
+    expect(stores.menuRouteSearch.calls.length).toBe(0);
+    expect(stores.routeActionSearch.calls.length).toBe(0);
     const resourceCalls = stores.resourceSearch.calls as Array<[unknown, { fields?: unknown[] }]>;
     expect(resourceCalls.every((call) => !(call?.[1]?.fields || []).includes('Requires'))).toBe(true);
-    const skeletonCall = resourceCalls.find((call) => Array.isArray(call?.[0]) && call[0].length === 0);
-    const skeletonFields = skeletonCall?.[1]?.fields || [];
-    expect(skeletonFields.includes('TitleText')).toBe(false);
-    expect(JSON.stringify(skeletonFields)).toContain('ParentId');
-    expect(JSON.stringify(skeletonFields)).toContain('UiPath');
+    expect(resourceCalls.some((call) => Array.isArray(call?.[0]) && call[0].length === 0)).toBe(false);
     const rootCall = resourceCalls.find((call) => JSON.stringify(call?.[0] || {}).includes('ParentId'));
     expect((rootCall?.[1]?.fields || []).includes('TitleText')).toBe(true);
-    expect((stores.menuRouteSearch.calls[0] as any)?.[1]?.fields).toEqual([
-      { MenuUiResourceId: ['Id'] },
-      { RouteUiResourceId: ['Id'] },
-    ]);
-    expect((stores.routeActionSearch.calls[0] as any)?.[1]?.fields).toEqual([
-      { RouteUiResourceId: ['Id'] },
-      { ActionUiResourceId: ['Id'] },
-    ]);
+    expect(JSON.stringify(resourceCalls.map((call) => call?.[0]))).toContain('"in"');
     expect(mounted.q('[data-testid=role-ui-access-field]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-ui-access-pick-leaf]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-ui-access-pick-leaf]')?.textContent || '').toContain(
@@ -417,6 +423,15 @@ test('RoleUiAccessField shows menu switches without route tree leaves', async ()
 
     await clickNode(mounted, 'resource:menu-users');
     await flushPromises();
+    expect(stores.menuRouteSearch.calls.length).toBeGreaterThan(0);
+    expect(stores.routeActionSearch.calls.length).toBeGreaterThan(0);
+    expect(JSON.stringify(stores.menuRouteSearch.calls)).toContain('menu-users');
+    expect(JSON.stringify((stores.menuRouteSearch.calls[0] as any)?.[1]?.fields || [])).toContain(
+      'MenuUiResourceId',
+    );
+    expect(JSON.stringify((stores.routeActionSearch.calls[0] as any)?.[1]?.fields || [])).toContain(
+      'RouteUiResourceId',
+    );
     expect(mounted.q('[data-testid=role-ui-access-pane]')).not.toBeNull();
     expect(mounted.text()).toContain('Users');
     expect(mounted.text()).toContain('User List');
@@ -449,6 +464,40 @@ test('RoleUiAccessField shows menu switches without route tree leaves', async ()
     actionSwitch!.dispatchEvent(new Event('click', { bubbles: true }));
     await nextTick();
     expect(draft.UiResources.some((row: any) => row.MetaUiResourceId === 'action-create')).toBe(false);
+  } finally {
+    mounted.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(RoleUiAccessSwitch as any);
+    stores.restore();
+  }
+});
+
+test('RoleUiAccessField reverse-looks up granted resource ids for first-open counts', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const stores = installCatalogStores();
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  stubSwitch();
+
+  const { mounted } = mountField({
+    pinia,
+    storeId: 'role-ui-access-grant-count',
+    draft: {
+      UiResources: [
+        { Id: 'r1', Allow: true, MetaApplicationId: null, MetaUiResourceId: 'route-users' },
+      ],
+    },
+  });
+  try {
+    await flushPromises();
+    await flushPromises();
+    const resourceCalls = stores.resourceSearch.calls as Array<[unknown, { fields?: unknown[] }]>;
+    expect(resourceCalls.some((call) => Array.isArray(call?.[0]) && call[0].length === 0)).toBe(false);
+    expect(JSON.stringify(resourceCalls.map((call) => call?.[0]))).toContain('route-users');
+    expect(stores.menuRouteSearch.calls.length).toBeGreaterThan(0);
+    expect(JSON.stringify(stores.menuRouteSearch.calls[0]?.[0] || {})).toContain('route-users');
+    expect(mounted.q('[data-node-key="catalog"]')?.textContent || '').toContain('1');
+    expect(mounted.q('[data-node-key="resource:menu-access"]')?.textContent || '').toContain('1');
   } finally {
     mounted.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);

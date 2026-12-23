@@ -2554,7 +2554,86 @@ func TestExtractUiResourceRelations_InfersMenuRouteAndRouteActions(t *testing.T)
 	}
 }
 
-func TestExtractUiResourceRelations_RejectsTwoMenusMappingToSameRoute(t *testing.T) {
+func TestExtractUiResourceRelations_InfersPrefixMenuRoutes(t *testing.T) {
+	module := &meta.Module{Name: "auth"}
+	pr := &parser.ParserResult{UiResourceDecls: []*parser.UiResourceDecl{
+		{ID: "auth.menu.root", Type: parser.UiResourceTypeMenu},
+		{ID: "auth.menu.user_list", Type: parser.UiResourceTypeMenu, Path: "/auth/users"},
+		{ID: "auth.menu.user_admin", Type: parser.UiResourceTypeMenu, Path: "/auth/users/admin"},
+		{ID: "auth.route.user_list", Type: parser.UiResourceTypeRoute, Path: "/auth/users"},
+		{ID: "auth.route.user_create", Type: parser.UiResourceTypeRoute, Path: "/auth/users/new"},
+		{ID: "auth.route.user_detail", Type: parser.UiResourceTypeRoute, Path: "/auth/users/:id"},
+		{ID: "auth.route.user_admin", Type: parser.UiResourceTypeRoute, Path: "/auth/users/admin"},
+		{ID: "auth.route.login", Type: parser.UiResourceTypeRoute, Path: "/login"},
+	}}
+
+	resources, warnings, err := extractUiResources(module, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resources failed: %v", err)
+	}
+	if len(warnings) != 0 {
+		t.Fatalf("expected no warnings, got %d", len(warnings))
+	}
+
+	menuRoutes, _, err := extractUiResourceRelations(resources, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resource relations failed: %v", err)
+	}
+
+	got := map[string][]string{}
+	for _, rel := range menuRoutes {
+		got[rel.RouteName] = append(got[rel.RouteName], rel.MenuName)
+	}
+	for route, menus := range got {
+		sort.Strings(menus)
+		got[route] = menus
+	}
+	if !slices.Equal(got["auth.route.user_list"], []string{"auth.menu.user_list"}) {
+		t.Fatalf("exact list route menus = %#v", got["auth.route.user_list"])
+	}
+	if !slices.Equal(got["auth.route.user_create"], []string{"auth.menu.user_list"}) {
+		t.Fatalf("create route menus = %#v", got["auth.route.user_create"])
+	}
+	if !slices.Equal(got["auth.route.user_detail"], []string{"auth.menu.user_list"}) {
+		t.Fatalf("detail route menus = %#v", got["auth.route.user_detail"])
+	}
+	if !slices.Equal(got["auth.route.user_admin"], []string{"auth.menu.user_admin", "auth.menu.user_list"}) {
+		t.Fatalf("admin route should belong to both prefix menus, got %#v", got["auth.route.user_admin"])
+	}
+	if _, ok := got["auth.route.login"]; ok {
+		t.Fatalf("login route should stay ungrouped, got %#v", got)
+	}
+}
+
+func TestExtractUiResourceRelations_LinksSharedPrefixRouteToEveryMatchingMenu(t *testing.T) {
+	module := &meta.Module{Name: "web"}
+	pr := &parser.ParserResult{UiResourceDecls: []*parser.UiResourceDecl{
+		{ID: "web.menu.props_a", Type: parser.UiResourceTypeMenu, Path: "/web/property-definitions/auth"},
+		{ID: "web.menu.props_b", Type: parser.UiResourceTypeMenu, Path: "/web/property-definitions/base"},
+		{ID: "web.route.props_a", Type: parser.UiResourceTypeRoute, Path: "/web/property-definitions/auth"},
+		{ID: "web.route.props_b", Type: parser.UiResourceTypeRoute, Path: "/web/property-definitions/base"},
+		{ID: "web.route.props_shared", Type: parser.UiResourceTypeRoute, Path: "/web/property-definitions/:app/new"},
+	}}
+
+	resources, _, err := extractUiResources(module, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resources failed: %v", err)
+	}
+	menuRoutes, _, err := extractUiResourceRelations(resources, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resource relations failed: %v", err)
+	}
+	got := map[string][]string{}
+	for _, rel := range menuRoutes {
+		got[rel.RouteName] = append(got[rel.RouteName], rel.MenuName)
+	}
+	sort.Strings(got["web.route.props_shared"])
+	if !slices.Equal(got["web.route.props_shared"], []string{"web.menu.props_a", "web.menu.props_b"}) {
+		t.Fatalf("shared create route menus = %#v", got["web.route.props_shared"])
+	}
+}
+
+func TestExtractUiResourceRelations_AllowsTwoMenusMappingToSameRoute(t *testing.T) {
 	module := &meta.Module{Name: "web"}
 	pr := &parser.ParserResult{UiResourceDecls: []*parser.UiResourceDecl{
 		{ID: "base.menu.terminology_core", Type: parser.UiResourceTypeMenu, Path: "/web/terminology/core"},
@@ -2566,12 +2645,20 @@ func TestExtractUiResourceRelations_RejectsTwoMenusMappingToSameRoute(t *testing
 	if err != nil {
 		t.Fatalf("extract ui resources failed: %v", err)
 	}
-	_, _, err = extractUiResourceRelations(resources, []*parser.ParserResult{pr})
-	if err == nil {
-		t.Fatal("expected UI_VAL_009 when two menus share one route path")
+	menuRoutes, _, err := extractUiResourceRelations(resources, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resource relations failed: %v", err)
 	}
-	if !strings.Contains(err.Error(), "[UI_VAL_009]") {
-		t.Fatalf("expected UI_VAL_009 in error, got: %v", err)
+	got := make([]string, 0, len(menuRoutes))
+	for _, rel := range menuRoutes {
+		if rel.RouteName != "core.route.terminology_list" {
+			t.Fatalf("unexpected relation: %#v", rel)
+		}
+		got = append(got, rel.MenuName)
+	}
+	sort.Strings(got)
+	if !slices.Equal(got, []string{"base.menu.terminology_core", "web.menu.terminology_core"}) {
+		t.Fatalf("shared path menus = %#v", got)
 	}
 }
 
@@ -4361,8 +4448,8 @@ func TestReplaceUiResourceRelationsReplacesAndDedupesRows(t *testing.T) {
 	}).Error; err != nil {
 		t.Fatalf("seed menu route relation: %v", err)
 	}
-	// Leftover link from a menu outside the module id set onto route_1 — must be
-	// cleared before insert (unique route_ui_resource_id).
+	// Leftover link from a menu outside the module id set onto route_1 is cleared
+	// because this module owns route_1.
 	if err := testRuntimeScope.db.Create(&meta.UiResource{
 		BaseModel: meta.BaseModel{Id: sql.NullString{String: "menu_foreign", Valid: true}},
 		Name:      "foreign.menu.home",
@@ -4396,7 +4483,7 @@ func TestReplaceUiResourceRelationsReplacesAndDedupesRows(t *testing.T) {
 		[]uiResourceMenuRouteRef{
 			{MenuName: "menu.root", RouteName: "route.home"},
 			{MenuName: "menu.root", RouteName: "route.home"},
-			{MenuName: "menu.other", RouteName: "route.home"}, // same route → skipped by seenRouteIDs
+			{MenuName: "menu.other", RouteName: "route.home"},
 			{MenuName: "route.home", RouteName: "menu.root"},
 		},
 		[]uiResourceRouteActionRef{{RouteName: "route.home", ActionName: "action.save"}, {RouteName: "route.home", ActionName: "action.save"}, {RouteName: "menu.root", ActionName: "action.save"}},
@@ -4409,7 +4496,9 @@ func TestReplaceUiResourceRelationsReplacesAndDedupesRows(t *testing.T) {
 	if err := testRuntimeScope.db.Order("menu_ui_resource_id, route_ui_resource_id").Find(&menuRoutes).Error; err != nil {
 		t.Fatalf("query menu route rows: %v", err)
 	}
-	if len(menuRoutes) != 1 || menuRoutes[0].MenuUiResourceId.String != "menu_1" || menuRoutes[0].RouteUiResourceId.String != "route_1" {
+	if len(menuRoutes) != 2 ||
+		menuRoutes[0].MenuUiResourceId.String != "menu_1" || menuRoutes[0].RouteUiResourceId.String != "route_1" ||
+		menuRoutes[1].MenuUiResourceId.String != "menu_2" || menuRoutes[1].RouteUiResourceId.String != "route_1" {
 		t.Fatalf("unexpected menu route rows: %#v", menuRoutes)
 	}
 
@@ -4464,7 +4553,7 @@ func TestDeleteMenuRoutesForRouteIDs(t *testing.T) {
 	}
 }
 
-func TestReplaceUiResourceRelationsPropagatesRouteDeleteError(t *testing.T) {
+func TestReplaceUiResourceRelationsPropagatesRelationDeleteError(t *testing.T) {
 	testRuntimeScope := newTestScopeWithDB(t).(*testScope)
 	if err := testRuntimeScope.db.AutoMigrate(&meta.UiResource{}, &meta.UiResourceMenuRoute{}, &meta.UiResourceRouteAction{}); err != nil {
 		t.Fatalf("auto migrate failed: %v", err)
@@ -4478,22 +4567,20 @@ func TestReplaceUiResourceRelationsPropagatesRouteDeleteError(t *testing.T) {
 			t.Fatalf("create resource %s: %v", resource.Name, err)
 		}
 	}
-	orig := deleteMenuRoutesForRouteIDsFn
-	deleteMenuRoutesForRouteIDsFn = func(_ *scope.Session, _ []string) error {
-		return errors.New("forced route delete failure")
+	if err := testRuntimeScope.db.Migrator().DropTable(&meta.UiResourceMenuRoute{}); err != nil {
+		t.Fatalf("drop menu route table: %v", err)
 	}
-	t.Cleanup(func() { deleteMenuRoutesForRouteIDsFn = orig })
 	err := b.replaceUiResourceRelations(
 		[]string{"menu_1", "route_1"},
 		[]uiResourceMenuRouteRef{{MenuName: "menu.root", RouteName: "route.home"}},
 		nil,
 	)
-	if err == nil || !strings.Contains(err.Error(), "forced route delete failure") {
-		t.Fatalf("expected forced route delete failure, got %v", err)
+	if err == nil {
+		t.Fatal("expected relation delete error when menu_route table is missing")
 	}
 }
 
-func TestReplaceUiResourceRelationsSkipsDuplicateRouteIDs(t *testing.T) {
+func TestReplaceUiResourceRelationsPersistsMultipleMenusPerRoute(t *testing.T) {
 	testRuntimeScope := newTestScopeWithDB(t).(*testScope)
 	if err := testRuntimeScope.db.AutoMigrate(&meta.UiResource{}, &meta.UiResourceMenuRoute{}, &meta.UiResourceRouteAction{}); err != nil {
 		t.Fatalf("auto migrate failed: %v", err)
@@ -4512,18 +4599,20 @@ func TestReplaceUiResourceRelationsSkipsDuplicateRouteIDs(t *testing.T) {
 		[]string{"menu_1", "menu_2", "route_1"},
 		[]uiResourceMenuRouteRef{
 			{MenuName: "menu.root", RouteName: "route.home"},
-			{MenuName: "menu.other", RouteName: "route.home"}, // same route_id → seenRouteIDs skip
+			{MenuName: "menu.other", RouteName: "route.home"},
 		},
 		nil,
 	); err != nil {
 		t.Fatalf("replaceUiResourceRelations: %v", err)
 	}
 	var menuRoutes []meta.UiResourceMenuRoute
-	if err := testRuntimeScope.db.Find(&menuRoutes).Error; err != nil {
+	if err := testRuntimeScope.db.Order("menu_ui_resource_id").Find(&menuRoutes).Error; err != nil {
 		t.Fatalf("query menu routes: %v", err)
 	}
-	if len(menuRoutes) != 1 || menuRoutes[0].MenuUiResourceId.String != "menu_1" {
-		t.Fatalf("expected only first MENU→ROUTE winner, got %#v", menuRoutes)
+	if len(menuRoutes) != 2 ||
+		menuRoutes[0].MenuUiResourceId.String != "menu_1" ||
+		menuRoutes[1].MenuUiResourceId.String != "menu_2" {
+		t.Fatalf("expected both MENU→ROUTE rows, got %#v", menuRoutes)
 	}
 }
 

@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"log/slog"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -197,13 +198,24 @@ func TestBuildUiResourceRelationsBranches(t *testing.T) {
 			"web.route.shared": {ID: "web.route.shared", Type: parser.UiResourceTypeRoute},
 		},
 	}
-	_, _, err = buildUiResourceRelations(duplicateMenus, []*meta.UiResource{
+	refs, _, err = buildUiResourceRelations(duplicateMenus, []*meta.UiResource{
 		{Name: "web.menu.a", Type: meta.UiResourceTypeMenu, UiPath: "/shared"},
 		{Name: "web.menu.b", Type: meta.UiResourceTypeMenu, UiPath: "/shared"},
 		{Name: "web.route.shared", Type: meta.UiResourceTypeRoute, UiPath: "/shared"},
 	})
-	if err == nil || !strings.Contains(err.Error(), "both map to route") {
+	if err != nil {
 		t.Fatalf("duplicate menu mapping err = %v", err)
+	}
+	got := make([]string, 0, len(refs))
+	for _, rel := range refs {
+		if rel.RouteName != "web.route.shared" {
+			t.Fatalf("unexpected relation: %#v", rel)
+		}
+		got = append(got, rel.MenuName)
+	}
+	sort.Strings(got)
+	if len(got) != 2 || got[0] != "web.menu.a" || got[1] != "web.menu.b" {
+		t.Fatalf("shared path menus = %#v", got)
 	}
 }
 
