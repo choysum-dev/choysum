@@ -166,15 +166,14 @@ function modelNodesForApp(
 
 /**
  * First-level Service Permissions tree: global kind leaves, application stubs, and an
- * Unassigned stub when any concrete model has no matching application name.
+ * Unassigned stub when the catalog reports unmatched concrete models.
  */
 export function buildRoleDataRulesLazyCatalog(
   applications: RoleDataRulesApplication[],
-  models: RoleDataRulesModel[],
+  hasUnassigned: boolean,
   labels: RoleDataRulesCatalogLabels,
 ): RoleDataRulesNode[] {
   const apps = listedApplications(applications);
-  const appNames = new Set(apps.map((app) => app.name).filter(Boolean));
   const children: RoleDataRulesNode[] = [...kindLeaves('global', '', '', labels, 'global')];
   for (const app of apps) {
     children.push({
@@ -184,10 +183,6 @@ export function buildRoleDataRulesLazyCatalog(
       __applicationName: app.name,
     });
   }
-  const hasUnassigned = concreteModels(models).some((row) => {
-    const appName = String(row.Application ?? '').trim();
-    return !appName || !appNames.has(appName);
-  });
   if (hasUnassigned) {
     children.push({
       __id: 'unassigned',
@@ -203,6 +198,38 @@ export function buildRoleDataRulesLazyCatalog(
       children,
     },
   ];
+}
+
+/** Non-abstract MetaModel rows; Abstract false and null both count as concrete. */
+export function concreteModelCondition(): { Or: Array<[string, string, unknown]> } {
+  return { Or: [['Abstract', '=', false], ['Abstract', 'is', null]] };
+}
+
+/**
+ * Concrete models whose Application name is empty or matches no MetaApplication.
+ * Empty known names treat every concrete model as unassigned.
+ */
+export function unassignedModelCondition(
+  applicationNames: readonly string[] | null | undefined,
+): { And: unknown[] } {
+  const names = [
+    ...new Set((applicationNames || []).map((name) => String(name || '').trim()).filter(Boolean)),
+  ];
+  if (!names.length) {
+    return { And: [concreteModelCondition()] };
+  }
+  return {
+    And: [
+      concreteModelCondition(),
+      {
+        Or: [
+          ['Application', 'is', null],
+          ['Application', '=', ''],
+          ['Application', 'not in', names],
+        ],
+      },
+    ],
+  };
 }
 
 /** Application kind leaves plus named model groups; model kind leaves stay local. */
@@ -370,6 +397,42 @@ export function methodAccessServiceIds(
     if (!id || seen.has(id)) continue;
     seen.add(id);
     ids.push(id);
+  }
+  return ids;
+}
+
+function pushUniqueId(ids: string[], seen: Set<string>, value: unknown): void {
+  const id = refId(value);
+  if (!id || seen.has(id)) return;
+  seen.add(id);
+  ids.push(id);
+}
+
+/** Unique MetaModel ids stored on record, field, and method rule rows. */
+export function ruleModelIds(
+  collections: RoleDataRulesCollections | null | undefined,
+): string[] {
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const row of collections?.record || []) pushUniqueId(ids, seen, row?.MetaModelId);
+  for (const row of collections?.field || []) pushUniqueId(ids, seen, row?.MetaModelId);
+  for (const row of collections?.method || []) pushUniqueId(ids, seen, row?.MetaModelId);
+  return ids;
+}
+
+/**
+ * Model ids needed to roll up this Role's rules: row MetaModelId values plus
+ * owning models of referenced services.
+ */
+export function referencedRuleModelIds(
+  collections: RoleDataRulesCollections | null | undefined,
+  serviceModelById?: ReadonlyMap<string, string> | Record<string, string>,
+): string[] {
+  const ids = ruleModelIds(collections);
+  const seen = new Set(ids);
+  const context: RoleDataRulesMatchContext = { serviceModelById };
+  for (const serviceId of methodAccessServiceIds(collections?.method)) {
+    pushUniqueId(ids, seen, serviceModelId(serviceId, context));
   }
   return ids;
 }

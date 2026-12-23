@@ -15,6 +15,7 @@ import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/
 import { replaceStoreFactory } from '@/web/web/stores/registry';
 import { exportFieldSelection } from '@/web/web/query/utils/registry/field';
 import RoleDataRulesField from './RoleDataRulesField.vue';
+import { unassignedModelCondition } from './role_data_rules_catalog';
 
 function testI18n() {
   return createI18n({ legacy: false, locale: 'en', messages: { en: {} } });
@@ -60,6 +61,7 @@ test('RoleDataRulesField loads Service Permissions root with global and applicat
   const modelSearch = fnRecorder(async () => [
     { Id: 'model-role', Name: 'Role', Application: 'auth', Abstract: false },
   ]);
+  const modelCount = fnRecorder(async () => 0);
   const serviceSearch = fnRecorder(async () => [{ Id: 'svc-browse', Name: 'Browse', ModelId: 'model-role' }]);
   const g = globalThis as typeof globalThis & {
     __choysumFeCreateModelStore?: (model: string) => unknown;
@@ -70,7 +72,7 @@ test('RoleDataRulesField loads Service Permissions root with global and applicat
       return { fullModelName: model, Search: appSearch };
     }
     if (model === 'meta.MetaModel') {
-      return { fullModelName: model, Search: modelSearch };
+      return { fullModelName: model, Search: modelSearch, Count: modelCount };
     }
     if (model === 'meta.MetaService') {
       return { fullModelName: model, Search: serviceSearch };
@@ -84,6 +86,7 @@ test('RoleDataRulesField loads Service Permissions root with global and applicat
   const restoreModel = replaceStoreFactory('meta.MetaModel', () => ({
     fullModelName: 'meta.MetaModel',
     Search: modelSearch,
+    Count: modelCount,
   }));
   const restoreService = replaceStoreFactory('meta.MetaService', () => ({
     fullModelName: 'meta.MetaService',
@@ -99,11 +102,9 @@ test('RoleDataRulesField loads Service Permissions root with global and applicat
     await flushPromises();
     await flushPromises();
     expect(appSearch.calls.length).toBeGreaterThan(0);
-    expect(modelSearch.calls.length).toBeGreaterThan(0);
-    expect(modelSearch.calls[0]?.[1]).toEqual({
-      fields: ['Id', 'Application', 'Abstract'],
-      limit: 5000,
-    });
+    expect(modelCount.calls.length).toBeGreaterThan(0);
+    expect(modelCount.calls[0]?.[0]).toEqual(unassignedModelCondition(['auth']));
+    expect(modelSearch.calls.length).toBe(0);
     expect(serviceSearch.calls.length).toBe(0);
     expect(mounted.q('[data-testid=role-data-rules-field]')).not.toBeNull();
     expect(mounted.q('[data-testid=role-data-rules-pick-kind]')).not.toBeNull();
@@ -114,6 +115,7 @@ test('RoleDataRulesField loads Service Permissions root with global and applicat
     expect(mounted.text()).toContain('auth');
     expect(mounted.q('[data-node-key="kind:record:global"]')).not.toBeNull();
     expect(mounted.q('[data-node-key="model:model-role"]')).toBeNull();
+    expect(mounted.q('[data-node-key="unassigned"]')).toBeNull();
     expect(mounted.text()).not.toContain('UI Resource Details');
   } finally {
     mounted.unmount();
@@ -133,6 +135,7 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
   const modelSearch = fnRecorder(async () => [
     { Id: 'model-role', Name: 'Role', Application: 'auth', Abstract: false },
   ]);
+  const modelCount = fnRecorder(async () => 0);
   const serviceSearch = fnRecorder(async () => []);
   const g = globalThis as typeof globalThis & {
     __choysumFeCreateModelStore?: (model: string) => unknown;
@@ -143,7 +146,7 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
       return { fullModelName: model, Search: appSearch };
     }
     if (model === 'meta.MetaModel') {
-      return { fullModelName: model, Search: modelSearch };
+      return { fullModelName: model, Search: modelSearch, Count: modelCount };
     }
     if (model === 'meta.MetaService') {
       return { fullModelName: model, Search: serviceSearch };
@@ -157,6 +160,7 @@ test('RoleDataRulesField group click folds without dropping the selected kind le
   const restoreModel = replaceStoreFactory('meta.MetaModel', () => ({
     fullModelName: 'meta.MetaModel',
     Search: modelSearch,
+    Count: modelCount,
   }));
   const restoreService = replaceStoreFactory('meta.MetaService', () => ({
     fullModelName: 'meta.MetaService',
@@ -217,6 +221,7 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
   const modelSearch = fnRecorder(async () => [
     { Id: 'model-role', Name: 'Role', Application: 'auth', Abstract: false },
   ]);
+  const modelCount = fnRecorder(async () => 0);
   const serviceSearch = fnRecorder(async () => [{ Id: 'svc-browse', Name: 'Browse', ModelId: 'model-role' }]);
   const g = globalThis as typeof globalThis & {
     __choysumFeCreateModelStore?: (model: string) => unknown;
@@ -227,7 +232,7 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
       return { fullModelName: model, Search: appSearch };
     }
     if (model === 'meta.MetaModel') {
-      return { fullModelName: model, Search: modelSearch };
+      return { fullModelName: model, Search: modelSearch, Count: modelCount };
     }
     if (model === 'meta.MetaService') {
       return { fullModelName: model, Search: serviceSearch };
@@ -241,6 +246,7 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
   const restoreModel = replaceStoreFactory('meta.MetaModel', () => ({
     fullModelName: 'meta.MetaModel',
     Search: modelSearch,
+    Count: modelCount,
   }));
   const restoreService = replaceStoreFactory('meta.MetaService', () => ({
     fullModelName: 'meta.MetaService',
@@ -281,6 +287,15 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
       fields: ['Id', { ModelId: ['Id'] }],
       limit: 1,
     });
+    expect(modelSearch.calls.length).toBeGreaterThan(0);
+    expect(modelSearch.calls[0]?.[0]).toEqual(['Id', 'in', ['model-role']]);
+    expect(modelSearch.calls[0]?.[1]).toEqual({
+      fields: ['Id', 'Application', 'Abstract'],
+      limit: 1,
+    });
+    expect(modelSearch.calls.every((call) => Array.isArray((call as any)?.[0]) && (call as any)[0][0] === 'Id')).toBe(
+      true,
+    );
     expect(mounted.q('[data-node-key="catalog"]')?.textContent || '').toContain('4');
     expect(mounted.q('[data-node-key="kind:record:global"]')?.textContent || '').toContain('1');
     expect(mounted.q('[data-node-key="kind:field:global"]')?.textContent || '').toContain('1');
@@ -351,9 +366,11 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
 
     await clickNode('app:app-auth');
     await flushPromises();
-    expect(modelSearch.calls.length).toBeGreaterThan(1);
-    expect(modelSearch.calls[1]?.[0]).toEqual(['Application', '=', 'auth']);
-    expect(modelSearch.calls[1]?.[1]).toEqual({
+    const appExpand = modelSearch.calls.find((call) => (call as any)?.[0]?.[0] === 'Application') as
+      | [unknown, unknown]
+      | undefined;
+    expect(appExpand?.[0]).toEqual(['Application', '=', 'auth']);
+    expect(appExpand?.[1]).toEqual({
       fields: ['Id', 'Name', 'Application', 'Abstract'],
       limit: 5000,
     });
@@ -420,4 +437,80 @@ test('RoleDataRulesField hides Application and Model columns and keeps scope ids
     else g.__choysumFeCreateModelStore = previous;
   }
 });
+
+test('RoleDataRulesField shows Unassigned only after Count and expands with unmatched models', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const appSearch = fnRecorder(async () => [{ Id: 'app-auth', Name: 'auth' }]);
+  const modelSearch = fnRecorder(async () => [
+    { Id: 'model-orphan', Name: 'Orphan', Application: 'missing', Abstract: false },
+  ]);
+  const modelCount = fnRecorder(async () => 1);
+  const serviceSearch = fnRecorder(async () => []);
+  const g = globalThis as typeof globalThis & {
+    __choysumFeCreateModelStore?: (model: string) => unknown;
+  };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'meta.MetaApplication') {
+      return { fullModelName: model, Search: appSearch };
+    }
+    if (model === 'meta.MetaModel') {
+      return { fullModelName: model, Search: modelSearch, Count: modelCount };
+    }
+    if (model === 'meta.MetaService') {
+      return { fullModelName: model, Search: serviceSearch };
+    }
+    return previous ? previous(model) : null;
+  };
+  const restoreApp = replaceStoreFactory('meta.MetaApplication', () => ({
+    fullModelName: 'meta.MetaApplication',
+    Search: appSearch,
+  }));
+  const restoreModel = replaceStoreFactory('meta.MetaModel', () => ({
+    fullModelName: 'meta.MetaModel',
+    Search: modelSearch,
+    Count: modelCount,
+  }));
+  const restoreService = replaceStoreFactory('meta.MetaService', () => ({
+    fullModelName: 'meta.MetaService',
+    Search: serviceSearch,
+  }));
+
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  const mounted = mountApp(RoleDataRulesField as any, {
+    props: { store: { modelName: 'auth.Role' } },
+    plugins: [pinia, testI18n()],
+  });
+  try {
+    await flushPromises();
+    await flushPromises();
+    expect(modelCount.calls[0]?.[0]).toEqual(unassignedModelCondition(['auth']));
+    expect(mounted.q('[data-node-key="unassigned"]')).not.toBeNull();
+    expect(modelSearch.calls.length).toBe(0);
+    const unassigned = mounted.q('[data-node-key="unassigned"]') as HTMLElement | null;
+    expect(unassigned).not.toBeNull();
+    const ev = new Event('click', { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'detail', { value: 1 });
+    unassigned!.querySelector('.choy-tree__row')!.dispatchEvent(ev);
+    await flushPromises();
+    await flushPromises();
+    expect(modelSearch.calls.length).toBeGreaterThan(0);
+    expect(modelSearch.calls[0]?.[0]).toEqual(unassignedModelCondition(['auth']));
+    expect(modelSearch.calls[0]?.[1]).toEqual({
+      fields: ['Id', 'Name', 'Application', 'Abstract'],
+      limit: 5000,
+    });
+    expect(mounted.q('[data-node-key="model:model-orphan"]')).not.toBeNull();
+  } finally {
+    mounted.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreApp();
+    restoreModel();
+    restoreService();
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+
 

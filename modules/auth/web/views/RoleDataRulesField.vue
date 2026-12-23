@@ -157,6 +157,8 @@ import {
   buildServiceModelIndex,
   countRoleDataRulesForNode,
   methodAccessServiceIds,
+  referencedRuleModelIds,
+  unassignedModelCondition,
   defaultRoleDataRuleRecord,
   exclusiveMethodAccessScope,
   matchesRoleDataRuleRow,
@@ -307,7 +309,9 @@ function catalogLabels() {
 
 /** Id plus owning model id; nested ModelId avoids expanding every MetaModel scalar. */
 const SERVICE_INDEX_FIELDS = ['Id', { ModelId: ['Id'] }];
+const MODEL_INDEX_FIELDS = ['Id', 'Application', 'Abstract'];
 const pendingServiceIndexIds = new Set<string>();
+const pendingModelIndexIds = new Set<string>();
 
 function mergeServiceModelIndex(rows: unknown): void {
   const next = buildServiceModelIndex(Array.isArray(rows) ? (rows as any[]) : []);
@@ -315,6 +319,14 @@ function mergeServiceModelIndex(rows: unknown): void {
   const merged = new Map(serviceModelById.value);
   for (const [id, modelId] of next) merged.set(id, modelId);
   serviceModelById.value = merged;
+}
+
+function mergeModelApplicationIndex(rows: unknown): void {
+  const next = buildModelApplicationIndex(Array.isArray(rows) ? (rows as any[]) : []);
+  if (!next.size) return;
+  const merged = new Map(modelApplicationById.value);
+  for (const [id, application] of next) merged.set(id, application);
+  modelApplicationById.value = merged;
 }
 
 /** Resolve owning models for method grants already on this Role. */
@@ -338,6 +350,35 @@ async function ensureServiceModelIndex(): Promise<void> {
   }
 }
 
+/** Load Application names for models referenced by this Role's rule rows. */
+async function ensureRuleModelIndex(): Promise<void> {
+  const missing = referencedRuleModelIds(collections.value, serviceModelById.value).filter(
+    (id) => !modelApplicationById.value.has(id) && !pendingModelIndexIds.has(id),
+  );
+  if (!missing.length) return;
+  for (const id of missing) pendingModelIndexIds.add(id);
+  try {
+    const modelStore = createModelStore('meta.MetaModel');
+    const rows = asRows(
+      await modelStore.Search(['Id', 'in', missing] as any, {
+        fields: MODEL_INDEX_FIELDS as any,
+        limit: missing.length,
+      } as any),
+    );
+    mergeModelApplicationIndex(rows);
+  } catch (e) {
+    console.warn('[RoleDataRulesField] model index load failed', e);
+  } finally {
+    for (const id of missing) pendingModelIndexIds.delete(id);
+  }
+}
+
+/** Reverse-lookup service owners, then the models those rules hang under. */
+async function ensureRuleLookup(): Promise<void> {
+  await ensureServiceModelIndex();
+  await ensureRuleModelIndex();
+}
+
 function asRows(value: unknown): any[] {
   return Array.isArray(value) ? value : [];
 }
@@ -354,22 +395,19 @@ async function loadCatalog(): Promise<void> {
   try {
     const appStore = createModelStore('meta.MetaApplication');
     const modelStore = createModelStore('meta.MetaModel');
-    const [apps, models] = await Promise.all([
-      appStore.Search([], { fields: ['Id', 'Name'], limit: MODEL_LIMIT } as any),
-      modelStore.Search([], { fields: ['Id', 'Application', 'Abstract'], limit: MODEL_LIMIT } as any),
-    ]);
+    const apps = await appStore.Search([], { fields: ['Id', 'Name'], limit: MODEL_LIMIT } as any);
     const appRows = asRows(apps);
-    const modelRows = asRows(models);
     assertCompleteSearch(appRows, MODEL_LIMIT, 'MetaApplication');
-    assertCompleteSearch(modelRows, MODEL_LIMIT, 'MetaModel');
-    modelApplicationById.value = buildModelApplicationIndex(modelRows);
     applicationNameById.value = buildApplicationNameIndex(appRows);
     knownApplicationNames.value = [...applicationNameById.value.values()];
-    catalog.value = buildRoleDataRulesLazyCatalog(appRows, modelRows, catalogLabels());
-    await ensureServiceModelIndex();
+    const unassignedCount = Number(
+      await modelStore.Count(unassignedModelCondition(knownApplicationNames.value) as any),
+    ) || 0;
+    await ensureRuleLookup();
+    catalog.value = buildRoleDataRulesLazyCatalog(appRows, unassignedCount > 0, catalogLabels());
   } catch (e) {
     console.warn('[RoleDataRulesField] catalog load failed', e);
-    catalog.value = buildRoleDataRulesLazyCatalog([], [], catalogLabels());
+    catalog.value = buildRoleDataRulesLazyCatalog([], false, catalogLabels());
     serviceModelById.value = new Map();
     modelApplicationById.value = new Map();
     applicationNameById.value = new Map();
@@ -399,18 +437,13 @@ const loadTreeChildren: ChoyTreeLoadFn = async (node: ChoyTreeNodeProxy, resolve
     }
     if (data?.__id === 'unassigned') {
       const rows = asRows(
-        await modelStore.Search([], {
+        await modelStore.Search(unassignedModelCondition(knownApplicationNames.value) as any, {
           fields: ['Id', 'Name', 'Application', 'Abstract'],
           limit: MODEL_LIMIT,
         } as any),
       );
       assertCompleteSearch(rows, MODEL_LIMIT, 'MetaModel');
-      const known = new Set(knownApplicationNames.value);
-      const unmatched = rows.filter((row) => {
-        const appName = String(row?.Application ?? '').trim();
-        return !appName || !known.has(appName);
-      });
-      resolve(buildRoleDataRulesUnassignedChildren(unmatched, catalogLabels()));
+      resolve(buildRoleDataRulesUnassignedChildren(rows, catalogLabels()));
       return;
     }
     if (data?.__id?.startsWith('model:')) {
@@ -504,9 +537,13 @@ watch(
 );
 
 watch(
-  () => methodAccessServiceIds(collections.value.method).join('\0'),
+  () =>
+    [
+      referencedRuleModelIds(collections.value, serviceModelById.value).join('\0'),
+      methodAccessServiceIds(collections.value.method).join('\0'),
+    ].join('#'),
   () => {
-    void ensureServiceModelIndex();
+    void ensureRuleLookup();
   },
 );
 
