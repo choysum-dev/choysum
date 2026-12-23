@@ -342,14 +342,14 @@ Only when the service model **extends** `MessageThreadModel` (non-column
 
 | Do | Do not |
 | --- | --- |
-| Field mode on collaboration subjects (User, Partner, sandbox record, …) | List / Kanban / Chart chrome |
+| Field mode on collaboration subjects (Partner, sandbox record, …) | List / Kanban / Chart chrome |
 | Show after a persisted `Id` exists (unsaved drafts hide the footer) | Force a composer on create-before-save unless product explicitly needs it |
 | Keep the composer **in flow** after the ascending timeline (Form footer) | Sticky overlay composer that covers the record body by default |
 | | Hang comments on join/rule/token Forms — discuss on the parent subject |
 
 Chrome mode (props / emits without `store`+`prop`) is for tests and rare hosts;
-prefer field mode for product Forms. Exemplars: `UserFormView.vue`,
-`PartnerFormView.vue`, `SandboxRecordFormView.vue`.
+prefer field mode for product Forms. Exemplars: `PartnerFormView.vue`,
+`SandboxRecordFormView.vue`.
 
 ### XPath + Form anchors
 

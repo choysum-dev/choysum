@@ -206,10 +206,6 @@ SPDX-License-Identifier: Apache-2.0
         <ChoyVirtualField :store="store" prop="Tokens" />
       </div>
     </div>
-
-    <template #footer>
-      <ChoyComments :store="store" prop="Comments" />
-    </template>
   </ChoyFormView>
 </template>
 
@@ -233,7 +229,6 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyAction,
   ChoyBooleanField,
-  ChoyComments,
   ChoyCol,
   ChoyDatetimeField,
   ChoyFormAuditTab,

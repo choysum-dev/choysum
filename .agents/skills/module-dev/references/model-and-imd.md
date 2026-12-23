@@ -198,8 +198,9 @@ the Odoo `mail.thread`-style opt-in: dials `message.Message` /
 
 | Extend `MessageThreadModel` | Do **not** extend |
 | --- | --- |
-| Collaboration **subjects** people discuss on (User, Partner, business documents) | Join / inheritance edges (`UserRole`, `RoleInheritance`, …) |
+| Collaboration **subjects** people discuss on (Partner, business documents) | Join / inheritance edges (`UserRole`, `RoleInheritance`, …) |
 | Rare: a policy parent that needs approval notes (e.g. **Role** — optional product call) | Rule **rows** (`RoleFieldRule`, `RoleRecordRule`, …) — discuss on the parent Role if anywhere |
+| | Identity / account rows (`User`) |
 | | Ephemeral / credential rows (`Token`, `Session`) |
 | | App settings / projection-only models |
 
@@ -208,7 +209,7 @@ Composition:
 - Prefer `extends MessageThreadModel` when the model’s primary collaboration
   surface is messages. Attachment bind/unbind stay on `AttachmentOwnerMixin`;
   if both are needed, inherit one and **forward** the other’s static facades
-  (see `auth.User`).
+  (see `partner.Partner`).
 - Cross-app: only `extends` from core mixins; never value-import another app’s
   model as a base ([service-api](./service-api.md) P8).
 - Form UI for `Comments`: [web-resources](./web-resources.md) (`ChoyComments`).
