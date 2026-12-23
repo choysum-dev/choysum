@@ -1909,6 +1909,29 @@ describe('ChoyMessagePanel interaction', () => {
     }
   });
 
+  test('signed-in mount hydrates the inbox once per user and company scope', async () => {
+    const restore = installChatStores();
+    const { wrapper, auth } = await mountPanel();
+    try {
+      await flushPromises();
+      await flushPromises();
+      expect(restore.counts?.memberListSearches ?? 0).toBe(1);
+      expect(restore.counts?.discussionSearches ?? 0).toBe(1);
+
+      auth.identity = {
+        userId: 'u1',
+        metadata: { activeCompanyId: 'cmp_b', enabledCompanyIds: ['cmp_b'] },
+      } as any;
+      await flushPromises();
+      await flushPromises();
+      expect(restore.counts?.memberListSearches ?? 0).toBe(2);
+      expect(restore.counts?.discussionSearches ?? 0).toBe(2);
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
   test('author chat clears a discussion even when that peer channel is already selected', async () => {
     const restore = installChatStores();
     const { wrapper } = await mountPanel();

@@ -1157,6 +1157,8 @@ const selfUsername = ref('');
 let stopAuthWatch: (() => void) | undefined;
 let peerSearchTimer: ReturnType<typeof setTimeout> | undefined;
 const companyScopeKey = ref('');
+let inboxHydrateKey = '';
+let inboxHydrateInFlight: Promise<void> | null = null;
 const showCreateChannel = ref(false);
 const createChannelName = ref('');
 const createChannelType = ref<'channel' | 'group'>('channel');
@@ -1210,8 +1212,8 @@ function resetPanelForCompanyScopeChange(): void {
   draft.value = '';
   draftsByChannel.clear();
   composerError.value = '';
-  void refreshSessions();
-  void refreshDiscussions();
+  inboxHydrateKey = '';
+  inboxHydrateInFlight = null;
 }
 
 const {
@@ -1391,6 +1393,8 @@ function resetInboxCacheState(): void {
   discussionsLoaded.value = false;
   discussions.value = [];
   resetSessionCache();
+  inboxHydrateKey = '';
+  inboxHydrateInFlight = null;
 }
 
 async function refreshOnOpen(): Promise<void> {
@@ -1464,6 +1468,36 @@ async function refreshDiscussions(opts?: { background?: boolean }): Promise<bool
     return false;
   } finally {
     if (requestId === discussionsRequestId) loadingDiscussions.value = false;
+  }
+}
+
+function currentInboxHydrateKey(): string {
+  const userId = String(selfUserId.value || '').trim();
+  if (!userId) return '';
+  return `${userId}|${String(companyScopeKey.value || '').trim()}`;
+}
+
+/** Load sessions and discussions once per signed-in user and company scope. */
+async function hydrateInbox(): Promise<void> {
+  if (!isAuthenticated.value) return;
+  const key = currentInboxHydrateKey();
+  if (!key) return;
+  if (inboxHydrateInFlight && inboxHydrateKey === key) {
+    await inboxHydrateInFlight;
+    return;
+  }
+  if (inboxHydrateKey === key && sessionsLoaded.value && discussionsLoaded.value) {
+    return;
+  }
+  inboxHydrateKey = key;
+  const flight = (async () => {
+    await Promise.all([refreshSessions(), refreshDiscussions()]);
+  })();
+  inboxHydrateInFlight = flight;
+  try {
+    await flight;
+  } finally {
+    if (inboxHydrateInFlight === flight) inboxHydrateInFlight = null;
   }
 }
 
@@ -1898,8 +1932,7 @@ watch(selfUserId, (next, prev) => {
   if (!isAuthenticated.value) return;
   sessionsDirty.value = false;
   discussionsDirty.value = false;
-  void refreshSessions();
-  void refreshDiscussions();
+  void hydrateInbox();
   inboxTips.deactivate();
   inboxTips.activate();
 });
@@ -2308,15 +2341,14 @@ onMounted(async () => {
     isAuthenticated.value = !!authStore.isAuthenticated;
     selfUserId.value = String(authStore.currentUser?.Id || authStore.identity?.userId || '').trim();
     selfUsername.value = String((authStore.currentUser as { Username?: string } | null)?.Username || '').trim();
+    companyScopeKey.value = readCompanyScopeKey(authStore);
     if (isAuthenticated.value) {
-      void refreshSessions();
-      void refreshDiscussions();
+      void hydrateInbox();
       inboxTips.activate();
     }
     stopChatOpen = subscribeOpenMessagePanel(req => {
       void applyMessagePanelOpenRequest(req);
     });
-    companyScopeKey.value = readCompanyScopeKey(authStore);
     const queryOpen = readMessagePanelQuery();
     if (queryOpen && isAuthenticated.value) {
       clearMessagePanelQuery();
@@ -2324,6 +2356,7 @@ onMounted(async () => {
     }
     stopAuthWatch = authStore.$subscribe(() => {
       const next = !!authStore.isAuthenticated;
+      const wasAuthenticated = isAuthenticated.value;
       selfUserId.value = String(authStore.currentUser?.Id || authStore.identity?.userId || '').trim();
       selfUsername.value = String(
         (authStore.currentUser as { Username?: string } | null)?.Username || ''
@@ -2331,14 +2364,17 @@ onMounted(async () => {
       const nextScopeKey = readCompanyScopeKey(authStore);
       if (next && nextScopeKey !== companyScopeKey.value) {
         companyScopeKey.value = nextScopeKey;
-        if (isAuthenticated.value) resetPanelForCompanyScopeChange();
+        if (wasAuthenticated) {
+          resetPanelForCompanyScopeChange();
+          void hydrateInbox();
+        }
       }
-      if (next && next !== isAuthenticated.value) {
-        void refreshSessions();
-        void refreshDiscussions();
+      if (next && !wasAuthenticated) {
+        isAuthenticated.value = true;
+        void hydrateInbox();
         inboxTips.activate();
       }
-      if (next === isAuthenticated.value) return;
+      if (next === wasAuthenticated) return;
       isAuthenticated.value = next;
       if (!next) {
         open.value = false;
