@@ -23,7 +23,7 @@ import { assertExclusiveScope } from './_rule_scope_helpers';
 @Model('RoleMethodAccess')
 export default class RoleMethodAccess extends AuthzMutationModel {
   /**
-   * Chrome title: role · allow · meta scope ids (ManyToOneId has no .Name path).
+   * Chrome title: translated Method Access prefix · record id. Role, allow, and scope stay on the form.
    */
   @Field({
     type: 'varchar',
@@ -36,11 +36,8 @@ export default class RoleMethodAccess extends AuthzMutationModel {
   sqlDisplayName() {
     return this.$sql.str.concatWs!(
       ' · ',
-      this.$sql.field('RoleId.Code'),
-      this.$sql.field('Allow'),
-      this.$sql.field('MetaServiceId'),
-      this.$sql.field('MetaModelId'),
-      this.$sql.field('MetaApplicationId')
+      _t('Method Access', { scope: 'service/models/role_method_access' }),
+      this.$sql.field('Id'),
     );
   }
 

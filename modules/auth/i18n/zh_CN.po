@@ -91,17 +91,17 @@ msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr "用户"
 
-#: service/models/role_field_rule.ts:155
+#: service/models/role_field_rule.ts:152
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Allow"
 msgstr "允许"
 
-#: service/models/role_field_rule.ts:156
+#: service/models/role_field_rule.ts:153
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Allow grants the operation at this scope; unchecking stores an explicit deny. No row falls through to a broader scope."
 msgstr "勾选允许表示在此作用域授予该操作；取消勾选表示显式拒绝。没有该行时向下穿透到更宽的作用域。"
 
-#: service/models/role_field_rule.ts:80
+#: service/models/role_field_rule.ts:77
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Application"
 msgstr "应用"
@@ -111,42 +111,42 @@ msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role_field_rule.ts:142
+#: service/models/role_field_rule.ts:139
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Each row covers one operation. Add a second row when both read and write need an override."
 msgstr "每行只覆盖一种操作。读和写都需要覆盖时再添加一行。"
 
-#: service/models/role_field_rule.ts:124
+#: service/models/role_field_rule.ts:121
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Field"
 msgstr "字段"
 
-#: service/models/role_field_rule.ts:125 service/models/role_field_rule.ts:81 service/models/role_field_rule.ts:98
+#: service/models/role_field_rule.ts:122 service/models/role_field_rule.ts:78 service/models/role_field_rule.ts:95
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Leave all scopes empty for global; otherwise pick one level (field scope also needs a model)."
 msgstr "全部留空表示全局作用域；否则只选一级（字段级还需指定模型）。"
 
-#: service/models/role_field_rule.ts:97
+#: service/models/role_field_rule.ts:94
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/role_field_rule.ts:141
+#: service/models/role_field_rule.ts:138
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Operation"
 msgstr "操作"
 
-#: service/models/role_field_rule.ts:137
+#: service/models/role_field_rule.ts:134
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Read"
 msgstr "读"
 
-#: service/models/role_field_rule.ts:66
+#: service/models/role_field_rule.ts:63
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/role_field_rule.ts:138
+#: service/models/role_field_rule.ts:135
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Write"
 msgstr "写"
@@ -161,17 +161,17 @@ msgctxt "auth.model.RoleInheritance.fields"
 msgid "Parent Role"
 msgstr "父角色"
 
-#: service/models/role_method_access.ts:116
+#: service/models/role_method_access.ts:113
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Allow"
 msgstr "允许"
 
-#: service/models/role_method_access.ts:68
+#: service/models/role_method_access.ts:65
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/role_method_access.ts:117
+#: service/models/role_method_access.ts:114
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Deny hides the method for this role only. Another role can still allow it. Default is deny."
 msgstr "拒绝只对本角色生效。其他角色仍可允许该方法。未设置时默认为拒绝。"
@@ -181,52 +181,52 @@ msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role_method_access.ts:103
+#: service/models/role_method_access.ts:100
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one; deny only applies to this role."
 msgstr "全部留空为全局规则。同一角色内更具体的作用域覆盖更宽的作用域；拒绝只约束本角色。"
 
-#: service/models/role_method_access.ts:132
+#: service/models/role_method_access.ts:129
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Manual"
 msgstr "手动"
 
-#: service/models/role_method_access.ts:82
+#: service/models/role_method_access.ts:79
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/role_method_access.ts:54
+#: service/models/role_method_access.ts:51
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/role_method_access.ts:102
+#: service/models/role_method_access.ts:99
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Service"
 msgstr "服务"
 
-#: service/models/role_method_access.ts:138
+#: service/models/role_method_access.ts:135
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Source"
 msgstr "来源"
 
-#: service/models/role_method_access.ts:133
+#: service/models/role_method_access.ts:130
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "UI (legacy)"
 msgstr "界面（遗留）"
 
-#: service/models/role_record_rule.ts:105
+#: service/models/role_record_rule.ts:103
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/role_record_rule.ts:169
+#: service/models/role_record_rule.ts:167
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Create"
 msgstr "创建"
 
-#: service/models/role_record_rule.ts:180
+#: service/models/role_record_rule.ts:178
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Delete"
 msgstr "删除"
@@ -236,67 +236,67 @@ msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role_record_rule.ts:136
+#: service/models/role_record_rule.ts:134
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Filter Condition"
 msgstr "过滤条件"
 
-#: service/models/role_record_rule.ts:81
+#: service/models/role_record_rule.ts:79
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Grant"
 msgstr "授权"
 
-#: service/models/role_record_rule.ts:89
+#: service/models/role_record_rule.ts:87
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Grant rules widen access; restrict rules narrow it."
 msgstr "授权规则扩大访问范围；限制规则收窄访问范围。"
 
-#: service/models/role_record_rule.ts:88
+#: service/models/role_record_rule.ts:86
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Kind"
 msgstr "种类"
 
-#: service/models/role_record_rule.ts:68
+#: service/models/role_record_rule.ts:66
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Leave empty to apply this rule to every user."
 msgstr "留空表示该规则适用于所有用户。"
 
-#: service/models/role_record_rule.ts:125
+#: service/models/role_record_rule.ts:123
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/role_record_rule.ts:147
+#: service/models/role_record_rule.ts:145
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Read"
 msgstr "读"
 
-#: service/models/role_record_rule.ts:82
+#: service/models/role_record_rule.ts:80
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Restrict"
 msgstr "限制"
 
-#: service/models/role_record_rule.ts:67
+#: service/models/role_record_rule.ts:65
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/role_record_rule.ts:158
+#: service/models/role_record_rule.ts:156
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Write"
 msgstr "写"
 
-#: service/models/role_ui_resource.ts:64
+#: service/models/role_ui_resource.ts:62
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow"
 msgstr "允许"
 
-#: service/models/role_ui_resource.ts:65
+#: service/models/role_ui_resource.ts:63
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow shows UI resources for this role. Deny hides them for this role only; another role can still show them."
 msgstr "允许为本角色显示 UI 资源。拒绝只隐藏本角色；其他角色仍可显示。"
 
-#: service/models/role_ui_resource.ts:81
+#: service/models/role_ui_resource.ts:79
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Application Scope"
 msgstr "应用范围"
@@ -306,12 +306,12 @@ msgctxt "auth.model.RoleUiResource.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role_ui_resource.ts:52
+#: service/models/role_ui_resource.ts:50
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/role_ui_resource.ts:101
+#: service/models/role_ui_resource.ts:99
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "UI Resource"
 msgstr "界面资源"
@@ -701,17 +701,22 @@ msgctxt "service/models/role"
 msgid "SaveAuthz requires a payload"
 msgstr "SaveAuthz 需要请求体"
 
-#: service/models/role_field_rule.ts:187
+#: service/models/role_field_rule.ts:50
+msgctxt "service/models/role_field_rule"
+msgid "Field Rule"
+msgstr "字段规则"
+
+#: service/models/role_field_rule.ts:184
 msgctxt "service/models/role_field_rule"
 msgid "RoleFieldRule Allow must be a boolean"
 msgstr "RoleFieldRule 的 Allow 必须是布尔值"
 
-#: service/models/role_field_rule.ts:170
+#: service/models/role_field_rule.ts:167
 msgctxt "service/models/role_field_rule"
 msgid "RoleFieldRule Op must be read or write"
 msgstr "RoleFieldRule 的 Op 必须是 read 或 write"
 
-#: service/models/role_field_rule.ts:263 service/models/role_field_rule.ts:326
+#: service/models/role_field_rule.ts:260 service/models/role_field_rule.ts:323
 msgctxt "service/models/role_field_rule"
 msgid "invalid RoleFieldRule: a row already exists for this role, scope, and operation"
 msgstr "无效的 RoleFieldRule：该角色、作用域和操作已存在一行"
@@ -721,12 +726,27 @@ msgctxt "service/models/role_inheritance"
 msgid "A role cannot inherit itself"
 msgstr "角色不能继承自身"
 
-#: service/models/role_method_access.ts:187
+#: service/models/role_method_access.ts:38
+msgctxt "service/models/role_method_access"
+msgid "Method Access"
+msgstr "方法访问"
+
+#: service/models/role_method_access.ts:184
 msgctxt "service/models/role_method_access"
 msgid "Role method access Allow must be a boolean"
 msgstr "角色方法访问的 Allow 必须是布尔值"
 
-#: service/models/role_ui_resource.ts:119
+#: service/models/role_record_rule.ts:48
+msgctxt "service/models/role_record_rule"
+msgid "Record Rule"
+msgstr "记录规则"
+
+#: service/models/role_ui_resource.ts:36
+msgctxt "service/models/role_ui_resource"
+msgid "UI Resource"
+msgstr "界面资源"
+
+#: service/models/role_ui_resource.ts:117
 msgctxt "service/models/role_ui_resource"
 msgid "invalid RoleUiResource Allow: must be a boolean"
 msgstr "无效的 RoleUiResource Allow：必须是布尔值"

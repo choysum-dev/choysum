@@ -33,7 +33,7 @@ export type RoleRecordRuleKind = 'grant' | 'restrict';
 @Model('RoleRecordRule')
 export default class RoleRecordRule extends AuthzMutationModel {
   /**
-   * Chrome title: role · kind · model/app scope ids (ManyToOneId has no .Name path).
+   * Chrome title: translated Record Rule prefix · record id. Role, kind, and scope stay on the form.
    */
   @Field({
     type: 'varchar',
@@ -46,10 +46,8 @@ export default class RoleRecordRule extends AuthzMutationModel {
   sqlDisplayName() {
     return this.$sql.str.concatWs!(
       ' · ',
-      this.$sql.field('RoleId.Code'),
-      this.$sql.field('Kind'),
-      this.$sql.field('MetaModelId'),
-      this.$sql.field('MetaApplicationId')
+      _t('Record Rule', { scope: 'service/models/role_record_rule' }),
+      this.$sql.field('Id'),
     );
   }
 

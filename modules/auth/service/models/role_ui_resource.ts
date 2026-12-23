@@ -21,7 +21,7 @@ import { assertExclusiveScope } from './_rule_scope_helpers';
 @Model('RoleUiResource')
 export default class RoleUiResource extends AuthzMutationModel {
   /**
-   * Chrome title: role · allow · UI resource/app scope ids (ManyToOneId has no .Name path).
+   * Chrome title: translated UI Resource prefix · record id. Role, allow, and scope stay on the form.
    */
   @Field({
     type: 'varchar',
@@ -34,10 +34,8 @@ export default class RoleUiResource extends AuthzMutationModel {
   sqlDisplayName() {
     return this.$sql.str.concatWs!(
       ' · ',
-      this.$sql.field('RoleId.Code'),
-      this.$sql.field('Allow'),
-      this.$sql.field('MetaUiResourceId'),
-      this.$sql.field('MetaApplicationId')
+      _t('UI Resource', { scope: 'service/models/role_ui_resource' }),
+      this.$sql.field('Id'),
     );
   }
 

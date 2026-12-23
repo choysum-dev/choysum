@@ -97,17 +97,17 @@ msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr ""
 
-#: service/models/role_field_rule.ts:155
+#: service/models/role_field_rule.ts:152
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Allow"
 msgstr ""
 
-#: service/models/role_field_rule.ts:156
+#: service/models/role_field_rule.ts:153
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Allow grants the operation at this scope; unchecking stores an explicit deny. No row falls through to a broader scope."
 msgstr ""
 
-#: service/models/role_field_rule.ts:80
+#: service/models/role_field_rule.ts:77
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Application"
 msgstr ""
@@ -117,44 +117,44 @@ msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/role_field_rule.ts:142
+#: service/models/role_field_rule.ts:139
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Each row covers one operation. Add a second row when both read and write need an override."
 msgstr ""
 
-#: service/models/role_field_rule.ts:124
+#: service/models/role_field_rule.ts:121
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Field"
 msgstr ""
 
-#: service/models/role_field_rule.ts:125
-#: service/models/role_field_rule.ts:81
-#: service/models/role_field_rule.ts:98
+#: service/models/role_field_rule.ts:122
+#: service/models/role_field_rule.ts:78
+#: service/models/role_field_rule.ts:95
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Leave all scopes empty for global; otherwise pick one level (field scope also needs a model)."
 msgstr ""
 
-#: service/models/role_field_rule.ts:97
+#: service/models/role_field_rule.ts:94
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/role_field_rule.ts:141
+#: service/models/role_field_rule.ts:138
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Operation"
 msgstr ""
 
-#: service/models/role_field_rule.ts:137
+#: service/models/role_field_rule.ts:134
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Read"
 msgstr ""
 
-#: service/models/role_field_rule.ts:66
+#: service/models/role_field_rule.ts:63
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/role_field_rule.ts:138
+#: service/models/role_field_rule.ts:135
 msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Write"
 msgstr ""
@@ -169,17 +169,17 @@ msgctxt "auth.model.RoleInheritance.fields"
 msgid "Parent Role"
 msgstr ""
 
-#: service/models/role_method_access.ts:116
+#: service/models/role_method_access.ts:113
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Allow"
 msgstr ""
 
-#: service/models/role_method_access.ts:68
+#: service/models/role_method_access.ts:65
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/role_method_access.ts:117
+#: service/models/role_method_access.ts:114
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Deny hides the method for this role only. Another role can still allow it. Default is deny."
 msgstr ""
@@ -189,52 +189,52 @@ msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/role_method_access.ts:103
+#: service/models/role_method_access.ts:100
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one; deny only applies to this role."
 msgstr ""
 
-#: service/models/role_method_access.ts:132
+#: service/models/role_method_access.ts:129
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Manual"
 msgstr ""
 
-#: service/models/role_method_access.ts:82
+#: service/models/role_method_access.ts:79
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/role_method_access.ts:54
+#: service/models/role_method_access.ts:51
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/role_method_access.ts:102
+#: service/models/role_method_access.ts:99
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Service"
 msgstr ""
 
-#: service/models/role_method_access.ts:138
+#: service/models/role_method_access.ts:135
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Source"
 msgstr ""
 
-#: service/models/role_method_access.ts:133
+#: service/models/role_method_access.ts:130
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "UI (legacy)"
 msgstr ""
 
-#: service/models/role_record_rule.ts:105
+#: service/models/role_record_rule.ts:103
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/role_record_rule.ts:169
+#: service/models/role_record_rule.ts:167
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Create"
 msgstr ""
 
-#: service/models/role_record_rule.ts:180
+#: service/models/role_record_rule.ts:178
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Delete"
 msgstr ""
@@ -244,67 +244,67 @@ msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/role_record_rule.ts:136
+#: service/models/role_record_rule.ts:134
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Filter Condition"
 msgstr ""
 
-#: service/models/role_record_rule.ts:81
+#: service/models/role_record_rule.ts:79
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Grant"
 msgstr ""
 
-#: service/models/role_record_rule.ts:89
+#: service/models/role_record_rule.ts:87
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Grant rules widen access; restrict rules narrow it."
 msgstr ""
 
-#: service/models/role_record_rule.ts:88
+#: service/models/role_record_rule.ts:86
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Kind"
 msgstr ""
 
-#: service/models/role_record_rule.ts:68
+#: service/models/role_record_rule.ts:66
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Leave empty to apply this rule to every user."
 msgstr ""
 
-#: service/models/role_record_rule.ts:125
+#: service/models/role_record_rule.ts:123
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/role_record_rule.ts:147
+#: service/models/role_record_rule.ts:145
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Read"
 msgstr ""
 
-#: service/models/role_record_rule.ts:82
+#: service/models/role_record_rule.ts:80
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Restrict"
 msgstr ""
 
-#: service/models/role_record_rule.ts:67
+#: service/models/role_record_rule.ts:65
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/role_record_rule.ts:158
+#: service/models/role_record_rule.ts:156
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Write"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:64
+#: service/models/role_ui_resource.ts:62
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:65
+#: service/models/role_ui_resource.ts:63
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Allow shows UI resources for this role. Deny hides them for this role only; another role can still show them."
 msgstr ""
 
-#: service/models/role_ui_resource.ts:81
+#: service/models/role_ui_resource.ts:79
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Application Scope"
 msgstr ""
@@ -314,12 +314,12 @@ msgctxt "auth.model.RoleUiResource.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:52
+#: service/models/role_ui_resource.ts:50
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:101
+#: service/models/role_ui_resource.ts:99
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "UI Resource"
 msgstr ""
@@ -709,18 +709,23 @@ msgctxt "service/models/role"
 msgid "SaveAuthz requires a payload"
 msgstr ""
 
-#: service/models/role_field_rule.ts:187
+#: service/models/role_field_rule.ts:50
+msgctxt "service/models/role_field_rule"
+msgid "Field Rule"
+msgstr ""
+
+#: service/models/role_field_rule.ts:184
 msgctxt "service/models/role_field_rule"
 msgid "RoleFieldRule Allow must be a boolean"
 msgstr ""
 
-#: service/models/role_field_rule.ts:170
+#: service/models/role_field_rule.ts:167
 msgctxt "service/models/role_field_rule"
 msgid "RoleFieldRule Op must be read or write"
 msgstr ""
 
-#: service/models/role_field_rule.ts:263
-#: service/models/role_field_rule.ts:326
+#: service/models/role_field_rule.ts:260
+#: service/models/role_field_rule.ts:323
 msgctxt "service/models/role_field_rule"
 msgid "invalid RoleFieldRule: a row already exists for this role, scope, and operation"
 msgstr ""
@@ -730,12 +735,27 @@ msgctxt "service/models/role_inheritance"
 msgid "A role cannot inherit itself"
 msgstr ""
 
-#: service/models/role_method_access.ts:187
+#: service/models/role_method_access.ts:38
+msgctxt "service/models/role_method_access"
+msgid "Method Access"
+msgstr ""
+
+#: service/models/role_method_access.ts:184
 msgctxt "service/models/role_method_access"
 msgid "Role method access Allow must be a boolean"
 msgstr ""
 
-#: service/models/role_ui_resource.ts:119
+#: service/models/role_record_rule.ts:48
+msgctxt "service/models/role_record_rule"
+msgid "Record Rule"
+msgstr ""
+
+#: service/models/role_ui_resource.ts:36
+msgctxt "service/models/role_ui_resource"
+msgid "UI Resource"
+msgstr ""
+
+#: service/models/role_ui_resource.ts:117
 msgctxt "service/models/role_ui_resource"
 msgid "invalid RoleUiResource Allow: must be a boolean"
 msgstr ""

@@ -54,7 +54,7 @@ async function mainCompanyId(): Promise<string> {
   return String(companies?.[0]?.Id || '').trim();
 }
 
-test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles', async () => {
+test('auth chrome DisplayName: Role uses Name; ACL rule rows prefix the record id', async () => {
   const root: any = (globalThis as any).$choysum;
   if (!root?.request?.context) {
     throw new Error('display name tests require QuickJS request context');
@@ -97,10 +97,20 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
     ['Id'] as any,
   );
   const methodId = String((method as any)?.Id || '').trim();
-  const methodRow = (await RoleMethodAccess.Browse(methodId, ['DisplayName', 'RoleId'] as any)) as {
+  const methodRow = (await withContext({ lang: 'en_US' }, () =>
+    RoleMethodAccess.Browse(methodId, ['DisplayName', 'RoleId'] as any),
+  )) as {
     DisplayName?: string;
   };
-  expect(String(methodRow.DisplayName || '')).toContain(roleCode);
+  expect(String(methodRow.DisplayName || '')).toBe(`Method Access · ${methodId}`);
+  expect(String(methodRow.DisplayName || '')).not.toContain(roleCode);
+  const methodZh = (await withContext({ lang: 'zh_CN' }, () =>
+    RoleMethodAccess.Browse(methodId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  const methodZhHit = String(
+    (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/role_method_access', 'Method Access', 'literal') || '',
+  );
+  expect(String(methodZh.DisplayName || '')).toBe(`${methodZhHit || 'Method Access'} · ${methodId}`);
 
   const record = await RoleRecordRule.Create(
     {
@@ -113,12 +123,21 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
     ['Id'] as any,
   );
   const recordId = String((record as any)?.Id || '').trim();
-  const recordRow = (await RoleRecordRule.Browse(recordId, ['DisplayName'] as any)) as { DisplayName?: string };
-  expect(String(recordRow.DisplayName || '')).toContain(roleCode);
+  const recordRow = (await withContext({ lang: 'en_US' }, () =>
+    RoleRecordRule.Browse(recordId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  expect(String(recordRow.DisplayName || '')).toBe(`Record Rule · ${recordId}`);
+  expect(String(recordRow.DisplayName || '')).not.toContain(roleCode);
+  const recordZh = (await withContext({ lang: 'zh_CN' }, () =>
+    RoleRecordRule.Browse(recordId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  const recordZhHit = String(
+    (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/role_record_rule', 'Record Rule', 'literal') || '',
+  );
+  expect(String(recordZh.DisplayName || '')).toBe(`${recordZhHit || 'Record Rule'} · ${recordId}`);
 
   await RoleFieldRule.Create(
     {
-
       RoleId: { Id: roleId } as any,
       MetaModelId: null,
       MetaFieldId: null,
@@ -130,7 +149,6 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
   );
   const fieldRule = await RoleFieldRule.Create(
     {
-
       RoleId: { Id: roleId } as any,
       MetaModelId: null,
       MetaFieldId: null,
@@ -141,9 +159,19 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
     ['Id'] as any,
   );
   const fieldRuleId = String((fieldRule as any)?.Id || '').trim();
-  const fieldRuleRow = (await RoleFieldRule.Browse(fieldRuleId, ['DisplayName'] as any)) as { DisplayName?: string };
-  expect(String(fieldRuleRow.DisplayName || '')).toContain(roleCode);
-  expect(String(fieldRuleRow.DisplayName || '')).toContain('write');
+  const fieldRuleRow = (await withContext({ lang: 'en_US' }, () =>
+    RoleFieldRule.Browse(fieldRuleId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  expect(String(fieldRuleRow.DisplayName || '')).toBe(`Field Rule · ${fieldRuleId}`);
+  expect(String(fieldRuleRow.DisplayName || '')).not.toContain(roleCode);
+  expect(String(fieldRuleRow.DisplayName || '')).not.toContain('write');
+  const fieldZh = (await withContext({ lang: 'zh_CN' }, () =>
+    RoleFieldRule.Browse(fieldRuleId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  const fieldZhHit = String(
+    (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/role_field_rule', 'Field Rule', 'literal') || '',
+  );
+  expect(String(fieldZh.DisplayName || '')).toBe(`${fieldZhHit || 'Field Rule'} · ${fieldRuleId}`);
 
   const ui = await RoleUiResource.Create(
     {
@@ -159,10 +187,19 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
     DisplayName?: string;
     Allow?: boolean;
   };
-  expect(String(uiRow.DisplayName || '')).toContain(roleCode);
   expect(uiRow.Allow).toBe(false);
-  // SQLite stores boolean Allow as 0/1; SqlCompute concatenates the stored token.
-  expect(String(uiRow.DisplayName || '')).toMatch(/(?:^| · )(?:false|0)(?: · |$)/);
+  const uiEn = (await withContext({ lang: 'en_US' }, () =>
+    RoleUiResource.Browse(uiId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  expect(String(uiEn.DisplayName || '')).toBe(`UI Resource · ${uiId}`);
+  expect(String(uiEn.DisplayName || '')).not.toContain(roleCode);
+  const uiZh = (await withContext({ lang: 'zh_CN' }, () =>
+    RoleUiResource.Browse(uiId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  const uiZhHit = String(
+    (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/role_ui_resource', 'UI Resource', 'literal') || '',
+  );
+  expect(String(uiZh.DisplayName || '')).toBe(`${uiZhHit || 'UI Resource'} · ${uiId}`);
 });
 
 test('auth chrome DisplayName: Session and Token titles prefix the record id', async () => {

@@ -35,7 +35,7 @@ const FIELD_RULE_SCOPE_FIELDS = [
 @Model('RoleFieldRule')
 export default class RoleFieldRule extends AuthzMutationModel {
   /**
-   * Chrome title: role · op · meta scope ids (ManyToOneId has no .Name path).
+   * Chrome title: translated Field Rule prefix · record id. Role, operation, and scope stay on the form.
    */
   @Field({
     type: 'varchar',
@@ -48,11 +48,8 @@ export default class RoleFieldRule extends AuthzMutationModel {
   sqlDisplayName() {
     return this.$sql.str.concatWs!(
       ' · ',
-      this.$sql.field('RoleId.Code'),
-      this.$sql.field('Op'),
-      this.$sql.field('MetaFieldId'),
-      this.$sql.field('MetaModelId'),
-      this.$sql.field('MetaApplicationId')
+      _t('Field Rule', { scope: 'service/models/role_field_rule' }),
+      this.$sql.field('Id'),
     );
   }
 
