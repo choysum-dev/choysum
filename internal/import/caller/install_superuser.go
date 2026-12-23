@@ -8,22 +8,16 @@ import (
 	"strings"
 	"sync/atomic"
 
-	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
+	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
-// auth.user_admin is the SUPERUSER xml_id for lifecycle ORM seeds (install / upgrade /
-// initdata). When present, InstallModeCaller stamps it into JsRequest identity so
-// CreatedUid / UpdatedUid / audit.RecordEvent.ActorId attribute seed writes to admin.
-const authUserAdminXMLModule = "auth"
-const authUserAdminXMLName = "user_admin"
+// Positive lookup cache only: miss must re-query so auth.user_choybot created mid-install is seen.
+var cachedAuthUserChoybotID atomic.Value // stores non-empty string
 
-// Positive lookup cache only: miss must re-query so auth.user_admin created mid-install is seen.
-var cachedAuthUserAdminID atomic.Value // stores non-empty string
-
-// ResetCachedInstallSuperuserForTest clears the auth.user_admin ResID cache (tests only).
+// ResetCachedInstallSuperuserForTest clears the auth.user_choybot ResID cache (tests only).
 func ResetCachedInstallSuperuserForTest() {
-	cachedAuthUserAdminID.Store("")
+	cachedAuthUserChoybotID.Store("")
 }
 
 func peekContextUserID(rpcCtx map[string]any) string {
@@ -46,46 +40,37 @@ func stringifyContextScalar(v any) string {
 	}
 }
 
-func lookupAuthUserAdminResID(ctx context.Context) string {
-	if v := cachedAuthUserAdminID.Load(); v != nil {
+func lookupAuthUserChoybotResID(ctx context.Context) string {
+	if v := cachedAuthUserChoybotID.Load(); v != nil {
 		if s, ok := v.(string); ok {
 			if id := strings.TrimSpace(s); id != "" {
 				return id
 			}
 		}
 	}
-	sess, ok := scope.SessionFromContext(ctx)
-	if !ok || sess == nil || sess.DB == nil {
-		return ""
+	id := systemidentity.LookupSystemUserID(ctx, nil)
+	if id == "" {
+		if runtimeScope, ok := scope.ScopeFromContext(ctx); ok {
+			id = systemidentity.LookupSystemUserID(ctx, runtimeScope)
+		}
 	}
-	var row modmeta.ModelData
-	err := sess.DB.Select("res_id").
-		Where("module = ? AND name = ?", authUserAdminXMLModule, authUserAdminXMLName).
-		Limit(1).
-		Take(&row).Error
-	if err != nil {
-		return ""
-	}
-	id := strings.TrimSpace(row.ResID)
 	if id == "" {
 		return ""
 	}
-	// Only cache outside a transaction so a rolled-back install cannot leave a
-	// stale ResID that later seed writes would attribute to a missing user.
 	if _, inTx := scope.TransactionFromContext(ctx); !inTx {
-		cachedAuthUserAdminID.Store(id)
+		cachedAuthUserChoybotID.Store(id)
 	}
 	return id
 }
 
-// injectInstallSuperuserIdentity sets identity.userId to auth.user_admin when missing.
-// No-op before auth is installed or when the caller already supplied an identity.
+// injectInstallSuperuserIdentity sets identity.userId to auth.user_choybot when missing.
+// No-op before the system user exists or when the caller already supplied an identity.
 func injectInstallSuperuserIdentity(ctx context.Context, rpcCtx map[string]any) map[string]any {
 	if peekContextUserID(rpcCtx) != "" {
 		return rpcCtx
 	}
-	adminID := lookupAuthUserAdminResID(ctx)
-	if adminID == "" {
+	systemID := lookupAuthUserChoybotResID(ctx)
+	if systemID == "" {
 		return rpcCtx
 	}
 	out := map[string]any{}
@@ -98,7 +83,7 @@ func injectInstallSuperuserIdentity(ctx context.Context, rpcCtx map[string]any) 
 			identity[k] = v
 		}
 	}
-	identity["userId"] = adminID
+	identity["userId"] = systemID
 	out["identity"] = identity
 	return out
 }

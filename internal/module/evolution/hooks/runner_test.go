@@ -19,9 +19,9 @@ import (
 	"time"
 
 	_ "github.com/choysum-dev/choysum/internal/defaultjsexecutor"
-	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
 	modulegenerator "github.com/choysum-dev/choysum/internal/module/artifact/generate"
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
+	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/auth"
@@ -143,10 +143,10 @@ func seedHooksBootstrapAdmin(t *testing.T, db *gorm.DB, userID, companyID string
 		t.Fatalf("auth module: %v", err)
 	}
 	if err := db.Create(&modmeta.ModelData{
-		Module: "auth", Name: "user_admin", Application: "auth",
+		Module: "auth", Name: "user_choybot", Application: "auth",
 		ModelName: "User", ModelId: xid.New().String(), ResID: userID,
 	}).Error; err != nil {
-		t.Fatalf("user_admin mapping: %v", err)
+		t.Fatalf("user_choybot mapping: %v", err)
 	}
 	table := "auth_user_hooks"
 	if err := db.Create(&meta.Model{
@@ -355,6 +355,13 @@ func TestRunnerBuildScriptsAndContexts(t *testing.T) {
 	if !ok || identity["userId"] != "u-1" {
 		t.Fatalf("unexpected js identity payload: %#v", jsCtx.payload)
 	}
+	sessionCtx, _ := jsCtx.payload["ctx"].(map[string]any)
+	if _, ok := sessionCtx["sudo"]; ok {
+		t.Fatalf("session hook must not set ctx.sudo, got %#v", sessionCtx)
+	}
+	if _, ok := sessionCtx["install_mode"]; ok {
+		t.Fatalf("session hook must not set install_mode, got %#v", sessionCtx)
+	}
 	moduleInfo := jsCtx.payload["module"].(map[string]any)
 	if moduleInfo["fromVersion"] != "0.9.0" || moduleInfo["name"] != "base" {
 		t.Fatalf("unexpected js module payload: %#v", moduleInfo)
@@ -388,6 +395,19 @@ func TestRunnerBuildScriptsAndContexts(t *testing.T) {
 	adminCompanyCtx := adminCtx.payload["ctx"].(map[string]any)
 	if strings.TrimSpace(fmt.Sprint(adminCompanyCtx["activeCompanyId"])) == "" {
 		t.Fatalf("expected company ctx, got %#v", adminCompanyCtx)
+	}
+	if adminCompanyCtx["sudo"] != true {
+		t.Fatalf("expected no-session hook ctx.sudo, got %#v", adminCompanyCtx)
+	}
+	if _, ok := adminCompanyCtx["install_mode"]; ok {
+		t.Fatalf("no-session hook must not set install_mode, got %#v", adminCompanyCtx)
+	}
+	adminReq, _ := adminCtx.payload["req"].(map[string]any)
+	if adminReq["companyMode"] != "skip" || adminReq["fieldRuleMode"] != "skip" {
+		t.Fatalf("expected no-session company/field skip, got %#v", adminReq)
+	}
+	if mode := strings.TrimSpace(fmt.Sprint(adminReq["recordRuleMode"])); mode == "skip" {
+		t.Fatalf("did not expect recordRuleMode=skip, got %#v", adminReq)
 	}
 
 	execCtx := runner.buildExecContext(context.Background())
@@ -896,8 +916,8 @@ func TestRunPhaseReturnsBuildJsContextError(t *testing.T) {
 		module:       &meta.Module{Name: "doc", Path: root, ApplicationStr: "document"},
 	}
 	err := runner.RunPhase(context.Background(), PhaseReady, RunOptions{InvokeOnly: true})
-	if !errors.Is(err, systemidentity.ErrBootstrapAdminUnavailable) {
-		t.Fatalf("err=%v, want ErrBootstrapAdminUnavailable", err)
+	if !errors.Is(err, systemidentity.ErrSystemUserUnavailable) {
+		t.Fatalf("err=%v, want ErrSystemUserUnavailable", err)
 	}
 }
 

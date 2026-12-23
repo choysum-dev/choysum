@@ -43,6 +43,16 @@ import {
 import { beginUserCreateFinishCompanySkip, requireCreatedUserId } from './_create_finish_company_skip';
 import { evaluatePersonMethodAccess, resolveMethodAccessMeta } from './_method_access';
 import type { MethodAccessDecision } from './_method_access';
+import {
+  assertCreateNotSystemUser,
+  assertNotSystemUserRow,
+  assertUsersNotSystem,
+  excludeSystemUserCondition,
+  searchOptionsWithoutSystemFlag,
+  shouldHideSystemUsers,
+  systemUserMutationError,
+  systemUserWriteAllowed,
+} from './_system_user';
 
 const Language = createServiceByModel<typeof LanguageModel>('base.Language');
 import {
@@ -431,6 +441,19 @@ export default class User extends AttachmentOwnerMixin {
   IsActive: boolean;
 
   /**
+   * Technical principal used for install, upgrade, cron, and anonymous setup.
+   * System users cannot log in and are omitted from interactive Search / NameSearch.
+   */
+  @Field({
+    type: 'boolean',
+    default: () => false,
+    index: true,
+    copy: false,
+    string: _lt('System User', { scope: 'auth.model.User.fields' }),
+  })
+  IsSystem: boolean;
+
+  /**
    * Timestamp of the most recent successful login.
    */
   @Field({
@@ -587,7 +610,9 @@ export default class User extends AttachmentOwnerMixin {
     condition: unknown,
     options?: { fields?: string[]; withDeleted?: boolean; limit?: number }
   ) {
-    return User.Search(condition as any, options as any) as Promise<Array<{ Id?: string }>>;
+    return User.Search(condition as any, { ...(options || {}), includeSystemUsers: true } as any) as Promise<
+      Array<{ Id?: string }>
+    >;
   }
 
   private static async assertIdentityUnique(
@@ -700,11 +725,30 @@ export default class User extends AttachmentOwnerMixin {
    * Username/Email/Phone uniqueness is checked including soft-deleted rows so conflicts
    * surface as USERNAME_TAKEN / EMAIL_TAKEN / PHONE_TAKEN instead of a raw DB error.
    */
+  static async Search(condition: any = [], options?: any): Promise<any> {
+    const nextOptions = searchOptionsWithoutSystemFlag(options);
+    const nextCondition = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    return super.Search(nextCondition, nextOptions);
+  }
+
+  static async Count(condition: any = [], options?: any): Promise<number> {
+    const nextOptions = searchOptionsWithoutSystemFlag(options);
+    const nextCondition = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    return super.Count(nextCondition, nextOptions);
+  }
+
+  static async NameSearch(name: string, condition: any = [], options?: any): Promise<any> {
+    const nextOptions = searchOptionsWithoutSystemFlag(options);
+    const nextCondition = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    return super.NameSearch(name, nextCondition, nextOptions);
+  }
+
   static async Create(
     value: Partial<Insertable<User>> & { Password?: string },
     returnFields?: any,
   ): Promise<any> {
     const raw = (value || {}) as Record<string, unknown>;
+    assertCreateNotSystemUser(raw);
     const policy = await readPublicAuthPolicy();
     const prepared = prepareUserCreateWriteValues(raw, { passwordMinLength: policy.PasswordMinLength });
     if (!prepared.passwordHashToWrite) {
@@ -741,6 +785,18 @@ export default class User extends AttachmentOwnerMixin {
   ): Promise<any> {
     const raw = (values || {}) as Record<string, unknown>;
     assertUpdatePasswordSideChannelAllowed(raw);
+    const guardedTargets = await User.Search(condition, {
+      fields: ['Id'] as any,
+      includeSystemUsers: true,
+      ...(options || {}),
+    } as any);
+    await assertUsersNotSystem(
+      User,
+      (guardedTargets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean)
+    );
+    if (raw.IsSystem === true && !systemUserWriteAllowed()) {
+      systemUserMutationError();
+    }
     const passwordWire = typeof raw.Password === 'string' && raw.Password.length > 0 ? raw.Password : '';
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
 
@@ -780,10 +836,10 @@ export default class User extends AttachmentOwnerMixin {
             identityRest.Email !== undefined ||
             identityRest.Phone !== undefined
           ) {
-            await User.assertIdentityUnique(identityRest, rows.map(row => row.id));
+            await User.assertIdentityUnique(identityRest, rows.map((row: any) => row.id));
           }
           return await this.withSavepoint(async () => {
-            for (const row of rows) {
+            for (const row of rows as any[]) {
               const hashed = hashWirePassword(passwordWire, row.username, policy.PasswordMinLength);
               await withFieldRuleBypass(() =>
                 super.UpdateById(
@@ -795,10 +851,10 @@ export default class User extends AttachmentOwnerMixin {
               );
             }
             if (Object.keys(preparedRest.values).length === 0) {
-              return rows.map(row => ({ Id: row.id }));
+              return rows.map((row: any) => ({ Id: row.id }));
             }
             return super.Update(
-              User.conditionForUserIds(rows.map(row => row.id)),
+              User.conditionForUserIds(rows.map((row: any) => row.id)),
               preparedRest.values as Partial<Insertable<User>>,
               returnFields,
               options
@@ -813,12 +869,19 @@ export default class User extends AttachmentOwnerMixin {
       passwordMinLength: updatePolicy?.PasswordMinLength,
     });
     const identity = prepared.values as Record<string, unknown>;
+    if (identity.IsSystem === true && !systemUserWriteAllowed()) {
+      systemUserMutationError();
+    }
     if (
       identity.Username !== undefined ||
       identity.Email !== undefined ||
       identity.Phone !== undefined
     ) {
-      const targets = await User.Search(condition, { fields: ['Id'] as any, ...(options || {}) });
+      const targets = await User.Search(condition, {
+        fields: ['Id'] as any,
+        includeSystemUsers: true,
+        ...(options || {}),
+      } as any);
       const excludeIds = (targets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean);
       await User.assertIdentityUnique(identity, excludeIds);
     }
@@ -831,7 +894,13 @@ export default class User extends AttachmentOwnerMixin {
     } as Partial<Insertable<User>>;
     const other = { ...prepared.values };
     delete (other as { HasUsablePassword?: unknown }).HasUsablePassword;
-    const targetIds = (await User.Search(condition, { fields: ['Id'] as any, ...(options || {}) }))
+    const targetIds = (
+      await User.Search(condition, {
+        fields: ['Id'] as any,
+        includeSystemUsers: true,
+        ...(options || {}),
+      } as any)
+    )
       .map((row: any) => String(row?.Id || '').trim())
       .filter(Boolean);
     const writeCondition = targetIds.length > 0 ? User.conditionForUserIds(targetIds) : condition;
@@ -858,6 +927,10 @@ export default class User extends AttachmentOwnerMixin {
   ): Promise<any> {
     const raw = (values || {}) as Record<string, unknown>;
     assertUpdatePasswordSideChannelAllowed(raw);
+    await assertUsersNotSystem(User, [id]);
+    if (raw.IsSystem === true && !systemUserWriteAllowed()) {
+      systemUserMutationError();
+    }
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
     if (typeof raw.Password === 'string' && raw.Password.length > 0 && !usernameHint) {
       const row = (await this.Browse(id, ['Username'] as any)) as { Username?: string } | null;
@@ -998,9 +1071,9 @@ export default class User extends AttachmentOwnerMixin {
     await ensureRegistrationIdentityUnique(userData, {
       // UNIQUE spans soft-deleted rows; include them so conflicts are USERNAME_TAKEN / EMAIL_TAKEN.
       searchByUsername: async (username: string) =>
-        await this.Search(['Username', '=', username], { withDeleted: true } as any),
+        await this.Search(['Username', '=', username], { withDeleted: true, includeSystemUsers: true } as any),
       searchByEmail: async (email: string) =>
-        await this.Search(['Email', '=', email], { withDeleted: true } as any),
+        await this.Search(['Email', '=', email], { withDeleted: true, includeSystemUsers: true } as any),
     });
 
     try {
@@ -1067,12 +1140,15 @@ export default class User extends AttachmentOwnerMixin {
         message: _t('Login requires an object DeviceInfo', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
-    const users = await this.Search({
-      Or: [
-        ['Username', '=', usernameOrEmail],
-        ['Email', '=', usernameOrEmail],
-      ],
-    });
+    const users = await this.Search(
+      {
+        Or: [
+          ['Username', '=', usernameOrEmail],
+          ['Email', '=', usernameOrEmail],
+        ],
+      },
+      { includeSystemUsers: true } as any
+    );
     const user = validateLoginCandidateOrThrow((users || [])[0], usernameOrEmail, password);
 
     try {
@@ -1437,13 +1513,14 @@ export default class User extends AttachmentOwnerMixin {
       }
       // Record ACL: Browse under the caller's rules (visibility). UpdateById below still
       // applies record-rule write ACL; field-rule bypass is only for PasswordHash.
-      const user = await this.Browse(targetId, ['Id', 'Username', 'IsActive'] as any);
+      const user = await this.Browse(targetId, ['Id', 'Username', 'IsActive', 'IsSystem'] as any);
       if (!user) {
         throw newAuthError({
           code: AuthErrCode.USER_NOT_FOUND,
           message: _t('User not found', { scope: 'service/models/user' }),
         }).withGrpcCode(GrpcCode.NotFound);
       }
+      assertNotSystemUserRow(user as { IsSystem?: boolean });
       const username = String((user as { Username?: string }).Username || '').trim();
       const hashed = hashWirePassword(password, username, setPolicy.PasswordMinLength);
       await withFieldRuleBypass(() =>
@@ -1754,5 +1831,65 @@ export default class User extends AttachmentOwnerMixin {
         message: _t('Failed to compute field rule spec', { scope: 'service/models/user' }),
       }).withMetadata({ model: String(model || '').trim() });
     }
+  }
+
+  /**
+   * Deletes matching users. System users are not deletable outside install_mode.
+   */
+  static async Delete(condition: any, options?: any): Promise<number> {
+    const rows = await User.Search(condition, {
+      fields: ['Id'] as any,
+      includeSystemUsers: true,
+      ...(options || {}),
+    } as any);
+    await assertUsersNotSystem(
+      User,
+      (rows || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean)
+    );
+    return super.Delete(condition, options);
+  }
+
+  /**
+   * Deletes one user by Id. System users are not deletable outside install_mode.
+   */
+  static async DeleteById(id: string, options?: any): Promise<number> {
+    await assertUsersNotSystem(User, [id]);
+    return super.DeleteById(id, options);
+  }
+
+  /**
+   * Restores matching users. System users cannot be archived or restored interactively.
+   */
+  static async Restore(condition: any, options?: any): Promise<number> {
+    const rows = await User.Search(condition, {
+      fields: ['Id'] as any,
+      includeSystemUsers: true,
+      withDeleted: true,
+      onlyDeleted: true,
+      ...(options || {}),
+    } as any);
+    await assertUsersNotSystem(
+      User,
+      (rows || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean)
+    );
+    return super.Restore(condition, options);
+  }
+
+  /**
+   * Restores one user by Id. System users cannot be archived or restored interactively.
+   */
+  static async RestoreById(id: string, options?: any): Promise<number> {
+    const row = await this.Browse(id, ['Id', 'IsSystem'] as any, { withDeleted: true } as any);
+    assertNotSystemUserRow(row as { IsSystem?: boolean } | null);
+    return super.RestoreById(id, options);
+  }
+
+  /**
+   * Copies a user. System users cannot be duplicated.
+   */
+  static async Copy(id: string, defaults?: Partial<Record<string, unknown>>, options?: any): Promise<any> {
+    const row = await this.Browse(id, ['Id', 'IsSystem'] as any);
+    assertNotSystemUserRow(row as { IsSystem?: boolean } | null);
+    return super.Copy(id, defaults, options);
   }
 }

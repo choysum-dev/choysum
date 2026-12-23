@@ -28,6 +28,7 @@ export {
   getRepositoryReqMethodMeta,
   getRepositoryCompanyScopeFacts,
   isInstallModeContext,
+  isSudoContext,
   getRecordRuleBypassDepth,
   withRecordRuleBypass,
   getFieldRuleBypassDepth,

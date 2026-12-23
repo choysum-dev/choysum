@@ -52,22 +52,26 @@ func BuildJsContext(ctx context.Context, runtimeScope scope.Scope, module *meta.
 		return execCtxPayload{}, err
 	}
 
+	reqMeta := map[string]any{
+		"requestId": spanId,
+		"traceId":   traceId,
+		"depth":     0,
+		"kind":      "grpc",
+	}
 	payload := map[string]any{
 		"ctx": systemidentity.CompanyContextPayload(companyID),
 		"identity": map[string]any{
 			"userId": userId,
 		},
-		"req": map[string]any{
-			"requestId": spanId,
-			"traceId":   traceId,
-			"depth":     0,
-			"kind":      "grpc",
-		},
+		"req": reqMeta,
 		"module": map[string]any{
 			"name":        module.Name,
 			"version":     version,
 			"fromVersion": fromVersion,
 		},
+	}
+	if sessionUserID == "" {
+		systemidentity.ApplySystemExecutionPolicy(payload)
 	}
 
 	return execCtxPayload{

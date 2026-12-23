@@ -1657,6 +1657,9 @@ func (m *ModuleManager) Install(ctx context.Context, name string) error {
 		userLogger.Log(stageCtx, logutil.ProgressDetailLogLevel(stageCtx), moduleOperationPlanMessage(plan.OpInstall))
 		logger.Debug("module operation plan details", append(moduleOperationPlanDebugAttrs(opPlan), "duration_ms", planningDuration.Milliseconds())...)
 		totalInstallModules = len(opPlan.ModuleOrder)
+		if err := m.prepareSystemUserForInstallWave(stageCtx, opPlan, opCtx); err != nil {
+			return err
+		}
 		isBundleMode := strings.EqualFold(strings.TrimSpace(runtimeOpts.compileBundleMode), "bundle")
 		var bundlesTargetFn func() (string, error)
 		var buildBundlesFn func(stageCtx context.Context, distBundlesStagingDir string, affectedProtoStaging map[string]string) error

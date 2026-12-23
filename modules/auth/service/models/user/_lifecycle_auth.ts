@@ -296,7 +296,7 @@ export function validateLoginCandidateOrThrow(user: User | undefined, usernameOr
       .withMetadata({ username: usernameOrEmail });
   }
 
-  if (!user.IsActive) {
+  if (!user.IsActive || (user as { IsSystem?: boolean }).IsSystem === true) {
     throw newAuthError({
       code: AuthErrCode.ACCOUNT_DISABLED,
       message: _t('Account is disabled', { scope: 'service/models/user/_lifecycle_auth' }),

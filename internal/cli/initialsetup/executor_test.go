@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/distmanifest"
-	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
+	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	"github.com/choysum-dev/choysum/internal/provision"
 	"github.com/choysum-dev/choysum/internal/server/runplan"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
@@ -23,7 +23,6 @@ import (
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/jsexecutor"
-	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -70,7 +69,7 @@ func newExecutorTestScope(t *testing.T, distPath string, bundleMode string) *exe
 	if err != nil {
 		t.Fatalf("open sqlite db: %v", err)
 	}
-	cfg := &config.Config{DistPath: distPath}
+	cfg := &config.Config{DistPath: distPath, Auth: config.NewDefaultAuthConfig()}
 	if bundleMode != "" {
 		cfg.Compile = &config.CompileConfig{BundleMode: bundleMode}
 	}
@@ -327,9 +326,19 @@ func TestExecutorCallerBuildsSystemRequest(t *testing.T) {
 	if reqCtx["tz"] != "UTC" || reqCtx["lang"] != "zh_CN" {
 		t.Fatalf("ctx = %v", reqCtx)
 	}
+	if _, ok := ctxPayload["identity"]; ok {
+		t.Fatalf("setup request must not stamp identity before auth.user_choybot exists: %#v", ctxPayload["identity"])
+	}
 	reqMeta := ctxPayload["req"].(map[string]any)
 	if reqMeta["requestId"] != req.Id || reqMeta["traceId"] != req.Id || reqMeta["kind"] != "grpc" || reqMeta["depth"] != 0 {
 		t.Fatalf("req = %v", reqMeta)
+	}
+	if reqMeta["method"] != "base.Company/GetInitialSetupOptions" || reqMeta["companyMode"] != "skip" || reqMeta["fieldRuleMode"] != "skip" || reqMeta["recordRuleMode"] != "allowlist" {
+		t.Fatalf("setup entry policy = %v", reqMeta)
+	}
+	allow, _ := reqMeta["recordRuleAllow"].([]string)
+	if !containsString(allow, "base.Company:read") || !containsString(allow, "meta.MetaModelData:read") {
+		t.Fatalf("recordRuleAllow = %#v", reqMeta["recordRuleAllow"])
 	}
 	if _, ok := scope.ScopeFromContext(executor.execCtx); !ok {
 		t.Fatal("exec context must carry the transaction scope")
@@ -357,21 +366,75 @@ func TestExecutorCallerExecuteError(t *testing.T) {
 	}
 }
 
-func TestExecutorCallerIdentityError(t *testing.T) {
+func TestExecutorCallerStampsChoybotIdentity(t *testing.T) {
 	runtimeScope := newExecutorTestScope(t, "", "")
-	if err := runtimeScope.db.AutoMigrate(&meta.Module{}); err != nil {
-		t.Fatalf("migrate meta_module: %v", err)
+	if err := runtimeScope.db.AutoMigrate(&modmeta.ModelData{}); err != nil {
+		t.Fatalf("migrate model data: %v", err)
 	}
-	if err := runtimeScope.db.Create(&meta.Module{Name: "auth", Status: meta.Installed}).Error; err != nil {
-		t.Fatalf("insert auth module: %v", err)
+	if err := runtimeScope.db.Create(&modmeta.ModelData{
+		Application: "auth",
+		Module:      "auth",
+		Name:        "user_choybot",
+		ModelId:     "model-user",
+		ModelName:   "User",
+		ResID:       "choybot-setup-id",
+		NoUpdate:    true,
+	}).Error; err != nil {
+		t.Fatalf("seed auth.user_choybot: %v", err)
 	}
+	executor := &fakeJsExecutor{resp: &jsengine.JsResponse{Result: map[string]any{"ok": true}}}
+	caller := executorCaller{executor: executor, scope: runtimeScope}
+	if _, err := caller.Call(context.Background(), serviceCompleteSetup, "", map[string]any{}); err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	identity, _ := executor.requests[0].Context["identity"].(map[string]any)
+	if identity == nil || identity["userId"] != "choybot-setup-id" {
+		t.Fatalf("identity = %#v, want choybot", executor.requests[0].Context["identity"])
+	}
+	reqMeta := executor.requests[0].Context["req"].(map[string]any)
+	if reqMeta["method"] != "auth.User/CompleteInitialSetup" || reqMeta["recordRuleMode"] != "allowlist" {
+		t.Fatalf("setup entry policy = %v", reqMeta)
+	}
+}
+
+func TestExecutorCallerAppliesCompleteInitialSetupPolicy(t *testing.T) {
+	executor := &fakeJsExecutor{resp: &jsengine.JsResponse{Result: map[string]any{"ok": true}}}
+	caller := executorCaller{executor: executor, scope: newExecutorTestScope(t, "", "")}
+	if _, err := caller.Call(context.Background(), serviceCompleteSetup, "", map[string]any{}); err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	reqMeta := executor.requests[0].Context["req"].(map[string]any)
+	if reqMeta["method"] != "auth.User/CompleteInitialSetup" || reqMeta["recordRuleMode"] != "allowlist" {
+		t.Fatalf("setup entry policy = %v", reqMeta)
+	}
+	allow, _ := reqMeta["recordRuleAllow"].([]string)
+	if !containsString(allow, "auth.User:write") || !containsString(allow, "base.Company:write") {
+		t.Fatalf("recordRuleAllow = %#v", reqMeta["recordRuleAllow"])
+	}
+	if _, ok := executor.requests[0].Context["identity"]; ok {
+		t.Fatal("CompleteInitialSetup must not stamp identity before auth.user_choybot exists")
+	}
+}
+
+func TestExecutorCallerMissingEntryPolicy(t *testing.T) {
+	runtimeScope := newExecutorTestScope(t, "", "")
+	runtimeScope.config.Auth.GrpcEntryPolicy = nil
 	executor := &fakeJsExecutor{}
 	caller := executorCaller{executor: executor, scope: runtimeScope}
 	_, err := caller.Call(context.Background(), serviceSetupOptions, "")
-	if !errors.Is(err, systemidentity.ErrBootstrapAdminUnavailable) {
+	if err == nil || !strings.Contains(err.Error(), "setup entry policy missing") {
 		t.Fatalf("err = %v", err)
 	}
 	if len(executor.requests) != 0 {
-		t.Fatal("no request may run without the system identity")
+		t.Fatal("no request may run without the setup entry policy")
 	}
+}
+
+func containsString(items []string, want string) bool {
+	for _, item := range items {
+		if item == want {
+			return true
+		}
+	}
+	return false
 }

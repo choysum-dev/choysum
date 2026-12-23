@@ -888,6 +888,27 @@ test('repository root company layer skip only applies for top-level request with
   expect(nestedMessage.includes('company_scope_missing_ctx_company')).toBe(true);
 });
 
+test('repository root ctx.sudo does not skip the company layer by itself', async () => {
+  const repository = createRepositoryHarness();
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          ctx: { sudo: true },
+          req: { depth: 0 },
+        },
+      },
+    },
+    async () => {
+      repository.getCurrentReq = () => ({ depth: 0 });
+      expect((repository as any).companyLayerSkipped()).toBe(false);
+
+      repository.getCurrentReq = () => ({ depth: 0, companyMode: 'skip' });
+      expect((repository as any).companyLayerSkipped()).toBe(true);
+    }
+  );
+});
+
 test('repository root top-level company mode helper trims mode and ignores nested depth', () => {
   const repository = createRepositoryHarness();
 

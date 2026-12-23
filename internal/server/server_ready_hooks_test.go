@@ -46,10 +46,10 @@ func seedReadyHooksBootstrapAdmin(t *testing.T, db *gorm.DB) {
 		t.Fatalf("auth module: %v", err)
 	}
 	if err := db.Create(&modmeta.ModelData{
-		Module: "auth", Name: "user_admin", Application: "auth",
+		Module: "auth", Name: "user_choybot", Application: "auth",
 		ModelName: "User", ModelId: xid.New().String(), ResID: userID,
 	}).Error; err != nil {
-		t.Fatalf("user_admin mapping: %v", err)
+		t.Fatalf("user_choybot mapping: %v", err)
 	}
 	table := "auth_user_ready_hooks"
 	if err := db.Create(&meta.Model{
@@ -93,12 +93,12 @@ func (e *readyHooksMockExec) Execute(context.Context, *jsengine.JsRequest) (*jse
 	}
 	return &jsengine.JsResponse{Result: nil}, nil
 }
-func (e *readyHooksMockExec) GetJsScripts() []*jsengine.JsScript         { return nil }
-func (e *readyHooksMockExec) SetJsScripts(scripts []*jsengine.JsScript)  {}
-func (e *readyHooksMockExec) Reload(scripts ...*jsengine.JsScript) error { return nil }
+func (e *readyHooksMockExec) GetJsScripts() []*jsengine.JsScript            { return nil }
+func (e *readyHooksMockExec) SetJsScripts(scripts []*jsengine.JsScript)     {}
+func (e *readyHooksMockExec) Reload(scripts ...*jsengine.JsScript) error    { return nil }
 func (e *readyHooksMockExec) AppendJsScripts(scripts ...*jsengine.JsScript) {}
-func (e *readyHooksMockExec) Start() error                                   { return nil }
-func (e *readyHooksMockExec) Stop() error                                    { return nil }
+func (e *readyHooksMockExec) Start() error                                  { return nil }
+func (e *readyHooksMockExec) Stop() error                                   { return nil }
 
 func TestRunApplicationReadyHooksEarlyReturns(t *testing.T) {
 	t.Parallel()

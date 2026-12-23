@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { withContext } from '@/core/service/api';
 import { Migration } from '@/core/service/api/model';
 import Session from '../models/session';
 
@@ -22,15 +21,6 @@ declare const $choysum: {
     query: (sql: string, paramsJSON: string) => Promise<string>;
   };
 };
-
-/**
- * Migration Search/Update must see every company: the upgrade JS context only
- * activates the bootstrap admin company, and Model.sudo keeps company scope.
- * install_mode skips the company layer for this backfill only.
- */
-async function withMigrationAllCompanies<T>(fn: () => Promise<T>): Promise<T> {
-  return await withContext({ install_mode: true } as never, fn);
-}
 
 function dialectName(): string {
   return String($choysum?.db?.dialectName || 'postgres').toLowerCase();
@@ -198,14 +188,12 @@ export class AuthSessionDeviceInfoMigration {
       throw new Error('session_device_info_copy_json: device_info column missing after schema migrate');
     }
 
-    await withMigrationAllCompanies(async () => {
-      let afterId = '';
-      for (;;) {
-        const page = await copyObsoleteDeviceInfoPage(afterId);
-        if (page.done) break;
-        afterId = page.afterId;
-      }
-    });
+    let afterId = '';
+    for (;;) {
+      const page = await copyObsoleteDeviceInfoPage(afterId);
+      if (page.done) break;
+      afterId = page.afterId;
+    }
 
     const dropObsolete = $choysum?.schema?.replaceColumnDropObsolete;
     if (typeof dropObsolete !== 'function') {

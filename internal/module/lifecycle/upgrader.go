@@ -15,6 +15,7 @@ import (
 	"github.com/choysum-dev/choysum/internal/module/evolution/hooks"
 	"github.com/choysum-dev/choysum/internal/module/evolution/schema"
 	"github.com/choysum-dev/choysum/internal/module/evolution/scripts"
+	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
 	"github.com/choysum-dev/choysum/internal/module/plan"
 	"github.com/choysum-dev/choysum/internal/module/policy"
 	"github.com/choysum-dev/choysum/internal/persistence/sqliteretry"
@@ -391,6 +392,10 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	}
 	m.logUpgradeStep(target.Name, moduleStepSchema, schemaMigrationStarted, "from_version", fromVersion, "to_version", target.Version)
 
+	if _, err := systemidentity.EnsureSystemUser(m.runtimeScope.Context(), m.runtimeScope); err != nil {
+		return nil, xfmt.Errorf("error ensuring system user after upgrade schema for module %s: %w", target.Name, err)
+	}
+
 	applyCtx := m.runtimeScope.Context()
 	if applyCtx == nil {
 		applyCtx = context.Background()
@@ -404,6 +409,9 @@ func (m *moduleUpgrader) commitUpgrade(installer *moduleInstaller, fromVersion s
 	}
 	if err := expandPlatformAclFn(m.runtimeScope, installerCompilerExecutor(installer), target); err != nil {
 		return nil, xfmt.Errorf("error expanding platform ACL for module %s: %w", target.Name, err)
+	}
+	if _, err := systemidentity.EnsureSystemUser(applyCtx, m.runtimeScope); err != nil {
+		return nil, xfmt.Errorf("error ensuring system user after upgrade data for module %s: %w", target.Name, err)
 	}
 	m.logUpgradeStep(target.Name, moduleStepData, dataApplyStarted, "from_version", fromVersion, "to_version", target.Version)
 

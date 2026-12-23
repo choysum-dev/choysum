@@ -84,7 +84,7 @@ export class DocumentAttachmentHooks {
   static async ensureAttachmentGcSchedule(): Promise<void> {
     const actorUserId = String(getUserId() || '').trim();
     if (!actorUserId) {
-      throw new Error('SchedulerUserId requires an authenticated principal (bootstrap admin User.Id)');
+      throw new Error('SchedulerUserId requires an authenticated principal (system user Id)');
     }
     const items = await listScheduleByName(scheduleName);
     const existing = items[0];

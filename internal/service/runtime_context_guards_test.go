@@ -192,6 +192,22 @@ func TestBuildJsContext_SpanMetadataAndCompanyGuards(t *testing.T) {
 			t.Fatalf("tz = %#v", ctxMap)
 		}
 	})
+
+	t.Run("client baggage cannot inject sudo", func(t *testing.T) {
+		sudoMember, err := baggage.NewMember("ctx.sudo", "true")
+		if err != nil {
+			t.Fatalf("sudo member: %v", err)
+		}
+		bag, err := baggage.New(sudoMember)
+		if err != nil {
+			t.Fatalf("baggage: %v", err)
+		}
+		ctx := baggage.ContextWithBaggage(context.Background(), bag)
+		ctxMap := svc.buildJsContext(ctx)["ctx"].(map[string]any)
+		if _, ok := ctxMap["sudo"]; ok {
+			t.Fatalf("client baggage must not inject ctx.sudo, got %#v", ctxMap)
+		}
+	})
 }
 
 func TestInvokeTargetMethod_InvalidPayload(t *testing.T) {

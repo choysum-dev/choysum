@@ -28,7 +28,7 @@ type ModelContextAccessor = {
   withContext<R>(ctx: Partial<Context> | (() => Partial<Context>), fn: () => R, opts?: { merge?: boolean }): R;
   withUser<R>(userId: string, fn: () => R): R;
   withCompany<R>(company: WithCompanyTarget, fn: () => R): R;
-  sudo<R>(fn: () => R, opts?: { hint?: string }): R;
+  sudo<R>(fn: () => R, opts?: { hint?: string; skipCompany?: boolean }): R;
 };
 
 type ModelInstanceLike = {
@@ -79,7 +79,7 @@ export function withModelCompany<R>(company: WithCompanyTarget, fn: () => R): R 
   return withCompany(company, fn);
 }
 
-export function withModelElevate<R>(fn: () => R, opts?: { hint?: string }): R {
+export function withModelElevate<R>(fn: () => R, opts?: { hint?: string; skipCompany?: boolean }): R {
   return withModelSudo(fn, opts);
 }
 
@@ -128,6 +128,10 @@ export function withInstanceModelCompany<R>(instance: ModelInstanceLike, company
   return getModelContextAccessor(instance).withCompany(company, fn);
 }
 
-export function withInstanceModelElevate<R>(instance: ModelInstanceLike, fn: () => R, opts?: { hint?: string }): R {
+export function withInstanceModelElevate<R>(
+  instance: ModelInstanceLike,
+  fn: () => R,
+  opts?: { hint?: string; skipCompany?: boolean },
+): R {
   return getModelContextAccessor(instance).sudo(fn, opts);
 }

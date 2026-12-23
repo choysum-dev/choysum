@@ -29,6 +29,19 @@
       }
     },
     {
+      "name": "user_choybot",
+      "model": "User",
+      "noupdate": true,
+      "values": {
+        "Username": "choybot",
+        "IsActive": false,
+        "IsSystem": true,
+        "HasUsablePassword": false,
+        "Theme": "light",
+        "Density": "comfortable"
+      }
+    },
+    {
       "name": "user_admin",
       "model": "User",
       "noupdate": true,

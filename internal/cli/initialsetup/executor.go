@@ -103,8 +103,8 @@ func loadServeScripts(runtimeScope scope.Scope) ([]*jsengine.JsScript, error) {
 	return jsengine.DedupeInitScripts(serveScripts)
 }
 
-// executorCaller runs each call in its own transaction as the seeded
-// bootstrap admin, the same principal lifecycle hooks and migrations use.
+// executorCaller runs each CLI setup call in its own transaction with the
+// anonymous setup entry policy and stamps auth.user_choybot as the audit actor.
 type executorCaller struct {
 	executor jsexecutor.JsExecutor
 	scope    scope.Scope
@@ -113,34 +113,36 @@ type executorCaller struct {
 // Call executes service with args and returns the JS result; errors are wrapped
 // with the service name and keep the underlying error chain.
 func (c executorCaller) Call(ctx context.Context, service string, lang string, args ...any) (any, error) {
-	userID, companyID, err := systemidentity.ResolvePrincipalUserID(ctx, c.scope, "")
-	if err != nil {
-		return nil, fmt.Errorf("call %s: %w", service, err)
-	}
-	reqCtx := systemidentity.CompanyContextPayload(companyID)
-	reqCtx["tz"] = "UTC"
+	reqCtx := map[string]any{"tz": "UTC"}
 	if lang != "" {
 		reqCtx["lang"] = lang
 	}
+	reqContext := map[string]any{
+		"ctx": reqCtx,
+	}
+	if systemID := strings.TrimSpace(systemidentity.LookupSystemUserID(ctx, c.scope)); systemID != "" {
+		reqContext["identity"] = map[string]any{"userId": systemID}
+	}
 	requestID := "cli-setup-" + xid.New().String()
+	reqMeta := map[string]any{
+		"requestId": requestID,
+		"traceId":   requestID,
+		"depth":     0,
+		"kind":      "grpc",
+	}
+	if err := applySetupEntryPolicy(c.scope, reqMeta, service); err != nil {
+		return nil, fmt.Errorf("call %s: %w", service, err)
+	}
+	reqContext["req"] = reqMeta
 	req := &jsengine.JsRequest{
 		Id:      requestID,
 		Service: service,
 		Args:    args,
-		Context: map[string]any{
-			"ctx":      reqCtx,
-			"identity": map[string]any{"userId": userID},
-			"req": map[string]any{
-				"requestId": requestID,
-				"traceId":   requestID,
-				"depth":     0,
-				"kind":      "grpc",
-			},
-		},
+		Context: reqContext,
 	}
 
 	var result any
-	err = c.scope.WithContext(ctx).Transactor().Required(ctx, func(txScope scope.Scope, _ scope.Transaction) error {
+	err := c.scope.WithContext(ctx).Transactor().Required(ctx, func(txScope scope.Scope, _ scope.Transaction) error {
 		resp, execErr := c.executor.Execute(scripts.BuildExecContext(scope.ContextWithScope(ctx, txScope), txScope), req)
 		if execErr != nil {
 			return execErr
@@ -154,4 +156,84 @@ func (c executorCaller) Call(ctx context.Context, service string, lang string, a
 		return nil, fmt.Errorf("call %s: %w", service, err)
 	}
 	return result, nil
+}
+
+// applySetupEntryPolicy copies the gRPC anonymous-setup skips onto req meta.
+// Missing policy fails closed; the caller does not fall back to admin identity.
+func applySetupEntryPolicy(runtimeScope scope.Scope, reqMeta map[string]any, service string) error {
+	methodKey, err := setupMethodKey(service)
+	if err != nil {
+		return err
+	}
+	opts, ok := scope.AuthRuntimeOptionsFromScope(runtimeScope)
+	if !ok {
+		return errors.New("auth runtime options unavailable")
+	}
+	reqMeta["fullMethod"] = "/" + methodKey
+	reqMeta["method"] = methodKey
+
+	if !opts.Enabled {
+		reqMeta["companyMode"] = "skip"
+		reqMeta["recordRuleMode"] = "skip"
+		reqMeta["fieldRuleMode"] = "skip"
+		return nil
+	}
+	if !opts.GrpcCompanyFilter {
+		reqMeta["companyMode"] = "skip"
+	}
+	if !opts.GrpcRecordRule {
+		reqMeta["recordRuleMode"] = "skip"
+	}
+	if !opts.GrpcFieldRule {
+		reqMeta["fieldRuleMode"] = "skip"
+	}
+	if opts.GrpcEntryPolicy == nil {
+		return fmt.Errorf("setup entry policy missing for %s", methodKey)
+	}
+	methodCfg, ok := opts.GrpcEntryPolicy[methodKey]
+	if !ok || methodCfg == nil {
+		return fmt.Errorf("setup entry policy missing for %s", methodKey)
+	}
+	if opts.GrpcCompanyFilter && methodCfg.SkipCompanyFilter {
+		reqMeta["companyMode"] = "skip"
+	}
+	if opts.GrpcRecordRule {
+		if methodCfg.SkipRecordRule {
+			reqMeta["recordRuleMode"] = "skip"
+		} else if allow := setupRecordRuleAllow(methodCfg.RecordRuleAllow); len(allow) > 0 {
+			reqMeta["recordRuleMode"] = "allowlist"
+			reqMeta["recordRuleAllow"] = allow
+		}
+	}
+	if opts.GrpcFieldRule && methodCfg.SkipFieldRule {
+		reqMeta["fieldRuleMode"] = "skip"
+	}
+	return nil
+}
+
+func setupMethodKey(service string) (string, error) {
+	service = strings.TrimSpace(service)
+	i := strings.LastIndex(service, ".")
+	if i <= 0 || i == len(service)-1 || strings.Count(service, ".") < 2 {
+		return "", fmt.Errorf("setup service %q is not app.Model.Method", service)
+	}
+	return service[:i] + "/" + service[i+1:], nil
+}
+
+func setupRecordRuleAllow(items []config.EntryRecordRuleAllow) []string {
+	allow := make([]string, 0, len(items))
+	for _, item := range items {
+		model := strings.TrimSpace(item.Model)
+		if model == "" {
+			continue
+		}
+		for _, op := range item.Ops {
+			op = strings.TrimSpace(op)
+			if op == "" {
+				continue
+			}
+			allow = append(allow, model+":"+op)
+		}
+	}
+	return allow
 }

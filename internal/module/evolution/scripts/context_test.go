@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -15,8 +16,8 @@ import (
 	"testing"
 
 	_ "github.com/choysum-dev/choysum/internal/defaultjsexecutor"
-	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
+	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/config"
@@ -109,10 +110,10 @@ func seedScriptsBootstrapAdmin(t *testing.T, db *gorm.DB, userID, companyID stri
 		t.Fatalf("auth module: %v", err)
 	}
 	if err := db.Create(&modmeta.ModelData{
-		Module: "auth", Name: "user_admin", Application: "auth",
+		Module: "auth", Name: "user_choybot", Application: "auth",
 		ModelName: "User", ModelId: xid.New().String(), ResID: userID,
 	}).Error; err != nil {
-		t.Fatalf("user_admin mapping: %v", err)
+		t.Fatalf("user_choybot mapping: %v", err)
 	}
 	table := "auth_user_scripts"
 	if err := db.Create(&meta.Model{
@@ -209,8 +210,8 @@ func TestBuildJsContextFailsWhenBootstrapAdminUnavailable(t *testing.T) {
 	}
 	mod := &meta.Module{Name: "base", ApplicationStr: "core", Version: "1.0.0"}
 	_, err = BuildJsContext(context.Background(), testScope, mod, "1.0.0", "")
-	if !errors.Is(err, systemidentity.ErrBootstrapAdminUnavailable) {
-		t.Fatalf("err=%v want ErrBootstrapAdminUnavailable", err)
+	if !errors.Is(err, systemidentity.ErrSystemUserUnavailable) {
+		t.Fatalf("err=%v want ErrSystemUserUnavailable", err)
 	}
 }
 
@@ -243,6 +244,32 @@ func TestBuildJsContextAndExecContext(t *testing.T) {
 	}
 	if md, ok := metadata.FromIncomingContext(built.execCtx); !ok || md.Get("x-choysum-depth")[0] != "0" {
 		t.Fatalf("unexpected incoming metadata: %#v", md)
+	}
+	sessionCtx, _ := built.payload["ctx"].(map[string]any)
+	if _, ok := sessionCtx["sudo"]; ok {
+		t.Fatalf("session script must not set ctx.sudo, got %#v", sessionCtx)
+	}
+	if _, ok := sessionCtx["install_mode"]; ok {
+		t.Fatalf("session script must not set install_mode, got %#v", sessionCtx)
+	}
+
+	systemBuilt, systemErr := BuildJsContext(context.Background(), testRuntimeScope, mod, "1.0.0", "0.9.0")
+	if systemErr != nil {
+		t.Fatalf("BuildJsContext without session: %v", systemErr)
+	}
+	systemCtx, _ := systemBuilt.payload["ctx"].(map[string]any)
+	if systemCtx["sudo"] != true {
+		t.Fatalf("expected no-session script ctx.sudo, got %#v", systemCtx)
+	}
+	if _, ok := systemCtx["install_mode"]; ok {
+		t.Fatalf("no-session script must not set install_mode, got %#v", systemCtx)
+	}
+	systemReq, _ := systemBuilt.payload["req"].(map[string]any)
+	if systemReq["companyMode"] != "skip" || systemReq["fieldRuleMode"] != "skip" {
+		t.Fatalf("expected no-session company/field skip, got %#v", systemReq)
+	}
+	if mode := strings.TrimSpace(fmt.Sprint(systemReq["recordRuleMode"])); mode == "skip" {
+		t.Fatalf("did not expect recordRuleMode=skip, got %#v", systemReq)
 	}
 
 	ctxWithToken := auth.ContextWithAccessToken(context.Background(), "token")
