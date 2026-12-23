@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <!--
     Admin ledger for web.ExportTemplate. End-user save/apply stays on ExportPanel;
-    this List is sys.admin cross-model cleanup and technical CRUD.
+    this List is auth.admin cross-model cleanup and technical CRUD.
   -->
   <ChoyListView
     ref="listRef"

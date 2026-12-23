@@ -36,7 +36,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.module_sync',
       'meta.action.module_load_demo',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     // Catalog list; Plan/Apply/RequestSync stay gated by action requires.
     requires: [{ model: 'meta.MetaModuleCatalog', method: 'Search' }, { model: 'meta.MetaModuleCatalog', method: 'Count' }],
     meta: {
@@ -62,7 +62,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.module_sync',
       'meta.action.module_load_demo',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     requires: [{ model: 'meta.MetaModuleCatalog', method: 'Search' }, { model: 'meta.MetaModuleCatalog', method: 'Count' }],
     meta: {
       requiresAuth: true,
@@ -86,7 +86,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.module_sync',
       'meta.action.module_load_demo',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     requires: [{ model: 'meta.MetaModuleCatalog', method: 'Search' }, { model: 'meta.MetaModuleOperation', method: 'Browse' }],
     meta: {
       requiresAuth: true,
@@ -109,7 +109,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.module_sync',
       'meta.action.module_load_demo',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     // Show loads one catalog row; mutation actions stay gated by action requires.
     requires: [{ model: 'meta.MetaModuleCatalog', method: 'Search' }, { model: 'meta.MetaModuleCatalog', method: 'Browse' }],
     meta: {
@@ -128,7 +128,7 @@ export const metaRoutes: RouteRecordRaw[] = [
     component: terminologyListComponent,
     actions: ['meta.action.translation_term_edit'],
     requires: [{ model: 'meta.TranslationTerm', method: 'Search' }, { model: 'meta.TranslationTerm', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'meta', pageKind: 'collection', model: 'meta.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   defineRoute('meta.route.property_definition_list', {
@@ -144,7 +144,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.property_definition_copy',
     ],
     requires: [{ model: 'meta.PropertyDefinition', method: 'Search' }, { model: 'meta.PropertyDefinition', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'meta', pageKind: 'collection', model: 'meta.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   defineRoute('meta.route.field_default_list', {
@@ -160,7 +160,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.field_default_copy',
     ],
     requires: [{ model: 'meta.FieldDefault', method: 'Search' }, { model: 'meta.FieldDefault', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'meta', pageKind: 'collection', model: 'meta.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   defineRoute('meta.route.app_setting_list', {
@@ -176,7 +176,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.app_setting_copy',
     ],
     requires: [{ model: 'meta.AppSetting', method: 'Search' }, { model: 'meta.AppSetting', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'meta', pageKind: 'collection', model: 'meta.AppSetting', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   // Owner=meta MetaModelData ledger: read-only List + detail (no /new).
@@ -188,7 +188,7 @@ export const metaRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/MetaModelDataList.vue'),
     actions: [],
     requires: [{ model: 'meta.MetaModelData', method: 'Search' }, { model: 'meta.MetaModelData', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'meta.MetaModelData', viewKind: 'list' },
   }),
   defineRoute('meta.route.external_id_detail', {
@@ -199,7 +199,7 @@ export const metaRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/MetaModelData.vue'),
     actions: [],
     requires: [{ model: 'meta.MetaModelData', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'meta.MetaModelData' },
   }),
   defineRoute('meta.route.property_definition_create', {
@@ -214,7 +214,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.property_definition_delete',
       'meta.action.property_definition_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'meta', pageKind: 'create', model: 'meta.PropertyDefinition', modelRouteScope: { application: 'meta' } },
   }),
   defineRoute('meta.route.property_definition_detail', {
@@ -230,7 +230,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.property_definition_copy',
     ],
     requires: [{ model: 'meta.PropertyDefinition', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'meta', pageKind: 'record', model: 'meta.PropertyDefinition', modelRouteScope: { application: 'meta' } },
   }),
 
@@ -246,7 +246,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.field_default_delete',
       'meta.action.field_default_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'meta', pageKind: 'create', model: 'meta.FieldDefault', modelRouteScope: { application: 'meta' } },
   }),
   defineRoute('meta.route.field_default_detail', {
@@ -262,7 +262,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.field_default_copy',
     ],
     requires: [{ model: 'meta.FieldDefault', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'meta', pageKind: 'record', model: 'meta.FieldDefault', modelRouteScope: { application: 'meta' } },
   }),
 
@@ -278,7 +278,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.app_setting_delete',
       'meta.action.app_setting_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'meta', pageKind: 'create', model: 'meta.AppSetting', modelRouteScope: { application: 'meta' } },
   }),
   defineRoute('meta.route.app_setting_detail', {
@@ -294,7 +294,7 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.app_setting_copy',
     ],
     requires: [{ model: 'meta.AppSetting', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'meta', pageKind: 'record', model: 'meta.AppSetting', modelRouteScope: { application: 'meta' } },
   }),
 
@@ -306,7 +306,7 @@ export const metaRoutes: RouteRecordRaw[] = [
     component: terminologyDetailComponent,
     actions: ['meta.action.translation_term_edit'],
     requires: [{ model: 'meta.TranslationTerm', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'meta', pageKind: 'record', model: 'meta.TranslationTerm', modelRouteScope: { application: 'meta' } },
   }),
 

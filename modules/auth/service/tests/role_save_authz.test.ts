@@ -691,7 +691,7 @@ test('Role.SaveAuthz: system role Code rename stays locked', async () => {
   });
 });
 
-test('Role.SaveAuthz: base.user is denied and sys.admin is allowed', async () => {
+test('Role.SaveAuthz: auth.user is denied and auth.admin is allowed', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
   const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));

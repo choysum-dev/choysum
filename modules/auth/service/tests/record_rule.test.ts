@@ -1011,7 +1011,7 @@ test('P2-2 record rule: userId token scopes User write to self', async () => {
     await withModelContext(
       { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
       async () => {
-        // Envelope must stay self-scoped (bootstrap rrr_base_user_auth_user_rw shape).
+        // Envelope must stay self-scoped (bootstrap rrr_user_auth_user_rw shape).
         const writeEnv = await User.GetRecordRuleCondition({ Model: 'auth.User', Op: 'write' });
         expect(String((writeEnv as any)?.kind || '')).toBe('expr');
         expect(JSON.stringify((writeEnv as any)?.expr || {})).toContain('$userId');

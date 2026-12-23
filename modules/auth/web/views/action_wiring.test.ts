@@ -27,9 +27,9 @@ test('auth view action wiring: defineModelActions yields ids for User', () => {
 
 test('auth resource wiring: registered users get user list and detail routes', () => {
   const byName = Object.fromEntries(appRoutes.map(route => [String(route.name), route]));
-  expect((byName.UserList?.meta as any)?.resource?.defaultRoles).toEqual(['sys.admin', 'auth.user']);
-  expect((byName.UserDetail?.meta as any)?.resource?.defaultRoles).toEqual(['sys.admin', 'auth.user']);
-  expect((byName.UserCreate?.meta as any)?.resource?.defaultRoles).toEqual(['sys.admin']);
+  expect((byName.UserList?.meta as any)?.resource?.defaultRoles).toEqual(['auth.admin', 'auth.user']);
+  expect((byName.UserDetail?.meta as any)?.resource?.defaultRoles).toEqual(['auth.admin', 'auth.user']);
+  expect((byName.UserCreate?.meta as any)?.resource?.defaultRoles).toEqual(['auth.admin']);
 });
 
 test('auth view action wiring: defineModelActions yields ids for Role', () => {

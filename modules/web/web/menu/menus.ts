@@ -21,20 +21,20 @@ export const menus: MenuItem[] = [
     title: _lt('Settings'),
     sequence: 110,
     icon: Settings,
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     children: [
       // Pathless folder: core has no business web entry; web hosts its terminology.
       defineMenu('web.menu.settings_app_core', {
         // Settings app row is the application id; do not wrap in _lt.
         title: 'core',
         sequence: 10,
-        defaultRoles: ['sys.admin'],
+        defaultRoles: ['auth.admin'],
         children: [
           defineMenu('web.menu.terminology_core', {
             title: _lt('Translations'),
             path: '/web/terminology/core',
             sequence: 30,
-            defaultRoles: ['sys.admin'],
+            defaultRoles: ['auth.admin'],
           }),
         ],
       }),
@@ -42,43 +42,43 @@ export const menus: MenuItem[] = [
         // Settings app row is the application id; do not wrap in _lt.
         title: 'web',
         sequence: 40,
-        defaultRoles: ['sys.admin'],
+        defaultRoles: ['auth.admin'],
         children: [
           defineMenu('web.menu.app_settings_parameters', {
             title: _lt('Parameters'),
             path: '/web/app-settings/web',
             sequence: 20,
-            defaultRoles: ['sys.admin'],
+            defaultRoles: ['auth.admin'],
           }),
           defineMenu('web.menu.terminology', {
             title: _lt('Translations'),
             path: '/web/terminology/web',
             sequence: 30,
-            defaultRoles: ['sys.admin'],
+            defaultRoles: ['auth.admin'],
           }),
           defineMenu('web.menu.property_definitions', {
             title: _lt('Property Definitions'),
             path: '/web/property-definitions/web',
             sequence: 40,
-            defaultRoles: ['sys.admin'],
+            defaultRoles: ['auth.admin'],
           }),
           defineMenu('web.menu.field_defaults', {
             title: _lt('Field Defaults'),
             path: '/web/field-defaults/web',
             sequence: 50,
-            defaultRoles: ['sys.admin'],
+            defaultRoles: ['auth.admin'],
           }),
           defineMenu('web.menu.user_filters', {
             title: _lt('Saved Filters'),
             path: '/web/user-filters',
             sequence: 60,
-            defaultRoles: ['sys.admin'],
+            defaultRoles: ['auth.admin'],
           }),
           defineMenu('web.menu.export_templates', {
             title: _lt('Export Templates'),
             path: '/web/export-templates',
             sequence: 70,
-            defaultRoles: ['sys.admin'],
+            defaultRoles: ['auth.admin'],
           }),
         ],
       }),

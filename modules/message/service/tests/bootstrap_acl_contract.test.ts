@@ -3,7 +3,7 @@
 
 import bootstrap from '../../data/bootstrap.json';
 
-const BASE_USER_ROLE_REF = 'auth.role_base_user';
+const USER_ROLE_REF = 'auth.role_user';
 
 type ServiceRef = { serviceRef?: string };
 type RoleRef = { ref?: string };
@@ -27,12 +27,12 @@ type BootstrapRecord = {
 
 const records = (bootstrap as { records: BootstrapRecord[] }).records;
 
-/** True when the bootstrap row targets auth.role_base_user. */
+/** True when the bootstrap row targets auth.role_user. */
 function isBaseUserRole(row: BootstrapRecord): boolean {
-  return String(row.values.RoleId?.ref || '').trim() === BASE_USER_ROLE_REF;
+  return String(row.values.RoleId?.ref || '').trim() === USER_ROLE_REF;
 }
 
-/** Index base_user RoleMethodAccess rows by serviceRef. */
+/** Index user RoleMethodAccess rows by serviceRef. */
 function baseUserRmaByService(): Map<string, BootstrapRecord[]> {
   const map = new Map<string, BootstrapRecord[]>();
   for (const row of records) {
@@ -110,7 +110,7 @@ const CHANNEL_MEMBER_CLIENT_ALLOW = [
   'message.ChannelMember/ListChannelMembers',
 ] as const;
 
-test('message bootstrap denies Message at model scope and allows SearchByRecord/Post for base_user', () => {
+test('message bootstrap denies Message at model scope and allows SearchByRecord/Post for user', () => {
   const byService = baseUserRmaByService();
   assertClientAllows(byService, MESSAGE_CLIENT_ALLOW);
   expect(modelDeny('message.Message')).toBeTruthy();
@@ -119,8 +119,8 @@ test('message bootstrap denies Message at model scope and allows SearchByRecord/
   assertNoServiceDenies();
 });
 
-test('message bootstrap Message read RR stays empty And grant for base_user (probe + RMA gate clients)', () => {
-  const messageRead = records.find(r => r.name === 'rrr_base_user_message_read' && isBaseUserRole(r));
+test('message bootstrap Message read RR stays empty And grant for user (probe + RMA gate clients)', () => {
+  const messageRead = records.find(r => r.name === 'rrr_user_message_read' && isBaseUserRole(r));
   expect(messageRead).toBeTruthy();
   expect(messageRead?.model).toBe('RoleRecordRule');
   expect(messageRead?.values.Kind).toBe('grant');
@@ -129,14 +129,14 @@ test('message bootstrap Message read RR stays empty And grant for base_user (pro
   expect(messageRead?.values.Condition).toEqual({ And: [] });
 });
 
-test('message bootstrap allows Follower client RPCs and denies Follower at model scope for base_user', () => {
+test('message bootstrap allows Follower client RPCs and denies Follower at model scope for user', () => {
   assertClientAllows(baseUserRmaByService(), FOLLOWER_CLIENT_ALLOW);
   expect(modelDeny('message.Follower')).toBeTruthy();
 });
 
-test('message bootstrap Follower read RR stays empty And grant for base_user (SearchByRecord count)', () => {
+test('message bootstrap Follower read RR stays empty And grant for user (SearchByRecord count)', () => {
   const followerRead = records.find(
-    r => r.name === 'rrr_base_user_message_follower_rc' && isBaseUserRole(r)
+    r => r.name === 'rrr_user_message_follower_rc' && isBaseUserRole(r)
   );
   expect(followerRead).toBeTruthy();
   expect(followerRead?.model).toBe('RoleRecordRule');
@@ -146,24 +146,24 @@ test('message bootstrap Follower read RR stays empty And grant for base_user (Se
   expect(followerRead?.values.Condition).toEqual({ And: [] });
 });
 
-test('message bootstrap allows Notification inbox RPCs and denies Notification at model scope for base_user', () => {
+test('message bootstrap allows Notification inbox RPCs and denies Notification at model scope for user', () => {
   assertClientAllows(baseUserRmaByService(), NOTIFICATION_CLIENT_ALLOW);
   expect(modelDeny('message.Notification')).toBeTruthy();
 });
 
-test('message bootstrap allows Channel Browse and denies Channel at model scope for base_user', () => {
+test('message bootstrap allows Channel Browse and denies Channel at model scope for user', () => {
   assertClientAllows(baseUserRmaByService(), CHANNEL_CLIENT_ALLOW);
   expect(modelDeny('message.Channel')).toBeTruthy();
 });
 
-test('message bootstrap allows ChannelMember Search/UpdateById and denies ChannelMember at model scope for base_user', () => {
+test('message bootstrap allows ChannelMember Search/UpdateById and denies ChannelMember at model scope for user', () => {
   assertClientAllows(baseUserRmaByService(), CHANNEL_MEMBER_CLIENT_ALLOW);
   expect(modelDeny('message.ChannelMember')).toBeTruthy();
 });
 
 test('message bootstrap ChannelMember read RR is self UserId; roster uses ListChannelMembers', () => {
   const memberRead = records.find(
-    r => r.name === 'rrr_base_user_message_channel_member_read' && isBaseUserRole(r)
+    r => r.name === 'rrr_user_message_channel_member_read' && isBaseUserRole(r)
   );
   expect(memberRead).toBeTruthy();
   expect(memberRead?.values.MetaModelId?.modelRef).toBe('message.ChannelMember');
@@ -177,12 +177,12 @@ test('message bootstrap ChannelMember read RR is self UserId; roster uses ListCh
 });
 
 test('message bootstrap Channel read RR has no PermCreate; member create is self-only', () => {
-  const channelRead = records.find(r => r.name === 'rrr_base_user_message_channel_read' && isBaseUserRole(r));
+  const channelRead = records.find(r => r.name === 'rrr_user_message_channel_read' && isBaseUserRole(r));
   expect(channelRead?.values.PermRead).toBe(true);
   expect(channelRead?.values.PermCreate).toBe(false);
 
   const memberCreate = records.find(
-    r => r.name === 'rrr_base_user_message_channel_member_create' && isBaseUserRole(r)
+    r => r.name === 'rrr_user_message_channel_member_create' && isBaseUserRole(r)
   );
   expect(memberCreate?.values.PermCreate).toBe(true);
   expect(memberCreate?.values.Condition).toEqual({ And: [['UserId', '=', '$userId']] });

@@ -9,11 +9,11 @@ import { exportTemplateRoutes } from '../route/exportTemplateRoutes';
 
 /**
  * Nail primary-vs-admin invariant at the wiring layer:
- * Settings → web mounts Saved Filters / Export Templates for sys.admin only;
+ * Settings → web mounts Saved Filters / Export Templates for auth.admin only;
  * create/copy/edit/delete actions exist for the ledger; paths are Owner-web only
  * (no per-app Settings List). OSearch / ExportPanel remain the end-user entry.
  */
-test('Settings → web mounts Saved Filters and Export Templates for sys.admin only', () => {
+test('Settings → web mounts Saved Filters and Export Templates for auth.admin only', () => {
   const settings = menus.find(m => m.id === 'web.menu.settings');
   const web = settings?.children?.find(c => c.id === 'web.menu.settings_app_web');
   expect(web).toBeTruthy();
@@ -23,11 +23,11 @@ test('Settings → web mounts Saved Filters and Export Templates for sys.admin o
 
   const favorites = web?.children?.find(c => c.id === 'web.menu.user_filters') as any;
   expect(favorites?.path).toBe('/web/user-filters');
-  expect(favorites?.meta?.resource?.defaultRoles).toEqual(['sys.admin']);
+  expect(favorites?.meta?.resource?.defaultRoles).toEqual(['auth.admin']);
 
   const templates = web?.children?.find(c => c.id === 'web.menu.export_templates') as any;
   expect(templates?.path).toBe('/web/export-templates');
-  expect(templates?.meta?.resource?.defaultRoles).toEqual(['sys.admin']);
+  expect(templates?.meta?.resource?.defaultRoles).toEqual(['auth.admin']);
 });
 
 test('admin ledger actions expose create/edit/delete/copy for both models', () => {
@@ -45,6 +45,6 @@ test('admin ledger actions expose create/edit/delete/copy for both models', () =
 test('admin routes are Owner-web only (no :application per-app host)', () => {
   for (const r of [...userFilterRoutes, ...exportTemplateRoutes]) {
     expect(String(r.path)).not.toContain(':application');
-    expect((r as any).meta?.resource?.defaultRoles).toEqual(['sys.admin']);
+    expect((r as any).meta?.resource?.defaultRoles).toEqual(['auth.admin']);
   }
 });

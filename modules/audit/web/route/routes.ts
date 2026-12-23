@@ -11,7 +11,7 @@ import {
 
 const { _lt } = createTranslate('audit', { scope: 'web/route/routes' });
 
-/** Route table for the sys.admin RecordEvent browser and settings catalogs. */
+/** Route table for the auth.admin RecordEvent browser and settings catalogs. */
 export const auditRoutes: RouteRecordRaw[] = [
   defineRoute('audit.route.record_event_list', {
     sequence: 10,
@@ -21,7 +21,7 @@ export const auditRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/RecordEventList.vue'),
     actions: ['audit.action.record_event_open_detail'],
     requires: [{ model: 'audit.RecordEvent', method: 'Search' }, { model: 'audit.RecordEvent', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'audit.RecordEvent', viewKind: 'list',},
   }),
   defineRoute('audit.route.record_event_detail', {
@@ -32,7 +32,7 @@ export const auditRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/RecordEvent.vue'),
     actions: ['audit.action.record_event_open_detail'],
     requires: [{ model: 'audit.RecordEvent', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'audit.RecordEvent',},
   }),
   defineRoute('audit.route.app_setting_list', {
@@ -48,7 +48,7 @@ export const auditRoutes: RouteRecordRaw[] = [
       'audit.action.app_setting_copy',
     ],
     requires: [{ model: 'audit.AppSetting', method: 'Search' }, { model: 'audit.AppSetting', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'audit', pageKind: 'collection', model: 'audit.AppSetting', viewKind: 'list', modelRouteScope: { application: 'audit' },},
   }),
   defineRoute('audit.route.terminology_list', {
@@ -59,7 +59,7 @@ export const auditRoutes: RouteRecordRaw[] = [
     component: terminologyListComponent,
     actions: ['audit.action.translation_term_edit'],
     requires: [{ model: 'audit.TranslationTerm', method: 'Search' }, { model: 'audit.TranslationTerm', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'audit', pageKind: 'collection', model: 'audit.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'audit' },},
   }),
   defineRoute('audit.route.app_setting_create', {
@@ -74,7 +74,7 @@ export const auditRoutes: RouteRecordRaw[] = [
       'audit.action.app_setting_delete',
       'audit.action.app_setting_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'audit', pageKind: 'create', model: 'audit.AppSetting', modelRouteScope: { application: 'audit' } },
   }),
   defineRoute('audit.route.app_setting_detail', {
@@ -90,7 +90,7 @@ export const auditRoutes: RouteRecordRaw[] = [
       'audit.action.app_setting_copy',
     ],
     requires: [{ model: 'audit.AppSetting', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'audit', pageKind: 'record', model: 'audit.AppSetting', modelRouteScope: { application: 'audit' } },
   }),
 
@@ -102,7 +102,7 @@ export const auditRoutes: RouteRecordRaw[] = [
     component: terminologyDetailComponent,
     actions: ['audit.action.translation_term_edit'],
     requires: [{ model: 'audit.TranslationTerm', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'audit', pageKind: 'record', model: 'audit.TranslationTerm', modelRouteScope: { application: 'audit' } },
   }),
 

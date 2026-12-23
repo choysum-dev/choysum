@@ -37,33 +37,33 @@
       }
     },
     {
-      "name": "e2e_role_base_user",
+      "name": "e2e_role_user",
       "model": "Role",
       "values": {
         "Name": "E2E Base User",
-        "Code": "e2e.base.user",
+        "Code": "e2e.auth.user",
         "Description": "E2E role for module management tests",
         "IsActive": true,
         "IsSystem": false
       }
     },
     {
-      "name": "e2e_role_sys_admin",
+      "name": "e2e_role_admin",
       "model": "Role",
       "values": {
         "Name": "E2E System Admin",
-        "Code": "e2e.sys.admin",
+        "Code": "e2e.auth.admin",
         "Description": "E2E admin role for module management tests",
         "IsActive": true,
         "IsSystem": true
       }
     },
     {
-      "name": "e2e_rui_sys_admin_global_allow",
+      "name": "e2e_rui_admin_global_allow",
       "model": "RoleUiResource",
       "values": {
         "RoleId": {
-          "ref": "auth.e2e_role_sys_admin"
+          "ref": "auth.e2e_role_admin"
         },
         "MetaApplicationId": null,
         "MetaUiResourceId": null,
@@ -71,11 +71,11 @@
       }
     },
     {
-      "name": "e2e_rma_sys_admin_global_allow",
+      "name": "e2e_rma_admin_global_allow",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.e2e_role_sys_admin"
+          "ref": "auth.e2e_role_admin"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -84,11 +84,11 @@
       }
     },
     {
-      "name": "e2e_rrr_sys_admin_global_grant_all",
+      "name": "e2e_rrr_admin_global_grant_all",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.e2e_role_sys_admin"
+          "ref": "auth.e2e_role_admin"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -103,11 +103,11 @@
       }
     },
     {
-      "name": "e2e_rfr_sys_admin_global_allow_rw__read",
+      "name": "e2e_rfr_admin_global_allow_rw__read",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.e2e_role_sys_admin"
+          "ref": "auth.e2e_role_admin"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -117,11 +117,11 @@
       }
     },
     {
-      "name": "e2e_rfr_sys_admin_global_allow_rw__write",
+      "name": "e2e_rfr_admin_global_allow_rw__write",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.e2e_role_sys_admin"
+          "ref": "auth.e2e_role_admin"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -131,14 +131,14 @@
       }
     },
     {
-      "name": "e2e_admin_userrole_base_user_main",
+      "name": "e2e_admin_userrole_user_main",
       "model": "UserRole",
       "values": {
         "UserId": {
           "ref": "auth.e2e_admin_user"
         },
         "RoleId": {
-          "ref": "auth.e2e_role_base_user"
+          "ref": "auth.e2e_role_user"
         },
         "GrantCompanyId": {
           "ref": "base.company_main"
@@ -146,14 +146,14 @@
       }
     },
     {
-      "name": "e2e_admin_userrole_sys_admin",
+      "name": "e2e_admin_userrole_admin",
       "model": "UserRole",
       "values": {
         "UserId": {
           "ref": "auth.e2e_admin_user"
         },
         "RoleId": {
-          "ref": "auth.e2e_role_sys_admin"
+          "ref": "auth.e2e_role_admin"
         }
       }
     },

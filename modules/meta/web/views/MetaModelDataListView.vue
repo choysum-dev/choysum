@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <!--
     Read-only admin ledger for meta.MetaModelData (Settings: External IDs).
-    Loaders / import / uninstall own writes; this List is sys.admin diagnostics.
+    Loaders / import / uninstall own writes; this List is auth.admin diagnostics.
   -->
   <ChoyListView
     ref="listRef"

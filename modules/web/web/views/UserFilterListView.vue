@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <!--
     Admin ledger for web.UserFilter (Settings label: Saved Filters).
-    End-user Favorites create/apply stays on OSearch; this List is sys.admin
+    End-user Favorites create/apply stays on OSearch; this List is auth.admin
     cross-model cleanup and technical CRUD.
   -->
   <ChoyListView

@@ -35,7 +35,7 @@ export const userFilterRoutes: RouteRecordRaw[] = [
       'web.action.user_filter_copy',
     ],
     requires: [{ model: 'web.UserFilter', method: 'Search' }, { model: 'web.UserFilter', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'web.UserFilter', viewKind: 'list' },
   }),
   // Register /new before /:id so "new" is not captured as an id.
@@ -51,7 +51,7 @@ export const userFilterRoutes: RouteRecordRaw[] = [
       'web.action.user_filter_delete',
       'web.action.user_filter_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'web.UserFilter',},
   }),
   defineRoute('web.route.user_filter_detail', {
@@ -67,7 +67,7 @@ export const userFilterRoutes: RouteRecordRaw[] = [
       'web.action.user_filter_copy',
     ],
     requires: [{ model: 'web.UserFilter', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'web.UserFilter',},
   }),
 ];

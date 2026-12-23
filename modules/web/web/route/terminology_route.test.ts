@@ -23,7 +23,7 @@ test('terminology list routes: web hosts only core + web for UI_VAL_006 menu mat
   expect(coreList.path).toBe('web/terminology/core');
   expect(coreList.meta?.resourceId).toBe('core.route.terminology_list');
   expect(coreList.meta?.pageTitleText).toEqual(translationsTitle);
-  expect(coreList.meta?.resource?.defaultRoles).toEqual(['sys.admin']);
+  expect(coreList.meta?.resource?.defaultRoles).toEqual(['auth.admin']);
   expect(coreList.meta?.terminologyApplication).toBe('core');
   expect(coreList.component).toBe(terminologyListComponent);
 
@@ -43,6 +43,6 @@ test('terminology detail routes are per-application', () => {
   const web = terminologyRoutes.find((r) => r.name === 'TranslationTermDetail_web') as any;
   expect(web.path).toBe('web/terminology/web/:id');
   expect(web.meta?.resourceId).toBe('web.route.terminology_detail');
-  expect(web.meta?.resource?.defaultRoles).toEqual(['sys.admin']);
+  expect(web.meta?.resource?.defaultRoles).toEqual(['auth.admin']);
   expect(web.meta?.resource?.actions).toEqual(['web.action.translation_term_edit']);
 });

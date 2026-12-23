@@ -248,7 +248,7 @@ export async function provisionRegisteredUserBaseline(
           }),
         })
           .withGrpcCode(GrpcCode.FailedPrecondition)
-          .withMetadata({ roleCode: 'auth.user', externalId: 'auth.role_base_user' });
+          .withMetadata({ roleCode: 'auth.user', externalId: 'auth.role_user' });
       }
 
       const existingUserRole = await UserRole.Search(

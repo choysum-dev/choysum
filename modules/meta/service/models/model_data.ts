@@ -108,7 +108,7 @@ export default class MetaModelData extends BaseModel {
   /**
    * Ensure a stable external id for import-compatible export.
    * Reuses any existing mapping for the row; otherwise registers `import.<resId>`.
-   * Interactive callers need an explicit method grant. sys.admin is covered by the
+   * Interactive callers need an explicit method grant. auth.admin is covered by the
    * global method allow. The verb does not grant catalog read or target-row write.
    */
   static async EnsureImportExternalId(params: EnsureImportExternalIdParams): Promise<EnsureImportExternalIdResult> {

@@ -19,7 +19,7 @@ test('fieldDefaultRoutes host web list plus web create/detail; no core', () => {
   const webList = fieldDefaultRoutes.find(r => r.name === 'FieldDefaultList_web') as any;
   expect(webList.path).toBe('web/field-defaults/web');
   expect(webList.meta?.fieldDefaultApplication).toBe('web');
-  expect(webList.meta?.resource?.defaultRoles).toEqual(['sys.admin']);
+  expect(webList.meta?.resource?.defaultRoles).toEqual(['auth.admin']);
   expect(webList.component).toBe(fieldDefaultListComponent);
 
   const create = fieldDefaultRoutes.find(r => r.name === 'FieldDefaultCreate_web') as any;

@@ -10,12 +10,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_follower_follow",
+      "name": "rma_user_message_follower_follow",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Follower/Follow"
@@ -26,12 +26,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_follower_unfollow",
+      "name": "rma_user_message_follower_unfollow",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Follower/Unfollow"
@@ -42,12 +42,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_follower_search_by_record",
+      "name": "rma_user_message_follower_search_by_record",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Follower/SearchByRecord"
@@ -58,12 +58,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_follower_mark_seen",
+      "name": "rma_user_message_follower_mark_seen",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Follower/MarkSeen"
@@ -74,12 +74,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_follower_search_discussions",
+      "name": "rma_user_message_follower_search_discussions",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Follower/SearchDiscussions"
@@ -90,12 +90,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_follower_mark_all_seen",
+      "name": "rma_user_message_follower_mark_all_seen",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Follower/MarkAllSeen"
@@ -106,12 +106,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_post",
+      "name": "rma_user_message_post",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Message/Post"
@@ -122,12 +122,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_search_by_record",
+      "name": "rma_user_message_search_by_record",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Message/SearchByRecord"
@@ -138,12 +138,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_notification_search_inbox",
+      "name": "rma_user_message_notification_search_inbox",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Notification/SearchInbox"
@@ -154,12 +154,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_notification_mark_read",
+      "name": "rma_user_message_notification_mark_read",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Notification/MarkRead"
@@ -170,12 +170,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_notification_mark_all_read",
+      "name": "rma_user_message_notification_mark_all_read",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Notification/MarkAllRead"
@@ -186,12 +186,12 @@
       }
     },
     {
-      "name": "rrr_base_user_message_follower_rc",
+      "name": "rrr_user_message_follower_rc",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -208,12 +208,12 @@
       }
     },
     {
-      "name": "rrr_base_user_message_follower_wd",
+      "name": "rrr_user_message_follower_wd",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -236,12 +236,12 @@
       }
     },
     {
-      "name": "rrr_base_user_message_notification_rc",
+      "name": "rrr_user_message_notification_rc",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -264,12 +264,12 @@
       }
     },
     {
-      "name": "rrr_base_user_message_read",
+      "name": "rrr_user_message_read",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -286,12 +286,12 @@
       }
     },
     {
-      "name": "rrr_base_user_message_notification_wd",
+      "name": "rrr_user_message_notification_wd",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -314,12 +314,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_browse",
+      "name": "rma_user_message_channel_browse",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Channel/Browse"
@@ -330,12 +330,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_browse_many",
+      "name": "rma_user_message_channel_browse_many",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Channel/BrowseMany"
@@ -346,12 +346,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_member_search",
+      "name": "rma_user_message_channel_member_search",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.ChannelMember/Search"
@@ -362,12 +362,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_member_update_by_id",
+      "name": "rma_user_message_channel_member_update_by_id",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.ChannelMember/UpdateById"
@@ -378,12 +378,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_member_mark_all_seen",
+      "name": "rma_user_message_channel_member_mark_all_seen",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.ChannelMember/MarkAllSeen"
@@ -394,12 +394,12 @@
       }
     },
     {
-      "name": "rrr_base_user_message_channel_read",
+      "name": "rrr_user_message_channel_read",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -416,12 +416,12 @@
       }
     },
     {
-      "name": "rrr_base_user_message_channel_member_read",
+      "name": "rrr_user_message_channel_member_read",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -444,12 +444,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_member_list_channel_members",
+      "name": "rma_user_message_channel_member_list_channel_members",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.ChannelMember/ListChannelMembers"
@@ -460,12 +460,12 @@
       }
     },
     {
-      "name": "rrr_base_user_message_channel_member_create",
+      "name": "rrr_user_message_channel_member_create",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -488,12 +488,12 @@
       }
     },
     {
-      "name": "rrr_base_user_message_channel_member_wd",
+      "name": "rrr_user_message_channel_member_wd",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -516,12 +516,12 @@
       }
     },
     {
-      "name": "rrr_base_user_message_channel_create",
+      "name": "rrr_user_message_channel_create",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -538,12 +538,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_get_or_create_chat",
+      "name": "rma_user_message_channel_get_or_create_chat",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Channel/GetOrCreateChat"
@@ -554,12 +554,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_search_chat_peers",
+      "name": "rma_user_message_channel_search_chat_peers",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Channel/SearchChatPeers"
@@ -570,12 +570,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_create_channel",
+      "name": "rma_user_message_channel_create_channel",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Channel/CreateChannel"
@@ -586,12 +586,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_join",
+      "name": "rma_user_message_channel_join",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Channel/Join"
@@ -602,12 +602,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_leave",
+      "name": "rma_user_message_channel_leave",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Channel/Leave"
@@ -618,12 +618,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_invite",
+      "name": "rma_user_message_channel_invite",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Channel/Invite"
@@ -634,12 +634,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_kick",
+      "name": "rma_user_message_channel_kick",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": {
           "serviceRef": "message.Channel/Kick"
@@ -650,12 +650,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_model_deny",
+      "name": "rma_user_message_model_deny",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": null,
         "MetaModelId": {
@@ -666,12 +666,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_follower_model_deny",
+      "name": "rma_user_message_follower_model_deny",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": null,
         "MetaModelId": {
@@ -682,12 +682,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_notification_model_deny",
+      "name": "rma_user_message_notification_model_deny",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": null,
         "MetaModelId": {
@@ -698,12 +698,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_model_deny",
+      "name": "rma_user_message_channel_model_deny",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": null,
         "MetaModelId": {
@@ -714,12 +714,12 @@
       }
     },
     {
-      "name": "rma_base_user_message_channel_member_model_deny",
+      "name": "rma_user_message_channel_member_model_deny",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaServiceId": null,
         "MetaModelId": {

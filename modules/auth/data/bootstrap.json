@@ -1,7 +1,7 @@
 {
   "records": [
     {
-      "name": "role_base_user",
+      "name": "role_user",
       "model": "Role",
       "values": {
         "Name": "User",
@@ -15,28 +15,14 @@
       }
     },
     {
-      "name": "role_sys_admin",
+      "name": "role_admin",
       "model": "Role",
       "values": {
         "Name": "System Admin",
-        "Code": "sys.admin",
+        "Code": "auth.admin",
         "Description": {
           "en_US": "Super administrator role",
           "zh_CN": "超级管理员角色"
-        },
-        "IsActive": true,
-        "IsSystem": true
-      }
-    },
-    {
-      "name": "role_terminology_editor",
-      "model": "Role",
-      "values": {
-        "Name": "Terminology Editor",
-        "Code": "terminology.editor",
-        "Description": {
-          "en_US": "Terminology editor role",
-          "zh_CN": "术语编辑角色"
         },
         "IsActive": true,
         "IsSystem": true
@@ -72,23 +58,23 @@
       }
     },
     {
-      "name": "userrole_admin_sys_admin",
+      "name": "userrole_admin_admin",
       "model": "UserRole",
       "values": {
         "UserId": {
           "ref": "auth.user_admin"
         },
         "RoleId": {
-          "ref": "auth.role_sys_admin"
+          "ref": "auth.role_admin"
         }
       }
     },
     {
-      "name": "rma_sys_admin_global_allow",
+      "name": "rma_admin_global_allow",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_sys_admin"
+          "ref": "auth.role_admin"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -97,11 +83,11 @@
       }
     },
     {
-      "name": "rma_base_user_browse",
+      "name": "rma_user_browse",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -112,11 +98,11 @@
       }
     },
     {
-      "name": "rma_base_user_search",
+      "name": "rma_user_search",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -127,11 +113,11 @@
       }
     },
     {
-      "name": "rma_base_user_count",
+      "name": "rma_user_count",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -142,11 +128,11 @@
       }
     },
     {
-      "name": "rma_base_user_get_permission_state",
+      "name": "rma_user_get_permission_state",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -157,11 +143,11 @@
       }
     },
     {
-      "name": "rma_base_user_switch_company_scope",
+      "name": "rma_user_switch_company_scope",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -172,11 +158,11 @@
       }
     },
     {
-      "name": "rma_base_user_change_password",
+      "name": "rma_user_change_password",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -187,11 +173,11 @@
       }
     },
     {
-      "name": "rma_base_user_company_search",
+      "name": "rma_user_company_search",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -202,11 +188,11 @@
       }
     },
     {
-      "name": "rma_base_user_update_by_id",
+      "name": "rma_user_update_by_id",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -217,12 +203,12 @@
       }
     },
     {
-      "name": "rma_base_user_language_search",
+      "name": "rma_user_language_search",
       "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -233,12 +219,12 @@
       }
     },
     {
-      "name": "rma_base_user_language_browse",
+      "name": "rma_user_language_browse",
       "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -249,12 +235,12 @@
       }
     },
     {
-      "name": "rma_base_user_language_name_search",
+      "name": "rma_user_language_name_search",
       "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -265,11 +251,11 @@
       }
     },
     {
-      "name": "rui_sys_admin_global_allow",
+      "name": "rui_admin_global_allow",
       "model": "RoleUiResource",
       "values": {
         "RoleId": {
-          "ref": "auth.role_sys_admin"
+          "ref": "auth.role_admin"
         },
         "MetaApplicationId": null,
         "MetaUiResourceId": null,
@@ -277,11 +263,11 @@
       }
     },
     {
-      "name": "rrr_sys_admin_global_grant_all",
+      "name": "rrr_admin_global_grant_all",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_sys_admin"
+          "ref": "auth.role_admin"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -296,11 +282,11 @@
       }
     },
     {
-      "name": "rfr_sys_admin_global_allow_rw__read",
+      "name": "rfr_admin_global_allow_rw__read",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_sys_admin"
+          "ref": "auth.role_admin"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -310,11 +296,11 @@
       }
     },
     {
-      "name": "rfr_sys_admin_global_allow_rw__write",
+      "name": "rfr_admin_global_allow_rw__write",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_sys_admin"
+          "ref": "auth.role_admin"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
@@ -324,12 +310,12 @@
       }
     },
     {
-      "name": "rrr_base_user_base_company_read",
+      "name": "rrr_user_base_company_read",
       "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -346,12 +332,12 @@
       }
     },
     {
-      "name": "rrr_base_user_base_language_read",
+      "name": "rrr_user_base_language_read",
       "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -368,11 +354,11 @@
       }
     },
     {
-      "name": "rrr_base_user_auth_user_rw",
+      "name": "rrr_user_auth_user_rw",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -395,11 +381,11 @@
       }
     },
     {
-      "name": "rrr_base_user_auth_token_rwc",
+      "name": "rrr_user_auth_token_rwc",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -422,11 +408,11 @@
       }
     },
     {
-      "name": "rrr_base_user_auth_session_rwc",
+      "name": "rrr_user_auth_session_rwc",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -449,12 +435,12 @@
       }
     },
     {
-      "name": "rfr_base_user_base_company_read",
+      "name": "rfr_user_base_company_read",
       "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -466,12 +452,12 @@
       }
     },
     {
-      "name": "rfr_base_user_base_language_read",
+      "name": "rfr_user_base_language_read",
       "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -483,11 +469,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_user_rw",
+      "name": "rfr_user_auth_user_rw",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -499,11 +485,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_user_first_name_w",
+      "name": "rfr_user_auth_user_first_name_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -534,11 +520,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_user_last_name_w",
+      "name": "rfr_user_auth_user_last_name_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -569,11 +555,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_user_email_w",
+      "name": "rfr_user_auth_user_email_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -604,11 +590,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_user_phone_w",
+      "name": "rfr_user_auth_user_phone_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -639,11 +625,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_user_avatar_w",
+      "name": "rfr_user_auth_user_avatar_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -674,11 +660,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_user_language_w",
+      "name": "rfr_user_auth_user_language_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -709,11 +695,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_user_timezone_w",
+      "name": "rfr_user_auth_user_timezone_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -744,11 +730,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_user_theme_w",
+      "name": "rfr_user_auth_user_theme_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -779,11 +765,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_user_density_w",
+      "name": "rfr_user_auth_user_density_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -814,11 +800,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_token_rw__read",
+      "name": "rfr_user_auth_token_rw__read",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -830,11 +816,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_token_rw__write",
+      "name": "rfr_user_auth_token_rw__write",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -846,11 +832,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_session_rw__read",
+      "name": "rfr_user_auth_session_rw__read",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -862,11 +848,11 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_session_rw__write",
+      "name": "rfr_user_auth_session_rw__write",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {

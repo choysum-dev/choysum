@@ -138,7 +138,7 @@ test('RoleFormView identity shows Name and Built-in badge; default tab is Users'
   const formData = {
     Id: 'r1',
     Name: 'System Admin',
-    Code: 'sys.admin',
+    Code: 'auth.admin',
     AccessUiResourceIds: [],
     RecordRules: [{ Id: 'rr1' }],
     FieldRules: [],
@@ -229,7 +229,7 @@ test('RoleFormView create/copy draft hides Built-in badge and system banner', as
   // Mimic Copy: route/recordId still point at the source built-in while mode is create.
   const formData = {
     Name: 'System Admin',
-    Code: 'sys.admin',
+    Code: 'auth.admin',
     AccessUiResourceIds: [],
     RecordRules: [{ Id: 'rr1' }],
     FieldRules: [],

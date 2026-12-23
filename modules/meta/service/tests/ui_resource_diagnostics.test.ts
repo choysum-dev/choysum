@@ -60,7 +60,7 @@ test('meta.MetaUiResource GetEffectiveDeclarations returns normalized declaratio
       Title: 'Root',
       Module: moduleName,
       UiPath: '/root',
-      DefaultRoles: ['base.user', ' base.user '],
+      DefaultRoles: ['auth.user', ' auth.user '],
     } as any,
     ['Id', 'Name'] as any
   );
@@ -87,7 +87,7 @@ test('meta.MetaUiResource GetEffectiveDeclarations returns normalized declaratio
       Module: moduleName,
       UiPath: '/users',
       Requires: ['rpc:/auth.User/Browse', 'rpc:/auth.User/Browse'],
-      DefaultRoles: ['base.user'],
+      DefaultRoles: ['auth.user'],
     } as any,
     ['Id', 'Name'] as any
   );
@@ -127,7 +127,7 @@ test('meta.MetaUiResource GetEffectiveDeclarations returns normalized declaratio
     path: '/root',
     parentMenu: undefined,
     requires: [],
-    defaultRoles: ['base.user'],
+    defaultRoles: ['auth.user'],
     override: false,
     module: moduleName,
     application: undefined,
@@ -155,7 +155,7 @@ test('meta.MetaUiResource GetEffectiveDeclarations returns normalized declaratio
     path: '/users',
     actions: [action.Name],
     requires: [{ kind: 'rpc', model: 'auth.User', method: 'Browse' }],
-    defaultRoles: ['base.user'],
+    defaultRoles: ['auth.user'],
     override: false,
     module: moduleName,
     application: undefined,

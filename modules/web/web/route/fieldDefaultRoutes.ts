@@ -25,7 +25,7 @@ export const fieldDefaultRoutes: RouteRecordRaw[] = [
       'web.action.field_default_copy',
     ],
     requires: [{ model: 'web.FieldDefault', method: 'Search' }, { model: 'web.FieldDefault', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'web', pageKind: 'collection', model: 'web.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'web' } },
   }),
 
@@ -41,7 +41,7 @@ export const fieldDefaultRoutes: RouteRecordRaw[] = [
       'web.action.field_default_delete',
       'web.action.field_default_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'web', pageKind: 'create', model: 'web.FieldDefault', modelRouteScope: { application: 'web' } },
   }),
   defineRoute('web.route.field_default_detail', {
@@ -57,7 +57,7 @@ export const fieldDefaultRoutes: RouteRecordRaw[] = [
       'web.action.field_default_copy',
     ],
     requires: [{ model: 'web.FieldDefault', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'web', pageKind: 'record', model: 'web.FieldDefault', modelRouteScope: { application: 'web' } },
   }),
 ];

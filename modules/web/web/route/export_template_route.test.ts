@@ -13,7 +13,7 @@ test('exportTemplateRoutes host web list plus create/detail with full CRUD actio
 
   const list = exportTemplateRoutes.find(r => r.name === 'ExportTemplateList_web') as any;
   expect(list.path).toBe('web/export-templates');
-  expect(list.meta?.resource?.defaultRoles).toEqual(['sys.admin']);
+  expect(list.meta?.resource?.defaultRoles).toEqual(['auth.admin']);
   expect(list.component).toBe(exportTemplateListComponent);
   expect(list.meta?.resource?.actions).toEqual([
     'web.action.export_template_create',

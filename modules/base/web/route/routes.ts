@@ -27,7 +27,7 @@ export const companyRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/CompanyList.vue'),
     actions: ['base.action.company_create', 'base.action.company_edit', 'base.action.company_delete', 'base.action.company_restore', 'base.action.company_copy'],
     requires: [{ model: 'base.Company', method: 'Search' }, { model: 'base.Company', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.Company', viewKind: 'list',},
   }),
   defineRoute('base.route.company_detail', {
@@ -38,7 +38,7 @@ export const companyRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/Company.vue'),
     actions: ['base.action.company_create', 'base.action.company_edit', 'base.action.company_delete', 'base.action.company_restore', 'base.action.company_copy'],
     requires: [{ model: 'base.Company', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.Company',},
   }),
   defineRoute('base.route.company_create', {
@@ -48,7 +48,7 @@ export const companyRoutes: RouteRecordRaw[] = [
     name: 'CompanyCreate',
     component: () => import('../pages/Company.vue'),
     actions: ['base.action.company_create', 'base.action.company_edit', 'base.action.company_delete', 'base.action.company_restore', 'base.action.company_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.Company',},
   }),
 ];
@@ -62,7 +62,7 @@ export const addressRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/AddressList.vue'),
     actions: ['base.action.address_create', 'base.action.address_edit', 'base.action.address_delete', 'base.action.address_restore', 'base.action.address_copy'],
     requires: [{ model: 'base.Address', method: 'Search' }, { model: 'base.Address', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.Address', viewKind: 'list',},
   }),
   defineRoute('base.route.address_detail', {
@@ -73,7 +73,7 @@ export const addressRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/Address.vue'),
     actions: ['base.action.address_create', 'base.action.address_edit', 'base.action.address_delete', 'base.action.address_restore', 'base.action.address_copy'],
     requires: [{ model: 'base.Address', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.Address',},
   }),
   defineRoute('base.route.address_create', {
@@ -83,7 +83,7 @@ export const addressRoutes: RouteRecordRaw[] = [
     name: 'AddressCreate',
     component: () => import('../pages/Address.vue'),
     actions: ['base.action.address_create', 'base.action.address_edit', 'base.action.address_delete', 'base.action.address_restore', 'base.action.address_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.Address',},
   }),
 ];
@@ -97,7 +97,7 @@ export const bankRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/BankList.vue'),
     actions: ['base.action.bank_create', 'base.action.bank_edit', 'base.action.bank_delete', 'base.action.bank_restore', 'base.action.bank_copy'],
     requires: [{ model: 'base.Bank', method: 'Search' }, { model: 'base.Bank', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.Bank', viewKind: 'list',},
   }),
   defineRoute('base.route.bank_detail', {
@@ -108,7 +108,7 @@ export const bankRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/Bank.vue'),
     actions: ['base.action.bank_create', 'base.action.bank_edit', 'base.action.bank_delete', 'base.action.bank_restore', 'base.action.bank_copy'],
     requires: [{ model: 'base.Bank', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.Bank',},
   }),
   defineRoute('base.route.bank_create', {
@@ -118,7 +118,7 @@ export const bankRoutes: RouteRecordRaw[] = [
     name: 'BankCreate',
     component: () => import('../pages/Bank.vue'),
     actions: ['base.action.bank_create', 'base.action.bank_edit', 'base.action.bank_delete', 'base.action.bank_restore', 'base.action.bank_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.Bank',},
   }),
 ];
@@ -132,7 +132,7 @@ export const cityRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/CityList.vue'),
     actions: ['base.action.city_create', 'base.action.city_edit', 'base.action.city_delete', 'base.action.city_restore', 'base.action.city_copy'],
     requires: [{ model: 'base.City', method: 'Search' }, { model: 'base.City', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.City', viewKind: 'list',},
   }),
   defineRoute('base.route.city_detail', {
@@ -143,7 +143,7 @@ export const cityRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/City.vue'),
     actions: ['base.action.city_create', 'base.action.city_edit', 'base.action.city_delete', 'base.action.city_restore', 'base.action.city_copy'],
     requires: [{ model: 'base.City', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.City',},
   }),
   defineRoute('base.route.city_create', {
@@ -153,7 +153,7 @@ export const cityRoutes: RouteRecordRaw[] = [
     name: 'CityCreate',
     component: () => import('../pages/City.vue'),
     actions: ['base.action.city_create', 'base.action.city_edit', 'base.action.city_delete', 'base.action.city_restore', 'base.action.city_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.City',},
   }),
 ];
@@ -167,7 +167,7 @@ export const countryRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/CountryList.vue'),
     actions: ['base.action.country_create', 'base.action.country_edit', 'base.action.country_delete', 'base.action.country_restore', 'base.action.country_copy'],
     requires: [{ model: 'base.Country', method: 'Search' }, { model: 'base.Country', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.Country', viewKind: 'list',},
   }),
   defineRoute('base.route.country_detail', {
@@ -178,7 +178,7 @@ export const countryRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/Country.vue'),
     actions: ['base.action.country_create', 'base.action.country_edit', 'base.action.country_delete', 'base.action.country_restore', 'base.action.country_copy'],
     requires: [{ model: 'base.Country', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.Country',},
   }),
   defineRoute('base.route.country_create', {
@@ -188,7 +188,7 @@ export const countryRoutes: RouteRecordRaw[] = [
     name: 'CountryCreate',
     component: () => import('../pages/Country.vue'),
     actions: ['base.action.country_create', 'base.action.country_edit', 'base.action.country_delete', 'base.action.country_restore', 'base.action.country_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.Country',},
   }),
 ];
@@ -202,7 +202,7 @@ export const currencyRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/CurrencyList.vue'),
     actions: ['base.action.currency_create', 'base.action.currency_edit', 'base.action.currency_delete', 'base.action.currency_restore', 'base.action.currency_copy'],
     requires: [{ model: 'base.Currency', method: 'Search' }, { model: 'base.Currency', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.Currency', viewKind: 'list',},
   }),
   defineRoute('base.route.currency_detail', {
@@ -213,7 +213,7 @@ export const currencyRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/Currency.vue'),
     actions: ['base.action.currency_create', 'base.action.currency_edit', 'base.action.currency_delete', 'base.action.currency_restore', 'base.action.currency_copy'],
     requires: [{ model: 'base.Currency', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.Currency',},
   }),
   defineRoute('base.route.currency_create', {
@@ -223,7 +223,7 @@ export const currencyRoutes: RouteRecordRaw[] = [
     name: 'CurrencyCreate',
     component: () => import('../pages/Currency.vue'),
     actions: ['base.action.currency_create', 'base.action.currency_edit', 'base.action.currency_delete', 'base.action.currency_restore', 'base.action.currency_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.Currency',},
   }),
 ];
@@ -237,7 +237,7 @@ export const exchangeRateRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/ExchangeRateList.vue'),
     actions: ['base.action.exchange_rate_create', 'base.action.exchange_rate_edit', 'base.action.exchange_rate_delete', 'base.action.exchange_rate_restore', 'base.action.exchange_rate_copy'],
     requires: [{ model: 'base.ExchangeRate', method: 'Search' }, { model: 'base.ExchangeRate', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.ExchangeRate', viewKind: 'list',},
   }),
   defineRoute('base.route.exchange_rate_detail', {
@@ -248,7 +248,7 @@ export const exchangeRateRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/ExchangeRate.vue'),
     actions: ['base.action.exchange_rate_create', 'base.action.exchange_rate_edit', 'base.action.exchange_rate_delete', 'base.action.exchange_rate_restore', 'base.action.exchange_rate_copy'],
     requires: [{ model: 'base.ExchangeRate', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.ExchangeRate',},
   }),
   defineRoute('base.route.exchange_rate_create', {
@@ -258,7 +258,7 @@ export const exchangeRateRoutes: RouteRecordRaw[] = [
     name: 'ExchangeRateCreate',
     component: () => import('../pages/ExchangeRate.vue'),
     actions: ['base.action.exchange_rate_create', 'base.action.exchange_rate_edit', 'base.action.exchange_rate_delete', 'base.action.exchange_rate_restore', 'base.action.exchange_rate_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.ExchangeRate',},
   }),
 ];
@@ -272,7 +272,7 @@ export const languageRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/LanguageList.vue'),
     actions: ['base.action.language_create', 'base.action.language_edit', 'base.action.language_delete', 'base.action.language_restore', 'base.action.language_copy'],
     requires: [{ model: 'base.Language', method: 'Search' }, { model: 'base.Language', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.Language', viewKind: 'list',},
   }),
   defineRoute('base.route.language_detail', {
@@ -283,7 +283,7 @@ export const languageRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/Language.vue'),
     actions: ['base.action.language_create', 'base.action.language_edit', 'base.action.language_delete', 'base.action.language_restore', 'base.action.language_copy'],
     requires: [{ model: 'base.Language', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.Language',},
   }),
   defineRoute('base.route.language_create', {
@@ -293,7 +293,7 @@ export const languageRoutes: RouteRecordRaw[] = [
     name: 'LanguageCreate',
     component: () => import('../pages/Language.vue'),
     actions: ['base.action.language_create', 'base.action.language_edit', 'base.action.language_delete', 'base.action.language_restore', 'base.action.language_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.Language',},
   }),
 ];
@@ -307,7 +307,7 @@ export const sequenceRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/SequenceList.vue'),
     actions: ['base.action.sequence_create', 'base.action.sequence_edit', 'base.action.sequence_delete', 'base.action.sequence_restore', 'base.action.sequence_copy'],
     requires: [{ model: 'base.Sequence', method: 'Search' }, { model: 'base.Sequence', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.Sequence', viewKind: 'list',},
   }),
   defineRoute('base.route.sequence_detail', {
@@ -318,7 +318,7 @@ export const sequenceRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/Sequence.vue'),
     actions: ['base.action.sequence_create', 'base.action.sequence_edit', 'base.action.sequence_delete', 'base.action.sequence_restore', 'base.action.sequence_copy'],
     requires: [{ model: 'base.Sequence', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.Sequence',},
   }),
   defineRoute('base.route.sequence_create', {
@@ -328,7 +328,7 @@ export const sequenceRoutes: RouteRecordRaw[] = [
     name: 'SequenceCreate',
     component: () => import('../pages/Sequence.vue'),
     actions: ['base.action.sequence_create', 'base.action.sequence_edit', 'base.action.sequence_delete', 'base.action.sequence_restore', 'base.action.sequence_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.Sequence',},
   }),
 ];
@@ -348,7 +348,7 @@ export const sequenceIdempotencyRoutes: RouteRecordRaw[] = [
       'base.action.sequence_idempotency_copy',
     ],
     requires: [{ model: 'base.SequenceIdempotency', method: 'Search' }, { model: 'base.SequenceIdempotency', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.SequenceIdempotency', viewKind: 'list',},
   }),
   defineRoute('base.route.sequence_idempotency_detail', {
@@ -365,7 +365,7 @@ export const sequenceIdempotencyRoutes: RouteRecordRaw[] = [
       'base.action.sequence_idempotency_copy',
     ],
     requires: [{ model: 'base.SequenceIdempotency', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.SequenceIdempotency',},
   }),
   defineRoute('base.route.sequence_idempotency_create', {
@@ -381,7 +381,7 @@ export const sequenceIdempotencyRoutes: RouteRecordRaw[] = [
       'base.action.sequence_idempotency_restore',
       'base.action.sequence_idempotency_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.SequenceIdempotency',},
   }),
 ];
@@ -395,7 +395,7 @@ export const stateRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/StateList.vue'),
     actions: ['base.action.state_create', 'base.action.state_edit', 'base.action.state_delete', 'base.action.state_restore', 'base.action.state_copy'],
     requires: [{ model: 'base.State', method: 'Search' }, { model: 'base.State', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.State', viewKind: 'list',},
   }),
   defineRoute('base.route.state_detail', {
@@ -406,7 +406,7 @@ export const stateRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/State.vue'),
     actions: ['base.action.state_create', 'base.action.state_edit', 'base.action.state_delete', 'base.action.state_restore', 'base.action.state_copy'],
     requires: [{ model: 'base.State', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.State',},
   }),
   defineRoute('base.route.state_create', {
@@ -416,7 +416,7 @@ export const stateRoutes: RouteRecordRaw[] = [
     name: 'StateCreate',
     component: () => import('../pages/State.vue'),
     actions: ['base.action.state_create', 'base.action.state_edit', 'base.action.state_delete', 'base.action.state_restore', 'base.action.state_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.State',},
   }),
 ];
@@ -430,7 +430,7 @@ export const uomRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/UoMList.vue'),
     actions: ['base.action.uo_m_create', 'base.action.uo_m_edit', 'base.action.uo_m_delete', 'base.action.uo_m_restore', 'base.action.uo_m_copy'],
     requires: [{ model: 'base.UoM', method: 'Search' }, { model: 'base.UoM', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.UoM', viewKind: 'list',},
   }),
   defineRoute('base.route.uom_detail', {
@@ -441,7 +441,7 @@ export const uomRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/UoM.vue'),
     actions: ['base.action.uo_m_create', 'base.action.uo_m_edit', 'base.action.uo_m_delete', 'base.action.uo_m_restore', 'base.action.uo_m_copy'],
     requires: [{ model: 'base.UoM', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.UoM',},
   }),
   defineRoute('base.route.uom_create', {
@@ -451,7 +451,7 @@ export const uomRoutes: RouteRecordRaw[] = [
     name: 'UoMCreate',
     component: () => import('../pages/UoM.vue'),
     actions: ['base.action.uo_m_create', 'base.action.uo_m_edit', 'base.action.uo_m_delete', 'base.action.uo_m_restore', 'base.action.uo_m_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.UoM',},
   }),
 ];
@@ -465,7 +465,7 @@ export const uomCategoryRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/UoMCategoryList.vue'),
     actions: ['base.action.uo_m_category_create', 'base.action.uo_m_category_edit', 'base.action.uo_m_category_delete', 'base.action.uo_m_category_restore', 'base.action.uo_m_category_copy'],
     requires: [{ model: 'base.UoMCategory', method: 'Search' }, { model: 'base.UoMCategory', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.UoMCategory', viewKind: 'list',},
   }),
   defineRoute('base.route.uom_category_detail', {
@@ -476,7 +476,7 @@ export const uomCategoryRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/UoMCategory.vue'),
     actions: ['base.action.uo_m_category_create', 'base.action.uo_m_category_edit', 'base.action.uo_m_category_delete', 'base.action.uo_m_category_restore', 'base.action.uo_m_category_copy'],
     requires: [{ model: 'base.UoMCategory', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.UoMCategory',},
   }),
   defineRoute('base.route.uom_category_create', {
@@ -486,7 +486,7 @@ export const uomCategoryRoutes: RouteRecordRaw[] = [
     name: 'UoMCategoryCreate',
     component: () => import('../pages/UoMCategory.vue'),
     actions: ['base.action.uo_m_category_create', 'base.action.uo_m_category_edit', 'base.action.uo_m_category_delete', 'base.action.uo_m_category_restore', 'base.action.uo_m_category_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'base.UoMCategory',},
   }),
 ];
@@ -513,7 +513,7 @@ export const baseRoutes: RouteRecordRaw[] = [
     component: terminologyListComponent,
     actions: ['base.action.translation_term_edit'],
     requires: [{ model: 'base.TranslationTerm', method: 'Search' }, { model: 'base.TranslationTerm', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'base', pageKind: 'collection', model: 'base.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'base' },},
   }),
   defineRoute('base.route.property_definition_list', {
@@ -529,7 +529,7 @@ export const baseRoutes: RouteRecordRaw[] = [
       'base.action.property_definition_copy',
     ],
     requires: [{ model: 'base.PropertyDefinition', method: 'Search' }, { model: 'base.PropertyDefinition', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'base', pageKind: 'collection', model: 'base.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'base' },},
   }),
   defineRoute('base.route.field_default_list', {
@@ -545,7 +545,7 @@ export const baseRoutes: RouteRecordRaw[] = [
       'base.action.field_default_copy',
     ],
     requires: [{ model: 'base.FieldDefault', method: 'Search' }, { model: 'base.FieldDefault', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'base', pageKind: 'collection', model: 'base.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'base' },},
   }),
   defineRoute('base.route.app_setting_list', {
@@ -561,7 +561,7 @@ export const baseRoutes: RouteRecordRaw[] = [
       'base.action.app_setting_copy',
     ],
     requires: [{ model: 'base.AppSetting', method: 'Search' }, { model: 'base.AppSetting', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'base', pageKind: 'collection', model: 'base.AppSetting', viewKind: 'list', modelRouteScope: { application: 'base' },},
   }),
   defineRoute('base.route.property_definition_create', {
@@ -576,7 +576,7 @@ export const baseRoutes: RouteRecordRaw[] = [
       'base.action.property_definition_delete',
       'base.action.property_definition_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'base', pageKind: 'create', model: 'base.PropertyDefinition', modelRouteScope: { application: 'base' } },
   }),
   defineRoute('base.route.property_definition_detail', {
@@ -592,7 +592,7 @@ export const baseRoutes: RouteRecordRaw[] = [
       'base.action.property_definition_copy',
     ],
     requires: [{ model: 'base.PropertyDefinition', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'base', pageKind: 'record', model: 'base.PropertyDefinition', modelRouteScope: { application: 'base' } },
   }),
 
@@ -608,7 +608,7 @@ export const baseRoutes: RouteRecordRaw[] = [
       'base.action.field_default_delete',
       'base.action.field_default_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'base', pageKind: 'create', model: 'base.FieldDefault', modelRouteScope: { application: 'base' } },
   }),
   defineRoute('base.route.field_default_detail', {
@@ -624,7 +624,7 @@ export const baseRoutes: RouteRecordRaw[] = [
       'base.action.field_default_copy',
     ],
     requires: [{ model: 'base.FieldDefault', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'base', pageKind: 'record', model: 'base.FieldDefault', modelRouteScope: { application: 'base' } },
   }),
 
@@ -640,7 +640,7 @@ export const baseRoutes: RouteRecordRaw[] = [
       'base.action.app_setting_delete',
       'base.action.app_setting_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'base', pageKind: 'create', model: 'base.AppSetting', modelRouteScope: { application: 'base' } },
   }),
   defineRoute('base.route.app_setting_detail', {
@@ -656,7 +656,7 @@ export const baseRoutes: RouteRecordRaw[] = [
       'base.action.app_setting_copy',
     ],
     requires: [{ model: 'base.AppSetting', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'base', pageKind: 'record', model: 'base.AppSetting', modelRouteScope: { application: 'base' } },
   }),
 
@@ -668,7 +668,7 @@ export const baseRoutes: RouteRecordRaw[] = [
     component: terminologyDetailComponent,
     actions: ['base.action.translation_term_edit'],
     requires: [{ model: 'base.TranslationTerm', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'base', pageKind: 'record', model: 'base.TranslationTerm', modelRouteScope: { application: 'base' } },
   }),
 

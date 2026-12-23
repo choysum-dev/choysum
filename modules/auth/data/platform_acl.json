@@ -1,17 +1,17 @@
 {
   "roles": [
-    { "xmlId": "auth.role_base_user", "key": "base_user" },
-    { "xmlId": "auth.role_sys_admin", "key": "sys_admin" }
+    { "xmlId": "auth.role_user", "key": "user" },
+    { "xmlId": "auth.role_admin", "key": "admin" }
   ],
   "records": [
-    { "role": "base_user", "model": "PropertyDefinition", "op": "read", "allow": true }
+    { "role": "user", "model": "PropertyDefinition", "op": "read", "allow": true }
   ],
   "fields": [
-    { "role": "base_user", "model": "FieldDefault", "op": "read", "allow": true },
-    { "role": "base_user", "model": "PropertyDefinition", "op": "read", "allow": true }
+    { "role": "user", "model": "FieldDefault", "op": "read", "allow": true },
+    { "role": "user", "model": "PropertyDefinition", "op": "read", "allow": true }
   ],
   "methods": [
-    { "role": "base_user", "model": "FieldDefault", "methods": ["Get"], "allow": true },
-    { "role": "base_user", "model": "PropertyDefinition", "methods": ["Search"], "allow": true }
+    { "role": "user", "model": "FieldDefault", "methods": ["Get"], "allow": true },
+    { "role": "user", "model": "PropertyDefinition", "methods": ["Search"], "allow": true }
   ]
 }

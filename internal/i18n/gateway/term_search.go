@@ -25,7 +25,7 @@ func writeTermsRPCError(w http.ResponseWriter, err error) {
 	switch code {
 	case codes.PermissionDenied:
 		writeJSON(w, http.StatusForbidden, map[string]any{
-			"error": "permission denied: TranslationTerm requires the terminology.editor role",
+			"error": "permission denied: missing TranslationTerm permission",
 		})
 	case codes.Unauthenticated:
 		writeJSON(w, http.StatusUnauthorized, map[string]any{"error": "authentication is required"})

@@ -20,9 +20,9 @@ import (
 )
 
 const platformAclTestPack = `{
-  "roles": [{ "xmlId": "auth.role_base_user", "key": "base_user" }],
-  "fields": [{ "role": "base_user", "model": "FieldDefault", "op": "read", "allow": true }],
-  "methods": [{ "role": "base_user", "model": "FieldDefault", "methods": ["Get"], "allow": true }]
+  "roles": [{ "xmlId": "auth.role_user", "key": "user" }],
+  "fields": [{ "role": "user", "model": "FieldDefault", "op": "read", "allow": true }],
+  "methods": [{ "role": "user", "model": "FieldDefault", "methods": ["Get"], "allow": true }]
 }`
 
 type platformAclFakeCaller struct {
@@ -164,7 +164,7 @@ func seedPlatformAclFixture(t *testing.T, hostStatus meta.Status, withFieldDefau
 	authFR := seedPlatformAclMetaModel(t, runtimeScope, "auth", "RoleFieldRule")
 	authRMA := seedPlatformAclMetaModel(t, runtimeScope, "auth", "RoleMethodAccess")
 	roleID := xid.New().String()
-	seedPlatformAclMapping(t, runtimeScope, "auth", "role_base_user", "Role", authFR, roleID)
+	seedPlatformAclMapping(t, runtimeScope, "auth", "role_user", "Role", authFR, roleID)
 	fx := &platformAclFixture{
 		scope:    runtimeScope,
 		authPath: authPath,
@@ -217,13 +217,13 @@ func TestExpandPlatformAcl_hostWritesOwnXmlIds(t *testing.T) {
 		t.Fatalf("creates = %d, want 2", caller.create)
 	}
 	var fieldMap, methodMap modmeta.ModelData
-	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rfr_base_user_field_default_read").Take(&fieldMap).Error; err != nil {
+	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rfr_user_field_default_read").Take(&fieldMap).Error; err != nil {
 		t.Fatalf("field mapping: %v", err)
 	}
 	if fieldMap.Application != "auth" || fieldMap.ModelName != "RoleFieldRule" || fieldMap.NoUpdate {
 		t.Fatalf("field mapping = %+v", fieldMap)
 	}
-	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rma_base_user_field_default_get").Take(&methodMap).Error; err != nil {
+	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rma_user_field_default_get").Take(&methodMap).Error; err != nil {
 		t.Fatalf("method mapping: %v", err)
 	}
 }
@@ -239,10 +239,10 @@ func TestExpandPlatformAcl_authBackfillIncludesSelf(t *testing.T) {
 		t.Fatalf("expand auth: %v", err)
 	}
 	var baseMap, authMap modmeta.ModelData
-	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rfr_base_user_field_default_read").Take(&baseMap).Error; err != nil {
+	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rfr_user_field_default_read").Take(&baseMap).Error; err != nil {
 		t.Fatalf("base mapping: %v", err)
 	}
-	if err := fx.scope.Session().Where("module = ? AND name = ?", "auth", "rfr_base_user_field_default_read").Take(&authMap).Error; err != nil {
+	if err := fx.scope.Session().Where("module = ? AND name = ?", "auth", "rfr_user_field_default_read").Take(&authMap).Error; err != nil {
 		t.Fatalf("auth mapping: %v", err)
 	}
 }
@@ -287,10 +287,10 @@ func TestExpandPlatformAcl_idempotentUpdate(t *testing.T) {
 func TestExpandPlatformAcl_writesPropertyDefinitionRecordGrant(t *testing.T) {
 	fx := seedPlatformAclFixture(t, meta.ToInstall, false, false)
 	writePlatformAclTestPack(t, fx.authPath, `{
-  "roles": [{ "xmlId": "auth.role_base_user", "key": "base_user" }],
-  "records": [{ "role": "base_user", "model": "PropertyDefinition", "op": "read", "allow": true }],
-  "fields": [{ "role": "base_user", "model": "PropertyDefinition", "op": "read", "allow": true }],
-  "methods": [{ "role": "base_user", "model": "PropertyDefinition", "methods": ["Search"], "allow": true }]
+  "roles": [{ "xmlId": "auth.role_user", "key": "user" }],
+  "records": [{ "role": "user", "model": "PropertyDefinition", "op": "read", "allow": true }],
+  "fields": [{ "role": "user", "model": "PropertyDefinition", "op": "read", "allow": true }],
+  "methods": [{ "role": "user", "model": "PropertyDefinition", "methods": ["Search"], "allow": true }]
 }`)
 	fx.hostModel = seedPlatformAclMetaModel(t, fx.scope, "base", "PropertyDefinition")
 	seedPlatformAclService(t, fx.scope, fx.hostModel, "Search")
@@ -303,7 +303,7 @@ func TestExpandPlatformAcl_writesPropertyDefinitionRecordGrant(t *testing.T) {
 		t.Fatalf("creates = %d, want 3", caller.create)
 	}
 	var recordMap modmeta.ModelData
-	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rrr_base_user_property_definition_read").Take(&recordMap).Error; err != nil {
+	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rrr_user_property_definition_read").Take(&recordMap).Error; err != nil {
 		t.Fatalf("record mapping: %v", err)
 	}
 	if recordMap.Application != "auth" || recordMap.ModelName != "RoleRecordRule" || recordMap.NoUpdate {
@@ -317,17 +317,17 @@ func TestExpandPlatformAcl_staleSweep(t *testing.T) {
 	withPlatformAclFakeCaller(t, caller)
 	staleID := "acldead0000000001"
 	caller.live[staleID] = struct{}{}
-	seedPlatformAclMapping(t, fx.scope, "base", "rfr_base_user_field_default_write", "RoleFieldRule", fx.authFR, staleID)
-	seedPlatformAclMapping(t, fx.scope, "base", "rma_base_user_web_user_filter_search", "RoleMethodAccess", fx.authRMA, xid.New().String())
+	seedPlatformAclMapping(t, fx.scope, "base", "rfr_user_field_default_write", "RoleFieldRule", fx.authFR, staleID)
+	seedPlatformAclMapping(t, fx.scope, "base", "rma_user_web_user_filter_search", "RoleMethodAccess", fx.authRMA, xid.New().String())
 	if err := expandPlatformAcl(fx.scope, &moduleManagerNoopScriptExecutor{}, fx.host); err != nil {
 		t.Fatalf("expand: %v", err)
 	}
 	var stale modmeta.ModelData
-	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rfr_base_user_field_default_write").Take(&stale).Error; err == nil {
+	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rfr_user_field_default_write").Take(&stale).Error; err == nil {
 		t.Fatal("stale platform mapping still present")
 	}
 	var domain modmeta.ModelData
-	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rma_base_user_web_user_filter_search").Take(&domain).Error; err != nil {
+	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rma_user_web_user_filter_search").Take(&domain).Error; err != nil {
 		t.Fatalf("domain mapping should remain: %v", err)
 	}
 	if caller.delete != 1 {
@@ -338,8 +338,8 @@ func TestExpandPlatformAcl_staleSweep(t *testing.T) {
 func TestExpandPlatformAcl_invalidPackModelFails(t *testing.T) {
 	fx := seedPlatformAclFixture(t, meta.ToInstall, true, true)
 	writePlatformAclTestPack(t, fx.authPath, `{
-  "roles": [{ "xmlId": "auth.role_base_user", "key": "base_user" }],
-  "fields": [{ "role": "base_user", "model": "User", "op": "read", "allow": true }],
+  "roles": [{ "xmlId": "auth.role_user", "key": "user" }],
+  "fields": [{ "role": "user", "model": "User", "op": "read", "allow": true }],
   "methods": []
 }`)
 	caller := newPlatformAclFakeCaller()

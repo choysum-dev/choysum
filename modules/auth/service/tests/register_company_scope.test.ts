@@ -90,7 +90,7 @@ function uid(prefix: string): string {
   return `${prefix}_${value}`;
 }
 
-test('Register: anonymous signup assigns base.user inside main company scope', async () => {
+test('Register: anonymous signup assigns auth.user inside main company scope', async () => {
   resetRequestContext();
   setupAllowlistForRegister();
 

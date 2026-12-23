@@ -33,7 +33,7 @@ export const messageMessageRoutes: RouteRecordRaw[] = [
       'message.action.message_copy',
     ],
     requires: [{ model: 'message.Message', method: 'Search' }, { model: 'message.Message', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'message.Message', viewKind: 'list' },
   }),
   defineRoute('message.route.message_detail', {
@@ -50,7 +50,7 @@ export const messageMessageRoutes: RouteRecordRaw[] = [
       'message.action.message_copy',
     ],
     requires: [{ model: 'message.Message', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'message.Message' },
   }),
   defineRoute('message.route.message_create', {
@@ -66,7 +66,7 @@ export const messageMessageRoutes: RouteRecordRaw[] = [
       'message.action.message_restore',
       'message.action.message_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'message.Message' },
   }),
 ];
@@ -86,7 +86,7 @@ export const messageNotificationRoutes: RouteRecordRaw[] = [
       'message.action.notification_copy',
     ],
     requires: [{ model: 'message.Notification', method: 'Search' }, { model: 'message.Notification', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'message.Notification', viewKind: 'list' },
   }),
   defineRoute('message.route.notification_detail', {
@@ -103,7 +103,7 @@ export const messageNotificationRoutes: RouteRecordRaw[] = [
       'message.action.notification_copy',
     ],
     requires: [{ model: 'message.Notification', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'message.Notification' },
   }),
   defineRoute('message.route.notification_create', {
@@ -119,7 +119,7 @@ export const messageNotificationRoutes: RouteRecordRaw[] = [
       'message.action.notification_restore',
       'message.action.notification_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'message.Notification' },
   }),
 ];
@@ -139,7 +139,7 @@ export const messageFollowerRoutes: RouteRecordRaw[] = [
       'message.action.follower_copy',
     ],
     requires: [{ model: 'message.Follower', method: 'Search' }, { model: 'message.Follower', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'message.Follower', viewKind: 'list' },
   }),
   defineRoute('message.route.follower_detail', {
@@ -156,7 +156,7 @@ export const messageFollowerRoutes: RouteRecordRaw[] = [
       'message.action.follower_copy',
     ],
     requires: [{ model: 'message.Follower', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'message.Follower' },
   }),
   defineRoute('message.route.follower_create', {
@@ -172,7 +172,7 @@ export const messageFollowerRoutes: RouteRecordRaw[] = [
       'message.action.follower_restore',
       'message.action.follower_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'message.Follower' },
   }),
 ];
@@ -192,7 +192,7 @@ export const messageSubtypeRoutes: RouteRecordRaw[] = [
       'message.action.message_subtype_copy',
     ],
     requires: [{ model: 'message.MessageSubtype', method: 'Search' }, { model: 'message.MessageSubtype', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'message.MessageSubtype', viewKind: 'list' },
   }),
   defineRoute('message.route.subtype_detail', {
@@ -209,7 +209,7 @@ export const messageSubtypeRoutes: RouteRecordRaw[] = [
       'message.action.message_subtype_copy',
     ],
     requires: [{ model: 'message.MessageSubtype', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'message.MessageSubtype' },
   }),
   defineRoute('message.route.subtype_create', {
@@ -225,7 +225,7 @@ export const messageSubtypeRoutes: RouteRecordRaw[] = [
       'message.action.message_subtype_restore',
       'message.action.message_subtype_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'message.MessageSubtype' },
   }),
 ];
@@ -245,7 +245,7 @@ export const messageChannelRoutes: RouteRecordRaw[] = [
       'message.action.channel_copy',
     ],
     requires: [{ model: 'message.Channel', method: 'Search' }, { model: 'message.Channel', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'message.Channel', viewKind: 'list' },
   }),
   defineRoute('message.route.channel_detail', {
@@ -262,7 +262,7 @@ export const messageChannelRoutes: RouteRecordRaw[] = [
       'message.action.channel_copy',
     ],
     requires: [{ model: 'message.Channel', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'message.Channel' },
   }),
   defineRoute('message.route.channel_create', {
@@ -278,7 +278,7 @@ export const messageChannelRoutes: RouteRecordRaw[] = [
       'message.action.channel_restore',
       'message.action.channel_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'message.Channel' },
   }),
 ];
@@ -298,7 +298,7 @@ export const messageChannelMemberRoutes: RouteRecordRaw[] = [
       'message.action.channel_member_copy',
     ],
     requires: [{ model: 'message.ChannelMember', method: 'Search' }, { model: 'message.ChannelMember', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: {
       requiresAuth: true,
       pageKind: 'collection',
@@ -320,7 +320,7 @@ export const messageChannelMemberRoutes: RouteRecordRaw[] = [
       'message.action.channel_member_copy',
     ],
     requires: [{ model: 'message.ChannelMember', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'message.ChannelMember' },
   }),
   defineRoute('message.route.channel_member_create', {
@@ -336,7 +336,7 @@ export const messageChannelMemberRoutes: RouteRecordRaw[] = [
       'message.action.channel_member_restore',
       'message.action.channel_member_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'message.ChannelMember' },
   }),
 ];
@@ -355,7 +355,7 @@ export const messageCatalogRoutes: RouteRecordRaw[] = [
       'message.action.app_setting_copy',
     ],
     requires: [{ model: 'message.AppSetting', method: 'Search' }, { model: 'message.AppSetting', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: {
       requiresAuth: true,
       appSettingApplication: 'message',
@@ -373,7 +373,7 @@ export const messageCatalogRoutes: RouteRecordRaw[] = [
     component: terminologyListComponent,
     actions: ['message.action.translation_term_edit'],
     requires: [{ model: 'message.TranslationTerm', method: 'Search' }, { model: 'message.TranslationTerm', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: {
       requiresAuth: true,
       terminologyApplication: 'message',
@@ -395,7 +395,7 @@ export const messageCatalogRoutes: RouteRecordRaw[] = [
       'message.action.app_setting_delete',
       'message.action.app_setting_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'message', pageKind: 'create', model: 'message.AppSetting', modelRouteScope: { application: 'message' } },
   }),
   defineRoute('message.route.app_setting_detail', {
@@ -411,7 +411,7 @@ export const messageCatalogRoutes: RouteRecordRaw[] = [
       'message.action.app_setting_copy',
     ],
     requires: [{ model: 'message.AppSetting', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'message', pageKind: 'record', model: 'message.AppSetting', modelRouteScope: { application: 'message' } },
   }),
 
@@ -423,13 +423,13 @@ export const messageCatalogRoutes: RouteRecordRaw[] = [
     component: terminologyDetailComponent,
     actions: ['message.action.translation_term_edit'],
     requires: [{ model: 'message.TranslationTerm', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'message', pageKind: 'record', model: 'message.TranslationTerm', modelRouteScope: { application: 'message' } },
   }),
 
 ];
 
-/** Route table for the sys.admin message Settings browsers. */
+/** Route table for the auth.admin message Settings browsers. */
 export const messageRoutes: RouteRecordRaw[] = [
   ...messageMessageRoutes,
   ...messageNotificationRoutes,

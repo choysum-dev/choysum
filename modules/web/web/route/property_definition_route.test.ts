@@ -25,7 +25,7 @@ test('propertyDefinitionRoutes host web list plus web create/detail; no core', (
   ) as any;
   expect(webList.path).toBe('web/property-definitions/web');
   expect(webList.meta?.propertyDefinitionApplication).toBe('web');
-  expect(webList.meta?.resource?.defaultRoles).toEqual(['sys.admin']);
+  expect(webList.meta?.resource?.defaultRoles).toEqual(['auth.admin']);
   expect(webList.component).toBe(propertyDefinitionListComponent);
 
   const create = propertyDefinitionRoutes.find(r => r.name === 'PropertyDefinitionCreate_web') as any;

@@ -17,37 +17,37 @@ export const metaSettingsAppMenu: MenuItem = defineMenu('meta.menu.settings_app'
   title: 'meta',
   sequence: 50,
   parentMenu: 'web.menu.settings',
-  defaultRoles: ['sys.admin'],
+  defaultRoles: ['auth.admin'],
   children: [
     defineMenu('meta.menu.app_settings_parameters', {
       title: _lt('Parameters'),
       path: '/web/app-settings/meta',
       sequence: 20,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('meta.menu.terminology', {
       title: _lt('Translations'),
       path: '/web/terminology/meta',
       sequence: 30,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('meta.menu.property_definitions', {
       title: _lt('Property Definitions'),
       path: '/web/property-definitions/meta',
       sequence: 40,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('meta.menu.field_defaults', {
       title: _lt('Field Defaults'),
       path: '/web/field-defaults/meta',
       sequence: 50,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('meta.menu.external_ids', {
       title: _lt('External IDs'),
       path: '/web/external-ids',
       sequence: 60,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
   ],
 });
@@ -58,13 +58,13 @@ export const metaMenus: MenuItem[] = [
     title: _lt('Modules'),
     sequence: 60,
     icon: Boxes,
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     children: [
       defineMenu('meta.menu.modules', {
         title: _lt('Catalog'),
         path: '/meta/modules',
         sequence: 10,
-        defaultRoles: ['sys.admin'],
+        defaultRoles: ['auth.admin'],
         // Catalog browse only; install/upgrade/sync stay gated by action requires.
         requires: [{ model: 'meta.MetaModuleCatalog', method: 'Search' }],
       }),

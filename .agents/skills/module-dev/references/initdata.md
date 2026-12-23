@@ -15,8 +15,8 @@ adding or moving records in `modules/**/data/**/*.json` or
    `module` / xml_id stay under the applying module (example:
    `web/data/bootstrap.json` → `web.rrr_…` for `web.UserFilter`).
 3. **Platform roles, global break-glass, and platform ACL policy** stay
-   with `auth`: `auth.user` / `sys.admin` / optional `terminology.editor` role
-   shell, global RR/FR/RMA/RUI, and auth User/Token/Session packs live in
+   with `auth`: `auth.user` / `auth.admin` roles, global RR/FR/RMA/RUI, and auth
+   User/Token/Session packs live in
    `modules/auth/data`. Core catalogs the per-app platform model names;
    auth keeps grant policy in `modules/auth/data/platform_acl.json`
    (`role × model × action × Allow`) for `auth.user` on `FieldDefault` /
@@ -24,11 +24,11 @@ adding or moving records in `modules/**/data/**/*.json` or
    field read, and model-level record read). `base.Company` / `base.Language`
    lookup grants live in auth bootstrap because `base` cannot seed authz.
    That pack is **not** listed in `choysum.data`.
-   `sys.admin` relies on the global bootstrap RR/FR/RMA/RUI grants instead of
+   `auth.admin` relies on the global bootstrap RR/FR/RMA/RUI grants instead of
    per-host platform rows. After `applyInitdata` in the install/upgrade commit,
    Go expands the pack onto each host application through the existing
    install_mode ORM path. Mapping xml_id `module` equals the host.
-   TranslationTerm editing defaults to **sys.admin** (no grant pack); platform
+   TranslationTerm editing defaults to **auth.admin** (no grant pack); platform
    terms are `core.TranslationTerm`.
 4. Rule (2) requires the applying module to install **after** auth: it must
    `depends` on `auth`, and `auth` must **not** depend on it. Modules that auth

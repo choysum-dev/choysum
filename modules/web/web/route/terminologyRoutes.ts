@@ -20,7 +20,7 @@ export const terminologyRoutes: RouteRecordRaw[] = [
     component: terminologyListComponent,
     actions: ['core.action.translation_term_edit'],
     requires: [{ model: 'core.TranslationTerm', method: 'Search' }, { model: 'core.TranslationTerm', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'core', pageKind: 'collection', model: 'core.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'core' } },
   }),
   defineRoute('web.route.terminology_list', {
@@ -31,7 +31,7 @@ export const terminologyRoutes: RouteRecordRaw[] = [
     component: terminologyListComponent,
     actions: ['web.action.translation_term_edit'],
     requires: [{ model: 'web.TranslationTerm', method: 'Search' }, { model: 'web.TranslationTerm', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'web', pageKind: 'collection', model: 'web.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'web' } },
   }),
 
@@ -43,7 +43,7 @@ export const terminologyRoutes: RouteRecordRaw[] = [
     component: terminologyDetailComponent,
     actions: ['core.action.translation_term_edit'],
     requires: [{ model: 'core.TranslationTerm', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'core', pageKind: 'record', model: 'core.TranslationTerm', modelRouteScope: { application: 'core' } },
   }),
 
@@ -55,7 +55,7 @@ export const terminologyRoutes: RouteRecordRaw[] = [
     component: terminologyDetailComponent,
     actions: ['web.action.translation_term_edit'],
     requires: [{ model: 'web.TranslationTerm', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'web', pageKind: 'record', model: 'web.TranslationTerm', modelRouteScope: { application: 'web' } },
   }),
 ];

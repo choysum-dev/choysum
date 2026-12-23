@@ -19,7 +19,7 @@ test('appSettingRoutes host web list plus web create/detail; no core', () => {
   const webList = appSettingRoutes.find(r => r.name === 'AppSettingList_web') as any;
   expect(webList.path).toBe('web/app-settings/web');
   expect(webList.meta?.appSettingApplication).toBe('web');
-  expect(webList.meta?.resource?.defaultRoles).toEqual(['sys.admin']);
+  expect(webList.meta?.resource?.defaultRoles).toEqual(['auth.admin']);
   expect(webList.component).toBe(appSettingListComponent);
 
   const create = appSettingRoutes.find(r => r.name === 'AppSettingCreate_web') as any;

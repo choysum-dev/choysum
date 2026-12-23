@@ -25,7 +25,7 @@ export const appSettingRoutes: RouteRecordRaw[] = [
       'web.action.app_setting_copy',
     ],
     requires: [{ model: 'web.AppSetting', method: 'Search' }, { model: 'web.AppSetting', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'web', pageKind: 'collection', model: 'web.AppSetting', viewKind: 'list', modelRouteScope: { application: 'web' } },
   }),
 
@@ -41,7 +41,7 @@ export const appSettingRoutes: RouteRecordRaw[] = [
       'web.action.app_setting_delete',
       'web.action.app_setting_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'web', pageKind: 'create', model: 'web.AppSetting', modelRouteScope: { application: 'web' } },
   }),
   defineRoute('web.route.app_setting_detail', {
@@ -57,7 +57,7 @@ export const appSettingRoutes: RouteRecordRaw[] = [
       'web.action.app_setting_copy',
     ],
     requires: [{ model: 'web.AppSetting', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'web', pageKind: 'record', model: 'web.AppSetting', modelRouteScope: { application: 'web' } },
   }),
 ];

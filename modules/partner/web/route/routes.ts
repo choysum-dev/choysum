@@ -37,7 +37,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.partner_open_detail',
     ],
     requires: [{ model: 'partner.Partner', method: 'Search' }, { model: 'partner.Partner', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'partner.Partner', viewKind: 'list',},
   }),
   defineRoute('partner.route.partner_detail', {
@@ -48,7 +48,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/Partner.vue'),
     actions: ['partner.action.partner_create', 'partner.action.partner_edit', 'partner.action.partner_delete', 'partner.action.partner_restore', 'partner.action.partner_copy'],
     requires: [{ model: 'partner.Partner', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'partner.Partner',},
   }),
   defineRoute('partner.route.partner_create', {
@@ -58,7 +58,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     name: 'PartnerCreate',
     component: () => import('../pages/Partner.vue'),
     actions: ['partner.action.partner_create', 'partner.action.partner_edit', 'partner.action.partner_delete', 'partner.action.partner_restore', 'partner.action.partner_copy'],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'partner.Partner',},
   }),
   defineRoute('partner.route.terminology_list', {
@@ -69,7 +69,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     component: terminologyListComponent,
     actions: ['partner.action.translation_term_edit'],
     requires: [{ model: 'partner.TranslationTerm', method: 'Search' }, { model: 'partner.TranslationTerm', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'partner', pageKind: 'collection', model: 'partner.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
   defineRoute('partner.route.property_definition_list', {
@@ -85,7 +85,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.property_definition_copy',
     ],
     requires: [{ model: 'partner.PropertyDefinition', method: 'Search' }, { model: 'partner.PropertyDefinition', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'partner', pageKind: 'collection', model: 'partner.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
   defineRoute('partner.route.field_default_list', {
@@ -101,7 +101,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.field_default_copy',
     ],
     requires: [{ model: 'partner.FieldDefault', method: 'Search' }, { model: 'partner.FieldDefault', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'partner', pageKind: 'collection', model: 'partner.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
   defineRoute('partner.route.app_setting_list', {
@@ -117,7 +117,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.app_setting_copy',
     ],
     requires: [{ model: 'partner.AppSetting', method: 'Search' }, { model: 'partner.AppSetting', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'partner', pageKind: 'collection', model: 'partner.AppSetting', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
   defineRoute('partner.route.property_definition_create', {
@@ -132,7 +132,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.property_definition_delete',
       'partner.action.property_definition_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'partner', pageKind: 'create', model: 'partner.PropertyDefinition', modelRouteScope: { application: 'partner' } },
   }),
   defineRoute('partner.route.property_definition_detail', {
@@ -148,7 +148,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.property_definition_copy',
     ],
     requires: [{ model: 'partner.PropertyDefinition', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'partner', pageKind: 'record', model: 'partner.PropertyDefinition', modelRouteScope: { application: 'partner' } },
   }),
 
@@ -164,7 +164,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.field_default_delete',
       'partner.action.field_default_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'partner', pageKind: 'create', model: 'partner.FieldDefault', modelRouteScope: { application: 'partner' } },
   }),
   defineRoute('partner.route.field_default_detail', {
@@ -180,7 +180,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.field_default_copy',
     ],
     requires: [{ model: 'partner.FieldDefault', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'partner', pageKind: 'record', model: 'partner.FieldDefault', modelRouteScope: { application: 'partner' } },
   }),
 
@@ -196,7 +196,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.app_setting_delete',
       'partner.action.app_setting_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'partner', pageKind: 'create', model: 'partner.AppSetting', modelRouteScope: { application: 'partner' } },
   }),
   defineRoute('partner.route.app_setting_detail', {
@@ -212,7 +212,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.app_setting_copy',
     ],
     requires: [{ model: 'partner.AppSetting', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'partner', pageKind: 'record', model: 'partner.AppSetting', modelRouteScope: { application: 'partner' } },
   }),
 
@@ -224,7 +224,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     component: terminologyDetailComponent,
     actions: ['partner.action.translation_term_edit'],
     requires: [{ model: 'partner.TranslationTerm', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'partner', pageKind: 'record', model: 'partner.TranslationTerm', modelRouteScope: { application: 'partner' } },
   }),
 

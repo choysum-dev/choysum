@@ -25,7 +25,7 @@ export const propertyDefinitionRoutes: RouteRecordRaw[] = [
       'web.action.property_definition_copy',
     ],
     requires: [{ model: 'web.PropertyDefinition', method: 'Search' }, { model: 'web.PropertyDefinition', method: 'Count' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'web', pageKind: 'collection', model: 'web.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'web' } },
   }),
 
@@ -41,7 +41,7 @@ export const propertyDefinitionRoutes: RouteRecordRaw[] = [
       'web.action.property_definition_delete',
       'web.action.property_definition_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'web', pageKind: 'create', model: 'web.PropertyDefinition', modelRouteScope: { application: 'web' } },
   }),
   defineRoute('web.route.property_definition_detail', {
@@ -57,7 +57,7 @@ export const propertyDefinitionRoutes: RouteRecordRaw[] = [
       'web.action.property_definition_copy',
     ],
     requires: [{ model: 'web.PropertyDefinition', method: 'Browse' }],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'web', pageKind: 'record', model: 'web.PropertyDefinition', modelRouteScope: { application: 'web' } },
   }),
 ];

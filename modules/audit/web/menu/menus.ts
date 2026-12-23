@@ -13,25 +13,25 @@ export const auditSettingsAppMenu: MenuItem = defineMenu('audit.menu.settings_ap
   title: 'audit',
   sequence: 25,
   parentMenu: 'web.menu.settings',
-  defaultRoles: ['sys.admin'],
+  defaultRoles: ['auth.admin'],
   children: [
     defineMenu('audit.menu.app_settings_parameters', {
       title: _lt('Parameters'),
       path: '/web/app-settings/audit',
       sequence: 10,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('audit.menu.terminology', {
       title: _lt('Translations'),
       path: '/web/terminology/audit',
       sequence: 20,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('audit.menu.record_event_list', {
       title: _lt('Record Events'),
       path: '/audit/record-events',
       sequence: 30,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
   ],
 });

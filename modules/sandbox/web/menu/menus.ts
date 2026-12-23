@@ -15,37 +15,37 @@ export const sandboxSettingsAppMenu: MenuItem = defineMenu('sandbox.menu.setting
   title: 'sandbox',
   sequence: 110,
   parentMenu: 'web.menu.settings',
-  defaultRoles: ['sys.admin'],
+  defaultRoles: ['auth.admin'],
   children: [
     defineMenu('sandbox.menu.settings_page', {
       title: _lt('Settings'),
       path: '/sandbox/settings',
       sequence: 10,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('sandbox.menu.app_settings_parameters', {
       title: _lt('Parameters'),
       path: '/web/app-settings/sandbox',
       sequence: 20,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('sandbox.menu.terminology', {
       title: _lt('Translations'),
       path: '/web/terminology/sandbox',
       sequence: 30,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('sandbox.menu.property_definitions', {
       title: _lt('Property Definitions'),
       path: '/web/property-definitions/sandbox',
       sequence: 40,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('sandbox.menu.field_defaults', {
       title: _lt('Field Defaults'),
       path: '/web/field-defaults/sandbox',
       sequence: 50,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
   ],
 });
@@ -56,19 +56,19 @@ export const sandboxMenus: MenuItem[] = [
     sequence: 90,
     // Lab flask: field playground / kitchen-sink experiments (distinct from meta's Boxes).
     icon: FlaskConical,
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     children: [
       defineMenu('sandbox.menu.records', {
         title: _lt('Field Kitchen Sink'),
         path: '/sandbox/records',
         sequence: 10,
-        defaultRoles: ['sys.admin'],
+        defaultRoles: ['auth.admin'],
       }),
       defineMenu('sandbox.menu.tags', {
         title: _lt('Tags'),
         path: '/sandbox/tags',
         sequence: 20,
-        defaultRoles: ['sys.admin'],
+        defaultRoles: ['auth.admin'],
       }),
     ],
   }),

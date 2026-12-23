@@ -6,7 +6,7 @@ import { auditSettingsAppMenu } from '../menu/menus';
 import { auditRoutes } from '../route/routes';
 import { recordEventOpenDetailAction } from '../views/record_event_actions';
 
-test('audit resource wiring: record-event routes are sys.admin and open-detail only', () => {
+test('audit resource wiring: record-event routes are auth.admin and open-detail only', () => {
   const byName = Object.fromEntries(auditRoutes.map(route => [String(route.name), route]));
 
   expect(byName.RecordEventList?.path).toBe('audit/record-events');
@@ -14,7 +14,7 @@ test('audit resource wiring: record-event routes are sys.admin and open-detail o
     'audit.action.record_event_open_detail',
   ]);
   expect(getResourceDeclarationFromMeta(byName.RecordEventList?.meta as any)?.defaultRoles).toEqual([
-    'sys.admin',
+    'auth.admin',
   ]);
 
   expect(byName.RecordEventDetail?.path).toBe('audit/record-events/:id');
@@ -22,7 +22,7 @@ test('audit resource wiring: record-event routes are sys.admin and open-detail o
     'audit.action.record_event_open_detail',
   ]);
   expect(getResourceDeclarationFromMeta(byName.RecordEventDetail?.meta as any)?.defaultRoles).toEqual([
-    'sys.admin',
+    'auth.admin',
   ]);
 });
 
@@ -30,13 +30,13 @@ test('audit resource wiring: open-detail action id is stable', () => {
   expect(recordEventOpenDetailAction).toBe('audit.action.record_event_open_detail');
 });
 
-test('audit resource wiring: Settings menu lists Record Events for sys.admin', () => {
+test('audit resource wiring: Settings menu lists Record Events for auth.admin', () => {
   const settingsDecl = getResourceDeclarationFromMeta(auditSettingsAppMenu.meta as any);
   expect(settingsDecl && settingsDecl.kind === 'menu' ? settingsDecl.parentMenu : undefined).toBe(
     'web.menu.settings',
   );
   expect(getResourceDeclarationFromMeta(auditSettingsAppMenu.meta as any)?.defaultRoles).toEqual([
-    'sys.admin',
+    'auth.admin',
   ]);
   const paths = (auditSettingsAppMenu.children || []).map(child => child.path);
   expect(paths).toEqual([

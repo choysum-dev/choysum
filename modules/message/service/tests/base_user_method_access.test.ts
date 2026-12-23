@@ -37,7 +37,7 @@ function uid(prefix: string): string {
   return `${prefix}_${u}`;
 }
 
-test('base.user CheckMethodAccess allows SearchByRecord/Post and denies bare Search/Browse', async () => {
+test('auth.user CheckMethodAccess allows SearchByRecord/Post and denies bare Search/Browse', async () => {
   resetRequestContext();
   const User = dial('auth.User') as any;
   const Role = dial('auth.Role') as any;
@@ -71,7 +71,7 @@ test('base.user CheckMethodAccess allows SearchByRecord/Post and denies bare Sea
         Role.Search(['Code', '=', 'auth.user'], { fields: ['Id'], limit: 1 })
       );
       const roleId = String(roleRows?.[0]?.Id || '').trim();
-      if (!userId || !roleId) throw new Error('base.user fixture failed');
+      if (!userId || !roleId) throw new Error('auth.user fixture failed');
       await withPermissionGraphBypass(async () =>
         UserRole.Create(
           { UserId: { Id: userId }, RoleId: { Id: roleId }, GrantCompanyId: null },

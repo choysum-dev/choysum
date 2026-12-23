@@ -154,10 +154,10 @@ Exemplars: `modules/sandbox/web/views/sandbox_record_actions.ts`,
   role pack has an explicit UI allow. `defaultRoles` is how install/upgrade
   writes that allow. Empty `requires` does not open a resource.
 - **Admin surfaces:** access control, master data, Settings, partner, sandbox,
-  and module catalog declare `defaultRoles: ['sys.admin']`. Ordinary-user
+  and module catalog declare `defaultRoles: ['auth.admin']`. Ordinary-user
   entries such as Users declare `defaultRoles: ['auth.user']`.
 - **Settings:** `parentMenu: 'web.menu.settings'` with
-  `defaultRoles: ['sys.admin']`. Parameters / Translations may reuse platform
+  `defaultRoles: ['auth.admin']`. Parameters / Translations may reuse platform
   list components (`appSettingListComponent` / `terminologyListComponent`) like
   sandbox / audit / base.
 - Application row titles may stay as the application id string (sandbox Settings
@@ -433,8 +433,8 @@ sandbox / partner way — do not invent a parallel settings app.
 
 | Capability | Typical wiring | Notes |
 | --- | --- | --- |
-| App settings / Parameters | Settings menu → platform app-settings list for this application | `defaultRoles: ['sys.admin']`; exemplar sandbox Settings menus. Key inventory, seeds, and client delivery: [`app-setting`](../../app-setting/SKILL.md) |
-| Translations / terminology | Settings → terminology list for the application | Same Settings parent; editing ACL is usually sys.admin |
+| App settings / Parameters | Settings menu → platform app-settings list for this application | `defaultRoles: ['auth.admin']`; exemplar sandbox Settings menus. Key inventory, seeds, and client delivery: [`app-setting`](../../app-setting/SKILL.md) |
+| Translations / terminology | Settings → terminology list for the application | Same Settings parent; editing ACL is usually auth.admin |
 | Property definitions / field defaults | Settings entries + platform list routes | Keep under Settings; do not duplicate as top-level app chrome unless product requires it |
 | Message / followers / subtypes | Depend on `message`; model `extends MessageThreadModel`; Form embeds `<ChoyComments :store prop="Comments" />` | Do not fork message List/Form into the domain module; see **Form comments** above |
 | Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)) |

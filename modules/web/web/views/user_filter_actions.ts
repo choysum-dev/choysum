@@ -8,7 +8,7 @@ const { _lt } = createTranslate('web', { scope: 'web/views/UserFilterFormView' }
 
 /**
  * Shared CRUD action ids for the Settings → web UserFilter admin List/Form.
- * End-user Favorites remain on OSearch; these ids gate the sys.admin ledger
+ * End-user Favorites remain on OSearch; these ids gate the auth.admin ledger
  * (labeled Saved Filters in Settings chrome).
  */
 export const userFilterActions = defineModelActions('web.UserFilter', {

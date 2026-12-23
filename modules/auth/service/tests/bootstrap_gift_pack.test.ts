@@ -169,23 +169,23 @@ async function createBareUser(companyId: string): Promise<string> {
 test('host xml_ids materialize platform FieldDefault/AppSetting/PropertyDefinition packs', async () => {
   resetRequestContext();
   const expected: Array<{ module: string; name: string; model: string }> = [
-    { module: 'base', name: 'rma_base_user_field_default_get', model: 'RoleMethodAccess' },
-    { module: 'base', name: 'rfr_base_user_field_default_read', model: 'RoleFieldRule' },
-    { module: 'base', name: 'rma_base_user_property_definition_search', model: 'RoleMethodAccess' },
-    { module: 'base', name: 'rfr_base_user_property_definition_read', model: 'RoleFieldRule' },
-    { module: 'base', name: 'rrr_base_user_property_definition_read', model: 'RoleRecordRule' },
-    { module: 'auth', name: 'rma_base_user_field_default_get', model: 'RoleMethodAccess' },
-    { module: 'auth', name: 'rrr_base_user_property_definition_read', model: 'RoleRecordRule' },
+    { module: 'base', name: 'rma_user_field_default_get', model: 'RoleMethodAccess' },
+    { module: 'base', name: 'rfr_user_field_default_read', model: 'RoleFieldRule' },
+    { module: 'base', name: 'rma_user_property_definition_search', model: 'RoleMethodAccess' },
+    { module: 'base', name: 'rfr_user_property_definition_read', model: 'RoleFieldRule' },
+    { module: 'base', name: 'rrr_user_property_definition_read', model: 'RoleRecordRule' },
+    { module: 'auth', name: 'rma_user_field_default_get', model: 'RoleMethodAccess' },
+    { module: 'auth', name: 'rrr_user_property_definition_read', model: 'RoleRecordRule' },
   ];
   const absentSysAdmin: Array<{ module: string; name: string }> = [
-    { module: 'base', name: 'rma_sys_admin_field_default_search' },
-    { module: 'base', name: 'rfr_sys_admin_field_default_read' },
-    { module: 'base', name: 'rma_sys_admin_app_setting_get' },
-    { module: 'base', name: 'rfr_sys_admin_app_setting_read' },
-    { module: 'base', name: 'rma_sys_admin_property_definition_search' },
-    { module: 'base', name: 'rfr_sys_admin_property_definition_read' },
-    { module: 'base', name: 'rma_base_user_field_default_set' },
-    { module: 'base', name: 'rfr_base_user_field_default_write' },
+    { module: 'base', name: 'rma_admin_field_default_search' },
+    { module: 'base', name: 'rfr_admin_field_default_read' },
+    { module: 'base', name: 'rma_admin_app_setting_get' },
+    { module: 'base', name: 'rfr_admin_app_setting_read' },
+    { module: 'base', name: 'rma_admin_property_definition_search' },
+    { module: 'base', name: 'rfr_admin_property_definition_read' },
+    { module: 'base', name: 'rma_user_field_default_set' },
+    { module: 'base', name: 'rfr_user_field_default_write' },
   ];
   await withPermissionGraphBypass(async () => {
     for (const { module, name, model } of expected) {
@@ -217,7 +217,7 @@ test('host xml_ids materialize platform FieldDefault/AppSetting/PropertyDefiniti
   });
 });
 
-test('gift pack: base.user can FieldDefault/Get and is denied FieldDefault/Set and Delete', async () => {
+test('gift pack: auth.user can FieldDefault/Get and is denied FieldDefault/Set and Delete', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
   const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
@@ -260,7 +260,7 @@ test('gift pack: base.user can FieldDefault/Get and is denied FieldDefault/Set a
   expect(out.denyDelete?.allowed).toBe(false);
 });
 
-test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user lookup packs', async () => {
+test('PR-C-2 gift pack: bootstrap seeds auth.admin global RR+FR and auth.user lookup packs', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
 
@@ -268,7 +268,7 @@ test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user loo
   await withModelContext(
     { activeCompanyId: companyId, enabledCompanyIds: [companyId] } as any,
     async () => {
-      const sysAdminRoleId = await resolveRoleByCode('sys.admin');
+      const sysAdminRoleId = await resolveRoleByCode('auth.admin');
       const baseUserRoleId = await resolveRoleByCode('auth.user');
       const authAppId = await resolveApplicationId('auth');
       const baseAppId = await resolveApplicationId('base');
@@ -322,10 +322,10 @@ test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user loo
       expect((sysAdminFrWrite || []).length > 0).toBe(true);
 
       const passwordHashDenyXmlIds = [
-        'rfr_sys_admin_auth_user_password_hash_deny__read',
-        'rfr_sys_admin_auth_user_password_hash_deny__write',
-        'rfr_base_user_auth_user_password_hash_deny__read',
-        'rfr_base_user_auth_user_password_hash_deny__write',
+        'rfr_admin_auth_user_password_hash_deny__read',
+        'rfr_admin_auth_user_password_hash_deny__write',
+        'rfr_user_auth_user_password_hash_deny__read',
+        'rfr_user_auth_user_password_hash_deny__write',
       ];
       for (const name of passwordHashDenyXmlIds) {
         const rows = await MetaModelData.Search(
@@ -489,7 +489,7 @@ test('PR-C-2 gift pack: bootstrap seeds sys.admin global RR+FR and base.user loo
   );
 });
 
-test('PR-C-2 gift pack: admin with sys.admin can read Company rows and columns', async () => {
+test('PR-C-2 gift pack: admin with auth.admin can read Company rows and columns', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
 
@@ -527,7 +527,7 @@ test('PR-C-2 gift pack: admin with sys.admin can read Company rows and columns',
   expect(out.ps?.byCompany?.['*']?.ui?.routes).toEqual(['*']);
 });
 
-test('PR-C-2 gift pack: base.user can read Company columns but not write them', async () => {
+test('PR-C-2 gift pack: auth.user can read Company columns but not write them', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
   const c1 = { Id: uid('C1') };
@@ -581,7 +581,7 @@ test('PR-C-2 gift pack: base.user can read Company columns but not write them', 
   expect(((out.frUser as any)?.denyWriteFields || []).includes('CompanyIds')).toBe(true);
 });
 
-test('gift pack: stacking sys.admin with a deny role keeps admin Method/Field allow', async () => {
+test('gift pack: stacking auth.admin with a deny role keeps admin Method/Field allow', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
   const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
@@ -589,7 +589,7 @@ test('gift pack: stacking sys.admin with a deny role keeps admin Method/Field al
     { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
     async () => {
       const userId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
-      const adminRoleId = await withPermissionGraphBypass(async () => resolveRoleByCode('sys.admin'));
+      const adminRoleId = await withPermissionGraphBypass(async () => resolveRoleByCode('auth.admin'));
       const denyRole = await withPermissionGraphBypass(async () => {
         const created = await Role.Create(
           {
@@ -718,7 +718,7 @@ test('PR-C-2 gift pack: role without packs remains deny-default empty', async ()
   expect(String((out.fr as any)?.reason || '')).toContain('deny_by_default');
 });
 
-test('gift pack: base.user can Browse self and cannot Browse another user', async () => {
+test('gift pack: auth.user can Browse self and cannot Browse another user', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
   const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
@@ -791,7 +791,7 @@ test('gift pack: base.user can Browse self and cannot Browse another user', asyn
   expect(out.changePassword?.allowed).toBe(true);
 });
 
-test('gift pack: base.user can read PropertyDefinition rows and cannot Search Role or MetaModel', async () => {
+test('gift pack: auth.user can read PropertyDefinition rows and cannot Search Role or MetaModel', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
   const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
@@ -853,7 +853,7 @@ test('gift pack: base.user can read PropertyDefinition rows and cannot Search Ro
   expect(out.metaModelSearch?.allowed).toBe(false);
 });
 
-test('gift pack: base.user can look up Language and UpdateById self; Count stays denied', async () => {
+test('gift pack: auth.user can look up Language and UpdateById self; Count stays denied', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
   const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
@@ -921,7 +921,7 @@ test('gift pack: base.user can look up Language and UpdateById self; Count stays
   expect(out.companyCount?.allowed).toBe(false);
 });
 
-test('gift pack: base.user cannot EnsureImportExternalId; sys.admin still can', async () => {
+test('gift pack: auth.user cannot EnsureImportExternalId; auth.admin still can', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();
   const mapping = await withPermissionGraphBypass(async () =>
@@ -929,7 +929,7 @@ test('gift pack: base.user cannot EnsureImportExternalId; sys.admin still can', 
       {
         And: [
           ['Module', '=', 'auth'],
-          ['Name', '=', 'rma_base_user_ensure_import_external_id'],
+          ['Name', '=', 'rma_user_ensure_import_external_id'],
         ],
       } as any,
       { fields: ['Id'], limit: 1 } as any

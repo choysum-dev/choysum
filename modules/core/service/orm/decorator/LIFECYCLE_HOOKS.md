@@ -53,7 +53,7 @@ when Dial is required, host `InternalKey` / mTLS may call a narrow allowlist
 
 Without a request session, ready / evolution JS context uses the bootstrap
 admin principal (`auth.user_admin` → real `User.Id` + company scope), not the
-Username literal `"admin"`. Record rules still apply (sys.admin global grant);
+Username literal `"admin"`. Record rules still apply (auth.admin global grant);
 this is not sudo / `recordRuleMode=skip`.
 
 ## Canonical sample (cross-app schedule ensure)

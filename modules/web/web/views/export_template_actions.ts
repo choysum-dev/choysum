@@ -8,7 +8,7 @@ const { _lt } = createTranslate('web', { scope: 'web/views/ExportTemplateFormVie
 
 /**
  * Shared CRUD action ids for the Settings → web ExportTemplate admin List/Form.
- * End-user template CRUD remains on ExportPanel; these ids gate the sys.admin ledger.
+ * End-user template CRUD remains on ExportPanel; these ids gate the auth.admin ledger.
  */
 export const exportTemplateActions = defineModelActions('web.ExportTemplate', {
   entityTitle: _lt('Export Template'),
