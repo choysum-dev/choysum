@@ -433,7 +433,7 @@ sandbox / partner way — do not invent a parallel settings app.
 
 | Capability | Typical wiring | Notes |
 | --- | --- | --- |
-| App settings / Parameters | Settings menu → platform app-settings list for this application | `defaultRoles: ['sys.admin']`; exemplar sandbox Settings menus |
+| App settings / Parameters | Settings menu → platform app-settings list for this application | `defaultRoles: ['sys.admin']`; exemplar sandbox Settings menus. Key inventory, seeds, and client delivery: [`app-setting`](../../app-setting/SKILL.md) |
 | Translations / terminology | Settings → terminology list for the application | Same Settings parent; editing ACL is usually sys.admin |
 | Property definitions / field defaults | Settings entries + platform list routes | Keep under Settings; do not duplicate as top-level app chrome unless product requires it |
 | Message / followers / subtypes | Depend on `message`; model `extends MessageThreadModel`; Form embeds `<ChoyComments :store prop="Comments" />` | Do not fork message List/Form into the domain module; see **Form comments** above |

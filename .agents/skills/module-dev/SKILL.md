@@ -55,7 +55,7 @@ earlier layers before spending time on UI polish.
 3 Public RPC (P1–P8) + workers / dial       → service-api
 4 Backend behavior (Constraint/CRUD/authz)  → model-and-imd  (after RPC)
 5 Initdata ownership + verb/RMA/Restore     → initdata
-6 Optional platform hooks (settings, …)     → web-resources + initdata
+6 Optional platform hooks (settings, …)     → web-resources + initdata + app-setting
 7 Web Action → … → dialog (+ shells)        → web-resources
 8 i18n extract/sync + BE/FE/e2e coverage    → i18n-and-tests
 ```
@@ -73,5 +73,6 @@ their authoritative references.
 
 ## Related skills
 
+- [`app-setting`](../app-setting/SKILL.md) — which keys belong in AppSetting, seed vs Get fallback, public policy RPC
 - [`code-comment`](../code-comment/SKILL.md) — source / Vue SFC / API comment quality
 - [`git-commit`](../git-commit/SKILL.md) — conventional commit messages

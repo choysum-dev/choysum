@@ -61,6 +61,9 @@ covered in [module-layout](./module-layout.md).
 | Demo | `choysum.demo` → `demo/**/*.json` | Only with `--with-demo` | Sample partners/orders/sandbox kitchen-sink rows that illustrate UI — safe to omit in production-like installs |
 
 - Do **not** put demo-only sample noise in `data/bootstrap.json`.
+- Admin-tunable `AppSetting` defaults belong in bootstrap with `"noupdate": true`.
+  System markers written by a product verb are not pre-seeded. See
+  [`app-setting`](../../app-setting/SKILL.md).
 - Do **not** put required authz / admin Method Access only in `demo/` (fresh
   install without `--with-demo` would be broken).
 - Demo rows may `ref` bootstrap xml_ids; bootstrap must not depend on demo ids.
