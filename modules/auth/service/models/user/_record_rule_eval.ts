@@ -116,8 +116,9 @@ export function buildCompanyGateExpr(
   if (!companyGate.enabled) return null;
   const ownershipField = String(companyGate.ownershipField ?? '').trim();
   if (!ownershipField) return null;
-  if (scope.global) return null;
   const ids = scope.companies || [];
+  // Everyone rules (RoleId null) stay ungated; global role grants use the user's company set.
+  if (scope.global && ids.length === 0) return null;
   return {
     Or: [
       [ownershipField, 'in', ids],

@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Model, Field, Compute } from '@/core/service';
+import { Model, Field, Compute, SqlCompute } from '@/core/service';
+import { sql } from 'kysely';
+import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
 import AttachmentOwnerMixin from '@/core/service/mixins/attachment_owner_model';
 import { getCurrentReq, getOrInitReqServiceState, memoizeInReqState, withContext } from '@/core/service/api/context';
 import type { Insertable } from '@/core/service/api/input';
@@ -55,6 +57,14 @@ import {
 } from './_system_user';
 
 const Language = createServiceByModel<typeof LanguageModel>('base.Language');
+import {
+  andCondition,
+  assertCanWriteUsers,
+  assertHomeCompanyStillGrantedForUsers,
+  userVisibilityCondition,
+  withDeferredHomeCompanyGrantCheck,
+} from './_grant_acl';
+import { applyUserGrants, rethrowGrantWriteError, takeGrantWrite, wantsGrantField } from './_grant_write';
 import {
   buildAllowedCompanyIds,
   computeTokenCompanyScope,
@@ -386,19 +396,71 @@ export default class User extends AttachmentOwnerMixin {
   CompanyId: string;
 
   /**
-   * Additional companies the user may access besides the primary company.
+   * Companies the user may access, computed from live company grants.
    */
   @Field<Company>({
     type: 'ManyToManyIds',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
-    tracking: true,
-    string: _lt('Additional Companies', { scope: 'auth.model.User.fields' }),
-    help: _lt('Companies the user may access in addition to the primary company. The session working set is Enabled Companies.', {
+    readonly: true,
+    string: _lt('Accessible Companies', { scope: 'auth.model.User.fields' }),
+    help: _lt('Companies granted to this user. Computed from company-specific role grants.', {
       scope: 'auth.model.User.fields',
     }),
   })
   CompanyIds: string[];
+
+  /**
+   * Distinct company ids from live company grants. Global grants do not add companies.
+   */
+  @SqlCompute<User>('CompanyIds')
+  sqlCompanyIds() {
+    const selfIdRef = this.$sql.col('auth_user', 'Id');
+    const dialect = String(resolveChoysum()?.db?.dialectName || 'postgres').toLowerCase();
+    const grantFilter = sql`
+      ur.user_id = ${selfIdRef}
+      and ur.deleted_at is null
+      and ur.grant_all_companies = false
+      and ur.grant_company_id is not null
+    `;
+
+    if (dialect === 'sqlite') {
+      return sql<unknown>`
+        (
+          select coalesce(json_group_array(grant_company_id), json('[]'))
+          from (
+            select distinct ur.grant_company_id as grant_company_id
+            from auth_user_role ur
+            where ${grantFilter}
+          )
+        )
+      `;
+    }
+
+    if (dialect === 'mysql') {
+      return sql<unknown>`
+        (
+          select coalesce(json_arrayagg(grant_company_id), json_array())
+          from (
+            select distinct ur.grant_company_id as grant_company_id
+            from auth_user_role ur
+            where ${grantFilter}
+          ) grant_rows
+        )
+      `;
+    }
+
+    return sql<unknown>`
+      (
+        select coalesce(json_agg(grant_company_id), '[]'::json)
+        from (
+          select distinct ur.grant_company_id as grant_company_id
+          from auth_user_role ur
+          where ${grantFilter}
+        ) grant_rows
+      )
+    `;
+  }
 
   /**
    * Current write company for the signed-in work context (must stay in EnabledCompanyIds).
@@ -415,7 +477,7 @@ export default class User extends AttachmentOwnerMixin {
   ActiveCompanyId?: string | null;
 
   /**
-   * Current readable company working set (subset of CompanyId ∪ CompanyIds).
+   * Current readable company working set (subset of CompanyIds).
    */
   @Field<Company>({
     type: 'ManyToManyIds',
@@ -500,9 +562,24 @@ export default class User extends AttachmentOwnerMixin {
       inverseJoinField: 'RoleId',
     },
     condition: ['IsActive', '=', true],
+    readonly: true,
     string: _lt('Roles', { scope: 'auth.model.User.fields' }),
   })
   Roles: Role[];
+
+  /**
+   * Role grants for this user. Each row is a company-scoped or global UserRole.
+   */
+  @Field({
+    type: 'OneToMany',
+    relation: { targetModel: () => UserRole, inverseField: 'UserId' },
+    copy: false,
+    string: _lt('Role Grants', { scope: 'auth.model.User.fields' }),
+    help: _lt('Company-scoped and global role grants for this user.', {
+      scope: 'auth.model.User.fields',
+    }),
+  })
+  Grants: UserRole[];
 
   /**
    * Cleared / blank timezone is stored as null; non-empty values must be valid IANA ids.
@@ -551,7 +628,41 @@ export default class User extends AttachmentOwnerMixin {
   }
 
   /**
-   * Keep ActiveCompanyId / EnabledCompanyIds inside CompanyId ∪ CompanyIds.
+   * Interactive users must have a primary company.
+   */
+  @Constraint<User>(['CompanyId', 'IsSystem'])
+  requirePrimaryCompanyConstraint(): void {
+    if (this.IsSystem === true) return;
+    const companyId = normalizeScopeId(this.CompanyId);
+    if (!companyId) {
+      // Password create seeds Username/PasswordHash first; CompanyId arrives on the follow-up write.
+      if (!normalizeScopeId(this.ActiveCompanyId)) return;
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Primary company is required', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+  }
+
+  /**
+   * When company grants exist, the primary company must be one of them.
+   */
+  @Constraint<User>(['CompanyId', 'CompanyIds', 'IsSystem'])
+  primaryCompanyInGrantsConstraint(): void {
+    if (this.IsSystem === true) return;
+    const allowed = buildAllowedCompanyIds(this);
+    if (allowed.length === 0) return;
+    const companyId = normalizeScopeId(this.CompanyId);
+    if (companyId && !allowed.includes(companyId)) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Primary company must be included in the user company grants', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+  }
+
+  /**
+   * Keep ActiveCompanyId / EnabledCompanyIds inside CompanyIds.
    */
   @Constraint<User>(['ActiveCompanyId', 'EnabledCompanyIds', 'CompanyId', 'CompanyIds'])
   trimCompanyWorkContextConstraint(): void {
@@ -636,17 +747,17 @@ export default class User extends AttachmentOwnerMixin {
       });
     }
 
-    const extraIds = Array.isArray(values.CompanyIds) ? values.CompanyIds : [];
-    for (const raw of extraIds) {
-      const id = normalizeScopeId(raw);
-      if (id && !enabled.includes(id)) {
-        throw new ChoysumError({
-          domain: 'core.repository',
-          code: 'company_scope_violation',
-          message: _t('company scope violation', { scope: 'service/models/user' }),
-        });
-      }
+  }
+
+  private static stripComputedCompanyIds(values: Record<string, unknown>): void {
+    if (Object.prototype.hasOwnProperty.call(values, 'CompanyIds')) {
+      delete values.CompanyIds;
     }
+  }
+
+  private static async applyUserVisibility(condition: any): Promise<any> {
+    const extra = await userVisibilityCondition();
+    return andCondition(condition, extra);
   }
 
   private static async createWithIdentityGuard(
@@ -655,8 +766,8 @@ export default class User extends AttachmentOwnerMixin {
   ): Promise<any> {
     await User.assertIdentityUnique(payload as Record<string, unknown>);
     const source = { ...(payload as Record<string, unknown>) };
+    User.stripComputedCompanyIds(source);
     const passwordHash = typeof source.PasswordHash === 'string' ? source.PasswordHash : '';
-    if (passwordHash) delete source.PasswordHash;
 
     const insert = async () => {
       if (!isInstallModeContext()) {
@@ -664,8 +775,9 @@ export default class User extends AttachmentOwnerMixin {
       }
       // Install skips field rules, so one insert can include PasswordHash.
       if (!passwordHash || isInstallModeContext()) {
-        return await super.Create(payload, returnFields);
+        return await super.Create(source as Partial<Insertable<User>>, returnFields);
       }
+      delete source.PasswordHash;
       // PasswordHash is field-rule denied and notNull. Username is also notNull
       // and has no column default, so it shares this insert. Every other column
       // is written afterward without a field-rule bypass (field rules still apply).
@@ -705,7 +817,9 @@ export default class User extends AttachmentOwnerMixin {
     };
 
     try {
-      return await insert();
+      const created = await insert();
+      await User.provisionHomeCompanyGrant(created, payload as Record<string, unknown>);
+      return created;
     } catch (err) {
       if (isUniqueConstraintError(err)) {
         await User.assertIdentityUnique(payload as Record<string, unknown>);
@@ -713,6 +827,57 @@ export default class User extends AttachmentOwnerMixin {
       }
       throw err;
     }
+  }
+
+  /**
+   * First company grant so computed CompanyIds includes the primary company.
+   */
+  private static async provisionHomeCompanyGrant(created: unknown, source: Record<string, unknown>): Promise<void> {
+    if (source.IsSystem === true) return;
+    const userId = String((created as { Id?: string } | undefined)?.Id || '').trim();
+    const companyId = normalizeScopeId(source.CompanyId);
+    if (!userId || !companyId) return;
+    await withPermissionGraphBypass(async () => {
+      const roles = await Role.Search(['Code', '=', 'auth.user'], { fields: ['Id'], limit: 1 });
+      const roleId = String(roles?.[0]?.Id || '').trim();
+      if (!roleId) return;
+      const existing = await UserRole.Search(
+        {
+          And: [
+            ['UserId', '=', userId],
+            ['RoleId', '=', roleId],
+            ['GrantCompanyId', '=', companyId],
+            ['GrantAllCompanies', '=', false],
+          ],
+        },
+        { fields: ['Id'], limit: 1 }
+      );
+      if (!existing?.length) {
+        await UserRole.Create(
+          {
+            UserId: { Id: userId },
+            RoleId: { Id: roleId },
+            GrantCompanyId: companyId,
+            GrantAllCompanies: false,
+          } as any,
+          ['Id'] as any
+        );
+      }
+      const row = await User.Browse(userId, ['Id', 'CompanyId', 'CompanyIds', 'ActiveCompanyId', 'EnabledCompanyIds'] as any);
+      const allowed = buildAllowedCompanyIds(row as any);
+      if (!allowed.includes(companyId)) return;
+      const active = normalizeScopeId((row as any)?.ActiveCompanyId);
+      const enabled = readStoredEnabledCompanyIds(row as any).filter(id => allowed.includes(id));
+      if (active && allowed.includes(active) && enabled.includes(active)) return;
+      await User.UpdateById(
+        userId,
+        {
+          ActiveCompanyId: companyId,
+          EnabledCompanyIds: enabled.includes(companyId) ? enabled : [companyId, ...enabled],
+        } as any,
+        ['Id'] as any
+      );
+    });
   }
 
   /**
@@ -727,19 +892,49 @@ export default class User extends AttachmentOwnerMixin {
    */
   static async Search(condition: any = [], options?: any): Promise<any> {
     const nextOptions = searchOptionsWithoutSystemFlag(options);
-    const nextCondition = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    const hidden = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    const nextCondition = await User.applyUserVisibility(hidden);
     return super.Search(nextCondition, nextOptions);
+  }
+
+  static async Browse(id: string, fields?: any, options?: any): Promise<any> {
+    const row = await super.Browse(id, fields, options);
+    if (!row) return row;
+    const extra = await userVisibilityCondition();
+    if (!extra) return row;
+    const hits = await User.Search(['Id', '=', String(id || '').trim()] as any, {
+      fields: ['Id'],
+      includeSystemUsers: true,
+      limit: 1,
+    } as any);
+    return Array.isArray(hits) && hits.length > 0 ? row : null;
+  }
+
+  static async BrowseMany(ids: string[], fields?: any, options?: any): Promise<any> {
+    const rows = await super.BrowseMany(ids, fields, options);
+    const extra = await userVisibilityCondition();
+    if (!extra) return rows;
+    const wanted = (ids || []).map(id => String(id || '').trim()).filter(Boolean);
+    const hits = await User.Search(wanted.length ? (['Id', 'in', wanted] as any) : (['Id', '=', ''] as any), {
+      fields: ['Id'],
+      includeSystemUsers: true,
+      limit: wanted.length || 1,
+    } as any);
+    const visible = new Set((hits || []).map((hit: { Id?: string }) => String(hit?.Id || '').trim()).filter(Boolean));
+    return (rows || []).filter((row: { Id?: string }) => visible.has(String(row?.Id || '').trim()));
   }
 
   static async Count(condition: any = [], options?: any): Promise<number> {
     const nextOptions = searchOptionsWithoutSystemFlag(options);
-    const nextCondition = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    const hidden = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    const nextCondition = await User.applyUserVisibility(hidden);
     return super.Count(nextCondition, nextOptions);
   }
 
   static async NameSearch(name: string, condition: any = [], options?: any): Promise<any> {
     const nextOptions = searchOptionsWithoutSystemFlag(options);
-    const nextCondition = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    const hidden = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    const nextCondition = await User.applyUserVisibility(hidden);
     return super.NameSearch(name, nextCondition, nextOptions);
   }
 
@@ -751,18 +946,45 @@ export default class User extends AttachmentOwnerMixin {
     assertCreateNotSystemUser(raw);
     const policy = await readPublicAuthPolicy();
     const prepared = prepareUserCreateWriteValues(raw, { passwordMinLength: policy.PasswordMinLength });
+    const grantWrite = takeGrantWrite(prepared.values as Record<string, unknown>, 'Grants');
+    let created: any;
     if (!prepared.passwordHashToWrite) {
       const normalized = normalizeInstallUserCreateValues(prepared.values) as Record<string, unknown>;
       if (typeof normalized.PasswordHash === 'string' && normalized.PasswordHash.length > 0) {
         normalized.HasUsablePassword = true;
       }
-      return await User.createWithIdentityGuard(normalized as Partial<Insertable<User>>, returnFields);
+      created = await User.createWithIdentityGuard(normalized as Partial<Insertable<User>>, returnFields);
+    } else {
+      const payload = {
+        ...prepared.values,
+        PasswordHash: prepared.passwordHashToWrite,
+      } as Partial<Insertable<User>>;
+      created = await User.createWithIdentityGuard(payload, returnFields);
     }
-    const payload = {
-      ...prepared.values,
-      PasswordHash: prepared.passwordHashToWrite,
-    } as Partial<Insertable<User>>;
-    return await User.createWithIdentityGuard(payload, returnFields);
+    return await User.finishGrantWrite(created, grantWrite, returnFields);
+  }
+
+  /** Apply Grants after the user row exists, then re-browse when the caller asked for them. */
+  private static async finishGrantWrite(created: any, grantWrite: { present: boolean; operations: unknown }, returnFields: any): Promise<any> {
+    if (!grantWrite.present) return created;
+    const id = String(created?.Id || '').trim();
+    if (!id) return created;
+    try {
+      return await User.withSavepoint(async () => {
+        await withDeferredHomeCompanyGrantCheck(async () => {
+          await applyUserGrants(id, grantWrite.operations);
+        });
+        await assertHomeCompanyStillGrantedForUsers([id]);
+        if (wantsGrantField(returnFields, 'Grants')) {
+          return await withRecordRuleBypass(() =>
+            returnFields == null ? User.Browse(id) : User.Browse(id, returnFields)
+          );
+        }
+        return created;
+      });
+    } catch (err) {
+      rethrowGrantWriteError(err);
+    }
   }
 
   /**
@@ -784,16 +1006,28 @@ export default class User extends AttachmentOwnerMixin {
     options?: any,
   ): Promise<any> {
     const raw = (values || {}) as Record<string, unknown>;
+    User.stripComputedCompanyIds(raw);
     assertUpdatePasswordSideChannelAllowed(raw);
     const guardedTargets = await User.Search(condition, {
       fields: ['Id'] as any,
       includeSystemUsers: true,
       ...(options || {}),
     } as any);
+    if (Object.prototype.hasOwnProperty.call(raw, 'Grants')) {
+      const ids = (guardedTargets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean);
+      if (ids.length !== 1) {
+        throw newAuthError({
+          code: AuthErrCode.VALIDATION_FAILED,
+          message: _t('User.Update with Grants only supports a single record', { scope: 'service/models/user' }),
+        }).withGrpcCode(GrpcCode.InvalidArgument);
+      }
+      return [await User.UpdateById(ids[0], raw as any, returnFields, options)];
+    }
     await assertUsersNotSystem(
       User,
       (guardedTargets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean)
     );
+    await assertCanWriteUsers((guardedTargets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean));
     if (raw.IsSystem === true && !systemUserWriteAllowed()) {
       systemUserMutationError();
     }
@@ -926,8 +1160,11 @@ export default class User extends AttachmentOwnerMixin {
     options?: any,
   ): Promise<any> {
     const raw = (values || {}) as Record<string, unknown>;
+    User.stripComputedCompanyIds(raw);
+    const grantWrite = takeGrantWrite(raw, 'Grants');
     assertUpdatePasswordSideChannelAllowed(raw);
     await assertUsersNotSystem(User, [id]);
+    await assertCanWriteUsers([id]);
     if (raw.IsSystem === true && !systemUserWriteAllowed()) {
       systemUserMutationError();
     }
@@ -941,6 +1178,7 @@ export default class User extends AttachmentOwnerMixin {
     const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined, {
       passwordMinLength: updatePolicy?.PasswordMinLength,
     });
+    takeGrantWrite(prepared.values as Record<string, unknown>, 'Grants');
     const identity = prepared.values as Record<string, unknown>;
     if (
       identity.Username !== undefined ||
@@ -949,21 +1187,44 @@ export default class User extends AttachmentOwnerMixin {
     ) {
       await User.assertIdentityUnique(identity, [id]);
     }
-    if (!prepared.passwordHashToWrite) {
-      return super.UpdateById(id, prepared.values as Partial<Insertable<User>>, returnFields, options);
-    }
-    const passwordPatch = {
-      PasswordHash: prepared.passwordHashToWrite,
-      HasUsablePassword: true,
-    } as Partial<Insertable<User>>;
-    const other = { ...prepared.values };
-    delete (other as { HasUsablePassword?: unknown }).HasUsablePassword;
-    return await this.withSavepoint(async () => {
-      if (Object.keys(other).length > 0) {
-        await super.UpdateById(id, other as Partial<Insertable<User>>, ['Id'] as any, options);
+    const writeUser = async () => {
+      if (!prepared.passwordHashToWrite) {
+        return super.UpdateById(id, prepared.values as Partial<Insertable<User>>, returnFields, options);
       }
-      return await withFieldRuleBypass(() => super.UpdateById(id, passwordPatch, returnFields, options));
-    });
+      const passwordPatch = {
+        PasswordHash: prepared.passwordHashToWrite,
+        HasUsablePassword: true,
+      } as Partial<Insertable<User>>;
+      const other = { ...prepared.values };
+      delete (other as { HasUsablePassword?: unknown }).HasUsablePassword;
+      return await this.withSavepoint(async () => {
+        if (Object.keys(other).length > 0) {
+          await super.UpdateById(id, other as Partial<Insertable<User>>, ['Id'] as any, options);
+        }
+        return await withFieldRuleBypass(() => super.UpdateById(id, passwordPatch, returnFields, options));
+      });
+    };
+    if (!grantWrite.present) {
+      return await writeUser();
+    }
+    try {
+      return await User.withSavepoint(async () => {
+        await withDeferredHomeCompanyGrantCheck(async () => {
+          await applyUserGrants(id, grantWrite.operations);
+        });
+        // Grant writes can drop the operator out of the active company; this save was already authorized.
+        const row = await withRecordRuleBypass(() => writeUser());
+        await assertHomeCompanyStillGrantedForUsers([id]);
+        if (wantsGrantField(returnFields, 'Grants')) {
+          return await withRecordRuleBypass(() =>
+            returnFields == null ? User.Browse(id) : User.Browse(id, returnFields)
+          );
+        }
+        return row;
+      });
+    } catch (err) {
+      rethrowGrantWriteError(err);
+    }
   }
 
   /**
@@ -1077,9 +1338,14 @@ export default class User extends AttachmentOwnerMixin {
     });
 
     try {
+      const main = await withPermissionGraphBypass(async () => {
+        const CompanyService = createServiceByModel<typeof Company>('base.Company');
+        return await CompanyService.Search(['Code', '=', 'MAIN'], { fields: ['Id'], limit: 1 });
+      });
+      const mainCompanyId = String(main?.[0]?.Id || '').trim();
       // Create the user record first so follow-up provisioning has a stable id.
       const created = await withTrustedPasswordHashForCreate(passwordHash, () =>
-        this.Create({ ...userData })
+        this.Create({ ...userData, CompanyId: mainCompanyId || undefined } as any)
       );
 
       const userId = ensureCreatedUserIdOrThrow(created?.Id);
@@ -1159,9 +1425,10 @@ export default class User extends AttachmentOwnerMixin {
         },
         reloadUser: async uid => await this.Browse(uid),
       });
+      const scopedUser = await withPermissionGraphBypass(async () => await this.Browse(String(loginUser.Id)));
 
       return await issueLoginTokensAndSession(
-        loginUser,
+        scopedUser,
         {
           extractUserMetadata: async u => await this.extractUserMetadata(u),
           updateLastLogin: async (uid: string, timestamp: Date) => {
@@ -1299,7 +1566,6 @@ export default class User extends AttachmentOwnerMixin {
 
     try {
       const user = await this.Browse(userId);
-      await user.load(['CompanyIds', 'EnabledCompanyIds']);
       const validated = validateSwitchCompanyScopeInput(user, active, enabledCompanyIds);
       if (!validated.ok) {
         if (validated.code === 'enabled_type') {
@@ -1379,7 +1645,6 @@ export default class User extends AttachmentOwnerMixin {
       });
 
       const updated = await this.Browse(userId);
-      await updated.load(['CompanyIds', 'EnabledCompanyIds', 'ActiveCompanyId']);
       const metadata = await this.extractUserMetadata(updated);
 
       audit.emitOnce({

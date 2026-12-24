@@ -275,8 +275,9 @@ export class ValidationEngine {
       }
 
       const enabledCompanyIds = this.extractEnabledCompanyIds(ctx.requestContext);
+      const skipEnabledCompanyCheck = meta.checkEnabledCompany === false;
       if (this.isBaseCompanyTarget(meta)) {
-        if (enabledCompanyIds.length > 0 && !enabledCompanyIds.includes(refId)) {
+        if (!skipEnabledCompanyCheck && enabledCompanyIds.length > 0 && !enabledCompanyIds.includes(refId)) {
           issues.push({
             scope: 'platform',
             field,
@@ -300,7 +301,7 @@ export class ValidationEngine {
 
       const targetMeta = MetadataStorage.instance.getModelMetadata(targetCtor);
       if (this.isBaseCompanyTarget(meta, targetMeta)) {
-        if (enabledCompanyIds.length > 0 && !enabledCompanyIds.includes(refId)) {
+        if (!skipEnabledCompanyCheck && enabledCompanyIds.length > 0 && !enabledCompanyIds.includes(refId)) {
           issues.push({
             scope: 'platform',
             field,

@@ -15,6 +15,7 @@ import type MetaUiResourceModel from '@/meta/service/models/ui_resource';
 import type MetaUiResourceMenuRouteModel from '@/meta/service/models/ui_resource_menu_route';
 import type MetaUiResourceRouteActionModel from '@/meta/service/models/ui_resource_route_action';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
+import { dropBootstrapUserGrant } from './_request_context_fixtures';
 import {
   META_FIXTURE_RECORD_RULE_ALLOW,
   META_FIXTURE_RECORD_RULE_ALLOW_UI_MUTATE,
@@ -411,7 +412,7 @@ test('PermissionState: roleAllow respects company scopes + inheritance', async (
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: rGlobal.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -466,7 +467,7 @@ test('PermissionState: rpc allow/deny emits method keys only on mixed service', 
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -517,7 +518,7 @@ test('PermissionState: model wildcard allow emits service wildcard', async () =>
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -552,7 +553,7 @@ test('PermissionState: application wildcard allow emits service wildcard', async
       setIdentity(userId);
 
       const r = await createRole('ROLE_AW');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       const metaAppId = await resolveApplicationId('meta');
       await RoleMethodAccess.Create(
@@ -583,7 +584,7 @@ test('PermissionState: same-role global Method deny yields to narrower app allow
       setIdentity(userId);
 
       const r = await createRole('ROLE_GD');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       // deny everything
       await RoleMethodAccess.Create(
@@ -635,7 +636,7 @@ test('permStateVersion bumps when related tables updated', async () => {
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -696,7 +697,7 @@ test("PermissionState: byCompany only contains '*' + enabledCompanyIds", async (
       const r1 = await createRole('ROLE_C1');
       const r2 = await createRole('ROLE_C2');
 
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: rGlobal.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: rGlobal.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
       await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r1.id } as any, GrantCompanyId: c1.Id } as any, ['Id'] as any);
       await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r2.id } as any, GrantCompanyId: c2.Id } as any, ['Id'] as any);
 
@@ -732,7 +733,7 @@ test('PermissionState: UI deny-default hides resources until the pack has an exp
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -796,7 +797,7 @@ test('PermissionState: child menu allow does not interpolate missing parents', a
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -871,7 +872,7 @@ test('PermissionState: emits UI wildcard when role has global wildcard allow', a
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -915,7 +916,7 @@ test('PermissionState: explicit route grant does not backfill menus or actions',
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -994,7 +995,7 @@ test('PermissionState: explicit action grant without Method allow stays hidden',
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1062,7 +1063,7 @@ test('PermissionState: explicit action allow + route deny must not project route
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1131,7 +1132,7 @@ test('PermissionState: Method deny brakes explicit ACTION even when UI grants it
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1203,7 +1204,7 @@ test('PermissionState: Method deny prevents ACTION wildcard under global UI allo
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1275,7 +1276,7 @@ test('PermissionState smoke: declared resource -> persisted dictionary -> explic
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1325,7 +1326,7 @@ test('PermissionState: application scope ui grant takes effect after refresh', a
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1368,7 +1369,7 @@ test('PermissionState: global ui grant emits UI wildcard after refresh', async (
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1404,7 +1405,7 @@ test('PermissionState: explicit ui deny removes resource from whitelist', async 
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1444,7 +1445,7 @@ test('PermissionState: explicit ui deny blocks wildcard materialization', async 
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1521,15 +1522,6 @@ test('PermissionState: bootstrap auth.user gets user list baseline menu', async 
       await createRoleUiResourceGrant({ roleId: baseUserRoleId, resourceId: userMenuId });
       await createRoleUiResourceGrant({ roleId: baseUserRoleId, resourceId: userRouteId });
 
-      await UserRole.Create(
-        {
-          UserId: { Id: userId } as any,
-          RoleId: { Id: baseUserRoleId } as any,
-          GrantCompanyId: c1.Id,
-        } as any,
-        ['Id'] as any
-      );
-
       setIdentity(userId);
       disableAllowlist();
 
@@ -1563,7 +1555,7 @@ test('PermissionState: global role ui grants appear under specific company scope
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1606,11 +1598,11 @@ test('PermissionState: cross-role UI deny does not hide a menu another role allo
       const roleDeny = await createRole('ROLE_UI_DENY_MENU');
       const roleAllow = await createRole('ROLE_UI_ALLOW_MENU');
       await UserRole.Create(
-        { UserId: { Id: userId } as any, RoleId: { Id: roleDeny.id } as any, GrantCompanyId: null as any } as any,
+        { UserId: { Id: userId } as any, RoleId: { Id: roleDeny.id } as any, GrantAllCompanies: true } as any,
         ['Id'] as any
       );
       await UserRole.Create(
-        { UserId: { Id: userId } as any, RoleId: { Id: roleAllow.id } as any, GrantCompanyId: null as any } as any,
+        { UserId: { Id: userId } as any, RoleId: { Id: roleAllow.id } as any, GrantAllCompanies: true } as any,
         ['Id'] as any
       );
 
@@ -1647,11 +1639,11 @@ test('PermissionState: empty UI pack cannot light a menu another role UI-denies'
       const roleEmpty = await createRole('ROLE_EMPTY_UI_DENY_SEARCH');
       const roleMenuDeny = await createRole('ROLE_MENU_DENY_ALLOW_SEARCH');
       await UserRole.Create(
-        { UserId: { Id: userId } as any, RoleId: { Id: roleEmpty.id } as any, GrantCompanyId: null as any } as any,
+        { UserId: { Id: userId } as any, RoleId: { Id: roleEmpty.id } as any, GrantAllCompanies: true } as any,
         ['Id'] as any
       );
       await UserRole.Create(
-        { UserId: { Id: userId } as any, RoleId: { Id: roleMenuDeny.id } as any, GrantCompanyId: null as any } as any,
+        { UserId: { Id: userId } as any, RoleId: { Id: roleMenuDeny.id } as any, GrantAllCompanies: true } as any,
         ['Id'] as any
       );
 
@@ -1716,11 +1708,16 @@ test('PermissionState: same-role global UI deny yields to resource allow', async
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
       setIdentity(userId);
 
       const r = await createRole('ROLE_UI_GLOBAL_DENY_RES_ALLOW');
       await UserRole.Create(
-        { UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any,
+        { UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: c1.Id } as any,
+        ['Id'] as any
+      );
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any,
         ['Id'] as any
       );
 
@@ -1772,7 +1769,7 @@ test('PermissionState: global UI allow plus global Method allow emits UI wildcar
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1826,7 +1823,7 @@ test('PermissionState: UI deny blocks wildcard even with global UI and Method al
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -1889,7 +1886,7 @@ test('PermissionState: service Method deny blocks ACTION wildcard under global U
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );

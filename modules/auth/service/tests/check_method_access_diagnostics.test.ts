@@ -10,6 +10,7 @@ import RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { evaluateUiDerivedMethodDecision } from '@/auth/service/models/user/_method_access';
 import { buildMethodAccessCacheKey } from '@/auth/service/models/_request_cache_invalidation';
 import { metaModelId } from './_meta_ids';
+import { dropBootstrapUserGrant } from './_request_context_fixtures';
 import { META_FIXTURE_RECORD_RULE_ALLOW } from './_meta_fixture_allow';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaServiceModel from '@/meta/service/models/service';
@@ -204,6 +205,7 @@ test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', a
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id, c2.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
       setIdentity(userId);
       const roleId = await createRole();
       // Company-scoped role: present for c1 only.
@@ -428,13 +430,22 @@ test('CheckMethodAccess manual deny and allow expose hitRuleIds', async () => {
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
       setIdentity(userId);
       const roleId = await createRole();
       await UserRole.Create(
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: roleId } as any,
-          GrantCompanyId: null as any,
+          GrantCompanyId: c1.Id,
+        } as any,
+        ['Id'] as any
+      );
+      await UserRole.Create(
+        {
+          UserId: { Id: userId } as any,
+          RoleId: { Id: roleId } as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );

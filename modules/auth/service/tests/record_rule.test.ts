@@ -185,7 +185,7 @@ async function grantRoleGlobal(userId: string, roleId: string, companyId: string
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: roleId } as any,
-          GrantCompanyId: null as any, // global role
+          GrantAllCompanies: true
         } as any,
         ['Id'] as any
       );

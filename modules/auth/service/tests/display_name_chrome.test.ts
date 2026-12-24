@@ -9,6 +9,7 @@ import RoleUiResource from '@/auth/service/models/role_ui_resource';
 import Session from '@/auth/service/models/session';
 import Token from '@/auth/service/models/token';
 import User from '@/auth/service/models/user/user';
+import UserRole from '@/auth/service/models/user_role';
 import { createServiceByModel } from '@/core/service/rpc';
 import { withContext } from '@/core/service/api/context';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
@@ -200,6 +201,31 @@ test('auth chrome DisplayName: Role uses Name; ACL rule rows prefix the record i
     (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/role_ui_resource', 'UI Resource', 'literal') || '',
   );
   expect(String(uiZh.DisplayName || '')).toBe(`${uiZhHit || 'UI Resource'} · ${uiId}`);
+
+  const adminUsers = await User.Search(['Username', '=', 'admin'] as any, { fields: ['Id'], limit: 1 } as any);
+  const adminUserId = String((adminUsers as any)?.[0]?.Id || '').trim();
+  expect(adminUserId).toBeTruthy();
+  const grant = await UserRole.Create(
+    {
+      UserId: { Id: adminUserId } as any,
+      RoleId: { Id: roleId } as any,
+      GrantAllCompanies: true,
+    } as any,
+    ['Id'] as any,
+  );
+  const grantId = String((grant as any)?.Id || '').trim();
+  expect(grantId).toBeTruthy();
+  const grantEn = (await withContext({ lang: 'en_US' }, () =>
+    UserRole.Browse(grantId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  expect(String(grantEn.DisplayName || '')).toBe(`Role Grant · ${grantId}`);
+  const grantZh = (await withContext({ lang: 'zh_CN' }, () =>
+    UserRole.Browse(grantId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  const grantZhHit = String(
+    (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/user_role', 'Role Grant', 'literal') || '',
+  );
+  expect(String(grantZh.DisplayName || '')).toBe(`${grantZhHit || 'Role Grant'} · ${grantId}`);
 });
 
 test('auth chrome DisplayName: Session and Token titles prefix the record id', async () => {

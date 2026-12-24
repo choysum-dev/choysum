@@ -211,7 +211,6 @@ export async function provisionRegisteredUserBaseline(
   deps: {
     updateUserCompanyContext: (values: {
       CompanyId: string;
-      CompanyIds: string[];
       ActiveCompanyId: string;
       EnabledCompanyIds: string[];
     }) => Promise<void>;
@@ -230,7 +229,6 @@ export async function provisionRegisteredUserBaseline(
     await withContext({ activeCompanyId: mainCompanyId, enabledCompanyIds: [mainCompanyId] }, async () => {
       await deps.updateUserCompanyContext({
         CompanyId: mainCompanyId,
-        CompanyIds: [mainCompanyId],
         ActiveCompanyId: mainCompanyId,
         EnabledCompanyIds: [mainCompanyId],
       });
@@ -268,6 +266,7 @@ export async function provisionRegisteredUserBaseline(
             UserId: { Id: userId },
             RoleId: { Id: baseUserRoleId },
             GrantCompanyId: mainCompanyId,
+            GrantAllCompanies: false,
           },
           ['Id']
         );
@@ -323,7 +322,6 @@ export async function issueLoginTokensAndSession(
     rememberMe?: boolean;
   } = {}
 ): Promise<TokenPair> {
-  await user.load(['CompanyIds', 'EnabledCompanyIds']);
   const metadata = await deps.extractUserMetadata(user);
   const tokens = await Token.createTokenPair(user.Id, metadata);
   if (!tokens || !tokens.accessToken) {
@@ -394,7 +392,6 @@ export async function refreshTokensWithLatestMetadata(
       .withGrpcCode(GrpcCode.PermissionDenied)
       .withMetadata({ userId: user.Id, username: user.Username });
   }
-  await user.load(['CompanyIds', 'EnabledCompanyIds']);
   const metadata = await deps.extractUserMetadata(user);
 
   return await Token.refreshTokens(refreshToken, metadata);

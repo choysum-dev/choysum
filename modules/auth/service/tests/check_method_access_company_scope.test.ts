@@ -10,6 +10,7 @@ import RoleMethodAccess from '@/auth/service/models/role_method_access';
 import RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { evaluateUiDerivedMethodDecision } from '@/auth/service/models/user/_method_access';
 import { metaApplicationId, metaModelId } from './_meta_ids';
+import { dropBootstrapUserGrant } from './_request_context_fixtures';
 import {
   META_FIXTURE_RECORD_RULE_ALLOW,
   META_FIXTURE_RECORD_RULE_ALLOW_UI_MUTATE,
@@ -243,8 +244,8 @@ test('P3-2: CheckMethodAccess respects company-scoped roles', async () => {
         ['Id'] as any
       );
 
-      const userModelId = await resolveModelId('auth', 'User');
-      const browse = await resolveService(userModelId, 'browse');
+      const roleModelId = await resolveModelId('auth', 'Role');
+      const browse = await resolveService(roleModelId, 'browse');
 
       await RoleMethodAccess.Create(
         {
@@ -258,7 +259,7 @@ test('P3-2: CheckMethodAccess respects company-scoped roles', async () => {
       );
 
       disableAllowlist();
-      const fullMethod = `/auth.User/${browse.name}`;
+      const fullMethod = `/auth.Role/${browse.name}`;
       const allowC1 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
       const allowC2 = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: fullMethod });
       const allowEmpty = await User.CheckMethodAccess({ CompanyId: '', ServiceFullName: fullMethod });
@@ -292,18 +293,27 @@ test('P3-2: CheckMethodAccess global role applies to any company', async () => {
 
       const r = await createRole('ROLE_ACL_G');
 
-      // global role
+      // Admit c2 first; global roles only apply in companies already in CompanyIds.
       await UserRole.Create(
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: false,
+          GrantCompanyId: c2.Id,
+        } as any,
+        ['Id'] as any
+      );
+      await UserRole.Create(
+        {
+          UserId: { Id: userId } as any,
+          RoleId: { Id: r.id } as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
 
-      const userModelId = await resolveModelId('auth', 'User');
-      const browse = await resolveService(userModelId, 'browse');
+      const roleModelId = await resolveModelId('auth', 'Role');
+      const browse = await resolveService(roleModelId, 'browse');
 
       await RoleMethodAccess.Create(
         {
@@ -317,7 +327,7 @@ test('P3-2: CheckMethodAccess global role applies to any company', async () => {
       );
 
       disableAllowlist();
-      const fullMethod = `/auth.User/${browse.name}`;
+      const fullMethod = `/auth.Role/${browse.name}`;
       const allowC1 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
       const allowC2 = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: fullMethod });
       return { allowC1, allowC2 };
@@ -346,7 +356,7 @@ test('P3-2: CheckMethodAccess application wildcard allow applies to any method w
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -390,7 +400,7 @@ test('P3-2: CheckMethodAccess deny wins across scopes (app allow + service deny)
       setIdentity(userId);
 
       const r = await createRole('ROLE_ACL_DW');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       const authAppId = await resolveApplicationId('auth');
       await RoleMethodAccess.Create(
@@ -432,7 +442,7 @@ test('P3-2: CheckMethodAccess global wildcard allow grants access across apps', 
       setIdentity(userId);
 
       const r = await createRole('ROLE_ACL_GLOBAL');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       await RoleMethodAccess.Create(
         { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, Allow: true } as any,
@@ -461,10 +471,12 @@ test('P3-2: CheckMethodAccess ui deny overrides ui allow on same runtime method'
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
       setIdentity(userId);
 
       const r = await createRole('ROLE_UI_DENY');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: c1.Id } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       const authAppId = await resolveApplicationId('auth');
       const deniedResourceId = await createUiResource({
@@ -533,7 +545,7 @@ test('P3-2: CheckMethodAccess manual allow remains authoritative over ui deny', 
       setIdentity(userId);
 
       const r = await createRole('ROLE_UI_DENY_M');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       const userModelId = await resolveModelId('auth', 'User');
       const browse = await resolveService(userModelId, 'browse');
@@ -746,7 +758,7 @@ test('P3-2: same-role global Method deny yields to app allow', async () => {
       const userId = await createUser(c1.Id);
       setIdentity(userId);
       const r = await createRole('ROLE_ACL_GLOBAL_DENY_APP_ALLOW');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       await RoleMethodAccess.Create(
         { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, Allow: false } as any,
@@ -783,11 +795,11 @@ test('P3-2: stacked roles union Method allow over another role deny', async () =
       const allowRole = await createRole('ROLE_ACL_STACK_ALLOW');
       const denyRole = await createRole('ROLE_ACL_STACK_DENY');
       await UserRole.Create(
-        { UserId: { Id: userId } as any, RoleId: { Id: allowRole.id } as any, GrantCompanyId: null as any } as any,
+        { UserId: { Id: userId } as any, RoleId: { Id: allowRole.id } as any, GrantAllCompanies: true } as any,
         ['Id'] as any
       );
       await UserRole.Create(
-        { UserId: { Id: userId } as any, RoleId: { Id: denyRole.id } as any, GrantCompanyId: null as any } as any,
+        { UserId: { Id: userId } as any, RoleId: { Id: denyRole.id } as any, GrantAllCompanies: true } as any,
         ['Id'] as any
       );
 
@@ -821,15 +833,20 @@ test('P3-2: mixed pack deny + UI allow still denies without a Method allow', asy
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
       setIdentity(userId);
       const denyRole = await createRole('ROLE_ACL_MIX_DENY');
       const uiRole = await createRole('ROLE_ACL_MIX_UI');
       await UserRole.Create(
-        { UserId: { Id: userId } as any, RoleId: { Id: denyRole.id } as any, GrantCompanyId: null as any } as any,
+        { UserId: { Id: userId } as any, RoleId: { Id: denyRole.id } as any, GrantCompanyId: c1.Id } as any,
         ['Id'] as any
       );
       await UserRole.Create(
-        { UserId: { Id: userId } as any, RoleId: { Id: uiRole.id } as any, GrantCompanyId: null as any } as any,
+        { UserId: { Id: userId } as any, RoleId: { Id: denyRole.id } as any, GrantAllCompanies: true } as any,
+        ['Id'] as any
+      );
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: uiRole.id } as any, GrantAllCompanies: true } as any,
         ['Id'] as any
       );
 
@@ -868,9 +885,11 @@ test('P3-2: same-role global UI deny yields to resource UI allow', async () => {
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
       setIdentity(userId);
       const r = await createRole('ROLE_UI_GLOBAL_DENY_RES');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: c1.Id } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       const userModelId = await resolveModelId('auth', 'User');
       const browse = await resolveService(userModelId, 'browse');
@@ -907,9 +926,11 @@ test('P3-2: same-role global UI deny + resource allow still allows when a siblin
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
       setIdentity(userId);
       const r = await createRole('ROLE_UI_GLOBAL_DENY_SIBLING');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: c1.Id } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       const userModelId = await resolveModelId('auth', 'User');
       const browse = await resolveService(userModelId, 'browse');

@@ -1192,6 +1192,39 @@ test('Field decorator accepts checkCompany on ManyToOne and rejects elsewhere', 
   }).toThrow('checkCompany must be a boolean');
 });
 
+test('Field decorator accepts checkEnabledCompany false on Company relations', () => {
+  class EnabledCompanyOptOutModel extends BaseModel {
+    @Field({
+      type: 'ManyToOneId',
+      checkEnabledCompany: false,
+      relation: { targetModel: 'base.Company' },
+    } as any)
+    GrantCompanyId!: string;
+  }
+  const fields = MetadataStorage.instance.getModelMetadata(EnabledCompanyOptOutModel as any).fields;
+  expect(fields.get('GrantCompanyId')?.checkEnabledCompany).toBe(false);
+
+  expect(() => {
+    class BadEnabledCompanyType extends BaseModel {
+      @Field({ type: 'varchar', checkEnabledCompany: false } as any)
+      Name!: string;
+    }
+    return BadEnabledCompanyType;
+  }).toThrow('checkEnabledCompany is only supported on ManyToOne / ManyToOneId fields');
+
+  expect(() => {
+    class BadEnabledCompanyValue extends BaseModel {
+      @Field({
+        type: 'ManyToOneId',
+        checkEnabledCompany: 'no' as any,
+        relation: { targetModel: 'base.Company' },
+      } as any)
+      GrantCompanyId!: string;
+    }
+    return BadEnabledCompanyValue;
+  }).toThrow('checkEnabledCompany must be a boolean');
+});
+
 test('Field decorator stores monetary currencyField and rejects scale options', () => {
   class MonetaryOkModel extends BaseModel {
     @Field({ type: 'ManyToOneId', relation: { targetModel: 'base.Currency' }, size: 20 } as any)

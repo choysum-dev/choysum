@@ -74,7 +74,7 @@ test('auth.user CheckMethodAccess allows SearchByRecord/Post and denies bare Sea
       if (!userId || !roleId) throw new Error('auth.user fixture failed');
       await withPermissionGraphBypass(async () =>
         UserRole.Create(
-          { UserId: { Id: userId }, RoleId: { Id: roleId }, GrantCompanyId: null },
+          { UserId: { Id: userId }, RoleId: { Id: roleId }, GrantAllCompanies: true },
           ['Id']
         )
       );

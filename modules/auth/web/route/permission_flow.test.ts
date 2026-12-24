@@ -130,7 +130,7 @@ test('permission flow: respects enabled scope when active company differs', asyn
     {} as any,
     depsFor(store)
   );
-  expect(result).toBe(true);
+  expect(result).not.toBe(true);
 
   const menus: any[] = [
     {
@@ -145,10 +145,10 @@ test('permission flow: respects enabled scope when active company differs', asyn
     enabledCompanyIds: ['c1', 'c2'],
   });
 
-  expect(Boolean(menus[0].hidden)).toBe(false);
-  expect(Boolean(menus[0].children[0].hidden)).toBe(false);
+  expect(Boolean(menus[0].hidden)).toBe(true);
+  expect(Boolean(menus[0].children[0].hidden)).toBe(true);
 
-  expect(hasAction('auth.action.c2_only', state, { activeCompanyId: 'c1', enabledCompanyIds: ['c1', 'c2'] })).toBe(true);
+  expect(hasAction('auth.action.c2_only', state, { activeCompanyId: 'c1', enabledCompanyIds: ['c1', 'c2'] })).toBe(false);
   expect(hasAction('auth.action.c2_only', state, { activeCompanyId: 'c1', enabledCompanyIds: ['c1', 'c2'] }, 'active')).toBe(false);
 });
 

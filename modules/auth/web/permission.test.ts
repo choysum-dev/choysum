@@ -27,7 +27,7 @@ test('permission helpers: allows when wildcard is present', () => {
     expect(hasAction('auth.action.user_export', state, ctx)).toBe(true);
   });
 
-test('permission helpers: uses enabled company scope by default and active scope when requested', () => {
+test('permission helpers: uses active company scope by default and enabled scope when requested', () => {
   const state = makeState({
     '*': { ui: { routes: [], menus: [], actions: [] } },
     c1: {
@@ -48,14 +48,14 @@ test('permission helpers: uses enabled company scope by default and active scope
 
     const ctx = { activeCompanyId: 'c1', enabledCompanyIds: ['c1', 'c2'] };
 
-    expect(canRoute('auth.route.company2', state, ctx)).toBe(true);
-    expect(canRoute('auth.route.company2', state, ctx, 'active')).toBe(false);
+    expect(canRoute('auth.route.company2', state, ctx)).toBe(false);
+    expect(canRoute('auth.route.company2', state, ctx, 'enabled')).toBe(true);
 
-    expect(canMenu('auth.menu.company2', state, ctx)).toBe(true);
-    expect(canMenu('auth.menu.company2', state, ctx, 'active')).toBe(false);
+    expect(canMenu('auth.menu.company2', state, ctx)).toBe(false);
+    expect(canMenu('auth.menu.company2', state, ctx, 'enabled')).toBe(true);
 
-    expect(hasAction('auth.action.company2', state, ctx)).toBe(true);
-    expect(hasAction('auth.action.company2', state, ctx, 'active')).toBe(false);
+    expect(hasAction('auth.action.company2', state, ctx)).toBe(false);
+    expect(hasAction('auth.action.company2', state, ctx, 'enabled')).toBe(true);
   });
 
 test('permission helpers: treats empty id as allowed and missing state as denied for non-empty id', () => {

@@ -16,6 +16,7 @@ import {
   tokenFormActionIds,
 } from './token_actions';
 import { userActions, userSetPasswordAction } from './user_actions';
+import { userRoleActions } from './user_role_actions';
 
 test('auth view action wiring: defineModelActions yields ids for User', () => {
   expect(userActions.create).toBeTruthy();
@@ -148,6 +149,17 @@ test('auth resource wiring: soft-delete routes include restore', () => {
       restore: methodAccessActions.restore,
     },
     {
+      names: ['UserRoleList', 'UserRoleDetail', 'UserRoleCreate'],
+      actions: [
+        'auth.action.user_role_create',
+        'auth.action.user_role_edit',
+        'auth.action.user_role_delete',
+        'auth.action.user_role_restore',
+        'auth.action.user_role_copy',
+      ],
+      restore: userRoleActions.restore,
+    },
+    {
       names: ['UiResourceGrantList', 'UiResourceGrantDetail', 'UiResourceGrantCreate'],
       actions: [
         'auth.action.role_ui_resource_create',
@@ -174,6 +186,7 @@ test('auth resource wiring: soft-delete routes include restore', () => {
   expect(fieldRuleActions.restore).toBe('auth.action.role_field_rule_restore');
   expect(methodAccessActions.restore).toBe('auth.action.role_method_access_restore');
   expect(uiResourceGrantActions.restore).toBe('auth.action.role_ui_resource_restore');
+  expect(userRoleActions.restore).toBe('auth.action.user_role_restore');
   expect(getRouteActionsFromMeta(byName.SessionList?.meta as any)).not.toContain('auth.action.session_copy');
   expect(getRouteActionsFromMeta(byName.TokenList?.meta as any)).not.toContain('auth.action.token_copy');
 });

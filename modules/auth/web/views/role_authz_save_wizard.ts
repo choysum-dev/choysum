@@ -85,6 +85,7 @@ const SAVE_AUTHZ_VALUE_KEYS = [
   'RecordRules',
   'FieldRules',
   'Users',
+  'UserGrants',
   'InheritedRoles',
 ] as const;
 

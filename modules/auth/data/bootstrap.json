@@ -55,11 +55,6 @@
         "CompanyId": {
           "ref": "base.company_main"
         },
-        "CompanyIds": [
-          {
-            "ref": "base.company_main"
-          }
-        ],
         "ActiveCompanyId": {
           "ref": "base.company_main"
         },
@@ -79,7 +74,24 @@
         },
         "RoleId": {
           "ref": "auth.role_admin"
-        }
+        },
+        "GrantAllCompanies": true
+      }
+    },
+    {
+      "name": "userrole_admin_admin_main",
+      "model": "UserRole",
+      "values": {
+        "UserId": {
+          "ref": "auth.user_admin"
+        },
+        "RoleId": {
+          "ref": "auth.role_admin"
+        },
+        "GrantCompanyId": {
+          "ref": "base.company_main"
+        },
+        "GrantAllCompanies": false
       }
     },
     {

@@ -5,11 +5,23 @@ import { withUser } from '@/core/service/api/context';
 import { MessageErrCode, isMessageError, newMessageError, GrpcCode } from '../error';
 import { __setMessageTargetRecordAuthForTest } from '../target_record';
 import Channel from '../models/channel';
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { dial } from '@/core/service/orm/model/model_pool';
+
+async function mainCompanyId(): Promise<string> {
+  return await withPermissionGraphBypass(async () => {
+    const Company = dial('base.Company') as any;
+    const rows = await Company.Search(['Code', '=', 'MAIN'], { fields: ['Id'], limit: 1 });
+    const id = String(rows?.[0]?.Id || '').trim();
+    if (!id) throw new Error('MAIN company missing');
+    return id;
+  });
+}
 
 async function ensureAuthUsers(ids: string[]): Promise<void> {
   const User = dial('auth.User') as any;
-  await Channel.sudo(async () => {
+  const companyId = await mainCompanyId();
+  await withPermissionGraphBypass(async () => {
     for (const id of ids) {
       const existing = await User.Search(['Id', '=', id], { fields: ['Id'], limit: 1 });
       if (Array.isArray(existing) && existing.length > 0) continue;
@@ -21,33 +33,34 @@ async function ensureAuthUsers(ids: string[]): Promise<void> {
           PasswordHash: 'test',
           FirstName: 'Peer',
           LastName: 'User',
+          CompanyId: companyId,
         },
         ['Id']
       );
     }
-  }, { hint: 'test.ensureAuthUsers' });
+  });
 }
 
 /** Assigns auth.role_user so apply-mode Channel empty-And grants can fire. */
 async function grantBaseUserRole(ids: string[]): Promise<void> {
   const Role = dial('auth.Role') as any;
   const UserRole = dial('auth.UserRole') as any;
-  await Channel.sudo(async () => {
+  await withPermissionGraphBypass(async () => {
     const roles = await Role.Search(['Code', '=', 'auth.user'], { fields: ['Id'], limit: 1 });
     const roleId = String((roles as any)?.[0]?.Id || '').trim();
     if (!roleId) throw new Error('missing auth.role_user');
     for (const userId of ids) {
       const existing = await UserRole.Search(
-        { And: [['UserId', '=', userId], ['RoleId', '=', roleId]] },
+        { And: [['UserId', '=', userId], ['RoleId', '=', roleId], ['GrantAllCompanies', '=', true]] },
         { fields: ['Id'], limit: 1 }
       );
       if (Array.isArray(existing) && existing.length > 0) continue;
       await UserRole.Create(
-        { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+        { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantAllCompanies: true } as any,
         ['Id']
       );
     }
-  }, { hint: 'test.grantBaseUserRole' });
+  });
 }
 
 /** Turns on production-like record rules and switches the acting user. */
@@ -57,6 +70,8 @@ function enterApplyMode(userId: string): void {
   jsCtx.identity = { userId };
   delete (jsCtx as any)[RR_CACHE_KEY];
   delete (jsCtx as any)[FR_CACHE_KEY];
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
 }
 import ChannelMember from '../models/channel_member';
 import Follower from '../models/follower';
@@ -490,6 +505,11 @@ test('message.Channel Search membership scope hides non-member under recordRuleM
     resetRequestContext(USER_SCOPE_A);
     await ensureAuthUsers([USER_SCOPE_A, USER_SCOPE_B, USER_C]);
     await grantBaseUserRole([USER_SCOPE_A, USER_SCOPE_B, USER_C]);
+    const companyId = await mainCompanyId();
+    const jsCtx = ensureRequestContext();
+    jsCtx.ctx = { activeCompanyId: companyId, enabledCompanyIds: [companyId] };
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
     const channel = await Channel.CreateChannel(
       { Name: 'ScopeThread', ChannelType: 'group', MemberUserIds: [USER_SCOPE_B] },
       ['Id'] as any
@@ -535,6 +555,11 @@ test('message.Channel Browse/BrowseMany hide non-member channels under recordRul
     resetRequestContext(USER_SCOPE_A);
     await ensureAuthUsers([USER_SCOPE_A, USER_SCOPE_B, USER_C]);
     await grantBaseUserRole([USER_SCOPE_A, USER_SCOPE_B, USER_C]);
+    const companyId = await mainCompanyId();
+    const jsCtx = ensureRequestContext();
+    jsCtx.ctx = { activeCompanyId: companyId, enabledCompanyIds: [companyId] };
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+    delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
     const channel = await Channel.CreateChannel(
       { Name: 'BrowseScope', ChannelType: 'group', MemberUserIds: [USER_SCOPE_B] },
       ['Id'] as any

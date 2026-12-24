@@ -11,14 +11,6 @@
         "CompanyId": {
           "ref": "base.company_main"
         },
-        "CompanyIds": [
-          {
-            "ref": "base.company_main"
-          },
-          {
-            "ref": "base.e2e_company_child"
-          }
-        ],
         "ActiveCompanyId": {
           "ref": "base.company_main"
         },
@@ -142,7 +134,24 @@
         },
         "GrantCompanyId": {
           "ref": "base.company_main"
-        }
+        },
+        "GrantAllCompanies": false
+      }
+    },
+    {
+      "name": "e2e_admin_userrole_user_child",
+      "model": "UserRole",
+      "values": {
+        "UserId": {
+          "ref": "auth.e2e_admin_user"
+        },
+        "RoleId": {
+          "ref": "auth.e2e_role_user"
+        },
+        "GrantCompanyId": {
+          "ref": "base.e2e_company_child"
+        },
+        "GrantAllCompanies": false
       }
     },
     {
@@ -154,7 +163,24 @@
         },
         "RoleId": {
           "ref": "auth.e2e_role_admin"
-        }
+        },
+        "GrantAllCompanies": true
+      }
+    },
+    {
+      "name": "e2e_admin_userrole_admin_main",
+      "model": "UserRole",
+      "values": {
+        "UserId": {
+          "ref": "auth.e2e_admin_user"
+        },
+        "RoleId": {
+          "ref": "auth.e2e_role_admin"
+        },
+        "GrantCompanyId": {
+          "ref": "base.company_main"
+        },
+        "GrantAllCompanies": false
       }
     },
     {

@@ -14,6 +14,7 @@ import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaFieldModel from '@/meta/service/models/field';
 import { META_FIXTURE_RECORD_RULE_ALLOW } from './_meta_fixture_allow';
+import { dropBootstrapUserGrant } from './_request_context_fixtures';
 import { metaApplicationId, metaModelId } from './_meta_ids';
 
 const MetaField = createServiceByModel<typeof MetaFieldModel>('meta.MetaField');
@@ -293,7 +294,7 @@ async function grantRoleGlobal(userId: string, roleId: string, companyId: string
           {
             UserId: { Id: userId } as any,
             RoleId: { Id: roleId } as any,
-            GrantCompanyId: null as any, // global role
+            GrantAllCompanies: true
           } as any,
           ['Id'] as any
         );
@@ -397,7 +398,7 @@ test('P4 field rule: same request RoleFieldRule write invalidates request cache'
           {
             UserId: { Id: actorId } as any,
             RoleId: { Id: roleId } as any,
-            GrantCompanyId: null as any,
+            GrantAllCompanies: true,
           } as any,
           ['Id'] as any
         );
@@ -707,7 +708,14 @@ test('P4 field rule: top-level response recursively strips denyReadFields for re
       setIdentity(uid1);
 
       const rid = await createRole();
+      await withFieldRuleSkip(async () => {
+        await UserRole.Create(
+          { UserId: { Id: uid1 } as any, RoleId: { Id: rid } as any, GrantCompanyId: c1.Id } as any,
+          ['Id'] as any
+        );
+      });
       await grantRoleGlobal(uid1, rid, c1.Id);
+      await dropBootstrapUserGrant(uid1);
 
       const userModelId = await resolveModelId('auth', 'User');
       const usernameFieldId = await resolveFieldId(userModelId, 'Username');

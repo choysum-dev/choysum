@@ -12,6 +12,7 @@ import {
   ChoyGrid,
   ChoyImageField,
   ChoyManyToManyField,
+  ChoyManyToManyIdsTagsField,
   ChoyManyToManyTagsField,
   ChoyTab,
   ChoyTabs,
@@ -44,6 +45,7 @@ const stubTargets = [
   ChoyDatetimeField,
   ChoyImageField,
   ChoyManyToManyField,
+  ChoyManyToManyIdsTagsField,
   ChoyManyToManyTagsField,
 ] as any[];
 

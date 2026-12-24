@@ -26,7 +26,7 @@ SPDX-License-Identifier: Apache-2.0
       </ChoyAction>
     </template>
 
-    <div data-anchor="choy.form.sheet" class="min-h-full">
+    <div ref="sheetEl" data-anchor="choy.form.sheet" class="min-h-full">
       <!-- Sheet chrome (outside ChoySection): Header owns row; compact identity in #title. -->
       <div class="user-form-identity" data-testid="user-form-identity">
         <ChoyFormSheetHeader :emphasize-title="false">
@@ -50,7 +50,7 @@ SPDX-License-Identifier: Apache-2.0
                   hide-help
                 />
               </div>
-              <div class="user-form-identity__fields min-w-0 w-full max-w-md flex-1">
+              <div class="user-form-identity__fields min-w-0 w-full flex-1">
                 <ChoyVarcharField
                   :store="store"
                   prop="Username"
@@ -80,6 +80,15 @@ SPDX-License-Identifier: Apache-2.0
                   orientation="horizontal"
                   hide-help
                 />
+                <ChoyDatetimeField
+                  v-if="effectiveRecordId"
+                  :store="store"
+                  prop="LastLogin"
+                  orientation="horizontal"
+                  hide-help
+                  readonly
+                  data-testid="user-form-last-login"
+                />
               </div>
             </div>
           </template>
@@ -107,46 +116,20 @@ SPDX-License-Identifier: Apache-2.0
       </div>
 
       <ChoySection>
-        <ChoyTabs v-model="userDetailTab">
+        <ChoyTabs
+          v-model="userDetailTab"
+          :class="workspaceActive() ? 'user-form-tabs--workspace' : undefined"
+        >
           <ChoyTab v-if="canManageUserAccess" :label="_t('Access')" value="access">
             <div class="flex flex-col gap-4">
-              <div class="space-y-1.5">
-                <div class="text-sm font-medium text-foreground">{{ _t('Companies') }}</div>
-                <ChoyGrid>
-                  <ChoyCol>
-                    <ChoyManyToOneIdField :store="store" prop="CompanyId" />
-                  </ChoyCol>
-                  <ChoyCol :span="12">
-                    <ChoyManyToManyIdsTagsField
-                      :store="store"
-                      prop="CompanyIds"
-                      :label="_t('Additional Companies')"
-                      :search-list="CompanyListView"
-                      :search-view-title="_t('Select Company')"
-                      :tag-label-field="['Name', 'DisplayName', 'Code', 'Id']"
-                      @tag-click="onCompanyTagClick as any"
-                    />
-                  </ChoyCol>
-                </ChoyGrid>
-              </div>
-              <div class="space-y-1.5">
-                <div class="text-sm font-medium text-foreground">{{ _t('Roles') }}</div>
-                <ChoyManyToManyField
-                  :store="store"
-                  prop="Roles"
-                  hide-label
-                  :search-list="RoleListView"
-                  :search-view-title="_t('Select Role')"
-                >
-                  <ChoyVarcharField :store="store" prop="Roles.DisplayName" />
-                  <ChoyVarcharField :store="store" prop="Roles.Code" />
-                </ChoyManyToManyField>
-              </div>
               <ChoyGrid>
                 <ChoyCol>
-                  <ChoyDatetimeField :store="store" prop="LastLogin" readonly />
+                  <ChoyManyToOneIdField :store="store" prop="CompanyId" />
                 </ChoyCol>
               </ChoyGrid>
+              <div v-if="effectiveRecordId" class="flex min-h-0 flex-1 flex-col">
+                <UserGrantAccessField :store="store" />
+              </div>
             </div>
           </ChoyTab>
 
@@ -198,6 +181,11 @@ SPDX-License-Identifier: Apache-2.0
 
           <ChoyFormAuditTab :store="store" data-testid="user-form-audit-tab" />
         </ChoyTabs>
+        <div
+          v-if="workspaceActive()"
+          data-testid="user-tree-workspace-spacer"
+          aria-hidden="true"
+        />
       </ChoySection>
 
       <!-- Register O2M for Identity stats (length); no inline tables — lists open via stat click. -->
@@ -210,7 +198,8 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useFormTreeWorkspace } from './useFormTreeWorkspace';
 import { useRoute, useRouter } from 'vue-router';
 import { Hash, Monitor } from 'lucide-vue-next';
 import { createTranslate } from '@/web/web/i18n';
@@ -220,10 +209,7 @@ import { usePermission } from '@/auth/web/composables/usePermission';
 import { useAuthStore } from '@/auth/web/stores/auth';
 
 import type User from '@/auth/service/models/user/user';
-import type Company from '@/base/service/models/company';
 
-import type { TagClickPayload as RefTagClickPayload } from '@/web/web/components/field/manyToManyTagsTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import { openRelatedCollection } from '@/web/web/navigation/openRelatedCollection';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
@@ -236,7 +222,6 @@ import {
   ChoyFormView,
   ChoyGrid,
   ChoyImageField,
-  ChoyManyToManyField,
   ChoySection,
   ChoySelectionField,
   ChoyStatBox,
@@ -246,13 +231,13 @@ import {
   ChoyVarcharField,
   ChoyVirtualField,
   ChoyManyToOneIdField,
-  ChoyManyToManyIdsTagsField,
   openDialog,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { isUserAvatarFieldVisible } from './user_avatar_visibility';
 import AdminSetPasswordDialog from '../dialogs/admin-set-password/AdminSetPasswordDialog.vue';
+import UserGrantAccessField from './UserGrantAccessField.vue';
 
 defineOptions({ name: 'UserFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/UserFormView' });
@@ -280,28 +265,16 @@ const canManageUserAccess = computed(() => {
 const hasUsablePassword = ref<boolean | null>(null);
 const setPasswordUsername = ref('');
 let passwordLookupSeq = 0;
-const pickerLoadError = defineComponent({
-  name: 'PickerLoadError',
-  setup() {
-    return () => h('p', { role: 'alert' }, _t('Unable to load picker. Close and reopen to retry.'));
-  },
-});
-function loadPickerView(loader: () => Promise<unknown>) {
-  return defineAsyncComponent({
-    loader: loader as () => Promise<Record<string, unknown>>,
-    errorComponent: pickerLoadError,
-    onError(_error, retry, fail, attempts) {
-      if (attempts <= 2) {
-        retry();
-        return;
-      }
-      fail();
-    },
-  });
-}
-const RoleListView = loadPickerView(() => import('@/auth/web/views/RoleListView.vue'));
-const CompanyListView = loadPickerView(() => import('@/base/web/views/CompanyListView.vue'));
 const userDetailTab = ref('access');
+const sheetEl = ref<HTMLElement | null>(null);
+const USER_WORKSPACE_TABS = new Set(['access']);
+const { workspaceActive } = useFormTreeWorkspace({
+  sheetEl,
+  activeTab: userDetailTab,
+  workspaceTabs: USER_WORKSPACE_TABS,
+  layoutClassNames: ['user-grant-access-field__layout'],
+  spacerTestId: 'user-tree-workspace-spacer',
+});
 watch(
   canManageUserAccess,
   (allowed) => {
@@ -380,15 +353,6 @@ watch(
   { immediate: true },
 );
 
-/**
- * Open a company record from the accessible-company tag list.
- */
-function onCompanyTagClick(payload: RefTagClickPayload<Company>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'CompanyDetail', params: { id } } });
-}
-
 /** Stat → Session list forced to this user (Odoo-style related collection). */
 function openSessionsList() {
   const userId = effectiveRecordId.value;
@@ -434,7 +398,7 @@ function openSetPasswordDialog(
 <style scoped>
 /*
   Compact identity chrome (Odoo-like): tighter row height than default form
-  controls so Username/Email/Phone/IsActive sit close beside the avatar.
+  controls so Username/Email/Phone/IsActive/LastLogin sit close beside the avatar.
 */
 .user-form-identity {
   --choy-control-height: 1.5rem;
@@ -445,9 +409,16 @@ function openSetPasswordDialog(
 }
 
 .user-form-identity__fields {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 1.5rem;
+  row-gap: 0.125rem;
+}
+
+@media (min-width: 640px) {
+  .user-form-identity__fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 
 .user-form-identity__fields :deep([data-slot='field'].choy-field-base[data-orientation='horizontal']) {
@@ -462,7 +433,17 @@ function openSetPasswordDialog(
 .user-form-identity__fields
   :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__label-row),
 .user-form-identity__fields
-  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__display-wrap),
+  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__display-wrap) {
+  min-height: var(--choy-control-height);
+}
+
+.user-form-tabs--workspace.choy-tabs[data-variant='line'] :deep([data-slot='tabs-list'].choy-tabs__list--line) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: var(--color-card);
+}
+
 .user-form-identity__fields
   :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__edit-wrap) {
   min-height: var(--choy-control-height);

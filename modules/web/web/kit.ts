@@ -186,6 +186,7 @@ export { default as ChoyViewScope } from './components/view/ChoyViewScope.vue';
 export { default as ChoyStatBox } from './components/button/ChoyStatBox.vue';
 export { default as ChoyStatInfo } from './components/button/ChoyStatInfo.vue';
 export { default as ChoyTableColumn } from './components/table/ChoyTableColumn.vue';
+export { default as ChoyTableHost } from './components/internal/ChoyTableHost.vue';
 export type { ChoyBreadcrumbItem } from './components/view/ChoyBreadcrumb.vue';
 export type { ViewMode as ChoyViewMode, ViewKindId as ChoyViewKindId } from './components/view/ChoyViewScope.vue';
 export type { FieldPresentation as ChoyFieldPresentation } from './components/view/viewKinds';

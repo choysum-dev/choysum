@@ -231,7 +231,7 @@ test('gift pack: auth.user can FieldDefault/Get and is denied FieldDefault/Set a
           {
             UserId: { Id: userId } as any,
             RoleId: { Id: roleId } as any,
-            GrantCompanyId: null as any,
+            GrantAllCompanies: true,
           } as any,
           ['Id'] as any
         );
@@ -541,7 +541,7 @@ test('PR-C-2 gift pack: auth.user can read Company columns but not write them', 
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: baseUserRoleId } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -605,11 +605,11 @@ test('gift pack: stacking auth.admin with a deny role keeps admin Method/Field a
       });
       const browseName = await withPermissionGraphBypass(async () => {
         await UserRole.Create(
-          { UserId: { Id: userId } as any, RoleId: { Id: adminRoleId } as any, GrantCompanyId: null as any } as any,
+          { UserId: { Id: userId } as any, RoleId: { Id: adminRoleId } as any, GrantAllCompanies: true } as any,
           ['Id'] as any
         );
         await UserRole.Create(
-          { UserId: { Id: userId } as any, RoleId: { Id: denyRole } as any, GrantCompanyId: null as any } as any,
+          { UserId: { Id: userId } as any, RoleId: { Id: denyRole } as any, GrantAllCompanies: true } as any,
           ['Id'] as any
         );
         const userModelId = await metaModelId('auth', 'User');
@@ -676,6 +676,9 @@ test('PR-C-2 gift pack: role without packs remains deny-default empty', async ()
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createBareUser(c1.Id);
+      await withPermissionGraphBypass(async () => {
+        await UserRole.Delete(['UserId', '=', userId] as any);
+      });
       const bareRole = await Role.Create(
         {
           Name: uid('bare_role'),
@@ -690,7 +693,8 @@ test('PR-C-2 gift pack: role without packs remains deny-default empty', async ()
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: bareRole.Id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: false,
+          GrantCompanyId: c1.Id,
         } as any,
         ['Id'] as any
       );
@@ -730,11 +734,11 @@ test('gift pack: auth.user can Browse self and cannot Browse another user', asyn
       const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('auth.user'));
       await withPermissionGraphBypass(async () => {
         await UserRole.Create(
-          { UserId: { Id: selfId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+          { UserId: { Id: selfId } as any, RoleId: { Id: roleId } as any, GrantAllCompanies: true } as any,
           ['Id'] as any
         );
         await UserRole.Create(
-          { UserId: { Id: otherId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+          { UserId: { Id: otherId } as any, RoleId: { Id: roleId } as any, GrantAllCompanies: true } as any,
           ['Id'] as any
         );
       });
@@ -802,7 +806,7 @@ test('gift pack: auth.user can read PropertyDefinition rows and cannot Search Ro
       const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('auth.user'));
       await withPermissionGraphBypass(async () => {
         await UserRole.Create(
-          { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+          { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantAllCompanies: true } as any,
           ['Id'] as any
         );
       });
@@ -864,7 +868,7 @@ test('gift pack: auth.user can look up Language and UpdateById self; Count stays
       const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('auth.user'));
       await withPermissionGraphBypass(async () => {
         await UserRole.Create(
-          { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+          { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantAllCompanies: true } as any,
           ['Id'] as any
         );
       });
@@ -945,7 +949,7 @@ test('gift pack: auth.user cannot EnsureImportExternalId; auth.admin still can',
       const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('auth.user'));
       await withPermissionGraphBypass(async () => {
         await UserRole.Create(
-          { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantCompanyId: null as any } as any,
+          { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantAllCompanies: true } as any,
           ['Id'] as any
         );
       });

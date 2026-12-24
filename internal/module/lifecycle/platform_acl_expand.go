@@ -357,11 +357,72 @@ func upsertPlatformAclGrant(
 			return ensurePlatformAclMapping(session, hostModule, xmlName, modelName, authModelID, existingID)
 		}
 	}
+	// Sibling hosts that share an application resolve the same platform model.
+	// RoleFieldRule uniqueness is role + scope + op, so the second host reuses
+	// the live row and records its own xml mapping.
+	sharedID, err := lookupLivePlatformAclGrant(ctx, caller, ormModel, values)
+	if err != nil {
+		return err
+	}
+	if sharedID != "" {
+		if err := ormupsert.UpdateById(ctx, caller, ormModel, sharedID, values); err != nil {
+			return err
+		}
+		return ensurePlatformAclMapping(session, hostModule, xmlName, modelName, authModelID, sharedID)
+	}
 	resID, err := ormupsert.Create(ctx, caller, ormModel, values)
 	if err != nil {
 		return err
 	}
 	return ensurePlatformAclMapping(session, hostModule, xmlName, modelName, authModelID, resID)
+}
+
+func lookupLivePlatformAclGrant(ctx context.Context, caller importcaller.Caller, ormModel string, values map[string]any) (string, error) {
+	domain := platformAclGrantSearchDomain(ormModel, values)
+	if domain == nil {
+		return "", nil
+	}
+	return ormupsert.SearchID(ctx, caller, ormModel, domain)
+}
+
+func platformAclGrantSearchDomain(ormModel string, values map[string]any) map[string]any {
+	switch ormModel {
+	case platformAclFieldRuleModel:
+		return map[string]any{"And": []any{
+			[]any{"RoleId", "=", values["RoleId"]},
+			[]any{"Op", "=", values["Op"]},
+			platformAclRefClause("MetaApplicationId", values["MetaApplicationId"]),
+			platformAclRefClause("MetaModelId", values["MetaModelId"]),
+			platformAclRefClause("MetaFieldId", values["MetaFieldId"]),
+		}}
+	case platformAclRecordRuleModel:
+		and := []any{
+			platformAclRefClause("RoleId", values["RoleId"]),
+			[]any{"Kind", "=", values["Kind"]},
+			platformAclRefClause("MetaApplicationId", values["MetaApplicationId"]),
+			platformAclRefClause("MetaModelId", values["MetaModelId"]),
+			[]any{"PermRead", "=", values["PermRead"]},
+			[]any{"PermWrite", "=", values["PermWrite"]},
+			[]any{"PermCreate", "=", values["PermCreate"]},
+			[]any{"PermDelete", "=", values["PermDelete"]},
+		}
+		return map[string]any{"And": and}
+	case platformAclMethodModel:
+		return map[string]any{"And": []any{
+			[]any{"RoleId", "=", values["RoleId"]},
+			platformAclRefClause("MetaServiceId", values["MetaServiceId"]),
+			[]any{"Allow", "=", values["Allow"]},
+		}}
+	default:
+		return nil
+	}
+}
+
+func platformAclRefClause(field string, value any) []any {
+	if s, ok := value.(string); ok && strings.TrimSpace(s) != "" {
+		return []any{field, "=", strings.TrimSpace(s)}
+	}
+	return []any{field, "is", nil}
 }
 
 func sweepStalePlatformAclGrants(
@@ -385,23 +446,29 @@ func sweepStalePlatformAclGrants(
 			continue
 		}
 		resID := strings.TrimSpace(row.ResID)
-		switch strings.TrimSpace(row.ModelName) {
-		case "RoleRecordRule":
-			if resID != "" {
-				if err := deletePlatformAclRow(ctx, caller, platformAclRecordRuleModel, resID); err != nil {
-					return err
+		keepShared, err := platformAclGrantShared(session, resID, strings.TrimSpace(row.ModelName), hostModule, name)
+		if err != nil {
+			return err
+		}
+		if !keepShared {
+			switch strings.TrimSpace(row.ModelName) {
+			case "RoleRecordRule":
+				if resID != "" {
+					if err := deletePlatformAclRow(ctx, caller, platformAclRecordRuleModel, resID); err != nil {
+						return err
+					}
 				}
-			}
-		case "RoleFieldRule":
-			if resID != "" {
-				if err := deletePlatformAclRow(ctx, caller, platformAclFieldRuleModel, resID); err != nil {
-					return err
+			case "RoleFieldRule":
+				if resID != "" {
+					if err := deletePlatformAclRow(ctx, caller, platformAclFieldRuleModel, resID); err != nil {
+						return err
+					}
 				}
-			}
-		case "RoleMethodAccess":
-			if resID != "" {
-				if err := deletePlatformAclRow(ctx, caller, platformAclMethodModel, resID); err != nil {
-					return err
+			case "RoleMethodAccess":
+				if resID != "" {
+					if err := deletePlatformAclRow(ctx, caller, platformAclMethodModel, resID); err != nil {
+						return err
+					}
 				}
 			}
 		}
@@ -412,6 +479,20 @@ func sweepStalePlatformAclGrants(
 		}
 	}
 	return nil
+}
+
+func platformAclGrantShared(session *scope.Session, resID, modelName, hostModule, name string) (bool, error) {
+	if resID == "" || modelName == "" {
+		return false, nil
+	}
+	var n int64
+	err := session.Model(&modmeta.ModelData{}).
+		Where("res_id = ? AND model_name = ? AND NOT (module = ? AND name = ?)", resID, modelName, hostModule, name).
+		Count(&n).Error
+	if err != nil {
+		return false, xfmt.Errorf("count shared platform ACL mappings for %s: %w", resID, err)
+	}
+	return n > 0, nil
 }
 
 func deletePlatformAclRow(ctx context.Context, caller importcaller.Caller, model, id string) error {

@@ -151,6 +151,11 @@ type FlatCommonOptions = {
    */
   checkCompany?: boolean;
   /**
+   * When false, a Company relation may point outside ctx.enabledCompanyIds.
+   * Omit / true keeps the default membership check.
+   */
+  checkEnabledCompany?: boolean;
+  /**
    * Prior TS field name when renaming the physical column (schema sync Auto rename).
    * Value is the previous Field property name; storage uses snake_case.
    */
@@ -819,6 +824,11 @@ export interface FieldMetadata {
    * Related shared rows (NULL) pass.
    */
   checkCompany?: boolean;
+  /**
+   * When false, a Company relation may point outside ctx.enabledCompanyIds.
+   * Omit keeps the default membership check.
+   */
+  checkEnabledCompany?: boolean;
   /** Prior TS field name for physical column rename (schema sync). */
   renameFrom?: string;
   /** Version hint for scripted leftover column drop (never auto-DROP). */

@@ -17,6 +17,7 @@ import {
   ChoyGrid,
   ChoyImageField,
   ChoyManyToManyField,
+  ChoyManyToManyIdsTagsField,
   ChoyManyToManyTagsField,
   ChoyManyToOneIdField,
   ChoySection,
@@ -41,6 +42,7 @@ import {
 } from '@/web/web/navigation/modelRouteIndex';
 import { decodeForcedCondition } from '@/web/web/navigation/forcedConditionQuery';
 import UserFormView from './UserFormView.vue';
+import UserGrantAccessField from './UserGrantAccessField.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
@@ -54,12 +56,14 @@ const stubTargets = [
   ChoyDatetimeField,
   ChoyImageField,
   ChoyManyToManyField,
+  ChoyManyToManyIdsTagsField,
   ChoyManyToManyTagsField,
   ChoyManyToOneIdField,
   ChoySection,
   ChoyStatBox,
   ChoyStatInfo,
   ChoyVirtualField,
+  UserGrantAccessField,
 ] as any[];
 
 function stubPassthrough(Comp: any, testId?: string) {
@@ -150,6 +154,8 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
     expect(mounted.q('[data-testid=user-form-identity]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
     expect(mounted.q('[data-testid=user-form-identity-stats]')).not.toBeNull();
+    expect(mounted.q('[data-testid=user-form-last-login]')).not.toBeNull();
+    expect(mounted.q('[data-testid=user-form-last-login]')?.getAttribute('data-prop')).toBe('LastLogin');
     const trailing = mounted.q('[data-testid=user-form-trailing]');
     expect(trailing).not.toBeNull();
     expect(trailing!.querySelector('[data-testid=user-form-identity-stats]')).toBeNull();
@@ -167,10 +173,11 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
     expect(
       mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'DeletedAt'),
     ).toBe(true);
-    const rolesTable = mounted
-      .qa('[data-stub=ChoyManyToManyField]')
-      .find(el => el.getAttribute('data-prop') === 'Roles');
-    expect(rolesTable?.getAttribute('detail-to') || rolesTable?.getAttribute('detailTo')).toBeFalsy();
+    expect(mounted.q('[data-stub=UserGrantAccessField]')).not.toBeNull();
+    expect(
+      mounted.qa('[data-stub=ChoyManyToOneIdField]').some(el => el.getAttribute('data-prop') === 'CompanyId'),
+    ).toBe(true);
+    expect(mounted.qa('[data-stub=ChoyManyToManyIdsTagsField]').length).toBe(0);
 
     mounted.unmount();
     mounted = null;
@@ -332,6 +339,7 @@ test('UserFormView create mode omits identity summary stats', async () => {
     expect(mounted.q('[data-testid=user-form-identity]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-sheet-title]')).not.toBeNull();
+    expect(mounted.q('[data-testid=user-form-last-login]')).toBeNull();
     expect(mounted.q('[data-testid=user-form-identity-stats]')).toBeNull();
     expect(mounted.q('[data-testid=choy-form-sheet-stats]')).toBeNull();
 

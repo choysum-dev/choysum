@@ -113,6 +113,19 @@ function disableAllowlist(): void {
   setReq({ recordRuleMode: '', recordRuleAllow: [] });
 }
 
+function applyCompanyScope(companyId: string): void {
+  const jsCtx = ensureRequestContext();
+  jsCtx.ctx = {
+    ...(jsCtx.ctx || {}),
+    activeCompanyId: companyId,
+    enabledCompanyIds: [companyId],
+  };
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+  delete (jsCtx as any)[RR_CACHE_KEY];
+  delete (jsCtx as any)[FR_CACHE_KEY];
+}
+
 function toErr(err: any): { domain?: string; code?: string } | null {
   if (!err) return null;
   if (err instanceof ChoysumError) return err as any;
@@ -206,7 +219,6 @@ async function createBaseUser(companyId: string): Promise<string> {
           FirstName: 'SF',
           LastName: 'User',
           CompanyId: companyId,
-          CompanyIds: [companyId],
           IsActive: true,
         } as any,
         ['Id'] as any
@@ -217,7 +229,7 @@ async function createBaseUser(companyId: string): Promise<string> {
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: roleId } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -457,6 +469,7 @@ test('SF11: shared write/delete only for creator via Record rules', async () => 
   const companyId = await resolveAdminCompanyId();
   const creator = await createBaseUser(companyId);
   const stranger = await createBaseUser(companyId);
+  applyCompanyScope(companyId);
 
   setIdentity(creator);
   const shared = await UserFilter.Create(
@@ -766,6 +779,7 @@ test('UserFilter allows multiple shared IsDefault from different users', async (
   const companyId = await resolveAdminCompanyId();
   const creator = await createBaseUser(companyId);
   const stranger = await createBaseUser(companyId);
+  applyCompanyScope(companyId);
 
   setIdentity(creator);
   const shared = await UserFilter.Create(

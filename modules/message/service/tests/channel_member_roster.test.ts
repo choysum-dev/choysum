@@ -17,8 +17,14 @@ const USER_B = 'usr_roster_b_________';
 const USER_C = 'usr_roster_c_________';
 
 async function ensureAuthUsers(ids: string[]): Promise<void> {
-  const User = (await import('@/core/service/orm/model/model_pool')).dial('auth.User') as any;
-  await Channel.sudo(async () => {
+  const { withPermissionGraphBypass } = await import('@/core/service/api/authz_bypass');
+  const dial = (await import('@/core/service/orm/model/model_pool')).dial;
+  const User = dial('auth.User') as any;
+  const Company = dial('base.Company') as any;
+  await withPermissionGraphBypass(async () => {
+    const companies = await Company.Search(['Code', '=', 'MAIN'], { fields: ['Id'], limit: 1 });
+    const companyId = String(companies?.[0]?.Id || '').trim();
+    if (!companyId) throw new Error('MAIN company missing');
     for (const id of ids) {
       const existing = await User.Search(['Id', '=', id], { fields: ['Id'], limit: 1 });
       if (Array.isArray(existing) && existing.length > 0) continue;
@@ -30,11 +36,12 @@ async function ensureAuthUsers(ids: string[]): Promise<void> {
           PasswordHash: 'test',
           FirstName: 'Roster',
           LastName: 'User',
+          CompanyId: companyId,
         },
         ['Id']
       );
     }
-  }, { hint: 'test.ensureAuthUsers' });
+  });
 }
 
 function resetRequestContext(userId: string): void {

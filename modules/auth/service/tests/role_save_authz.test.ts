@@ -721,7 +721,7 @@ test('Role.SaveAuthz: auth.user is denied and auth.admin is allowed', async () =
           {
             UserId: { Id: userId } as any,
             RoleId: { Id: baseUserRoleId } as any,
-            GrantCompanyId: null as any,
+            GrantAllCompanies: true,
           } as any,
           ['Id'] as any,
         );

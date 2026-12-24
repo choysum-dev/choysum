@@ -57,19 +57,13 @@ SPDX-License-Identifier: Apache-2.0
         <ChoySection>
           <ChoyTabs
             v-model="activeTab"
-            :class="treeWorkspaceActive() ? 'role-form-tabs--workspace' : undefined"
+            :class="workspaceActive() ? 'role-form-tabs--workspace' : undefined"
           >
             <ChoyTab :label="_t('Users')" value="users">
-              <ChoyManyToManyField
+              <RoleGrantUsersField
+                v-if="existingRecordId"
                 :store="store"
-                prop="Users"
-                hide-label
-                :search-list="UserListView"
-                :search-view-title="_t('Select User')"
-              >
-                <ChoyVarcharField :store="store" prop="Users.Username" />
-                <ChoyVarcharField :store="store" prop="Users.FullName" />
-              </ChoyManyToManyField>
+              />
             </ChoyTab>
             <ChoyTab :label="_t('Inherited Roles')" value="inherited_roles">
               <ChoyManyToManyField
@@ -214,7 +208,7 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyFormAuditTab :store="store" data-testid="role-form-audit-tab" />
           </ChoyTabs>
           <div
-            v-if="treeWorkspaceActive()"
+            v-if="workspaceActive()"
             data-testid="role-tree-workspace-spacer"
             aria-hidden="true"
           />
@@ -280,7 +274,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
@@ -313,6 +307,8 @@ import { resolveRoleUiAccessBanner } from '@/auth/web/views/role_ui_access_banne
 import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/registry/field';
 import RoleDataRulesField from './RoleDataRulesField.vue';
 import RoleUiAccessField from './RoleUiAccessField.vue';
+import RoleGrantUsersField from './RoleGrantUsersField.vue';
+import { useFormTreeWorkspace } from './useFormTreeWorkspace';
 import {
   analysisFromSaveAuthzResp,
   analysisNeedsWizard,
@@ -426,18 +422,9 @@ watch(
   },
 );
 onBeforeUnmount(() => {
-  try {
-    treeWorkspaceObserver?.disconnect();
-    treeWorkspaceObserver = null;
-    unbindTreeWorkspaceScroll();
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('resize', scheduleTreeWorkspaceHeight);
-    }
-  } finally {
-    if (registeredHeavyTabStoreId) {
-      unregisterHeavyTabCompanions(registeredHeavyTabStoreId);
-      registeredHeavyTabStoreId = '';
-    }
+  if (registeredHeavyTabStoreId) {
+    unregisterHeavyTabCompanions(registeredHeavyTabStoreId);
+    registeredHeavyTabStoreId = '';
   }
 });
 
@@ -528,189 +515,22 @@ function rememberHeavyTab(tab: string): void {
   if (tab === 'ui_permissions') uiAccessPaneMounted.value = true;
 }
 const sheetEl = ref<HTMLElement | null>(null);
-const TREE_WORKSPACE_TABS = new Set(['advanced', 'ui_permissions']);
-let treeWorkspaceObserver: ResizeObserver | null = null;
-let treeWorkspaceScroller: HTMLElement | null = null;
-let treeWorkspaceSyncing = false;
-let clampTreeWorkspaceScroll: number | null = null;
-let clampTreeWorkspaceScroller: HTMLElement | null = null;
-
-/** True when Service Permissions or UI Permissions is the open notebook tab. */
-function treeWorkspaceActive(): boolean {
-  return TREE_WORKSPACE_TABS.has(activeTab.value);
-}
-
-/** Data-rules and UI-access tree layouts under the Role form sheet. */
-function treeLayouts(): HTMLElement[] {
-  const sheet = sheetEl.value;
-  if (!sheet) return [];
-  return [
-    ...([...sheet.querySelectorAll('.role-data-rules-field__layout')] as HTMLElement[]),
-    ...([...sheet.querySelectorAll('.role-ui-access-field__layout')] as HTMLElement[]),
-  ];
-}
-
-/** Visible Role tree layout; force-mounted inactive panes stay display:none. */
-function visibleTreeLayout(): HTMLElement | null {
-  return treeLayouts().find((el) => el.getClientRects().length > 0) || null;
-}
-
-/** Clear pixel heights so Users / Inherited Roles keep content-sized form scroll. */
-function clearTreeLayoutHeights(): void {
-  for (const layout of treeLayouts()) {
-    layout.style.height = '';
-  }
-}
-
-/** Drop the extra scroll range used to park identity above the tree workspace. */
-function clearTreeWorkspaceSpacer(): void {
-  const spacer = sheetEl.value?.querySelector(
-    '[data-testid="role-tree-workspace-spacer"]',
-  ) as HTMLElement | null;
-  if (spacer) spacer.style.height = '';
-}
-
-/**
- * Landing keeps identity visible and sizes the tree to leftover space.
- * Scrolling grows the tree and shrinks the spacer so tabs can stick and the
- * tree fills the remaining scrollport.
- */
-function syncTreeWorkspaceHeight(): void {
-  if (treeWorkspaceSyncing) return;
-  treeWorkspaceSyncing = true;
-  try {
-    if (!treeWorkspaceActive()) {
-      clearTreeLayoutHeights();
-      clearTreeWorkspaceSpacer();
-      return;
-    }
-    const sheet = sheetEl.value;
-    const layout = visibleTreeLayout();
-    const scroller = sheet?.closest('[data-slot="view-scroll"]') as HTMLElement | null;
-    if (!sheet || !layout || !scroller) return;
-    const bodyHost = layout.closest('[data-slot="view-body-host"]') as HTMLElement | null;
-    const sheetHost = layout.closest('[data-anchor="choy.view.sheet"]') as HTMLElement | null;
-    const padBottom = bodyHost ? Number.parseFloat(getComputedStyle(bodyHost).paddingBottom) || 0 : 0;
-    const borderBottom = sheetHost
-      ? Number.parseFloat(getComputedStyle(sheetHost).borderBottomWidth) || 0
-      : 0;
-    const hint = (
-      [
-        ...sheet.querySelectorAll(
-          '[data-testid="role-data-rules-deny-hint"], [data-testid="role-ui-access-hint"]',
-        ),
-      ] as HTMLElement[]
-    ).find((el) => el.getClientRects().length > 0);
-    let hintReserve = 0;
-    if (hint && hint.getClientRects().length > 0) {
-      const hintStyle = getComputedStyle(hint);
-      hintReserve =
-        hint.getBoundingClientRect().height +
-        (Number.parseFloat(hintStyle.marginTop) || 0) +
-        (Number.parseFloat(hintStyle.marginBottom) || 0);
-    }
-    const inset = padBottom + borderBottom + hintReserve;
-    const scrollerRect = scroller.getBoundingClientRect();
-    const layoutOffset =
-      layout.getBoundingClientRect().top - scrollerRect.top + scroller.scrollTop;
-    const landingHeight = Math.floor(scroller.clientHeight - layoutOffset - inset);
-    const tabsList = sheet.querySelector('[data-slot="tabs-list"]') as HTMLElement | null;
-    const workspaceLead =
-      tabsList && tabsList.getClientRects().length > 0 ? tabsList.offsetHeight : 0;
-    const workspaceHeight = Math.floor(scroller.clientHeight - workspaceLead - inset);
-    const scrollRange = Math.max(0, Math.floor(layoutOffset - workspaceLead));
-    const grown = Math.min(scrollRange, Math.max(0, scroller.scrollTop));
-    const next = Math.min(workspaceHeight, landingHeight + grown);
-    const spacer = sheet.querySelector(
-      '[data-testid="role-tree-workspace-spacer"]',
-    ) as HTMLElement | null;
-    let spacerHeight = Math.max(0, scrollRange - grown);
-    if (spacer) spacer.style.height = `${spacerHeight}px`;
-    if (next > 0 && Math.abs((Number.parseFloat(layout.style.height) || 0) - next) >= 1) {
-      layout.style.height = `${next}px`;
-    }
-    if (spacer) {
-      const overflow = scroller.scrollHeight - scroller.clientHeight;
-      if (overflow > scrollRange + 1) {
-        spacerHeight = Math.max(0, spacerHeight - (overflow - scrollRange));
-        spacer.style.height = `${spacerHeight}px`;
-      }
-    }
-    // Sticky tabs stop at scrollRange; extra sheet content after the tree
-    // (audit) stays reachable by allowing scroll up to the remaining overflow.
-    const maxScroll = Math.max(
-      scrollRange,
-      Math.max(0, scroller.scrollHeight - scroller.clientHeight),
-    );
-    clampTreeWorkspaceScroll = scroller.scrollTop > maxScroll ? maxScroll : null;
-    clampTreeWorkspaceScroller = scroller;
-  } finally {
-    treeWorkspaceSyncing = false;
-  }
-  if (clampTreeWorkspaceScroll != null && clampTreeWorkspaceScroller) {
-    const nextScroll = clampTreeWorkspaceScroll;
-    const scroller = clampTreeWorkspaceScroller;
-    clampTreeWorkspaceScroll = null;
-    clampTreeWorkspaceScroller = null;
-    scroller.scrollTop = nextScroll;
-    syncTreeWorkspaceHeight();
-  }
-}
-
-/** Measure after the notebook pane is visible. */
-function scheduleTreeWorkspaceHeight(): void {
-  void nextTick(() => {
-    syncTreeWorkspaceHeight();
-  });
-}
-
-function onTreeWorkspaceScroll(): void {
-  syncTreeWorkspaceHeight();
-}
-
-function unbindTreeWorkspaceScroll(): void {
-  treeWorkspaceScroller?.removeEventListener('scroll', onTreeWorkspaceScroll);
-  treeWorkspaceScroller = null;
-}
-
-/** Observe sheet and form scroller size changes that move the remaining viewport. */
-function bindTreeWorkspaceObserver(): void {
-  treeWorkspaceObserver?.disconnect();
-  treeWorkspaceObserver = null;
-  unbindTreeWorkspaceScroll();
-  const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
-  const sheet = sheetEl.value;
-  const scroller = sheet?.closest('[data-slot="view-scroll"]') as HTMLElement | null;
-  if (!Observer || !sheet) return;
-  treeWorkspaceObserver = new Observer(() => {
-    syncTreeWorkspaceHeight();
-  });
-  treeWorkspaceObserver.observe(sheet as unknown as Element);
-  if (scroller) {
-    treeWorkspaceObserver.observe(scroller as unknown as Element);
-    scroller.addEventListener('scroll', onTreeWorkspaceScroll, { passive: true });
-    treeWorkspaceScroller = scroller;
-  }
-}
-
-onMounted(() => {
-  bindTreeWorkspaceObserver();
-  scheduleTreeWorkspaceHeight();
-  if (typeof window !== 'undefined') {
-    window.addEventListener('resize', scheduleTreeWorkspaceHeight);
-  }
-});
-
-watch(sheetEl, (el) => {
-  if (!el) return;
-  bindTreeWorkspaceObserver();
-  scheduleTreeWorkspaceHeight();
+const TREE_WORKSPACE_TABS = new Set(['users', 'advanced', 'ui_permissions']);
+const { workspaceActive, scheduleTreeWorkspaceHeight } = useFormTreeWorkspace({
+  sheetEl,
+  activeTab,
+  workspaceTabs: TREE_WORKSPACE_TABS,
+  layoutClassNames: [
+    'role-grant-users-field__layout',
+    'role-data-rules-field__layout',
+    'role-ui-access-field__layout',
+  ],
+  hintTestIds: ['role-data-rules-deny-hint', 'role-ui-access-hint'],
+  spacerTestId: 'role-tree-workspace-spacer',
 });
 
 watch(activeTab, (tab) => {
   rememberHeavyTab(String(tab || ''));
-  const scroller = sheetEl.value?.closest('[data-slot="view-scroll"]') as HTMLElement | null;
-  if (scroller) scroller.scrollTop = 0;
   scheduleTreeWorkspaceHeight();
 });
 

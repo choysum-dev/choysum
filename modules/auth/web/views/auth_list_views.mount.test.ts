@@ -13,6 +13,7 @@ import {
   ChoyDatetimeField,
   ChoyImageField,
   ChoyListView,
+  ChoyManyToOneField,
   ChoyManyToOneIdField,
   ChoySearchView,
   ChoyTableColumn,
@@ -32,6 +33,8 @@ import TokenKanbanView from './TokenKanbanView.vue';
 import TokenListView from './TokenListView.vue';
 import { userActions } from './user_actions';
 import UserListView from './UserListView.vue';
+import { userRoleActions } from './user_role_actions';
+import UserRoleListView from './UserRoleListView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
@@ -61,6 +64,7 @@ function installListStubs(capture: Captured) {
   stubSfc(ChoyBooleanField as any, { name: 'ChoyBooleanField', setup: () => () => null });
   stubSfc(ChoyDatetimeField as any, { name: 'ChoyDatetimeField', setup: () => () => null });
   stubSfc(ChoyImageField as any, { name: 'ChoyImageField', setup: () => () => null });
+  stubSfc(ChoyManyToOneField as any, { name: 'ChoyManyToOneField', setup: () => () => null });
   stubSfc(ChoyManyToOneIdField as any, { name: 'ChoyManyToOneIdField', setup: () => () => null });
   stubSfc(ChoyViewSwitcher as any, { name: 'ChoyViewSwitcher', setup: () => () => null });
 }
@@ -73,6 +77,7 @@ function restoreListStubs() {
   restoreSfc(ChoyBooleanField as any);
   restoreSfc(ChoyDatetimeField as any);
   restoreSfc(ChoyImageField as any);
+  restoreSfc(ChoyManyToOneField as any);
   restoreSfc(ChoyManyToOneIdField as any);
   restoreSfc(ChoyViewSwitcher as any);
   restoreSfc(ChoyChartView as any);
@@ -206,6 +211,13 @@ describe('auth list views action wiring', () => {
         actions: roleActions as any,
         model: 'auth.Role',
         path: '/auth/roles',
+        expectCreate: true,
+      },
+      {
+        Comp: UserRoleListView,
+        actions: userRoleActions as any,
+        model: 'auth.UserRole',
+        path: '/auth/user-roles',
         expectCreate: true,
       },
       {

@@ -65,6 +65,7 @@ test('roleSaveAuthzValues copies Role write fields and drops display-only keys',
       AccessUiResourceIds: ['route-list'],
       MethodAccesses: [{ Allow: true }],
       Users: [{ Id: 'u1' }],
+      UserGrants: [{ Id: 'g1', UserId: 'u1' }],
     }),
   ).toEqual({
     Name: 'Ops',
@@ -72,6 +73,7 @@ test('roleSaveAuthzValues copies Role write fields and drops display-only keys',
     AccessUiResourceIds: ['route-list'],
     MethodAccesses: [{ Allow: true }],
     Users: [{ Id: 'u1' }],
+    UserGrants: [{ Id: 'g1', UserId: 'u1' }],
   });
 });
 

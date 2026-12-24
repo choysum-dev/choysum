@@ -28,13 +28,14 @@ const platformAclTestPack = `{
 type platformAclFakeCaller struct {
 	next   atomic.Int64
 	live   map[string]struct{}
+	rows   map[string]map[string]any
 	create int
 	update int
 	delete int
 }
 
 func newPlatformAclFakeCaller() *platformAclFakeCaller {
-	return &platformAclFakeCaller{live: map[string]struct{}{}}
+	return &platformAclFakeCaller{live: map[string]struct{}{}, rows: map[string]map[string]any{}}
 }
 
 func (c *platformAclFakeCaller) Call(_ context.Context, req importcaller.CallRequest) (any, error) {
@@ -42,20 +43,25 @@ func (c *platformAclFakeCaller) Call(_ context.Context, req importcaller.CallReq
 	case "Create":
 		id := fmt.Sprintf("acl%016d", c.next.Add(1))
 		c.live[id] = struct{}{}
+		c.rows[id] = platformAclCopyValues(req.Args)
 		c.create++
 		return map[string]any{"Id": id}, nil
 	case "UpdateById":
+		id, _ := req.Args[0].(string)
+		if len(req.Args) > 1 {
+			c.rows[id] = platformAclCopyValues(req.Args[1:])
+		}
 		c.update++
-		return map[string]any{"Id": req.Args[0]}, nil
+		return map[string]any{"Id": id}, nil
 	case "Search":
-		id := platformAclSearchID(req.Args)
-		if _, ok := c.live[id]; ok {
+		if id := platformAclSearchMatch(c, req.Args); id != "" {
 			return map[string]any{"records": []any{map[string]any{"Id": id}}}, nil
 		}
 		return map[string]any{"records": []any{}}, nil
 	case "DeleteById":
 		id, _ := req.Args[0].(string)
 		delete(c.live, id)
+		delete(c.rows, id)
 		c.delete++
 		return map[string]any{"Id": id}, nil
 	default:
@@ -63,7 +69,19 @@ func (c *platformAclFakeCaller) Call(_ context.Context, req importcaller.CallReq
 	}
 }
 
-func platformAclSearchID(args []any) string {
+func platformAclCopyValues(args []any) map[string]any {
+	if len(args) == 0 {
+		return map[string]any{}
+	}
+	src, _ := args[0].(map[string]any)
+	out := make(map[string]any, len(src))
+	for k, v := range src {
+		out[k] = v
+	}
+	return out
+}
+
+func platformAclSearchMatch(c *platformAclFakeCaller, args []any) string {
 	if len(args) == 0 {
 		return ""
 	}
@@ -72,12 +90,52 @@ func platformAclSearchID(args []any) string {
 	if len(and) == 0 {
 		return ""
 	}
-	clause, _ := and[0].([]any)
-	if len(clause) < 3 {
-		return ""
+	if clause, _ := and[0].([]any); len(clause) >= 3 {
+		if field, _ := clause[0].(string); field == "Id" {
+			id, _ := clause[2].(string)
+			if _, ok := c.live[id]; ok {
+				return id
+			}
+			return ""
+		}
 	}
-	id, _ := clause[2].(string)
-	return id
+	for id := range c.live {
+		if platformAclRowMatches(c.rows[id], and) {
+			return id
+		}
+	}
+	return ""
+}
+
+func platformAclRowMatches(row map[string]any, and []any) bool {
+	if row == nil {
+		return false
+	}
+	for _, raw := range and {
+		clause, _ := raw.([]any)
+		if len(clause) < 3 {
+			return false
+		}
+		field, _ := clause[0].(string)
+		op, _ := clause[1].(string)
+		got := row[field]
+		switch op {
+		case "=":
+			if fmt.Sprint(got) != fmt.Sprint(clause[2]) {
+				return false
+			}
+		case "is":
+			if clause[2] != nil {
+				return false
+			}
+			if got != nil && fmt.Sprint(got) != "" {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 func withPlatformAclFakeCaller(t *testing.T, caller importcaller.Caller) {
@@ -317,6 +375,7 @@ func TestExpandPlatformAcl_staleSweep(t *testing.T) {
 	withPlatformAclFakeCaller(t, caller)
 	staleID := "acldead0000000001"
 	caller.live[staleID] = struct{}{}
+	caller.rows[staleID] = map[string]any{}
 	seedPlatformAclMapping(t, fx.scope, "base", "rfr_user_field_default_write", "RoleFieldRule", fx.authFR, staleID)
 	seedPlatformAclMapping(t, fx.scope, "base", "rma_user_web_user_filter_search", "RoleMethodAccess", fx.authRMA, xid.New().String())
 	if err := expandPlatformAcl(fx.scope, &moduleManagerNoopScriptExecutor{}, fx.host); err != nil {
@@ -332,6 +391,56 @@ func TestExpandPlatformAcl_staleSweep(t *testing.T) {
 	}
 	if caller.delete != 1 {
 		t.Fatalf("deletes = %d, want 1", caller.delete)
+	}
+}
+
+func TestExpandPlatformAcl_sharedApplicationReusesGrant(t *testing.T) {
+	fx := seedPlatformAclFixture(t, meta.ToInstall, true, true)
+	sibling := seedPlatformAclModule(t, fx.scope, "base_ext", "base", t.TempDir(), meta.ToInstall)
+	caller := newPlatformAclFakeCaller()
+	withPlatformAclFakeCaller(t, caller)
+	if err := expandPlatformAcl(fx.scope, &moduleManagerNoopScriptExecutor{}, fx.host); err != nil {
+		t.Fatalf("expand host: %v", err)
+	}
+	if err := expandPlatformAcl(fx.scope, &moduleManagerNoopScriptExecutor{}, sibling); err != nil {
+		t.Fatalf("expand sibling: %v", err)
+	}
+	if caller.create != 2 {
+		t.Fatalf("creates = %d, want 2", caller.create)
+	}
+	var hostMap, siblingMap modmeta.ModelData
+	if err := fx.scope.Session().Where("module = ? AND name = ?", "base", "rfr_user_field_default_read").Take(&hostMap).Error; err != nil {
+		t.Fatalf("host mapping: %v", err)
+	}
+	if err := fx.scope.Session().Where("module = ? AND name = ?", "base_ext", "rfr_user_field_default_read").Take(&siblingMap).Error; err != nil {
+		t.Fatalf("sibling mapping: %v", err)
+	}
+	if hostMap.ResID == "" || hostMap.ResID != siblingMap.ResID {
+		t.Fatalf("shared res id host=%s sibling=%s", hostMap.ResID, siblingMap.ResID)
+	}
+}
+
+func TestExpandPlatformAcl_staleSweepKeepsSharedGrant(t *testing.T) {
+	fx := seedPlatformAclFixture(t, meta.ToInstall, true, true)
+	caller := newPlatformAclFakeCaller()
+	withPlatformAclFakeCaller(t, caller)
+	sharedID := "aclshare000000001"
+	caller.live[sharedID] = struct{}{}
+	caller.rows[sharedID] = map[string]any{}
+	seedPlatformAclMapping(t, fx.scope, "base", "rfr_user_field_default_write", "RoleFieldRule", fx.authFR, sharedID)
+	seedPlatformAclMapping(t, fx.scope, "base_ext", "rfr_user_field_default_write", "RoleFieldRule", fx.authFR, sharedID)
+	if err := expandPlatformAcl(fx.scope, &moduleManagerNoopScriptExecutor{}, fx.host); err != nil {
+		t.Fatalf("expand: %v", err)
+	}
+	if _, ok := caller.live[sharedID]; !ok {
+		t.Fatal("shared grant row was deleted")
+	}
+	if caller.delete != 0 {
+		t.Fatalf("deletes = %d, want 0", caller.delete)
+	}
+	var kept modmeta.ModelData
+	if err := fx.scope.Session().Where("module = ? AND name = ?", "base_ext", "rfr_user_field_default_write").Take(&kept).Error; err != nil {
+		t.Fatalf("sibling mapping should remain: %v", err)
 	}
 }
 

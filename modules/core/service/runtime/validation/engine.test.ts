@@ -1580,6 +1580,33 @@ test('validation engine enforces enabledCompanyIds for base.Company many2one-ref
   ]);
 });
 
+test('validation engine skips enabledCompanyIds membership when checkEnabledCompany is false', async () => {
+  const metadata = MetadataStorage.instance.getModelMetadata(PlatformBaseCompanyRefSourceModel as any);
+  const fields = new Map(metadata.fields);
+  const companyField = fields.get('CompanyId');
+  fields.set('CompanyId', { ...(companyField as any), checkEnabledCompany: false });
+
+  const issues = await ValidationEngine.validate(
+    {
+      mode: 'update',
+      model: PlatformBaseCompanyRefSourceModel as any,
+      metadata: { ...metadata, fields },
+      values: { CompanyId: 'company_b' },
+      changedFields: new Set(['CompanyId']),
+      repository: {} as any,
+      requestContext: {
+        enabledCompanyIds: ['company_a'],
+      },
+    } as any,
+    {
+      includeKernel: false,
+      includeConstraints: false,
+    }
+  );
+
+  expect(issues).toEqual([]);
+});
+
 test('validation engine allows base.Company many2one-ref when enabledCompanyIds is empty', async () => {
   const metadata = MetadataStorage.instance.getModelMetadata(PlatformBaseCompanyRefSourceModel as any);
 
