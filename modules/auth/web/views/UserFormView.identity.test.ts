@@ -67,14 +67,15 @@ const stubTargets = [
 ] as any[];
 
 function stubPassthrough(Comp: any, testId?: string) {
+  const stubName = Comp.name || Comp.__name || 'Stub';
   stubSfc(Comp, {
-    name: Comp.name || 'Stub',
+    name: stubName,
     setup(props: any, { slots, attrs }: any) {
       return () =>
         h(
           'div',
           {
-            'data-stub': Comp.name || 'Stub',
+            'data-stub': stubName,
             'data-prop': props.prop ?? attrs.prop,
             'detail-to': props.detailTo ?? attrs.detailTo ?? attrs['detail-to'],
             ...(testId ? { 'data-testid': testId } : {}),
@@ -153,6 +154,9 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
 
     expect(mounted.q('[data-testid=user-form-identity]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
+    expect(
+      mounted.q('[data-testid=user-form-identity]')!.querySelectorAll('[data-stub=ChoyCol]').length,
+    ).toBe(2);
     expect(mounted.q('[data-testid=user-form-identity-stats]')).not.toBeNull();
     expect(mounted.q('[data-testid=user-form-last-login]')).not.toBeNull();
     expect(mounted.q('[data-testid=user-form-last-login]')?.getAttribute('data-prop')).toBe('LastLogin');
@@ -350,6 +354,9 @@ test('UserFormView create mode omits identity summary stats', async () => {
     expect(mounted.q('[data-testid=user-form-identity]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-sheet-title]')).not.toBeNull();
+    expect(
+      mounted.q('[data-testid=user-form-identity]')!.querySelectorAll('[data-stub=ChoyCol]').length,
+    ).toBe(2);
     expect(mounted.q('[data-testid=user-form-last-login]')).toBeNull();
     expect(mounted.q('[data-testid=user-form-identity-stats]')).toBeNull();
     expect(mounted.q('[data-testid=choy-form-sheet-stats]')).toBeNull();

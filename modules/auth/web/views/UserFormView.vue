@@ -57,44 +57,50 @@ SPDX-License-Identifier: Apache-2.0
                 />
               </div>
               <div class="user-form-identity__fields min-w-0 w-full flex-1">
-                <ChoyVarcharField
-                  :store="store"
-                  prop="Username"
-                  :rules="requiredRules"
-                  orientation="horizontal"
-                  hide-help
-                  :show-word-limit="false"
-                />
-                <ChoyVarcharField
-                  :store="store"
-                  prop="Email"
-                  orientation="horizontal"
-                  hide-help
-                  :show-word-limit="false"
-                />
-                <ChoyVarcharField
-                  :store="store"
-                  prop="Phone"
-                  orientation="horizontal"
-                  hide-help
-                  :show-word-limit="false"
-                />
-                <ChoyBooleanField
-                  :store="store"
-                  prop="IsActive"
-                  widget="switch"
-                  orientation="horizontal"
-                  hide-help
-                />
-                <ChoyDatetimeField
-                  v-if="effectiveRecordId"
-                  :store="store"
-                  prop="LastLogin"
-                  orientation="horizontal"
-                  hide-help
-                  readonly
-                  data-testid="user-form-last-login"
-                />
+                <ChoyGrid gap="lg">
+                  <ChoyCol :span="{ base: 12, md: 6, lg: 6 }">
+                    <ChoyVarcharField
+                      :store="store"
+                      prop="Username"
+                      :rules="requiredRules"
+                      orientation="horizontal"
+                      hide-help
+                      :show-word-limit="false"
+                    />
+                    <ChoyVarcharField
+                      :store="store"
+                      prop="Phone"
+                      orientation="horizontal"
+                      hide-help
+                      :show-word-limit="false"
+                    />
+                    <ChoyDatetimeField
+                      v-if="effectiveRecordId"
+                      :store="store"
+                      prop="LastLogin"
+                      orientation="horizontal"
+                      hide-help
+                      readonly
+                      data-testid="user-form-last-login"
+                    />
+                  </ChoyCol>
+                  <ChoyCol :span="{ base: 12, md: 6, lg: 6 }">
+                    <ChoyVarcharField
+                      :store="store"
+                      prop="Email"
+                      orientation="horizontal"
+                      hide-help
+                      :show-word-limit="false"
+                    />
+                    <ChoyBooleanField
+                      :store="store"
+                      prop="IsActive"
+                      widget="switch"
+                      orientation="horizontal"
+                      hide-help
+                    />
+                  </ChoyCol>
+                </ChoyGrid>
               </div>
             </div>
           </template>
@@ -414,44 +420,28 @@ function openSetPasswordDialog(
 
 <style scoped>
 /*
-  Compact identity chrome (Odoo-like): tighter row height than default form
-  controls so Username/Email/Phone/IsActive/LastLogin sit close beside the avatar.
+  Compact identity chrome: tighter row height than default form controls so
+  Username/Email/Phone/IsActive/LastLogin sit close beside the avatar.
+  ChoyCol owns the shared label track; identity keeps that track horizontal
+  even when the half-column is under the form Col stack break.
 */
 .user-form-identity {
   --choy-control-height: 1.5rem;
   --choy-field-stack-gap: 0.125rem;
-  --choy-field-label-min: 4rem;
-  --choy-field-label-max: 4rem;
+  --choy-field-group-gap: 0.125rem;
   --choy-field-label-control-gap: 0.5rem;
 }
 
-.user-form-identity__fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  column-gap: 1.5rem;
-  row-gap: 0.125rem;
-}
-
-@media (min-width: 640px) {
-  .user-form-identity__fields {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
-.user-form-identity__fields :deep([data-slot='field'].choy-field-base[data-orientation='horizontal']) {
+.user-form-identity
+  :deep(
+    .choy-col[data-label-gutter='true']
+      > .choy-col__stack:has(> [data-slot='field'])
+  ) {
+  grid-template-columns:
+    minmax(var(--choy-field-label-min), max-content)
+    minmax(0, 1fr);
   column-gap: var(--choy-field-label-control-gap);
-  row-gap: var(--choy-field-stack-gap);
-}
-
-.user-form-identity__fields :deep(.choy-field-base__content) {
-  gap: 0;
-}
-
-.user-form-identity__fields
-  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__label-row),
-.user-form-identity__fields
-  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__display-wrap) {
-  min-height: var(--choy-control-height);
+  row-gap: var(--choy-field-group-gap);
 }
 
 .user-form-tabs--workspace.choy-tabs[data-variant='line'] :deep([data-slot='tabs-list'].choy-tabs__list--line) {
@@ -459,10 +449,5 @@ function openSetPasswordDialog(
   top: 0;
   z-index: 3;
   background-color: var(--color-card);
-}
-
-.user-form-identity__fields
-  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__edit-wrap) {
-  min-height: var(--choy-control-height);
 }
 </style>
