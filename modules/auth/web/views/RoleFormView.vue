@@ -82,17 +82,6 @@ SPDX-License-Identifier: Apache-2.0
                 <ChoyVarcharField :store="store" prop="InheritedRoles.Code" />
               </ChoyManyToManyField>
             </ChoyTab>
-            <ChoyTab :label="_t('Service Permissions')" value="advanced" :force-mount="dataRulesPaneMounted">
-              <template v-if="dataRulesPaneMounted">
-                <RoleDataRulesField :store="store" />
-                <p
-                  class="mt-2 text-sm leading-relaxed text-foreground/70"
-                  data-testid="role-data-rules-deny-hint"
-                >
-                  {{ _t('Record, field, and method grants are deny-by-default.') }}
-                </p>
-              </template>
-            </ChoyTab>
             <ChoyTab :label="_t('UI Permissions')" value="ui_permissions" :force-mount="uiAccessPaneMounted">
               <div
                 v-if="uiAccessBannerKind(formData) === 'empty_with_bypass'"
@@ -207,6 +196,17 @@ SPDX-License-Identifier: Apache-2.0
                       'Explicit deny stays on Access Rules → UI Resources.',
                     )
                   }}
+                </p>
+              </template>
+            </ChoyTab>
+            <ChoyTab :label="_t('Service Permissions')" value="advanced" :force-mount="dataRulesPaneMounted">
+              <template v-if="dataRulesPaneMounted">
+                <RoleDataRulesField :store="store" />
+                <p
+                  class="mt-2 text-sm leading-relaxed text-foreground/70"
+                  data-testid="role-data-rules-deny-hint"
+                >
+                  {{ _t('Record, field, and method grants are deny-by-default.') }}
                 </p>
               </template>
             </ChoyTab>
@@ -511,11 +511,16 @@ function canRoleFormAction(actionId: string | undefined): boolean {
   return true;
 }
 
-const activeTab = ref('users');
+/** Existing roles open on Users; create/copy drafts open on UI Permissions. */
+const activeTab = ref(
+  (viewMode as ViewMode | undefined) === 'create' || !existingRecordId.value
+    ? 'ui_permissions'
+    : 'users',
+);
 /** Keep the data-rules pane after the first visit so leaf selection survives tab switches. */
 const dataRulesPaneMounted = ref(false);
 /** Keep the UI-access pane after the first visit so menu selection survives tab switches. */
-const uiAccessPaneMounted = ref(false);
+const uiAccessPaneMounted = ref(activeTab.value === 'ui_permissions');
 /** Mount a heavy tab the first time it becomes active. */
 function rememberHeavyTab(tab: string): void {
   if (tab === 'advanced') dataRulesPaneMounted.value = true;

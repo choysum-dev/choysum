@@ -195,6 +195,7 @@ test('RoleFormView identity shows Name and Built-in badge; default tab is Users'
     };
     expect(unwrapSetup(setup.activeTab)).toBe('users');
     expect(unwrapSetup(setup.showBuiltInBadge)).toBe(true);
+    expect(mounted.q('[data-stub=RoleUiAccessField]')).toBeNull();
     expect(mounted.q('[data-stub=RoleGrantUsersField]')).not.toBeNull();
     const inheritedTable = mounted
       .qa('[data-stub=ChoyManyToManyField]')
@@ -261,11 +262,13 @@ test('RoleFormView create/copy draft hides Built-in badge and system banner', as
     await flushPromises();
 
     const setup = mounted.setupState() as {
+      activeTab: string | { value: string };
       showBuiltInBadge: boolean | { value: boolean };
       lockSystemRole: boolean | { value: boolean };
       uiAccessBannerKind: (fd: Record<string, unknown>) => string;
     };
     // viewMode=create while the source draft still carries IsSystem (Copy draft).
+    expect(unwrapSetup(setup.activeTab)).toBe('ui_permissions');
     expect(unwrapSetup(setup.showBuiltInBadge)).toBe(false);
     expect(unwrapSetup(setup.lockSystemRole)).toBe(false);
     expect(setup.uiAccessBannerKind(formData)).toBe('empty_with_bypass');
