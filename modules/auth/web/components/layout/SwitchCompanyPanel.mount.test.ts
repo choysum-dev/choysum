@@ -61,3 +61,26 @@ test('SwitchCompanyPanel: company name switches current company and checkbox onl
     for (const Comp of stubTargets) restoreSfc(Comp);
   }
 });
+
+test('SwitchCompanyPanel: search field exposes id and name', async () => {
+  let mounted: MountAppResult | null = null;
+  try {
+    mounted = mountApp(SwitchCompanyPanel as any, {
+      props: {
+        selectAllState: false,
+        allowedCount: 1,
+        activeCompanyId: 'c1',
+        dirty: false,
+        entries: [{ id: 'c1', level: 0, name: 'Main', checked: true, toggleDisabled: true }],
+      },
+    });
+    const input = mounted.q('[data-testid=company-switch-search]') as HTMLInputElement | null;
+    expect(input).not.toBeNull();
+    expect(input?.id).toBe('company-switch-search');
+    expect(input?.getAttribute('name')).toBe('company-switch-search');
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+  }
+});
