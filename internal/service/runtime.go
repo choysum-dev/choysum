@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/choysum-dev/choysum/internal/clientip"
 	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/jsexecutor"
@@ -444,6 +445,11 @@ func (r invocationRuntime) buildJsContext(ctx context.Context) map[string]interf
 		"spanId":    spanID,
 		"kind":      kind,
 		"depth":     depth,
+	}
+	if ip := clientip.Normalize(getFirst(clientip.Header)); ip != "" {
+		reqMeta["clientIp"] = ip
+	} else if ip := clientip.FromPeer(ctx); ip != "" {
+		reqMeta["clientIp"] = ip
 	}
 
 	return map[string]interface{}{

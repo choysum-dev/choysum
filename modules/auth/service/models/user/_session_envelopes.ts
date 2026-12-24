@@ -16,7 +16,6 @@ export type DeviceInfoPayload = Record<string, unknown>;
 export type LoginReq = {
   UsernameOrEmail: string;
   Password: string;
-  IpAddress?: string;
   DeviceInfo?: DeviceInfoPayload;
   RememberMe?: boolean;
 };

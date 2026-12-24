@@ -8,7 +8,7 @@ import { createServiceByModel } from '@/core/service/rpc';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { clientTransportPasswordHash } from '@/auth/service/models/user/_authz_shared';
 import { ChoysumError } from '@/core/service/error';
-import { uid } from '@/auth/service/tests/_request_context_fixtures';
+import { ensureRequestContext, uid } from '@/auth/service/tests/_request_context_fixtures';
 
 async function mainCompanyId(): Promise<string> {
   type Company = typeof import('@/base/service/models/company').default;
@@ -54,7 +54,6 @@ test('Session: normalizes allowed Status on CreateMany and Update', async () => 
           AccessTokenId: uid('jti_a'),
           Status: '  active  ',
           DeviceInfo: { label: 'test' },
-          IpAddress: '127.0.0.1',
           ExpiresAt: expiresAt,
         },
       ] as any,
@@ -84,7 +83,6 @@ test('Session: rejects Status outside active/expired/revoked on Create and Updat
           AccessTokenId: uid('jti'),
           Status: 'legacy-status' as any,
           DeviceInfo: { label: 'test' },
-          IpAddress: '127.0.0.1',
           ExpiresAt: expiresAt,
         } as any,
         ['Id'] as any,
@@ -100,7 +98,6 @@ test('Session: rejects Status outside active/expired/revoked on Create and Updat
         AccessTokenId: uid('jti2'),
         Status: 'active',
           DeviceInfo: { label: 'test' },
-        IpAddress: '127.0.0.1',
         ExpiresAt: expiresAt,
       } as any,
       ['Id'] as any,
@@ -136,7 +133,6 @@ test('Session: UpdateById normalizes allowlisted Status', async () => {
         AccessTokenId: uid('jti_upd'),
         Status: 'active',
           DeviceInfo: { label: 'test' },
-        IpAddress: '127.0.0.1',
         ExpiresAt: expiresAt,
       } as any,
       ['Id'] as any,
@@ -245,7 +241,6 @@ test('Session: DeviceInfo stores and returns a jsonobject', async () => {
         AccessTokenId: uid('jti_dev'),
         Status: 'active',
         DeviceInfo: fingerprint,
-        IpAddress: '127.0.0.1',
         ExpiresAt: expiresAt,
       } as any,
       ['Id'] as any,
@@ -288,7 +283,6 @@ test('User.Login persists object DeviceInfo on the session', async () => {
     UsernameOrEmail: username,
     Password: transport,
     RememberMe: false,
-    IpAddress: '127.0.0.1',
     DeviceInfo: fingerprint,
   } as any)) as { accessToken?: string };
   expect(String(tokens.accessToken || '').trim()).toBeTruthy();
@@ -300,5 +294,100 @@ test('User.Login persists object DeviceInfo on the session', async () => {
       orderBy: { field: 'CreatedAt', order: 'desc' },
     } as any)) as Array<{ DeviceInfo?: Record<string, unknown> }>;
     expect(rows[0]?.DeviceInfo).toEqual(fingerprint);
+  });
+});
+
+test('User.Login stores the trusted request client IP and ignores a leftover IpAddress field', async () => {
+  const companyId = await mainCompanyId();
+  const username = uid('loginip');
+  const transport = clientTransportPasswordHash('secret1', username);
+  let userId = '';
+  await withPermissionGraphBypass(async () => {
+    const created = (await User.Create(
+      {
+        Username: username,
+        Email: `${username}@example.com`,
+        Password: transport,
+        FirstName: 'Login',
+        LastName: 'Ip',
+        CompanyId: companyId,
+        CompanyIds: [companyId],
+        IsActive: true,
+      } as any,
+      ['Id'] as any,
+    )) as { Id?: string };
+    userId = String(created.Id || '').trim();
+  });
+  expect(userId).toBeTruthy();
+
+  const jsCtx = ensureRequestContext();
+  jsCtx.req = { ...(jsCtx.req || {}), clientIp: '203.0.113.10' };
+
+  const tokens = (await User.Login({
+    UsernameOrEmail: username,
+    Password: transport,
+    RememberMe: false,
+    IpAddress: '198.51.100.1',
+    DeviceInfo: { userAgent: 'login-ip-agent' },
+  } as any)) as { accessToken?: string };
+  expect(String(tokens.accessToken || '').trim()).toBeTruthy();
+
+  await withPermissionGraphBypass(async () => {
+    const rows = (await Session.Search(['UserId', '=', userId] as any, {
+      fields: ['Id', 'IpAddress'],
+      limit: 1,
+      orderBy: { field: 'CreatedAt', order: 'desc' },
+    } as any)) as Array<{ IpAddress?: string }>;
+    expect(rows[0]?.IpAddress).toBe('203.0.113.10');
+  });
+
+  delete jsCtx.req.clientIp;
+});
+
+test('Session: rejects client writes to IpAddress', async () => {
+  await withPermissionGraphBypass(async () => {
+    const userId = await seedUserId();
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    let err: unknown;
+    try {
+      await Session.Create(
+        {
+          UserId: { Id: userId } as any,
+          AccessTokenId: uid('jti_ip'),
+          Status: 'active',
+          DeviceInfo: { label: 'ip-guard' },
+          IpAddress: '198.51.100.1',
+          ExpiresAt: expiresAt,
+        } as any,
+        ['Id'] as any,
+      );
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeTruthy();
+    expect(err instanceof ChoysumError).toBe(true);
+    expect(String((err as ChoysumError).code || '')).toBe('VALIDATION_FAILED');
+
+    const sessionRow = (await Session.Create(
+      {
+        UserId: { Id: userId } as any,
+        AccessTokenId: uid('jti_ip_ok'),
+        Status: 'active',
+        DeviceInfo: { label: 'ip-guard' },
+        ExpiresAt: expiresAt,
+      } as any,
+      ['Id'] as any,
+    )) as { Id?: string };
+    const sessionId = String(sessionRow?.Id || '').trim();
+    expect(sessionId).toBeTruthy();
+
+    err = undefined;
+    try {
+      await Session.UpdateById(sessionId, { IpAddress: '198.51.100.2' } as any, ['Id'] as any);
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeTruthy();
+    expect(String((err as ChoysumError).code || '')).toBe('VALIDATION_FAILED');
   });
 });

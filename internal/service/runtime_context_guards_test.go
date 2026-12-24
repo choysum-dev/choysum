@@ -77,6 +77,16 @@ func TestBuildJsContext_SpanMetadataAndCompanyGuards(t *testing.T) {
 		}
 	})
 
+	t.Run("client ip metadata is normalized onto req", func(t *testing.T) {
+		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(
+			"x-choysum-client-ip", "203.0.113.10:443",
+		))
+		jsCtx := svc.buildJsContext(ctx)
+		if got := jsCtx["req"].(map[string]any)["clientIp"]; got != "203.0.113.10" {
+			t.Fatalf("clientIp = %#v", got)
+		}
+	})
+
 	t.Run("any company ids drop blanks and disallowed active", func(t *testing.T) {
 		ctx := auth.ContextWithIdentity(context.Background(), &testIdentity{
 			userID: "u1", tokenID: "t1",

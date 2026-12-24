@@ -82,6 +82,8 @@ type JsRequestMeta = Readonly<{
   spanId?: string;
   kind?: 'grpc' | 'grpc-web' | 'http' | 'local' | 'background';
   depth?: number;
+  /** Normalized client IP observed for this request, without a port. */
+  clientIp?: string;
 }>;
 
 type JsCtx = Readonly<{

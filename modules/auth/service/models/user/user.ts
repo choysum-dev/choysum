@@ -157,6 +157,14 @@ export type GetRecordRuleConditionParams = {
   Op: string;
 };
 
+/** Trusted client IP for the current request, empty when the runtime did not observe one. */
+function sessionClientIp(): string {
+  const clientIp = getCurrentReq()?.clientIp;
+  if (typeof clientIp !== 'string') return '';
+  const value = clientIp.trim();
+  return value.length > 0 && value.length <= 45 ? value : '';
+}
+
 function requireSessionEnvelope(req: unknown, verb: string): asserts req is Record<string, unknown> {
   if (!req || typeof req !== 'object' || Array.isArray(req)) {
     throw newAuthError({
@@ -1433,6 +1441,7 @@ export default class User extends AttachmentOwnerMixin {
 
   /**
    * Authenticate a local user and create a token pair.
+   * Session IP comes from the trusted request client IP.
    */
   static async Login(req: LoginReq): Promise<TokenPair> {
     requireSessionEnvelope(req, 'Login');
@@ -1448,12 +1457,6 @@ export default class User extends AttachmentOwnerMixin {
       throw newAuthError({
         code: AuthErrCode.VALIDATION_FAILED,
         message: _t('Login requires a boolean RememberMe', { scope: 'service/models/user' }),
-      }).withGrpcCode(GrpcCode.InvalidArgument);
-    }
-    if (req.IpAddress != null && typeof req.IpAddress !== 'string') {
-      throw newAuthError({
-        code: AuthErrCode.VALIDATION_FAILED,
-        message: _t('Login requires a string IpAddress', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
     const deviceInfo = normalizeDeviceInfoInput(req.DeviceInfo);
@@ -1493,7 +1496,7 @@ export default class User extends AttachmentOwnerMixin {
           },
         },
         {
-          ipAddress: req.IpAddress,
+          ipAddress: sessionClientIp(),
           deviceInfo,
           rememberMe: req.RememberMe,
         }

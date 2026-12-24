@@ -225,14 +225,14 @@ test('runLoginSubmit: returns true on success and trims username', async () => {
     password: 'secret',
     rememberMe: false,
     loginFailedMessage: 'Login failed. Please try again later.',
-    login: async (username, password) => {
-      seen.push(username, password);
+    login: async (username, password, rememberMe) => {
+      seen.push(username, password, String(rememberMe));
     },
     setError: m => errors.push(m),
   });
   expect(ok).toBe(true);
   expect(errors).toEqual(['']);
-  expect(seen).toEqual(['admin', 'secret']);
+  expect(seen).toEqual(['admin', 'secret', 'false']);
 });
 
 test('runLoginSubmit: maps failures to setError', async () => {

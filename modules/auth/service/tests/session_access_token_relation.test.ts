@@ -91,7 +91,6 @@ test('Session.AccessTokenRecordId and Token.Sessions resolve by login access-tok
         AccessTokenId: loginJti,
         Status: 'active',
         DeviceInfo: { label: 'relation-test' },
-        IpAddress: '127.0.0.1',
         ExpiresAt: expiresAt,
       } as any,
       ['Id'] as any,

@@ -89,6 +89,7 @@ function stubField(Comp: any) {
         h('div', {
           'data-stub': Comp.name || 'Stub',
           'data-prop': props.prop,
+          'data-readonly': props.readonly === true || props.readonly === '' ? 'true' : null,
           ...attrs,
         });
     },
@@ -166,6 +167,11 @@ test('SessionFormView identity has no stats and shows AccessTokenRecordId', asyn
     ).toBe(true);
     expect(
       mounted.qa('[data-stub=ChoyJsonField]').some(el => el.getAttribute('data-prop') === 'DeviceInfo'),
+    ).toBe(true);
+    expect(
+      mounted
+        .qa('[data-stub=ChoyVarcharField]')
+        .some(el => el.getAttribute('data-prop') === 'IpAddress' && el.getAttribute('data-readonly') === 'true'),
     ).toBe(true);
     expect(mounted.q('[data-testid=session-form-audit-tab]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();

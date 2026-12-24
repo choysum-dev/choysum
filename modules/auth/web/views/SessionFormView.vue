@@ -43,7 +43,7 @@ SPDX-License-Identifier: Apache-2.0
               <ChoySelectionField :store="store" prop="Status" />
             </ChoyCol>
             <ChoyCol>
-              <ChoyVarcharField :store="store" prop="IpAddress" />
+              <ChoyVarcharField :store="store" prop="IpAddress" readonly />
             </ChoyCol>
             <ChoyCol>
               <ChoyDatetimeField :store="store" prop="LastActivityAt" />

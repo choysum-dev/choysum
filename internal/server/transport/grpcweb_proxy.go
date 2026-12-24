@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/choysum-dev/choysum/internal/clientip"
 	"github.com/choysum-dev/choysum/pkg/registry"
 	"github.com/improbable-eng/grpc-web/go/grpcweb"
 	"github.com/mwitkow/grpc-proxy/proxy"
@@ -24,9 +25,9 @@ import (
 
 // Test seams (overridden in unit tests).
 var (
-	grpcWebExit               = os.Exit
-	grpcWebNewClient          = grpc.NewClient
-	grpcWebClientTLSFromFile  = credentials.NewClientTLSFromFile
+	grpcWebExit              = os.Exit
+	grpcWebNewClient         = grpc.NewClient
+	grpcWebClientTLSFromFile = credentials.NewClientTLSFromFile
 )
 
 type GRPCWebProxyOptions struct {
@@ -50,6 +51,7 @@ func buildGRPCWebDirector(opts GRPCWebProxyOptions, logger *slog.Logger) func(co
 		mdCopy := md.Copy()
 		delete(mdCopy, "user-agent")
 		delete(mdCopy, "connection")
+		stampGRPCWebClientIP(ctx, mdCopy)
 		outCtx = metadata.NewOutgoingContext(outCtx, mdCopy)
 
 		var backendCreds credentials.TransportCredentials
@@ -90,6 +92,20 @@ func buildGRPCWebDirector(opts GRPCWebProxyOptions, logger *slog.Logger) func(co
 
 		return outCtx, backendClientConn, nil
 	}
+}
+
+// stampGRPCWebClientIP replaces any caller-supplied client IP with the address
+// observed on the browser HTTP hop.
+func stampGRPCWebClientIP(ctx context.Context, md metadata.MD) {
+	delete(md, clientip.Header)
+	ip := clientip.FromContext(ctx)
+	if ip == "" {
+		ip = clientip.FromPeer(ctx)
+	}
+	if ip != "" {
+		md.Set(clientip.Header, ip)
+	}
+	md.Set("x-grpc-web", "1")
 }
 
 func NewGRPCWebProxy(opts GRPCWebProxyOptions) *grpcweb.WrappedGrpcServer {

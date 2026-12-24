@@ -53,7 +53,6 @@ test('choybot cannot log in', async () => {
       UsernameOrEmail: 'choybot',
       Password: 'anything',
       RememberMe: false,
-      IpAddress: '127.0.0.1',
       DeviceInfo: { userAgent: 'choybot-login' },
     } as any)
   );

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Model, Field, Compute, SqlCompute } from '@/core/service';
+import { getCurrentReq } from '@/core/service/api/context';
 import type { QueryCondition } from '@/core/service/api/query';
 import { newAuthError, wrapAuthError, AuthErrCode, GrpcCode } from '../error';
 import { _t, _lt } from '../i18n';
@@ -9,6 +10,46 @@ import User from './user/user';
 import Token from './token';
 
 const SESSION_STATUSES = new Set(['active', 'expired', 'revoked']);
+const TRUST_SESSION_IP_WRITE_DEPTH_KEY = '__sessionTrustIpWriteDepth';
+let unboundTrustIpWriteDepth = 0;
+
+function requestBag(): Record<string, unknown> | undefined {
+  return getCurrentReq() as Record<string, unknown> | undefined;
+}
+
+/** True while Login is writing the server-observed client IP onto the session row. */
+export function isServerTrustedSessionIpWrite(): boolean {
+  const req = requestBag();
+  if (!req) return unboundTrustIpWriteDepth > 0;
+  const depth = req[TRUST_SESSION_IP_WRITE_DEPTH_KEY];
+  return typeof depth === 'number' && depth > 0;
+}
+
+/**
+ * Allow Session.IpAddress writes for the duration of `fn`.
+ * Interactive Create/Update stay rejected outside this wrapper.
+ */
+export async function withTrustedSessionIpWrite<R>(fn: () => Promise<R>): Promise<R> {
+  const req = requestBag();
+  if (!req) {
+    unboundTrustIpWriteDepth += 1;
+    try {
+      return await fn();
+    } finally {
+      unboundTrustIpWriteDepth -= 1;
+    }
+  }
+  req[TRUST_SESSION_IP_WRITE_DEPTH_KEY] =
+    (typeof req[TRUST_SESSION_IP_WRITE_DEPTH_KEY] === 'number' ? req[TRUST_SESSION_IP_WRITE_DEPTH_KEY] : 0) + 1;
+  try {
+    return await fn();
+  } finally {
+    const depth = typeof req[TRUST_SESSION_IP_WRITE_DEPTH_KEY] === 'number' ? req[TRUST_SESSION_IP_WRITE_DEPTH_KEY] : 1;
+    const remaining = depth - 1;
+    if (remaining <= 0) delete req[TRUST_SESSION_IP_WRITE_DEPTH_KEY];
+    else req[TRUST_SESSION_IP_WRITE_DEPTH_KEY] = remaining;
+  }
+}
 
 /** Reject Status values outside the selection allowlist when the key is present. */
 function assertSessionStatus(values: Record<string, unknown> | null | undefined): void {
@@ -21,6 +62,23 @@ function assertSessionStatus(values: Record<string, unknown> | null | undefined)
     }).withGrpcCode(GrpcCode.InvalidArgument);
   }
   values.Status = raw;
+}
+
+/** Client CRUD cannot set the login-time client IP. */
+function assertSessionIpWriteAllowed(values: Record<string, unknown> | null | undefined): void {
+  if (!values || !Object.prototype.hasOwnProperty.call(values, 'IpAddress')) return;
+  if (isServerTrustedSessionIpWrite()) return;
+  throw newAuthError({
+    code: AuthErrCode.VALIDATION_FAILED,
+    message: _t('Session IP address is recorded at login and cannot be set by clients', {
+      scope: 'service/models/session',
+    }),
+  }).withGrpcCode(GrpcCode.InvalidArgument);
+}
+
+function assertSessionWriteValues(values: Record<string, unknown> | null | undefined): void {
+  assertSessionStatus(values);
+  assertSessionIpWriteAllowed(values);
 }
 
 /**
@@ -116,12 +174,16 @@ export default class Session extends BaseModel {
   DeviceInfo: Record<string, unknown>;
 
   /**
-   * Client IP address recorded for the session.
+   * Client IP recorded by the server at login.
    */
   @Field({
     type: 'varchar',
     size: 45,
+    copy: false,
     string: _lt('IP Address', { scope: 'auth.model.Session.fields' }),
+    help: _lt('Client IP recorded by the server at login.', {
+      scope: 'auth.model.Session.fields',
+    }),
   })
   IpAddress: string;
 
@@ -180,22 +242,22 @@ export default class Session extends BaseModel {
   Metadata: Record<string, unknown>;
 
   static async Create(value: any, returnFields?: any): Promise<any> {
-    assertSessionStatus(value);
+    assertSessionWriteValues(value);
     return await super.Create(value, returnFields);
   }
 
   static async CreateMany(values: any[], returnFields?: any): Promise<any> {
-    for (const row of values || []) assertSessionStatus(row);
+    for (const row of values || []) assertSessionWriteValues(row);
     return await super.CreateMany(values, returnFields);
   }
 
   static async Update(condition: any, values: any, returnFields?: any, options?: any): Promise<any> {
-    assertSessionStatus(values);
+    assertSessionWriteValues(values);
     return await super.Update(condition, values, returnFields, options);
   }
 
   static async UpdateById(id: string, values: any, returnFields?: any, options?: any): Promise<any> {
-    assertSessionStatus(values);
+    assertSessionWriteValues(values);
     return await super.UpdateById(id, values, returnFields, options);
   }
 

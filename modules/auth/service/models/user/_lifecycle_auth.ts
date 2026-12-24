@@ -9,7 +9,7 @@ import { newAuthError, AuthErrCode, GrpcCode } from '../../error';
 import { _t } from '../../i18n';
 import type Company from '@/base/service/models/company';
 import Role from '../role';
-import Session from '../session';
+import Session, { withTrustedSessionIpWrite } from '../session';
 import Token from '../token';
 import UserRole from '../user_role';
 import { hashInstallPassword, hashPassword, verifyPassword, withPermissionGraphBypass } from './_authz_shared';
@@ -340,18 +340,20 @@ export async function issueLoginTokensAndSession(
     if (!tokenId) {
       throw new Error('Failed to validate issued access token');
     }
-    await Session.Create({
-      UserId: { Id: user.Id },
-      AccessTokenId: tokenId,
-      DeviceInfo: opts.deviceInfo || {},
-      IpAddress: opts.ipAddress || '',
-      ExpiresAt: new Date(tokens.expiresAt),
-      LastActivityAt: new Date(),
-      Status: 'active',
-      Metadata: {
-        rememberMe: !!opts.rememberMe,
-        createdAt: Date.now(),
-      },
+    await withTrustedSessionIpWrite(async () => {
+      await Session.Create({
+        UserId: { Id: user.Id },
+        AccessTokenId: tokenId,
+        DeviceInfo: opts.deviceInfo || {},
+        IpAddress: opts.ipAddress || '',
+        ExpiresAt: new Date(tokens.expiresAt),
+        LastActivityAt: new Date(),
+        Status: 'active',
+        Metadata: {
+          rememberMe: !!opts.rememberMe,
+          createdAt: Date.now(),
+        },
+      });
     });
   }
 

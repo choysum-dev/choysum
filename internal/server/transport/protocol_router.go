@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/choysum-dev/choysum/internal/clientip"
 	"github.com/choysum-dev/choysum/internal/server/middleware/accesslog"
 	"github.com/choysum-dev/choysum/internal/server/middleware/auth/httpauth"
 	gzipmiddleware "github.com/choysum-dev/choysum/internal/server/middleware/gzip"
@@ -100,6 +101,9 @@ func NewProtocolRouter(opts ProtocolRouterOptions) http.Handler {
 			if strings.Contains(r.URL.Path, ".TaskWorker/ExecuteJob") || r.URL.Path == "/auth.JobTokenService/IssueTaskJobToken" {
 				w.WriteHeader(http.StatusNotFound)
 				return
+			}
+			if ip := clientip.Normalize(r.RemoteAddr); ip != "" {
+				r = r.WithContext(clientip.ContextWithIP(r.Context(), ip))
 			}
 			grpcWebHandler.ServeHTTP(w, r)
 			return

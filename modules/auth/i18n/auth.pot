@@ -334,87 +334,92 @@ msgctxt "auth.model.RoleUiResource.fields"
 msgid "UI Resource"
 msgstr ""
 
-#: service/models/session.ts:84
+#: service/models/session.ts:142
 msgctxt "auth.model.Session.fields"
 msgid "Access Token"
 msgstr ""
 
-#: service/models/session.ts:68
+#: service/models/session.ts:126
 msgctxt "auth.model.Session.fields"
 msgid "Access Token ID"
 msgstr ""
 
-#: service/models/session.ts:157
+#: service/models/session.ts:219
 msgctxt "auth.model.Session.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/session.ts:166
+#: service/models/session.ts:228
 msgctxt "auth.model.Session.fields"
 msgid "Active, expired, or revoked. Other values are rejected."
 msgstr ""
 
-#: service/models/session.ts:112
+#: service/models/session.ts:184
+msgctxt "auth.model.Session.fields"
+msgid "Client IP recorded by the server at login."
+msgstr ""
+
+#: service/models/session.ts:170
 msgctxt "auth.model.Session.fields"
 msgid "Client device fingerprint captured at login."
 msgstr ""
 
-#: service/models/session.ts:111
+#: service/models/session.ts:169
 msgctxt "auth.model.Session.fields"
 msgid "Device Info"
 msgstr ""
 
-#: service/models/session.ts:37
+#: service/models/session.ts:95
 msgctxt "auth.model.Session.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/session.ts:158
+#: service/models/session.ts:220
 msgctxt "auth.model.Session.fields"
 msgid "Expired"
 msgstr ""
 
-#: service/models/session.ts:136
+#: service/models/session.ts:198
 msgctxt "auth.model.Session.fields"
 msgid "Expires At"
 msgstr ""
 
-#: service/models/session.ts:124
+#: service/models/session.ts:183
 msgctxt "auth.model.Session.fields"
 msgid "IP Address"
 msgstr ""
 
-#: service/models/session.ts:147
+#: service/models/session.ts:209
 msgctxt "auth.model.Session.fields"
 msgid "Last Activity"
 msgstr ""
 
-#: service/models/session.ts:178
+#: service/models/session.ts:240
 msgctxt "auth.model.Session.fields"
 msgid "Metadata"
 msgstr ""
 
-#: service/models/session.ts:159
+#: service/models/session.ts:221
 msgctxt "auth.model.Session.fields"
 msgid "Revoked"
 msgstr ""
 
-#: service/models/session.ts:165
+#: service/models/session.ts:227
 msgctxt "auth.model.Session.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/session.ts:69
+#: service/models/session.ts:127
 msgctxt "auth.model.Session.fields"
 msgid "Token JTI identifier, not the bearer secret."
 msgstr ""
 
-#: service/models/session.ts:85
+#: service/models/session.ts:143
 msgctxt "auth.model.Session.fields"
 msgid "Token row whose Token ID equals the session access-token JTI."
 msgstr ""
 
-#: service/models/session.ts:56
+#: service/models/session.ts:114
 msgctxt "auth.model.Session.fields"
 msgid "User"
 msgstr ""
@@ -494,212 +499,212 @@ msgctxt "auth.model.Token.fields"
 msgid "User"
 msgstr ""
 
-#: service/models/user/user.ts:406
+#: service/models/user/user.ts:414
 msgctxt "auth.model.User.fields"
 msgid "Accessible Companies"
 msgstr ""
 
-#: service/models/user/user.ts:501
+#: service/models/user/user.ts:509
 msgctxt "auth.model.User.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/user/user.ts:472
+#: service/models/user/user.ts:480
 msgctxt "auth.model.User.fields"
 msgid "Active Company"
 msgstr ""
 
-#: service/models/user/user.ts:324
+#: service/models/user/user.ts:332
 msgctxt "auth.model.User.fields"
 msgid "Active base.Language row used for terminology."
 msgstr ""
 
-#: service/models/user/user.ts:309
+#: service/models/user/user.ts:317
 msgctxt "auth.model.User.fields"
 msgid "Avatar"
 msgstr ""
 
-#: service/models/user/user.ts:371
+#: service/models/user/user.ts:379
 msgctxt "auth.model.User.fields"
 msgid "Comfortable"
 msgstr ""
 
-#: service/models/user/user.ts:372
+#: service/models/user/user.ts:380
 msgctxt "auth.model.User.fields"
 msgid "Compact"
 msgstr ""
 
-#: service/models/user/user.ts:407
+#: service/models/user/user.ts:415
 msgctxt "auth.model.User.fields"
 msgid "Companies granted to this user. Computed from company-specific role grants."
 msgstr ""
 
-#: service/models/user/user.ts:473
+#: service/models/user/user.ts:481
 msgctxt "auth.model.User.fields"
 msgid "Company used for current write operations; switched via SwitchCompanyScope."
 msgstr ""
 
-#: service/models/user/user.ts:635
+#: service/models/user/user.ts:643
 msgctxt "auth.model.User.fields"
 msgid "Company-scoped and global role grants for this user."
 msgstr ""
 
-#: service/models/user/user.ts:353
+#: service/models/user/user.ts:361
 msgctxt "auth.model.User.fields"
 msgid "Dark"
 msgstr ""
 
-#: service/models/user/user.ts:376
+#: service/models/user/user.ts:384
 msgctxt "auth.model.User.fields"
 msgid "Density"
 msgstr ""
 
-#: service/models/user/user.ts:339
+#: service/models/user/user.ts:347
 msgctxt "auth.model.User.fields"
 msgid "Display timezone; empty uses browser timezone on first login."
 msgstr ""
 
-#: service/models/user/user.ts:204
+#: service/models/user/user.ts:212
 msgctxt "auth.model.User.fields"
 msgid "Email"
 msgstr ""
 
-#: service/models/user/user.ts:486
+#: service/models/user/user.ts:494
 msgctxt "auth.model.User.fields"
 msgid "Enabled Companies"
 msgstr ""
 
-#: service/models/user/user.ts:255
+#: service/models/user/user.ts:263
 msgctxt "auth.model.User.fields"
 msgid "First Name"
 msgstr ""
 
-#: service/models/user/user.ts:276
+#: service/models/user/user.ts:284
 msgctxt "auth.model.User.fields"
 msgid "Full Name"
 msgstr ""
 
-#: service/models/user/user.ts:244
+#: service/models/user/user.ts:252
 msgctxt "auth.model.User.fields"
 msgid "Has Usable Password"
 msgstr ""
 
-#: service/models/user/user.ts:392
+#: service/models/user/user.ts:400
 msgctxt "auth.model.User.fields"
 msgid "Home company for this user. Distinct from additional companies and from the active write company."
 msgstr ""
 
-#: service/models/user/user.ts:323
+#: service/models/user/user.ts:331
 msgctxt "auth.model.User.fields"
 msgid "Language"
 msgstr ""
 
-#: service/models/user/user.ts:525
+#: service/models/user/user.ts:533
 msgctxt "auth.model.User.fields"
 msgid "Last Login"
 msgstr ""
 
-#: service/models/user/user.ts:266
+#: service/models/user/user.ts:274
 msgctxt "auth.model.User.fields"
 msgid "Last Name"
 msgstr ""
 
-#: service/models/user/user.ts:352
+#: service/models/user/user.ts:360
 msgctxt "auth.model.User.fields"
 msgid "Light"
 msgstr ""
 
-#: service/models/user/user.ts:589
+#: service/models/user/user.ts:597
 msgctxt "auth.model.User.fields"
 msgid "Number of access tokens for this user that are not revoked."
 msgstr ""
 
-#: service/models/user/user.ts:561
+#: service/models/user/user.ts:569
 msgctxt "auth.model.User.fields"
 msgid "Number of login sessions for this user."
 msgstr ""
 
-#: service/models/user/user.ts:231
+#: service/models/user/user.ts:239
 msgctxt "auth.model.User.fields"
 msgid "Password Hash"
 msgstr ""
 
-#: service/models/user/user.ts:216
+#: service/models/user/user.ts:224
 msgctxt "auth.model.User.fields"
 msgid "Phone"
 msgstr ""
 
-#: service/models/user/user.ts:391
+#: service/models/user/user.ts:399
 msgctxt "auth.model.User.fields"
 msgid "Primary Company"
 msgstr ""
 
-#: service/models/user/user.ts:487
+#: service/models/user/user.ts:495
 msgctxt "auth.model.User.fields"
 msgid "Readable company scope for the current session; switched via SwitchCompanyScope."
 msgstr ""
 
-#: service/models/user/user.ts:634
+#: service/models/user/user.ts:642
 msgctxt "auth.model.User.fields"
 msgid "Role Grants"
 msgstr ""
 
-#: service/models/user/user.ts:623
+#: service/models/user/user.ts:631
 msgctxt "auth.model.User.fields"
 msgid "Roles"
 msgstr ""
 
-#: service/models/user/user.ts:560
+#: service/models/user/user.ts:568
 msgctxt "auth.model.User.fields"
 msgid "Session Count"
 msgstr ""
 
-#: service/models/user/user.ts:536
+#: service/models/user/user.ts:544
 msgctxt "auth.model.User.fields"
 msgid "Sessions"
 msgstr ""
 
-#: service/models/user/user.ts:377
+#: service/models/user/user.ts:385
 msgctxt "auth.model.User.fields"
 msgid "Spacing density for lists and the app shell."
 msgstr ""
 
-#: service/models/user/user.ts:354
+#: service/models/user/user.ts:362
 msgctxt "auth.model.User.fields"
 msgid "System"
 msgstr ""
 
-#: service/models/user/user.ts:514
+#: service/models/user/user.ts:522
 msgctxt "auth.model.User.fields"
 msgid "System User"
 msgstr ""
 
-#: service/models/user/user.ts:358
+#: service/models/user/user.ts:366
 msgctxt "auth.model.User.fields"
 msgid "Theme"
 msgstr ""
 
-#: service/models/user/user.ts:338
+#: service/models/user/user.ts:346
 msgctxt "auth.model.User.fields"
 msgid "Time Zone"
 msgstr ""
 
-#: service/models/user/user.ts:588
+#: service/models/user/user.ts:596
 msgctxt "auth.model.User.fields"
 msgid "Token Count"
 msgstr ""
 
-#: service/models/user/user.ts:549
+#: service/models/user/user.ts:557
 msgctxt "auth.model.User.fields"
 msgid "Tokens"
 msgstr ""
 
-#: service/models/user/user.ts:359
+#: service/models/user/user.ts:367
 msgctxt "auth.model.User.fields"
 msgid "UI color theme (light, dark, or follow the system)."
 msgstr ""
 
-#: service/models/user/user.ts:192
+#: service/models/user/user.ts:200
 msgctxt "auth.model.User.fields"
 msgid "Username"
 msgstr ""
@@ -847,22 +852,27 @@ msgctxt "service/models/role_ui_resource"
 msgid "invalid RoleUiResource Allow: must be a boolean"
 msgstr ""
 
-#: service/models/session.ts:215
+#: service/models/session.ts:277
 msgctxt "service/models/session"
 msgid "Failed to revoke session"
 msgstr ""
 
-#: service/models/session.ts:244
+#: service/models/session.ts:306
 msgctxt "service/models/session"
 msgid "Failed to revoke user sessions"
 msgstr ""
 
-#: service/models/session.ts:44
+#: service/models/session.ts:102
 msgctxt "service/models/session"
 msgid "Session"
 msgstr ""
 
-#: service/models/session.ts:20
+#: service/models/session.ts:73
+msgctxt "service/models/session"
+msgid "Session IP address is recorded at login and cannot be set by clients"
+msgstr ""
+
+#: service/models/session.ts:61
 msgctxt "service/models/session"
 msgid "Session status must be active, expired, or revoked"
 msgstr ""
@@ -922,37 +932,37 @@ msgctxt "service/models/token"
 msgid "userId is required"
 msgstr ""
 
-#: service/models/user/user.ts:164
+#: service/models/user/user.ts:172
 msgctxt "service/models/user"
 msgid "%s requires a payload"
 msgstr ""
 
-#: service/models/user/user.ts:1778
+#: service/models/user/user.ts:1781
 msgctxt "service/models/user"
 msgid "Account is disabled"
 msgstr ""
 
-#: service/models/user/user.ts:1104
+#: service/models/user/user.ts:1112
 msgctxt "service/models/user"
 msgid "Client-hashed password cannot update multiple users"
 msgstr ""
 
-#: service/models/user/user.ts:1337
+#: service/models/user/user.ts:1345
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a password string"
 msgstr ""
 
-#: service/models/user/user.ts:1329
+#: service/models/user/user.ts:1337
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a username"
 msgstr ""
 
-#: service/models/user/user.ts:1317
+#: service/models/user/user.ts:1325
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Admin object"
 msgstr ""
 
-#: service/models/user/user.ts:1323
+#: service/models/user/user.ts:1331
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Organization object"
 msgstr ""
@@ -967,82 +977,77 @@ msgctxt "service/models/user"
 msgid "Current password is required"
 msgstr ""
 
-#: service/models/user/user.ts:1802
+#: service/models/user/user.ts:1805
 msgctxt "service/models/user"
 msgid "Failed to change password"
 msgstr ""
 
-#: service/models/user/user.ts:2153
+#: service/models/user/user.ts:2156
 msgctxt "service/models/user"
 msgid "Failed to compute field rule spec"
 msgstr ""
 
-#: service/models/user/user.ts:1860
+#: service/models/user/user.ts:1863
 msgctxt "service/models/user"
 msgid "Failed to set password"
 msgstr ""
 
-#: service/models/user/user.ts:655
+#: service/models/user/user.ts:663
 msgctxt "service/models/user"
 msgid "Invalid IANA timezone: %s"
 msgstr ""
 
-#: service/models/user/user.ts:2134
+#: service/models/user/user.ts:2137
 msgctxt "service/models/user"
 msgid "Invalid model full name; expected \"<app>.<Model>\""
 msgstr ""
 
-#: service/models/user/user.ts:770
+#: service/models/user/user.ts:778
 msgctxt "service/models/user"
 msgid "Invalid or inactive language: %s"
 msgstr ""
 
-#: service/models/user/user.ts:1450
+#: service/models/user/user.ts:1459
 msgctxt "service/models/user"
 msgid "Login requires a boolean RememberMe"
 msgstr ""
 
-#: service/models/user/user.ts:1456
-msgctxt "service/models/user"
-msgid "Login requires a string IpAddress"
-msgstr ""
-
-#: service/models/user/user.ts:1463
+#: service/models/user/user.ts:1466
 msgctxt "service/models/user"
 msgid "Login requires an object DeviceInfo"
 msgstr ""
 
-#: service/models/user/user.ts:1444
+#: service/models/user/user.ts:1453
 msgctxt "service/models/user"
 msgid "Login requires username and password"
 msgstr ""
 
-#: service/models/user/user.ts:1899
+#: service/models/user/user.ts:1902
 msgctxt "service/models/user"
 msgid "Logout failed"
 msgstr ""
 
-#: service/models/user/user.ts:1880
+#: service/models/user/user.ts:1883
 msgctxt "service/models/user"
 msgid "Logout requires a boolean AllDevices"
 msgstr ""
 
-#: service/models/user/user.ts:1873
+#: service/models/user/user.ts:1876
 msgctxt "service/models/user"
 msgid "Logout requires a token string"
 msgstr ""
 
-#: service/models/user/user.ts:1888
+#: service/models/user/user.ts:1891
 msgctxt "service/models/user"
 msgid "Logout requires an object DeviceInfo"
 msgstr ""
 
-#: service/models/user/user.ts:2118
+#: service/models/user/user.ts:2121
 msgctxt "service/models/user"
 msgid "Missing identity information (userId)"
 msgstr ""
 
-#: service/models/user/user.ts:2126
+#: service/models/user/user.ts:2129
 msgctxt "service/models/user"
 msgid "Missing model name (model)"
 msgstr ""
@@ -1063,7 +1068,7 @@ msgctxt "service/models/user"
 msgid "New password must differ from the current password"
 msgstr ""
 
-#: service/models/user/user.ts:1833
+#: service/models/user/user.ts:1836
 msgctxt "service/models/user"
 msgid "Not allowed to set password for this user"
 msgstr ""
@@ -1084,52 +1089,52 @@ msgctxt "service/models/user"
 msgid "Password must be at least %s characters"
 msgstr ""
 
-#: service/models/user/user.ts:699
+#: service/models/user/user.ts:707
 msgctxt "service/models/user"
 msgid "Primary company is required"
 msgstr ""
 
-#: service/models/user/user.ts:716
+#: service/models/user/user.ts:724
 msgctxt "service/models/user"
 msgid "Primary company must be included in the user company grants"
 msgstr ""
 
-#: service/models/user/user.ts:1563
+#: service/models/user/user.ts:1566
 msgctxt "service/models/user"
 msgid "RefreshTokens requires a refresh token"
 msgstr ""
 
-#: service/models/user/user.ts:1367
+#: service/models/user/user.ts:1375
 msgctxt "service/models/user"
 msgid "Register requires a User object"
 msgstr ""
 
-#: service/models/user/user.ts:1373
+#: service/models/user/user.ts:1381
 msgctxt "service/models/user"
 msgid "Register requires a password string"
 msgstr ""
 
-#: service/models/user/user.ts:1379
+#: service/models/user/user.ts:1387
 msgctxt "service/models/user"
 msgid "Self-registration is disabled"
 msgstr ""
 
-#: service/models/user/user.ts:1817
+#: service/models/user/user.ts:1820
 msgctxt "service/models/user"
 msgid "SetPassword requires UserId"
 msgstr ""
 
-#: service/models/user/user.ts:1745
+#: service/models/user/user.ts:1748
 msgctxt "service/models/user"
 msgid "Switch company scope failed"
 msgstr ""
 
-#: service/models/user/user.ts:1594
+#: service/models/user/user.ts:1597
 msgctxt "service/models/user"
 msgid "SwitchCompanyScope requires an ActiveCompanyId"
 msgstr ""
 
-#: service/models/user/user.ts:1575
+#: service/models/user/user.ts:1578
 msgctxt "service/models/user"
 msgid "Token refresh failed"
 msgstr ""
@@ -1144,49 +1149,49 @@ msgctxt "service/models/user"
 msgid "User creation failed: missing user id"
 msgstr ""
 
-#: service/models/user/user.ts:1603
-#: service/models/user/user.ts:1760
+#: service/models/user/user.ts:1606
+#: service/models/user/user.ts:1763
 msgctxt "service/models/user"
 msgid "User is not logged in"
 msgstr ""
 
-#: service/models/user/user.ts:1772
-#: service/models/user/user.ts:1842
+#: service/models/user/user.ts:1775
+#: service/models/user/user.ts:1845
 msgctxt "service/models/user"
 msgid "User not found"
 msgstr ""
 
-#: service/models/user/user.ts:1078
+#: service/models/user/user.ts:1086
 msgctxt "service/models/user"
 msgid "User.Update with Grants only supports a single record"
 msgstr ""
 
-#: service/models/user/user.ts:1620
+#: service/models/user/user.ts:1623
 msgctxt "service/models/user"
 msgid "activeCompanyId cannot be empty"
 msgstr ""
 
-#: service/models/user/user.ts:1670
+#: service/models/user/user.ts:1673
 msgctxt "service/models/user"
 msgid "activeCompanyId is outside the allowed company scope"
 msgstr ""
 
-#: service/models/user/user.ts:1685
+#: service/models/user/user.ts:1688
 msgctxt "service/models/user"
 msgid "activeCompanyId must be included in enabledCompanyIds"
 msgstr ""
 
-#: service/models/user/user.ts:803
+#: service/models/user/user.ts:811
 msgctxt "service/models/user"
 msgid "company scope violation"
 msgstr ""
 
-#: service/models/user/user.ts:1654
+#: service/models/user/user.ts:1657
 msgctxt "service/models/user"
 msgid "enabledCompanyIds contains an unauthorized company"
 msgstr ""
 
-#: service/models/user/user.ts:1638
+#: service/models/user/user.ts:1641
 msgctxt "service/models/user"
 msgid "enabledCompanyIds must be a string[] or omitted"
 msgstr ""
@@ -1257,7 +1262,7 @@ msgid "Username, email, or phone is already in use"
 msgstr ""
 
 #: service/models/user/_lifecycle_auth.ts:301
-#: service/models/user/_lifecycle_auth.ts:390
+#: service/models/user/_lifecycle_auth.ts:392
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "Account is disabled"
 msgstr ""
@@ -1267,8 +1272,8 @@ msgctxt "service/models/user/_lifecycle_auth"
 msgid "Email is already registered"
 msgstr ""
 
-#: service/models/user/_lifecycle_auth.ts:376
-#: service/models/user/_lifecycle_auth.ts:409
+#: service/models/user/_lifecycle_auth.ts:378
+#: service/models/user/_lifecycle_auth.ts:411
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "Invalid token payload: missing user id"
 msgstr ""
@@ -1288,7 +1293,7 @@ msgctxt "service/models/user/_lifecycle_auth"
 msgid "Registration failed: auth.user role is not initialized; load auth bootstrap data first"
 msgstr ""
 
-#: service/models/user/_lifecycle_auth.ts:384
+#: service/models/user/_lifecycle_auth.ts:386
 msgctxt "service/models/user/_lifecycle_auth"
 msgid "User not found"
 msgstr ""
@@ -1397,12 +1402,12 @@ msgctxt "service/models/user/_system_user"
 msgid "System user cannot be modified"
 msgstr ""
 
-#: service/models/user/user.ts:1504
+#: service/models/user/user.ts:1507
 msgctxt "service/models/user@Login"
 msgid "Login failed: unable to create token pair"
 msgstr ""
 
-#: service/models/user/user.ts:1429
+#: service/models/user/user.ts:1437
 msgctxt "service/models/user@Register"
 msgid "User registration failed"
 msgstr ""
@@ -1814,7 +1819,7 @@ msgctxt "web/menu/menus"
 msgid "Access Control"
 msgstr ""
 
-#: web/menu/menus.ts:78
+#: web/menu/menus.ts:72
 msgctxt "web/menu/menus"
 msgid "Access Rules"
 msgstr ""
@@ -1859,7 +1864,7 @@ msgctxt "web/menu/menus"
 msgid "Records"
 msgstr ""
 
-#: web/menu/menus.ts:71
+#: web/menu/menus.ts:77
 msgctxt "web/menu/menus"
 msgid "Role Grants"
 msgstr ""
@@ -2704,7 +2709,7 @@ msgctxt "web/route/routes"
 msgid "Users"
 msgstr ""
 
-#: web/stores/auth/actions.ts:670
+#: web/stores/auth/actions.ts:668
 msgctxt "web/stores/auth/actions"
 msgid "Cannot load user details: missing userId"
 msgstr ""
@@ -2714,7 +2719,7 @@ msgctxt "web/stores/auth/actions"
 msgid "CompleteInitialSetup returned an invalid response"
 msgstr ""
 
-#: web/stores/auth/actions.ts:825
+#: web/stores/auth/actions.ts:823
 msgctxt "web/stores/auth/actions"
 msgid "Failed to initialize auth"
 msgstr ""
@@ -2734,12 +2739,12 @@ msgctxt "web/stores/auth/actions"
 msgid "Failed to load permission state"
 msgstr ""
 
-#: web/stores/auth/actions.ts:739
+#: web/stores/auth/actions.ts:737
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load user details"
 msgstr ""
 
-#: web/stores/auth/actions.ts:650
+#: web/stores/auth/actions.ts:648
 msgctxt "web/stores/auth/actions"
 msgid "Failed to refresh token"
 msgstr ""
@@ -2759,22 +2764,22 @@ msgctxt "web/stores/auth/actions"
 msgid "Initial setup failed"
 msgstr ""
 
-#: web/stores/auth/actions.ts:478
+#: web/stores/auth/actions.ts:476
 msgctxt "web/stores/auth/actions"
 msgid "Invalid login response"
 msgstr ""
 
-#: web/stores/auth/actions.ts:515
+#: web/stores/auth/actions.ts:513
 msgctxt "web/stores/auth/actions"
 msgid "Login failed"
 msgstr ""
 
-#: web/stores/auth/actions.ts:556
+#: web/stores/auth/actions.ts:554
 msgctxt "web/stores/auth/actions"
 msgid "Logout failed, but local state was cleared"
 msgstr ""
 
-#: web/stores/auth/actions.ts:580
+#: web/stores/auth/actions.ts:578
 msgctxt "web/stores/auth/actions"
 msgid "No refresh token is available"
 msgstr ""
@@ -2784,7 +2789,7 @@ msgctxt "web/stores/auth/actions"
 msgid "Not authenticated; cannot switch company scope"
 msgstr ""
 
-#: web/stores/auth/actions.ts:608
+#: web/stores/auth/actions.ts:606
 msgctxt "web/stores/auth/actions"
 msgid "RefreshTokens returned an invalid response"
 msgstr ""
@@ -2799,7 +2804,7 @@ msgctxt "web/stores/auth/actions"
 msgid "Registration failed"
 msgstr ""
 
-#: web/stores/auth/actions.ts:545
+#: web/stores/auth/actions.ts:543
 msgctxt "web/stores/auth/actions"
 msgid "Server-side logout failed, but local state was cleared"
 msgstr ""
@@ -3007,7 +3012,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:113
+#: web/views/RoleFormView.vue:105
 msgctxt "web/views/RoleFormView"
 msgid "Explicit deny stays on Access Rules → UI Resources."
 msgstr ""
@@ -3022,17 +3027,17 @@ msgctxt "web/views/RoleFormView"
 msgid "Methods already denied"
 msgstr ""
 
-#: web/views/RoleFormView.vue:300
+#: web/views/RoleFormView.vue:305
 msgctxt "web/views/RoleFormView"
 msgid "Missing actions"
 msgstr ""
 
-#: web/views/RoleFormView.vue:298
+#: web/views/RoleFormView.vue:303
 msgctxt "web/views/RoleFormView"
 msgid "Missing menus"
 msgstr ""
 
-#: web/views/RoleFormView.vue:301
+#: web/views/RoleFormView.vue:306
 msgctxt "web/views/RoleFormView"
 msgid "Missing menus, routes, or actions"
 msgstr ""
@@ -3042,39 +3047,39 @@ msgctxt "web/views/RoleFormView"
 msgid "Missing methods"
 msgstr ""
 
-#: web/views/RoleFormView.vue:299
+#: web/views/RoleFormView.vue:304
 msgctxt "web/views/RoleFormView"
 msgid "Missing routes"
 msgstr ""
 
-#: web/views/RoleFormView.vue:99
+#: web/views/RoleFormView.vue:91
 msgctxt "web/views/RoleFormView"
 msgid "No UI resource grants in this tree"
 msgstr ""
 
-#: web/views/RoleFormView.vue:49
+#: web/views/RoleFormView.vue:41
 msgctxt "web/views/RoleFormView"
 msgid "No UI resource grants; Service permissions may still apply"
 msgstr ""
 
-#: web/views/RoleFormView.vue:79
+#: web/views/RoleFormView.vue:71
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; Service permissions or UI resource grants may still apply"
 msgstr ""
 
-#: web/views/RoleFormView.vue:64
+#: web/views/RoleFormView.vue:56
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; UI resource grants may still apply"
 msgstr ""
 
-#: web/views/RoleFormView.vue:59
-#: web/views/RoleFormView.vue:90
+#: web/views/RoleFormView.vue:51
+#: web/views/RoleFormView.vue:82
 msgctxt "web/views/RoleFormView"
 msgid "Open Service Permissions"
 msgstr ""
 
-#: web/views/RoleFormView.vue:74
-#: web/views/RoleFormView.vue:93
+#: web/views/RoleFormView.vue:66
+#: web/views/RoleFormView.vue:85
 msgctxt "web/views/RoleFormView"
 msgid "Open UI resource grants"
 msgstr ""
@@ -3084,7 +3089,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Permissions are incomplete"
 msgstr ""
 
-#: web/views/RoleFormView.vue:42
+#: web/views/RoleFormView.vue:116
 msgctxt "web/views/RoleFormView"
 msgid "Record, field, and method grants are deny-by-default."
 msgstr ""
@@ -3104,7 +3109,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Save without completing"
 msgstr ""
 
-#: web/views/RoleFormView.vue:103
+#: web/views/RoleFormView.vue:95
 msgctxt "web/views/RoleFormView"
 msgid "Select Global, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
 msgstr ""
@@ -3114,27 +3119,27 @@ msgctxt "web/views/RoleFormView"
 msgid "Select Role"
 msgstr ""
 
-#: web/views/RoleFormView.vue:38
+#: web/views/RoleFormView.vue:112
 msgctxt "web/views/RoleFormView"
 msgid "Service Permissions"
 msgstr ""
 
-#: web/views/RoleFormView.vue:68
+#: web/views/RoleFormView.vue:60
 msgctxt "web/views/RoleFormView"
 msgid "This role has UI resource grants editable on this tree. Select a menu to review switches, or open Access Rules → UI Resources for the cross-role ledger."
 msgstr ""
 
-#: web/views/RoleFormView.vue:53
+#: web/views/RoleFormView.vue:45
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Service Permissions to review, or select a menu here to turn on UI access switches."
 msgstr ""
 
-#: web/views/RoleFormView.vue:83
+#: web/views/RoleFormView.vue:75
 msgctxt "web/views/RoleFormView"
 msgid "This role has service permissions or UI resource grants. Review those grants, or select a menu here to turn on UI access switches."
 msgstr ""
 
-#: web/views/RoleFormView.vue:46
+#: web/views/RoleFormView.vue:38
 msgctxt "web/views/RoleFormView"
 msgid "UI Permissions"
 msgstr ""
@@ -3660,17 +3665,17 @@ msgctxt "web/views/TokenListView"
 msgid "View switcher"
 msgstr ""
 
-#: web/views/UserFormView.vue:40
+#: web/views/UserFormView.vue:46
 msgctxt "web/views/UserFormView"
 msgid "Access"
 msgstr ""
 
-#: web/views/UserFormView.vue:32
+#: web/views/UserFormView.vue:38
 msgctxt "web/views/UserFormView"
 msgid "Access Tokens"
 msgstr ""
 
-#: web/views/UserFormView.vue:81
+#: web/views/UserFormView.vue:87
 msgctxt "web/views/UserFormView"
 msgid "Appearance"
 msgstr ""
@@ -3701,22 +3706,22 @@ msgctxt "web/views/UserFormView"
 msgid "Edit User"
 msgstr ""
 
-#: web/views/UserFormView.vue:70
+#: web/views/UserFormView.vue:76
 msgctxt "web/views/UserFormView"
 msgid "Locale"
 msgstr ""
 
-#: web/views/UserFormView.vue:31
+#: web/views/UserFormView.vue:37
 msgctxt "web/views/UserFormView"
 msgid "Login Sessions"
 msgstr ""
 
-#: web/views/UserFormView.vue:53
+#: web/views/UserFormView.vue:59
 msgctxt "web/views/UserFormView"
 msgid "Preferences"
 msgstr ""
 
-#: web/views/UserFormView.vue:56
+#: web/views/UserFormView.vue:62
 msgctxt "web/views/UserFormView"
 msgid "Profile"
 msgstr ""
@@ -3726,7 +3731,7 @@ msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/UserFormView.vue:76
+#: web/views/UserFormView.vue:82
 msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr ""

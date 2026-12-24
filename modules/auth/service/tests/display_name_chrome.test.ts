@@ -263,7 +263,6 @@ test('auth chrome DisplayName: Session and Token titles prefix the record id', a
         AccessTokenId: uid('jti'),
         Status: 'active',
         DeviceInfo: { label: 'display-name-test' },
-        IpAddress: '127.0.0.1',
         ExpiresAt: expiresAt,
       } as any,
       ['Id'] as any,

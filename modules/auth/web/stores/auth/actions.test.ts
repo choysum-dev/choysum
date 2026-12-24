@@ -329,9 +329,39 @@ test('loginImpl: sends the trimmed identifier in the login envelope', async () =
 
   await actions.login('  admin  ', 'secret');
 
-  const payload = mockState._recorders.Login.calls[0].args[0] as { UsernameOrEmail: string; Password: string };
+  const payload = mockState._recorders.Login.calls[0].args[0] as {
+    UsernameOrEmail: string;
+    Password: string;
+    IpAddress?: string;
+    RememberMe?: boolean;
+  };
   expect(payload.UsernameOrEmail).toBe('admin');
   expect(payload.Password).toBe(await hashPasswordClient('secret', 'admin'));
+  expect(payload.IpAddress).toBeUndefined();
+});
+
+test('loginImpl: forwards rememberMe without sending a client IP', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState._recorders.Login.resolve({
+    accessToken: 'new-access',
+    refreshToken: 'new-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  await actions.login('admin', 'secret', true);
+
+  const payload = mockState._recorders.Login.calls[0].args[0] as {
+    IpAddress?: string;
+    RememberMe?: boolean;
+  };
+  expect(payload.RememberMe).toBe(true);
+  expect(payload.IpAddress).toBeUndefined();
 });
 
 test('loginImpl: awaits active initInFlight before clearing auth and logging in', async () => {

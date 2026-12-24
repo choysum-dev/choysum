@@ -494,9 +494,6 @@ test('User session envelopes: reject non-object payloads', async () => {
   await expectValidationFailed(() => User.Login({ UsernameOrEmail: 'admin', Password: '' } as any));
   await expectValidationFailed(() => User.Login({ UsernameOrEmail: 123 as any, Password: 'x' }));
   await expectValidationFailed(() =>
-    User.Login({ UsernameOrEmail: 'admin', Password: 'x', IpAddress: 1 as any })
-  );
-  await expectValidationFailed(() =>
     User.Login({ UsernameOrEmail: 'admin', Password: 'x', DeviceInfo: 1 as any })
   );
   await expectValidationFailed(() => User.RefreshTokens(null as any));
@@ -537,7 +534,6 @@ test('User session envelopes: well-formed payloads pass field checks', async () 
       UsernameOrEmail: 'envelope-no-such-user',
       Password: 'x',
       RememberMe: false,
-      IpAddress: '127.0.0.1',
       DeviceInfo: { label: 'test' },
     })
   );

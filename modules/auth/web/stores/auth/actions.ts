@@ -433,9 +433,8 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
   async function loginImpl(
     username: string,
     password: string,
-    ipAddress = '',
-    deviceInfo: ClientDeviceInfo | Record<string, unknown> | string = '',
-    shouldRemember = false
+    shouldRemember = false,
+    deviceInfo: ClientDeviceInfo | Record<string, unknown> | string = ''
   ): Promise<any> {
     try {
       // If a previous mount (e.g. Login.vue onMounted) has already started
@@ -467,7 +466,6 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
       const response = await state.userStore.Login({
         UsernameOrEmail: normalizedUsername,
         Password: hashedPassword,
-        IpAddress: ipAddress,
         ...(actualDeviceInfo ? { DeviceInfo: actualDeviceInfo } : {}),
         RememberMe: shouldRemember,
       });

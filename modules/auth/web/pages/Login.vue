@@ -208,8 +208,8 @@ async function onLoginSubmit(ctx: { formData: Record<string, unknown> }) {
         password: String(data.Password ?? ''),
         rememberMe: data.RememberMe === true,
         loginFailedMessage: fallback,
-        login: (username, password, csrf, device, rememberMe) =>
-          authStore.login(username, password, csrf, device, rememberMe),
+        login: (username, password, rememberMe) =>
+          authStore.login(username, password, rememberMe),
         setError: setPageError,
       }),
     fallbackMessage: fallback,
