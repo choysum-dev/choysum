@@ -202,7 +202,9 @@ html {
   --choy-field-label-line-height: 1.25;
   /*
    * Form horizontal label track. ChoyCol stack + horizontal Field display:contents
-   * use minmax(min, max-content); long labels cap via label-row max-width (max/width).
+   * use minmax(min, max-content); labels stay one line until the cap.
+   * Long labels cap via label-row max-width (max/width) and wrap inside that cap.
+   * Max fits common English labels plus the help icon (same ceiling as settings).
    * Avoid minmax(var(--min), min(var(--max), max-content)) — Chromium collapses to 1 col.
    * Do not use spanning subgrid for this.
    * --choy-field-label-basis is deprecated (ignored).
@@ -211,7 +213,7 @@ html {
    */
   --choy-field-label-min: 6rem;
   --choy-field-label-basis: 25%; /* deprecated: do not use for track sizing */
-  --choy-field-label-max: 8rem;
+  --choy-field-label-max: 12rem;
   --choy-field-label-control-gap: 0.75rem;
   --choy-field-label-stack-break: 36rem;
 
@@ -325,7 +327,7 @@ html[data-density='compact'] {
   --choy-field-label-inline-gap: 0.2rem;
   --choy-field-label-min: 5.5rem;
   --choy-field-label-basis: 25%; /* deprecated */
-  --choy-field-label-max: 7.5rem;
+  --choy-field-label-max: 12rem;
   --choy-field-label-control-gap: 0.5rem;
   --choy-field-label-stack-break: 36rem;
 }

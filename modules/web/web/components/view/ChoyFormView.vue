@@ -301,7 +301,7 @@ SPDX-License-Identifier: Apache-2.0
 <style scoped>
 /*
  * Settings rows often carry longer CJK labels than dense Form columns.
- * Raise the horizontal label track only under settings presentation.
+ * Keep the horizontal label ceiling at 12rem under settings presentation.
  */
 .choy-settings-view__sheet {
   --choy-field-label-max: 12rem;
