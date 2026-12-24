@@ -551,6 +551,63 @@ export default class User extends AttachmentOwnerMixin {
   Tokens: Token[];
 
   /**
+   * Live session rows for this user. Form stats Browse this count instead of the Sessions collection.
+   */
+  @Field({
+    type: 'int',
+    readonly: true,
+    copy: false,
+    string: _lt('Session Count', { scope: 'auth.model.User.fields' }),
+    help: _lt('Number of login sessions for this user.', {
+      scope: 'auth.model.User.fields',
+    }),
+  })
+  SessionCount: number;
+
+  /** Count of live `auth_session` rows owned by this user. */
+  @SqlCompute<User>('SessionCount')
+  sqlSessionCount() {
+    const selfIdRef = this.$sql.col('auth_user', 'Id');
+    return sql<unknown>`
+      (
+        select count(*)
+        from auth_session s
+        where s.user_id = ${selfIdRef}
+          and s.deleted_at is null
+      )
+    `;
+  }
+
+  /**
+   * Live, not-revoked tokens for this user. Matches the Tokens OneToMany condition.
+   */
+  @Field({
+    type: 'int',
+    readonly: true,
+    copy: false,
+    string: _lt('Token Count', { scope: 'auth.model.User.fields' }),
+    help: _lt('Number of access tokens for this user that are not revoked.', {
+      scope: 'auth.model.User.fields',
+    }),
+  })
+  TokenCount: number;
+
+  /** Count of live `auth_token` rows owned by this user with revoked = false. */
+  @SqlCompute<User>('TokenCount')
+  sqlTokenCount() {
+    const selfIdRef = this.$sql.col('auth_user', 'Id');
+    return sql<unknown>`
+      (
+        select count(*)
+        from auth_token t
+        where t.user_id = ${selfIdRef}
+          and t.deleted_at is null
+          and t.revoked = false
+      )
+    `;
+  }
+
+  /**
    * Roles granted to the user through the auth graph.
    */
   @Field({

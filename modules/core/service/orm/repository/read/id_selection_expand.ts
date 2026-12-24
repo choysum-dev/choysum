@@ -19,6 +19,7 @@ export type IdExpandPlan = IdExpandEntry[];
 
 type SearchableService = {
   Search: (condition: unknown, options?: unknown) => Promise<unknown>;
+  BrowseMany?: (ids: string[], fields?: unknown) => Promise<unknown>;
 };
 
 export type IdExpandDial = (fullModelName: string) => SearchableService | null | undefined;
@@ -215,6 +216,17 @@ export async function expandManyToOneIdSelection(
     const leaves = mergeLeaves(undefined, entry.leaves || []);
     const byId = new Map<string, ObjectRecord>();
 
+    const ingestRows = (rows: unknown) => {
+      if (!Array.isArray(rows)) return;
+      for (const row of rows) {
+        const rec = asObjectRecord(row);
+        if (!rec) continue;
+        const id = String(rec.Id ?? '').trim();
+        if (!id) continue;
+        byId.set(id, rec);
+      }
+    };
+
     try {
       const svc = dialFn(targetModel);
       if (!svc || typeof svc.Search !== 'function') continue;
@@ -222,17 +234,22 @@ export async function expandManyToOneIdSelection(
       for (let i = 0; i < ids.length; i += ID_SELECTION_EXPAND_IN_CHUNK) {
         const chunk = ids.slice(i, i + ID_SELECTION_EXPAND_IN_CHUNK);
         try {
-          const rows = await svc.Search(['Id', 'in', chunk], { fields: leaves });
-          if (!Array.isArray(rows)) continue;
-          for (const row of rows) {
-            const rec = asObjectRecord(row);
-            if (!rec) continue;
-            const id = String(rec.Id ?? '').trim();
-            if (!id) continue;
-            byId.set(id, rec);
-          }
+          ingestRows(await svc.Search(['Id', 'in', chunk], { fields: leaves }));
         } catch {
           // Keep earlier chunks; this chunk stays scalar on the host rows.
+        }
+      }
+
+      // Search can omit rows that Browse still allows (for example system users).
+      const missing = ids.filter(id => !byId.has(id));
+      if (missing.length > 0 && typeof svc.BrowseMany === 'function') {
+        for (let i = 0; i < missing.length; i += ID_SELECTION_EXPAND_IN_CHUNK) {
+          const chunk = missing.slice(i, i + ID_SELECTION_EXPAND_IN_CHUNK);
+          try {
+            ingestRows(await svc.BrowseMany(chunk, leaves));
+          } catch {
+            // Keep Search hits; unresolved ids stay scalar.
+          }
         }
       }
     } catch {

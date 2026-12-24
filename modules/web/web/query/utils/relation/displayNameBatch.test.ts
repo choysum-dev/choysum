@@ -29,6 +29,25 @@ test('batchLoadRefRecordsByModel maps Id to records and skips empty sets', async
   expect(lookups.has('base.Language')).toBe(false);
 });
 
+test('batchLoadRefRecordsByModel BrowseMany fills ids that Search omits', async () => {
+  const browsed: string[][] = [];
+  const createModelStore = () =>
+    ({
+      Search: async () => [],
+      BrowseMany: async (ids: string[]) => {
+        browsed.push(ids);
+        return ids.map(Id => ({ Id, DisplayName: 'choybot' }));
+      },
+    }) as any;
+
+  const lookups = await batchLoadRefRecordsByModel(
+    new Map([['auth.User', new Set(['sys-1'])]]),
+    createModelStore
+  );
+  expect(browsed).toEqual([['sys-1']]);
+  expect(lookups.get('auth.User')?.get('sys-1')).toEqual({ Id: 'sys-1', DisplayName: 'choybot' });
+});
+
 test('batchLoadRefRecordsByModel tolerates target Search failures', async () => {
   const createModelStore = () =>
     ({

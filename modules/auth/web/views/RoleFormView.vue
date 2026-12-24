@@ -15,7 +15,12 @@ SPDX-License-Identifier: Apache-2.0
     @mode-change="onFormModeChange"
   >
     <template #default="{ formData }">
-      <div ref="sheetEl" data-anchor="choy.form.sheet" class="min-h-full">
+      <div
+        ref="sheetEl"
+        data-anchor="choy.form.sheet"
+        class="min-h-full"
+        :data-form-id="bindFormDraft(formData)"
+      >
         <!-- Sheet chrome (outside ChoySection); action-bar title stays DisplayName. -->
         <div data-testid="role-form-identity">
           <ChoyFormSheetHeader>
@@ -392,6 +397,7 @@ const HEAVY_TAB_COMPANION_PATHS = [
   'UiResources.Allow',
   'UiResources.MetaApplicationId',
   'UiResources.MetaUiResourceId',
+  'IsSystem',
 ] as const;
 let registeredHeavyTabStoreId = '';
 /** Drop companion Browse paths registered for deferred Role form tabs. */
@@ -428,11 +434,9 @@ onBeforeUnmount(() => {
   }
 });
 
-/** Existing-record browse of IsSystem: pending until known (fail closed for system locks). */
-const systemLookup = ref<'pending' | 'ready'>('pending');
-const loadedIsSystem = ref(false);
+/** Form draft from ChoyFormView; IsSystem comes from the main Browse companion. */
+const formDraft = ref<Record<string, unknown>>({});
 const formControllerMode = ref<ViewMode | undefined>(undefined);
-let browseSeq = 0;
 
 function onFormModeChange(payload: { mode: ViewMode }) {
   formControllerMode.value = payload.mode;
@@ -444,35 +448,36 @@ const existingRecordId = computed(() => {
   return id;
 });
 
-async function refreshSystemFlag() {
-  const id = existingRecordId.value;
-  const seq = ++browseSeq;
-  if (!id) {
-    systemLookup.value = 'ready';
-    loadedIsSystem.value = false;
-    return;
+/** Keep Id/IsSystem from the form draft; return Id for a template bind. */
+function bindFormDraft(formData: unknown): string {
+  const row = formData && typeof formData === 'object' ? (formData as Record<string, unknown>) : {};
+  const next = {
+    Id: row.Id,
+    IsSystem: row.IsSystem,
+  };
+  const prev = formDraft.value;
+  if (prev.Id !== next.Id || prev.IsSystem !== next.IsSystem) {
+    formDraft.value = next;
   }
-  systemLookup.value = 'pending';
-  loadedIsSystem.value = false;
-  try {
-    const row = (await store.Browse(id, ['Id', 'IsSystem'])) as Partial<Role> | null;
-    if (seq !== browseSeq) return;
-    loadedIsSystem.value = row?.IsSystem === true;
-    systemLookup.value = 'ready';
-  } catch {
-    if (seq !== browseSeq) return;
-    systemLookup.value = 'pending';
-    loadedIsSystem.value = false;
-  }
+  return String(next.Id ?? '').trim();
 }
 
-watch(
-  () => [props.recordId, route.params.id, props.viewMode] as const,
-  () => {
-    void refreshSystemFlag();
-  },
-  { immediate: true },
-);
+const draftMatchesRecord = computed(() => {
+  const id = existingRecordId.value;
+  if (!id) return false;
+  const draftId = String(formDraft.value.Id ?? '').trim();
+  return !draftId || draftId === id;
+});
+
+/** Existing-record IsSystem: pending until the main form draft carries a boolean. */
+const systemLookup = computed<'pending' | 'ready'>(() => {
+  if (!existingRecordId.value) return 'ready';
+  if (!draftMatchesRecord.value) return 'pending';
+  const flag = formDraft.value.IsSystem;
+  return flag === true || flag === false ? 'ready' : 'pending';
+});
+
+const loadedIsSystem = computed(() => formDraft.value.IsSystem === true && draftMatchesRecord.value);
 
 const effectiveFormMode = computed<ViewMode>(
   () => formControllerMode.value ?? (viewMode as ViewMode | undefined) ?? 'display',
@@ -486,9 +491,10 @@ const lockSystemRole = computed(() => {
   return loadedIsSystem.value;
 });
 
+
 /**
- * Built-in chip next to Name; only after Browse confirms a stored built-in role.
- * Pending/failed lookup keeps the chip hidden (lock stays fail-closed separately).
+ * Built-in chip next to Name; only after the form draft confirms a stored built-in role.
+ * Pending lookup keeps the chip hidden (lock stays fail-closed separately).
  * Create/copy drafts exclude create so they do not inherit source IsSystem chrome.
  */
 const showBuiltInBadge = computed(
@@ -497,6 +503,7 @@ const showBuiltInBadge = computed(
     loadedIsSystem.value &&
     effectiveFormMode.value !== 'create',
 );
+
 
 function canRoleFormAction(actionId: string | undefined): boolean {
   if (!canAction(actionId)) return false;
@@ -536,9 +543,9 @@ watch(activeTab, (tab) => {
 
 /** Empty-tree / service-permission / UI-grant banner for the UI Permissions tab. */
 function uiAccessBannerKind(formData: Record<string, unknown> | undefined) {
-  // Wait for IsSystem browse on existing records so built-ins never flash empty/bypass.
+  // Wait for IsSystem on the main form draft so built-ins never flash empty/bypass.
   if (existingRecordId.value && systemLookup.value === 'pending') return 'none';
-  // Copy/create drafts are not stored built-ins even if Browse still holds source IsSystem.
+  // Copy/create drafts are not stored built-ins even if the source draft still has IsSystem.
   const isStoredSystem =
     loadedIsSystem.value && effectiveFormMode.value !== 'create';
   return resolveRoleUiAccessBanner({

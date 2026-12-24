@@ -6,6 +6,7 @@ import { mountApp, flushPromises, restoreSfc, stubSfc, type MountAppResult } fro
 import { ChoyTree, ChoyTreeLayout } from '@/web';
 import UserGrantAccessField from './UserGrantAccessField.vue';
 import GrantRelationList from './GrantRelationList.vue';
+import { grantRefId } from './grant_company_tree';
 
 type FeStoreHook = (model: string) => unknown;
 
@@ -16,6 +17,44 @@ function flattenTree(nodes: any[] | undefined): any[] {
     out.push(...flattenTree(node.children));
   }
   return out;
+}
+
+function walkConditionLeaves(condition: unknown, out: Array<[string, string, unknown]>): void {
+  if (!condition) return;
+  if (Array.isArray(condition) && typeof condition[0] === 'string') {
+    out.push(condition as [string, string, unknown]);
+    return;
+  }
+  const node = condition as { And?: unknown[]; Or?: unknown[] };
+  for (const child of node.And || []) walkConditionLeaves(child, out);
+  for (const child of node.Or || []) walkConditionLeaves(child, out);
+}
+
+function idsFromIn(condition: unknown, field: string): string[] | null {
+  const leaves: Array<[string, string, unknown]> = [];
+  walkConditionLeaves(condition, leaves);
+  const hit = leaves.find((leaf) => leaf[0] === field && leaf[1] === 'in');
+  return hit && Array.isArray(hit[2]) ? hit[2].map((id) => String(id)) : null;
+}
+
+const GRANT_COMPANIES = [
+  { Id: 'c1', Name: 'Main', DisplayName: 'Main' },
+  { Id: 'c2', Name: 'Branch', DisplayName: 'Branch' },
+];
+
+function companySearch(rows: typeof GRANT_COMPANIES) {
+  return async (condition: unknown) => {
+    const leaves: Array<[string, string, unknown]> = [];
+    walkConditionLeaves(condition, leaves);
+    const parentEq = leaves.find((leaf) => leaf[0] === 'ParentId' && leaf[1] === '=');
+    const parentIn = leaves.find((leaf) => leaf[0] === 'ParentId' && leaf[1] === 'in');
+    if (parentEq) return rows.filter((row) => grantRefId((row as any).ParentId) === String(parentEq[2] || ''));
+    if (parentIn) {
+      const parentIds = new Set((Array.isArray(parentIn[2]) ? parentIn[2] : []).map((id) => String(id)));
+      return rows.filter((row) => parentIds.has(grantRefId((row as any).ParentId)));
+    }
+    return rows.filter((row) => !grantRefId((row as any).ParentId));
+  };
 }
 
 function userStore() {
@@ -30,20 +69,19 @@ function installGrantStores(): () => void {
   const previous = g.__choysumFeCreateModelStore;
   g.__choysumFeCreateModelStore = (model: string) => {
     if (model === 'auth.Role') {
+      const roles = [
+        { Id: 'r-global', Name: 'Global Role', Code: 'g' },
+        { Id: 'r-local', Name: 'Local Role', Code: 'l' },
+      ];
       return {
-        Search: async () => [
-          { Id: 'r-global', Name: 'Global Role', Code: 'g' },
-          { Id: 'r-local', Name: 'Local Role', Code: 'l' },
-        ],
+        Search: async (condition: unknown) => {
+          const ids = idsFromIn(condition, 'Id');
+          return ids ? roles.filter((row) => ids.includes(row.Id)) : roles;
+        },
       };
     }
     if (model === 'base.Company') {
-      return {
-        Search: async () => [
-          { Id: 'c1', Name: 'Main', DisplayName: 'Main' },
-          { Id: 'c2', Name: 'Branch', DisplayName: 'Branch' },
-        ],
-      };
+      return { Search: companySearch(GRANT_COMPANIES) };
     }
     return previous ? previous(model) : null;
   };
@@ -136,9 +174,9 @@ test('UserGrantAccessField lists only local grants on a company page and edits t
     expect(mounted.text()).toContain('Global grants apply in every company this user can access.');
     const state = mounted.setupState();
     const nodes = flattenTree(state.treeNodes);
-    expect(nodes.find((node: any) => node.__id === '__all__')?.count).toBe(1);
-    expect(nodes.find((node: any) => node.__id === 'c1')?.count).toBe(1);
-    expect(nodes.find((node: any) => node.__id === 'c2')?.count).toBeUndefined();
+    expect(nodes.find((node: any) => node.__id === '__all__')?.__leafKnown).toBe(false);
+    expect(nodes.find((node: any) => node.__id === 'c1')?.__leafKnown).toBe(true);
+    expect(nodes.find((node: any) => node.__id === 'c2')?.__leafKnown).toBe(true);
     state.selectedKey = 'c1';
     await flushPromises();
     expect(mounted.q('[data-testid=user-grant-access-scope]')?.textContent).toBe('Main');
@@ -158,5 +196,83 @@ test('UserGrantAccessField lists only local grants on a company page and edits t
     restoreSfc(ChoyTreeLayout);
     restoreSfc(GrantRelationList);
     restoreStores();
+  }
+});
+
+test('UserGrantAccessField uses nested Role Name/Code without a title Search', async () => {
+  let roleSearchCalls = 0;
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: FeStoreHook };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'auth.Role') {
+      return {
+        Search: async () => {
+          roleSearchCalls += 1;
+          return [];
+        },
+      };
+    }
+    if (model === 'base.Company') {
+      return { Search: companySearch(GRANT_COMPANIES) };
+    }
+    return previous ? previous(model) : null;
+  };
+  const draft = {
+    Id: 'u1',
+    Grants: [
+      {
+        Id: 'g1',
+        RoleId: { Id: 'r-nested', Name: 'Nested Role', Code: 'nested' },
+        GrantAllCompanies: true,
+      },
+    ],
+  };
+  let mounted: MountAppResult | null = null;
+  try {
+    stubSfc(ChoyTreeLayout, {
+      name: 'ChoyTreeLayout',
+      setup(_: unknown, { slots }: any) {
+        return () => h('div', [slots.nav?.(), slots.default?.()]);
+      },
+    });
+    stubSfc(ChoyTree, {
+      name: 'ChoyTree',
+      props: ['data'],
+      setup(props: any) {
+        return () =>
+          h(
+            'div',
+            flattenTree(props.data).map((node: any) => h('span', { 'data-node': node.__id }, node.__label)),
+          );
+      },
+    });
+    stubSfc(GrantRelationList, {
+      name: 'GrantRelationList',
+      props: ['rows'],
+      setup(props: any) {
+        return () =>
+          h(
+            'div',
+            { 'data-stub': 'GrantRelationList' },
+            (props.rows || []).map((row: any) => h('span', row.values?.Name || row.id)),
+          );
+      },
+    });
+    mounted = mountApp(UserGrantAccessField as any, {
+      props: { store: userStore() },
+      provide: { 'form-root': { mode: 'display', draft } },
+    });
+    await flushPromises();
+    expect(mounted.text()).toContain('Nested Role');
+    expect(roleSearchCalls).toBe(0);
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    restoreSfc(ChoyTree);
+    restoreSfc(ChoyTreeLayout);
+    restoreSfc(GrantRelationList);
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
   }
 });

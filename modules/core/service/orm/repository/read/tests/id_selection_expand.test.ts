@@ -122,6 +122,27 @@ test('expandManyToOneIdSelection rewrites scalar ManyToOneId values via dial Sea
   expect(records[1].CompanyId).toEqual({ Id: 'cmp-2', DisplayName: 'Other' });
 });
 
+test('expandManyToOneIdSelection BrowseMany fills ids that Search omits', async () => {
+  const records = [{ Id: 'u1', CompanyId: 'sys-1' }];
+  const browsed: string[][] = [];
+  await expandManyToOneIdSelection(
+    records,
+    [{ root: 'CompanyId', targetModel: 'auth.User', leaves: ['Id', 'DisplayName'], cardinality: 'one' }],
+    () => ({
+      async Search() {
+        return [];
+      },
+      async BrowseMany(ids: string[]) {
+        browsed.push(ids);
+        return ids.map(id => ({ Id: id, DisplayName: 'choybot' }));
+      },
+    })
+  );
+
+  expect(browsed).toEqual([['sys-1']]);
+  expect(records[0].CompanyId).toEqual({ Id: 'sys-1', DisplayName: 'choybot' });
+});
+
 test('expandManyToOneIdSelection skips when any row already carries a nested object', async () => {
   const records = [
     { Id: 'u1', CompanyId: { Id: 'cmp-1', DisplayName: 'Keep' } },

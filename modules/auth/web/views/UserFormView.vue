@@ -26,7 +26,13 @@ SPDX-License-Identifier: Apache-2.0
       </ChoyAction>
     </template>
 
-    <div ref="sheetEl" data-anchor="choy.form.sheet" class="min-h-full">
+    <template #default="{ formData }">
+    <div
+      ref="sheetEl"
+      data-anchor="choy.form.sheet"
+      class="min-h-full"
+      :data-form-id="bindFormDraft(formData)"
+    >
       <!-- Sheet chrome (outside ChoySection): Header owns row; compact identity in #title. -->
       <div class="user-form-identity" data-testid="user-form-identity">
         <ChoyFormSheetHeader :emphasize-title="false">
@@ -96,7 +102,7 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyStatBox data-testid="user-form-identity-stats">
               <ChoyStatInfo
                 :store="store"
-                prop="Sessions"
+                prop="SessionCount"
                 :label="_t('Login Sessions')"
                 :icon="Monitor"
                 data-testid="user-form-stat-sessions"
@@ -104,7 +110,7 @@ SPDX-License-Identifier: Apache-2.0
               />
               <ChoyStatInfo
                 :store="store"
-                prop="Tokens"
+                prop="TokenCount"
                 :label="_t('Access Tokens')"
                 :icon="Hash"
                 data-testid="user-form-stat-tokens"
@@ -188,12 +194,14 @@ SPDX-License-Identifier: Apache-2.0
         />
       </ChoySection>
 
-      <!-- Register O2M for Identity stats (length); no inline tables — lists open via stat click. -->
-      <div v-if="canManageUserAccess" class="sr-only" aria-hidden="true">
-        <ChoyVirtualField :store="store" prop="Sessions" />
-        <ChoyVirtualField :store="store" prop="Tokens" />
+      <!-- Register count/flag companions; lists still open via stat click. -->
+      <div class="sr-only" aria-hidden="true">
+        <ChoyVirtualField v-if="effectiveRecordId" :store="store" prop="HasUsablePassword" />
+        <ChoyVirtualField v-if="canManageUserAccess" :store="store" prop="SessionCount" />
+        <ChoyVirtualField v-if="canManageUserAccess" :store="store" prop="TokenCount" />
       </div>
     </div>
+    </template>
   </ChoyFormView>
 </template>
 
@@ -261,10 +269,10 @@ const canManageUserAccess = computed(() => {
   if (!hasGrantSnapshot) return true;
   return canRoute('auth.route.role_list');
 });
-/** Local mirror of HasUsablePassword for Set vs Change password label. */
-const hasUsablePassword = ref<boolean | null>(null);
-const setPasswordUsername = ref('');
-let passwordLookupSeq = 0;
+/** Form draft from ChoyFormView; password CTA reads Username / HasUsablePassword from here. */
+const formDraft = ref<Record<string, unknown>>({});
+/** After a successful set-password, keep Change-password until the next record load. */
+const passwordFlagOverride = ref<boolean | null>(null);
 const userDetailTab = ref('access');
 const sheetEl = ref<HTMLElement | null>(null);
 const USER_WORKSPACE_TABS = new Set(['access']);
@@ -301,6 +309,55 @@ const effectiveRecordId = computed(() =>
   String(props.recordId ?? route.params?.id ?? route.params?.Id ?? '').trim(),
 );
 
+/** Keep password-chrome fields from the form draft; return Id for a template bind. */
+function bindFormDraft(formData: unknown): string {
+  const row = formData && typeof formData === 'object' ? (formData as Record<string, unknown>) : {};
+  const next = {
+    Id: row.Id,
+    Username: row.Username,
+    HasUsablePassword: row.HasUsablePassword,
+  };
+  const prev = formDraft.value;
+  if (
+    prev.Id !== next.Id ||
+    prev.Username !== next.Username ||
+    prev.HasUsablePassword !== next.HasUsablePassword
+  ) {
+    formDraft.value = next;
+  }
+  return String(next.Id ?? '').trim();
+}
+
+const createMode = computed(() => {
+  const path = String(route.path || '');
+  const id = effectiveRecordId.value;
+  return props.viewMode === 'create' || (!props.viewMode && (path.endsWith('/new') || !id));
+});
+
+const draftMatchesRecord = computed(() => {
+  const id = effectiveRecordId.value;
+  if (!id || createMode.value) return false;
+  const draftId = String(formDraft.value.Id ?? '').trim();
+  return !draftId || draftId === id;
+});
+
+const setPasswordUsername = computed(() => {
+  if (!draftMatchesRecord.value) return '';
+  return String(formDraft.value.Username ?? '').trim();
+});
+
+/** Strict true/false only — unknown keeps the Set-password label. */
+const hasUsablePassword = computed<boolean | null>(() => {
+  if (passwordFlagOverride.value !== null) return passwordFlagOverride.value;
+  if (!draftMatchesRecord.value) return null;
+  const flag = formDraft.value.HasUsablePassword;
+  return flag === true ? true : flag === false ? false : null;
+});
+
+watch(effectiveRecordId, () => {
+  passwordFlagOverride.value = null;
+});
+
 /**
  * Show Set/Change password whenever the admin can write and the record has a username.
  * Label depends on HasUsablePassword; missing/unknown flag still shows Set password.
@@ -311,46 +368,6 @@ const showSetPasswordSlot = computed(
 
 const setPasswordButtonLabel = computed(() =>
   hasUsablePassword.value === true ? _t('Change password') : _t('Set password'),
-);
-
-async function refreshPasswordProvisionFlag(): Promise<void> {
-  const requestSeq = ++passwordLookupSeq;
-  const id = effectiveRecordId.value;
-  const path = String(route.path || '');
-  const createMode =
-    props.viewMode === 'create' || (!props.viewMode && (path.endsWith('/new') || !id));
-  if (!id || createMode) {
-    hasUsablePassword.value = null;
-    setPasswordUsername.value = '';
-    return;
-  }
-  // Drop previous record's flag/username before Browse so the CTA stays hidden mid-switch.
-  hasUsablePassword.value = null;
-  setPasswordUsername.value = '';
-  try {
-    const row = (await (store as any).Browse(id, ['Id', 'Username', 'HasUsablePassword'])) as
-      | Partial<User>
-      | null
-      | undefined;
-    if (requestSeq !== passwordLookupSeq) return;
-    const flag = (row as { HasUsablePassword?: boolean } | null)?.HasUsablePassword;
-    // Strict true/false only — unknown keeps Set-password label.
-    hasUsablePassword.value = flag === true ? true : flag === false ? false : null;
-    setPasswordUsername.value = String((row as { Username?: string } | null)?.Username ?? '').trim();
-  } catch {
-    if (requestSeq !== passwordLookupSeq) return;
-    // Fail closed for CTA: without a trusted username, hide the button.
-    hasUsablePassword.value = null;
-    setPasswordUsername.value = '';
-  }
-}
-
-watch(
-  () => [effectiveRecordId.value, props.viewMode, route.path] as const,
-  () => {
-    void refreshPasswordProvisionFlag();
-  },
-  { immediate: true },
 );
 
 /** Stat → Session list forced to this user (Odoo-style related collection). */
@@ -388,7 +405,7 @@ function openSetPasswordDialog(
       recordId: id,
       username,
       onSuccess: () => {
-        if (effectiveRecordId.value === id) hasUsablePassword.value = true;
+        if (effectiveRecordId.value === id) passwordFlagOverride.value = true;
       },
     },
   });

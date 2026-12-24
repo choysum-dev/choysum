@@ -531,7 +531,7 @@ msgctxt "auth.model.User.fields"
 msgid "Company used for current write operations; switched via SwitchCompanyScope."
 msgstr "当前写入操作使用的公司；通过 SwitchCompanyScope 切换。"
 
-#: service/models/user/user.ts:578
+#: service/models/user/user.ts:635
 msgctxt "auth.model.User.fields"
 msgid "Company-scoped and global role grants for this user."
 msgstr "该用户的按公司与全局角色授予。"
@@ -601,6 +601,16 @@ msgctxt "auth.model.User.fields"
 msgid "Light"
 msgstr "浅色"
 
+#: service/models/user/user.ts:589
+msgctxt "auth.model.User.fields"
+msgid "Number of access tokens for this user that are not revoked."
+msgstr "该用户未吊销的访问令牌数量。"
+
+#: service/models/user/user.ts:561
+msgctxt "auth.model.User.fields"
+msgid "Number of login sessions for this user."
+msgstr "该用户的登录会话数量。"
+
 #: service/models/user/user.ts:231
 msgctxt "auth.model.User.fields"
 msgid "Password Hash"
@@ -621,15 +631,20 @@ msgctxt "auth.model.User.fields"
 msgid "Readable company scope for the current session; switched via SwitchCompanyScope."
 msgstr "当前会话可读的公司范围；通过 SwitchCompanyScope 切换。"
 
-#: service/models/user/user.ts:577
+#: service/models/user/user.ts:634
 msgctxt "auth.model.User.fields"
 msgid "Role Grants"
 msgstr "角色授予"
 
-#: service/models/user/user.ts:566
+#: service/models/user/user.ts:623
 msgctxt "auth.model.User.fields"
 msgid "Roles"
 msgstr "角色"
+
+#: service/models/user/user.ts:560
+msgctxt "auth.model.User.fields"
+msgid "Session Count"
+msgstr "会话数"
 
 #: service/models/user/user.ts:536
 msgctxt "auth.model.User.fields"
@@ -660,6 +675,11 @@ msgstr "主题"
 msgctxt "auth.model.User.fields"
 msgid "Time Zone"
 msgstr "时区"
+
+#: service/models/user/user.ts:588
+msgctxt "auth.model.User.fields"
+msgid "Token Count"
+msgstr "令牌数"
 
 #: service/models/user/user.ts:549
 msgctxt "auth.model.User.fields"
@@ -731,12 +751,12 @@ msgctxt "auth.model.UserRole.fields"
 msgid "When enabled, this role applies in every company the user can access. Leave off for a company-specific grant."
 msgstr "启用后，此角色在用户可访问的每个公司生效。按公司授予时请关闭。"
 
-#: service/models/role.ts:710
+#: service/models/role.ts:711
 msgctxt "service/models/role"
 msgid "Built-in system roles cannot be %s"
 msgstr "内置系统角色不能%s"
 
-#: service/models/role.ts:643
+#: service/models/role.ts:644
 msgctxt "service/models/role"
 msgid "Not allowed to save role authorization"
 msgstr "无权保存角色授权"
@@ -751,17 +771,17 @@ msgctxt "service/models/role"
 msgid "Role.Update with UserGrants only supports a single record"
 msgstr "带 UserGrants 的 Role.Update 仅支持单条记录"
 
-#: service/models/role.ts:630
+#: service/models/role.ts:631
 msgctxt "service/models/role"
 msgid "SaveAuthz GapAction must be complete or keep"
 msgstr "SaveAuthz 的 GapAction 必须是 complete 或 keep"
 
-#: service/models/role.ts:619
+#: service/models/role.ts:620
 msgctxt "service/models/role"
 msgid "SaveAuthz requires Values"
 msgstr "SaveAuthz 需要 Values"
 
-#: service/models/role.ts:613
+#: service/models/role.ts:614
 msgctxt "service/models/role"
 msgid "SaveAuthz requires a payload"
 msgstr "SaveAuthz 需要请求体"
@@ -891,32 +911,32 @@ msgctxt "service/models/user"
 msgid "%s requires a payload"
 msgstr "%s 需要请求体"
 
-#: service/models/user/user.ts:1716
+#: service/models/user/user.ts:1778
 msgctxt "service/models/user"
 msgid "Account is disabled"
 msgstr "账户已禁用"
 
-#: service/models/user/user.ts:1045
+#: service/models/user/user.ts:1104
 msgctxt "service/models/user"
 msgid "Client-hashed password cannot update multiple users"
 msgstr "客户端哈希密码不能用于批量更新多个用户"
 
-#: service/models/user/user.ts:1275
+#: service/models/user/user.ts:1337
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a password string"
 msgstr "CompleteInitialSetup 需要密码字符串"
 
-#: service/models/user/user.ts:1267
+#: service/models/user/user.ts:1329
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a username"
 msgstr "CompleteInitialSetup 需要用户名"
 
-#: service/models/user/user.ts:1255
+#: service/models/user/user.ts:1317
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Admin object"
 msgstr "CompleteInitialSetup 需要 Admin 对象"
 
-#: service/models/user/user.ts:1261
+#: service/models/user/user.ts:1323
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Organization object"
 msgstr "CompleteInitialSetup 需要 Organization 对象"
@@ -931,82 +951,82 @@ msgctxt "service/models/user"
 msgid "Current password is required"
 msgstr "请输入当前密码"
 
-#: service/models/user/user.ts:1740
+#: service/models/user/user.ts:1802
 msgctxt "service/models/user"
 msgid "Failed to change password"
 msgstr "更改密码失败"
 
-#: service/models/user/user.ts:2091
+#: service/models/user/user.ts:2153
 msgctxt "service/models/user"
 msgid "Failed to compute field rule spec"
 msgstr "计算字段规则规格失败"
 
-#: service/models/user/user.ts:1798
+#: service/models/user/user.ts:1860
 msgctxt "service/models/user"
 msgid "Failed to set password"
 msgstr "设置密码失败"
 
-#: service/models/user/user.ts:598
+#: service/models/user/user.ts:655
 msgctxt "service/models/user"
 msgid "Invalid IANA timezone: %s"
 msgstr "无效的 IANA 时区：%s"
 
-#: service/models/user/user.ts:2072
+#: service/models/user/user.ts:2134
 msgctxt "service/models/user"
 msgid "Invalid model full name; expected \"<app>.<Model>\""
 msgstr "无效的模型全名；期望 \"<app>.<Model>\""
 
-#: service/models/user/user.ts:713
+#: service/models/user/user.ts:770
 msgctxt "service/models/user"
 msgid "Invalid or inactive language: %s"
 msgstr "无效或未启用的语言：%s"
 
-#: service/models/user/user.ts:1388
+#: service/models/user/user.ts:1450
 msgctxt "service/models/user"
 msgid "Login requires a boolean RememberMe"
 msgstr "登录需要布尔型 RememberMe"
 
-#: service/models/user/user.ts:1394
+#: service/models/user/user.ts:1456
 msgctxt "service/models/user"
 msgid "Login requires a string IpAddress"
 msgstr "登录需要字符串 IpAddress"
 
-#: service/models/user/user.ts:1401
+#: service/models/user/user.ts:1463
 msgctxt "service/models/user"
 msgid "Login requires an object DeviceInfo"
 msgstr "登录需要对象 DeviceInfo"
 
-#: service/models/user/user.ts:1382
+#: service/models/user/user.ts:1444
 msgctxt "service/models/user"
 msgid "Login requires username and password"
 msgstr "登录需要用户名和密码"
 
-#: service/models/user/user.ts:1837
+#: service/models/user/user.ts:1899
 msgctxt "service/models/user"
 msgid "Logout failed"
 msgstr "退出失败"
 
-#: service/models/user/user.ts:1818
+#: service/models/user/user.ts:1880
 msgctxt "service/models/user"
 msgid "Logout requires a boolean AllDevices"
 msgstr "登出需要布尔型 AllDevices"
 
-#: service/models/user/user.ts:1811
+#: service/models/user/user.ts:1873
 msgctxt "service/models/user"
 msgid "Logout requires a token string"
 msgstr "登出需要令牌字符串"
 
-#: service/models/user/user.ts:1826
+#: service/models/user/user.ts:1888
 msgctxt "service/models/user"
 msgid "Logout requires an object DeviceInfo"
 msgstr "登出需要对象 DeviceInfo"
 
-#: service/models/user/user.ts:2056
+#: service/models/user/user.ts:2118
 msgctxt "service/models/user"
 msgid "Missing identity information (userId)"
 msgstr "缺少身份信息（userId）"
 
-#: service/models/user/user.ts:2064
+#: service/models/user/user.ts:2126
 msgctxt "service/models/user"
 msgid "Missing model name (model)"
 msgstr "缺少模型名称（model）"
@@ -1026,7 +1046,7 @@ msgctxt "service/models/user"
 msgid "New password must differ from the current password"
 msgstr "新密码不能与当前密码相同"
 
-#: service/models/user/user.ts:1771
+#: service/models/user/user.ts:1833
 msgctxt "service/models/user"
 msgid "Not allowed to set password for this user"
 msgstr "无权为此用户设置密码"
@@ -1046,52 +1066,52 @@ msgctxt "service/models/user"
 msgid "Password must be at least %s characters"
 msgstr "密码至少 %s 个字符"
 
-#: service/models/user/user.ts:642
+#: service/models/user/user.ts:699
 msgctxt "service/models/user"
 msgid "Primary company is required"
 msgstr "必须指定主公司"
 
-#: service/models/user/user.ts:659
+#: service/models/user/user.ts:716
 msgctxt "service/models/user"
 msgid "Primary company must be included in the user company grants"
 msgstr "主公司必须包含在用户的公司授予中"
 
-#: service/models/user/user.ts:1501
+#: service/models/user/user.ts:1563
 msgctxt "service/models/user"
 msgid "RefreshTokens requires a refresh token"
 msgstr "刷新令牌需要 refresh token"
 
-#: service/models/user/user.ts:1305
+#: service/models/user/user.ts:1367
 msgctxt "service/models/user"
 msgid "Register requires a User object"
 msgstr "注册需要 User 对象"
 
-#: service/models/user/user.ts:1311
+#: service/models/user/user.ts:1373
 msgctxt "service/models/user"
 msgid "Register requires a password string"
 msgstr "注册需要密码字符串"
 
-#: service/models/user/user.ts:1317
+#: service/models/user/user.ts:1379
 msgctxt "service/models/user"
 msgid "Self-registration is disabled"
 msgstr "自助注册已关闭"
 
-#: service/models/user/user.ts:1755
+#: service/models/user/user.ts:1817
 msgctxt "service/models/user"
 msgid "SetPassword requires UserId"
 msgstr "设置密码需要 UserId"
 
-#: service/models/user/user.ts:1683
+#: service/models/user/user.ts:1745
 msgctxt "service/models/user"
 msgid "Switch company scope failed"
 msgstr "切换公司范围失败"
 
-#: service/models/user/user.ts:1532
+#: service/models/user/user.ts:1594
 msgctxt "service/models/user"
 msgid "SwitchCompanyScope requires an ActiveCompanyId"
 msgstr "切换公司范围需要 ActiveCompanyId"
 
-#: service/models/user/user.ts:1513
+#: service/models/user/user.ts:1575
 msgctxt "service/models/user"
 msgid "Token refresh failed"
 msgstr "令牌刷新失败"
@@ -1106,47 +1126,47 @@ msgctxt "service/models/user"
 msgid "User creation failed: missing user id"
 msgstr "用户创建失败：缺少用户 ID"
 
-#: service/models/user/user.ts:1541 service/models/user/user.ts:1698
+#: service/models/user/user.ts:1603 service/models/user/user.ts:1760
 msgctxt "service/models/user"
 msgid "User is not logged in"
 msgstr "用户未登录"
 
-#: service/models/user/user.ts:1710 service/models/user/user.ts:1780
+#: service/models/user/user.ts:1772 service/models/user/user.ts:1842
 msgctxt "service/models/user"
 msgid "User not found"
 msgstr "用户不存在"
 
-#: service/models/user/user.ts:1019
+#: service/models/user/user.ts:1078
 msgctxt "service/models/user"
 msgid "User.Update with Grants only supports a single record"
 msgstr "带 Grants 的 User.Update 仅支持单条记录"
 
-#: service/models/user/user.ts:1558
+#: service/models/user/user.ts:1620
 msgctxt "service/models/user"
 msgid "activeCompanyId cannot be empty"
 msgstr "activeCompanyId 不能为空"
 
-#: service/models/user/user.ts:1608
+#: service/models/user/user.ts:1670
 msgctxt "service/models/user"
 msgid "activeCompanyId is outside the allowed company scope"
 msgstr "activeCompanyId 不在允许的公司范围内"
 
-#: service/models/user/user.ts:1623
+#: service/models/user/user.ts:1685
 msgctxt "service/models/user"
 msgid "activeCompanyId must be included in enabledCompanyIds"
 msgstr "activeCompanyId 必须包含在 enabledCompanyIds 中"
 
-#: service/models/user/user.ts:746
+#: service/models/user/user.ts:803
 msgctxt "service/models/user"
 msgid "company scope violation"
 msgstr "超出当前公司范围"
 
-#: service/models/user/user.ts:1592
+#: service/models/user/user.ts:1654
 msgctxt "service/models/user"
 msgid "enabledCompanyIds contains an unauthorized company"
 msgstr "enabledCompanyIds 包含未授权的公司"
 
-#: service/models/user/user.ts:1576
+#: service/models/user/user.ts:1638
 msgctxt "service/models/user"
 msgid "enabledCompanyIds must be a string[] or omitted"
 msgstr "enabledCompanyIds 必须是 string[] 或省略"
@@ -1351,12 +1371,12 @@ msgctxt "service/models/user/_system_user"
 msgid "System user cannot be modified"
 msgstr "系统用户不能修改"
 
-#: service/models/user/user.ts:1442
+#: service/models/user/user.ts:1504
 msgctxt "service/models/user@Login"
 msgid "Login failed: unable to create token pair"
 msgstr "登录失败：无法创建令牌对"
 
-#: service/models/user/user.ts:1367
+#: service/models/user/user.ts:1429
 msgctxt "service/models/user@Register"
 msgid "User registration failed"
 msgstr "用户注册失败"
@@ -2956,17 +2976,17 @@ msgctxt "web/views/RoleFormView"
 msgid "Methods already denied"
 msgstr "方法已被拒绝"
 
-#: web/views/RoleFormView.vue:298
+#: web/views/RoleFormView.vue:300
 msgctxt "web/views/RoleFormView"
 msgid "Missing actions"
 msgstr "缺失的动作"
 
-#: web/views/RoleFormView.vue:296
+#: web/views/RoleFormView.vue:298
 msgctxt "web/views/RoleFormView"
 msgid "Missing menus"
 msgstr "缺失的菜单"
 
-#: web/views/RoleFormView.vue:299
+#: web/views/RoleFormView.vue:301
 msgctxt "web/views/RoleFormView"
 msgid "Missing menus, routes, or actions"
 msgstr "缺失的菜单、路由或动作"
@@ -2976,7 +2996,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Missing methods"
 msgstr "缺失的方法"
 
-#: web/views/RoleFormView.vue:297
+#: web/views/RoleFormView.vue:299
 msgctxt "web/views/RoleFormView"
 msgid "Missing routes"
 msgstr "缺失的路由"
@@ -3081,12 +3101,12 @@ msgctxt "web/views/RoleFormView"
 msgid "Users"
 msgstr "用户"
 
-#: web/views/RoleGrantUsersField.vue:84
+#: web/views/RoleGrantUsersField.vue:78
 msgctxt "web/views/RoleGrantUsersField"
 msgid "All companies"
 msgstr "全部公司"
 
-#: web/views/RoleGrantUsersField.vue:71
+#: web/views/RoleGrantUsersField.vue:65
 msgctxt "web/views/RoleGrantUsersField"
 msgid "Full Name"
 msgstr "全名"
@@ -3106,12 +3126,12 @@ msgctxt "web/views/RoleGrantUsersField"
 msgid "Select User"
 msgstr "选择用户"
 
-#: web/views/RoleGrantUsersField.vue:61
+#: web/views/RoleGrantUsersField.vue:55
 msgctxt "web/views/RoleGrantUsersField"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"
 
-#: web/views/RoleGrantUsersField.vue:70
+#: web/views/RoleGrantUsersField.vue:64
 msgctxt "web/views/RoleGrantUsersField"
 msgid "Username"
 msgstr "用户名"
@@ -3586,22 +3606,22 @@ msgctxt "web/views/TokenListView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/UserFormView.vue:39
+#: web/views/UserFormView.vue:40
 msgctxt "web/views/UserFormView"
 msgid "Access"
 msgstr "授权"
 
-#: web/views/UserFormView.vue:31
+#: web/views/UserFormView.vue:32
 msgctxt "web/views/UserFormView"
 msgid "Access Tokens"
 msgstr "访问令牌"
 
-#: web/views/UserFormView.vue:80
+#: web/views/UserFormView.vue:81
 msgctxt "web/views/UserFormView"
 msgid "Appearance"
 msgstr "外观"
 
-#: web/views/UserFormView.vue:114
+#: web/views/UserFormView.vue:163
 msgctxt "web/views/UserFormView"
 msgid "Change password"
 msgstr "更改密码"
@@ -3626,22 +3646,22 @@ msgctxt "web/views/UserFormView"
 msgid "Edit User"
 msgstr "编辑用户"
 
-#: web/views/UserFormView.vue:69
+#: web/views/UserFormView.vue:70
 msgctxt "web/views/UserFormView"
 msgid "Locale"
 msgstr "区域"
 
-#: web/views/UserFormView.vue:30
+#: web/views/UserFormView.vue:31
 msgctxt "web/views/UserFormView"
 msgid "Login Sessions"
 msgstr "登录会话"
 
-#: web/views/UserFormView.vue:52
+#: web/views/UserFormView.vue:53
 msgctxt "web/views/UserFormView"
 msgid "Preferences"
 msgstr "偏好设置"
 
-#: web/views/UserFormView.vue:55
+#: web/views/UserFormView.vue:56
 msgctxt "web/views/UserFormView"
 msgid "Profile"
 msgstr "个人资料"
@@ -3651,12 +3671,12 @@ msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/UserFormView.vue:75
+#: web/views/UserFormView.vue:76
 msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr "选择时区"
 
-#: web/views/UserFormView.vue:114 web/views/user_actions.ts:11
+#: web/views/UserFormView.vue:163 web/views/user_actions.ts:11
 msgctxt "web/views/UserFormView"
 msgid "Set password"
 msgstr "设置密码"
@@ -3666,12 +3686,12 @@ msgctxt "web/views/UserFormView"
 msgid "User"
 msgstr "用户"
 
-#: web/views/UserGrantAccessField.vue:117
+#: web/views/UserGrantAccessField.vue:107
 msgctxt "web/views/UserGrantAccessField"
 msgid "All companies"
 msgstr "全部公司"
 
-#: web/views/UserGrantAccessField.vue:71
+#: web/views/UserGrantAccessField.vue:65
 msgctxt "web/views/UserGrantAccessField"
 msgid "Code"
 msgstr "编码"
@@ -3686,7 +3706,7 @@ msgctxt "web/views/UserGrantAccessField"
 msgid "Grant companies"
 msgstr "授予公司"
 
-#: web/views/UserGrantAccessField.vue:70
+#: web/views/UserGrantAccessField.vue:64
 msgctxt "web/views/UserGrantAccessField"
 msgid "Name"
 msgstr "名称"
@@ -3701,7 +3721,7 @@ msgctxt "web/views/UserGrantAccessField"
 msgid "Select Role"
 msgstr "选择角色"
 
-#: web/views/UserGrantAccessField.vue:61
+#: web/views/UserGrantAccessField.vue:55
 msgctxt "web/views/UserGrantAccessField"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"

@@ -18,20 +18,23 @@ SPDX-License-Identifier: Apache-2.0
           node-key="__id"
           :data="treeNodes"
           :props="treeProps"
+          :loading="catalogLoading"
           :empty-text="_t('No companies')"
           :aria-label="_t('Grant companies')"
           :default-expanded-keys="treeRootKeys"
+          lazy
+          :load="loadTreeChildren"
           v-model:selected-key="selectedKey"
         >
           <template #default="{ data }">
             <span class="role-grant-users-field__node flex w-full min-w-0 items-center gap-1.5">
               <span class="min-w-0 flex-1 truncate">{{ data?.__label }}</span>
               <span
-                v-if="data?.count"
+                v-if="grantsForNode(String(data?.__id || '')).length"
                 class="ml-auto inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-muted px-1 text-[10px] tabular-nums text-muted-foreground"
                 data-testid="role-grant-users-count"
                 data-tree-nav-trailing
-              >{{ data.count }}</span>
+              >{{ grantsForNode(String(data?.__id || '')).length }}</span>
             </span>
           </template>
         </ChoyTree>
@@ -81,22 +84,17 @@ import { useField } from '@/web/web/composables/useField';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
 import GrantRelationList, { type GrantRelationRow } from './GrantRelationList.vue';
-import {
-  GRANT_ALL_COMPANIES_KEY,
-  buildGrantCompanyTree,
-  grantCompanyTreeHasKey,
-  grantCompanyTreeLabel,
-  grantCompanyTreeWidthNodes,
-  grantRefId,
-  type GrantCompanyRow,
-} from './grant_company_tree';
+import { GRANT_ALL_COMPANIES_KEY, grantRefId } from './grant_company_tree';
 import { grantDraftKey } from './grant_draft';
+import { useGrantCompanyTree } from './useGrantCompanyTree';
 
 defineOptions({ name: 'RoleGrantUsersField' });
 
 const GRANT_COMPANION_PATHS = [
   'UserGrants.Id',
   'UserGrants.UserId',
+  'UserGrants.UserId.Username',
+  'UserGrants.UserId.FullName',
   'UserGrants.RoleId',
   'UserGrants.GrantCompanyId',
   'UserGrants.GrantAllCompanies',
@@ -107,12 +105,11 @@ const props = defineProps<{
 }>();
 
 const { _t } = createTranslate('auth', { scope: 'web/views/RoleGrantUsersField' });
-const treeProps = { label: '__label', children: 'children' };
+const treeProps = { label: '__label', children: 'children', isLeaf: '__leafKnown' };
 const treeRootKeys = [GRANT_ALL_COMPANIES_KEY];
 const selectedKey = ref(GRANT_ALL_COMPANIES_KEY);
 const busy = ref(false);
 const errorText = ref('');
-const companies = ref<GrantCompanyRow[]>([]);
 const usersById = ref<Record<string, { Username?: string; FullName?: string }>>({});
 const formRoot = inject<{
   draft?: Record<string, any>;
@@ -153,15 +150,15 @@ function grantsForNode(nodeId: string) {
   );
 }
 
-const treeNodes = computed(() =>
-  buildGrantCompanyTree({
-    allLabel: _t('All companies'),
-    companies: companies.value,
-    countFor: (nodeId) => grantsForNode(nodeId).length,
-  }),
-);
-const treeWidthNodes = computed(() => grantCompanyTreeWidthNodes(treeNodes.value));
-const selectedLabel = computed(() => grantCompanyTreeLabel(treeNodes.value, selectedKey.value));
+const { catalog, catalogLoading, loadCatalog, loadTreeChildren, treeWidthNodes, selectedLabel } = useGrantCompanyTree({
+  selectedKey,
+  allLabel: () => _t('All companies'),
+  countFor: (nodeId) => grantsForNode(nodeId).length,
+  onError: (err) => {
+    errorText.value = err instanceof Error ? err.message : String(err);
+  },
+});
+const treeNodes = catalog;
 
 const visibleRows = computed<GrantRelationRow[]>(() =>
   grantsForNode(selectedKey.value).map((g) => {
@@ -184,30 +181,38 @@ function setGrants(next: Array<Record<string, any>>): void {
   grantsField.fieldRef().value = next;
 }
 
-async function reloadCatalog(): Promise<void> {
-  try {
-    const companyStore = createModelStore('base.Company');
-    companies.value = ((await companyStore.Search(['IsActive', '=', true] as any, {
-      fields: ['Id', 'Name', 'DisplayName', 'ParentId'],
-      limit: 500,
-    } as any)) as GrantCompanyRow[]) || [];
-    if (!grantCompanyTreeHasKey(treeNodes.value, selectedKey.value)) {
-      selectedKey.value = GRANT_ALL_COMPANIES_KEY;
-    }
-  } catch (err) {
-    errorText.value = err instanceof Error ? err.message : String(err);
+/** Prefer Username/FullName already nested on grant UserId companions. */
+function rememberUsersFromGrants(): void {
+  const next = { ...usersById.value };
+  let changed = false;
+  for (const grant of grants.value) {
+    const user = grant?.UserId;
+    if (!user || typeof user !== 'object') continue;
+    const id = grantRefId(user);
+    if (!id) continue;
+    const username = (user as { Username?: unknown }).Username;
+    const fullName = (user as { FullName?: unknown }).FullName;
+    if (username == null && fullName == null) continue;
+    next[id] = {
+      Username: username == null ? next[id]?.Username : String(username),
+      FullName: fullName == null ? next[id]?.FullName : String(fullName),
+    };
+    changed = true;
   }
+  if (changed) usersById.value = next;
 }
 
-async function hydrateUsers(): Promise<void> {
-  const ids = Array.from(new Set(grants.value.map((g) => grantRefId(g.UserId)).filter(Boolean)));
-  const missing = ids.filter((id) => !usersById.value[id]);
+/** Fill Username/FullName for users shown on the selected company node. */
+async function hydrateVisibleUsers(): Promise<void> {
+  rememberUsersFromGrants();
+  const ids = Array.from(new Set(grantsForNode(selectedKey.value).map((g) => grantRefId(g.UserId)).filter(Boolean)));
+  const missing = ids.filter((id) => !usersById.value[id]?.Username);
   if (!missing.length) return;
   try {
     const userStore = createModelStore('auth.User');
     const rows = ((await userStore.Search(['Id', 'in', missing] as any, {
       fields: ['Id', 'Username', 'FullName'],
-      limit: 5000,
+      limit: missing.length,
     } as any)) as any[]) || [];
     const next = { ...usersById.value };
     for (const row of rows) {
@@ -258,15 +263,15 @@ async function removeGrant(grantId: string): Promise<void> {
 }
 
 watch(
-  grants,
+  [selectedKey, grants],
   () => {
-    void hydrateUsers();
+    void hydrateVisibleUsers();
   },
   { deep: true, immediate: true },
 );
 
 onMounted(() => {
-  void reloadCatalog();
+  void loadCatalog();
 });
 
 defineExpose({
@@ -275,5 +280,7 @@ defineExpose({
   addUsers,
   removeGrant,
   grants,
+  loadTreeChildren,
+  catalogLoading,
 });
 </script>

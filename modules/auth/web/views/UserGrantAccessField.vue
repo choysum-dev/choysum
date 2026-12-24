@@ -18,20 +18,23 @@ SPDX-License-Identifier: Apache-2.0
           node-key="__id"
           :data="treeNodes"
           :props="treeProps"
+          :loading="catalogLoading"
           :empty-text="_t('No companies')"
           :aria-label="_t('Grant companies')"
           :default-expanded-keys="treeRootKeys"
+          lazy
+          :load="loadTreeChildren"
           v-model:selected-key="selectedKey"
         >
           <template #default="{ data }">
             <span class="user-grant-access-field__node flex w-full min-w-0 items-center gap-1.5">
               <span class="min-w-0 flex-1 truncate">{{ data?.__label }}</span>
               <span
-                v-if="data?.count"
+                v-if="countForNode(String(data?.__id || ''))"
                 class="ml-auto inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-muted px-1 text-[10px] tabular-nums text-muted-foreground"
                 data-testid="user-grant-access-count"
                 data-tree-nav-trailing
-              >{{ data.count }}</span>
+              >{{ countForNode(String(data?.__id || '')) }}</span>
             </span>
           </template>
         </ChoyTree>
@@ -72,7 +75,7 @@ SPDX-License-Identifier: Apache-2.0
 </style>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h, inject, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, h, inject, onMounted, ref, watch } from 'vue';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyTree, ChoyTreeLayout } from '@/web';
 import { createModelStore } from '@/web/web/stores/registry';
@@ -80,15 +83,8 @@ import { useField } from '@/web/web/composables/useField';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type User from '@/auth/service/models/user/user';
 import GrantRelationList, { type GrantRelationRow } from './GrantRelationList.vue';
-import {
-  GRANT_ALL_COMPANIES_KEY,
-  buildGrantCompanyTree,
-  grantCompanyTreeHasKey,
-  grantCompanyTreeLabel,
-  grantCompanyTreeWidthNodes,
-  grantRefId,
-  type GrantCompanyRow,
-} from './grant_company_tree';
+import { GRANT_ALL_COMPANIES_KEY, grantRefId } from './grant_company_tree';
+import { useGrantCompanyTree } from './useGrantCompanyTree';
 
 defineOptions({ name: 'UserGrantAccessField' });
 
@@ -97,6 +93,8 @@ const GRANT_COMPANION_PATHS = [
   'Grants.Id',
   'Grants.UserId',
   'Grants.RoleId',
+  'Grants.RoleId.Name',
+  'Grants.RoleId.Code',
   'Grants.GrantCompanyId',
   'Grants.GrantAllCompanies',
 ] as const;
@@ -106,13 +104,12 @@ const props = defineProps<{
 }>();
 
 const { _t } = createTranslate('auth', { scope: 'web/views/UserGrantAccessField' });
-const treeProps = { label: '__label', children: 'children' };
+const treeProps = { label: '__label', children: 'children', isLeaf: '__leafKnown' };
 const treeRootKeys = [ALL_KEY];
 const selectedKey = ref(ALL_KEY);
 const busy = ref(false);
 const errorText = ref('');
-const roles = ref<Array<{ Id: string; Name?: string; Code?: string }>>([]);
-const companies = ref<GrantCompanyRow[]>([]);
+const rolesById = ref<Record<string, { Name?: string; Code?: string }>>({});
 const formRoot = inject<{
   draft?: Record<string, any>;
   mode?: string;
@@ -158,10 +155,6 @@ function companyGrant(roleId: string, companyId: string) {
   );
 }
 
-function roleById(roleId: string) {
-  return roles.value.find((role) => role.Id === roleId);
-}
-
 function grantsForNode(nodeId: string) {
   return grants.value.filter((g) =>
     nodeId === ALL_KEY
@@ -173,7 +166,7 @@ function grantsForNode(nodeId: string) {
 const visibleRows = computed<GrantRelationRow[]>(() =>
   grantsForNode(selectedKey.value).map((g) => {
     const roleId = grantRoleId(g);
-    const role = roleById(roleId);
+    const role = rolesById.value[roleId];
     return {
       id: roleId,
       values: { Name: role?.Name || roleId, Code: role?.Code || '' },
@@ -185,34 +178,62 @@ function countForNode(nodeId: string): number {
   return grantsForNode(nodeId).length;
 }
 
-const treeNodes = computed(() =>
-  buildGrantCompanyTree({
-    allLabel: _t('All companies'),
-    companies: companies.value,
-    countFor: countForNode,
-  }),
-);
-
-const treeWidthNodes = computed(() => grantCompanyTreeWidthNodes(treeNodes.value));
-const selectedLabel = computed(() => grantCompanyTreeLabel(treeNodes.value, selectedKey.value));
+const { catalog, catalogLoading, loadCatalog, loadTreeChildren, treeWidthNodes, selectedLabel } = useGrantCompanyTree({
+  selectedKey,
+  allLabel: () => _t('All companies'),
+  countFor: countForNode,
+  onError: (err) => {
+    errorText.value = err instanceof Error ? err.message : String(err);
+  },
+});
+const treeNodes = catalog;
 
 function setGrants(next: Array<Record<string, any>>): void {
   grantsField.fieldRef().value = next;
 }
 
-async function reloadCatalog(): Promise<void> {
+/** Cache role titles from picker rows or a hydrate Search. */
+function rememberRoles(rows: Array<{ Id?: unknown; Name?: unknown; Code?: unknown }>): void {
+  const next = { ...rolesById.value };
+  let changed = false;
+  for (const row of rows) {
+    const id = grantRefId(row?.Id);
+    if (!id) continue;
+    next[id] = {
+      Name: row.Name == null ? next[id]?.Name : String(row.Name),
+      Code: row.Code == null ? next[id]?.Code : String(row.Code),
+    };
+    changed = true;
+  }
+  if (changed) rolesById.value = next;
+}
+
+/** Prefer Name/Code already nested on grant RoleId companions. */
+function rememberRolesFromGrants(): void {
+  rememberRoles(
+    grants.value.map((g) => {
+      const role = g?.RoleId;
+      if (role && typeof role === 'object') {
+        return { Id: grantRefId(role), Name: (role as { Name?: unknown }).Name, Code: (role as { Code?: unknown }).Code };
+      }
+      return { Id: grantRoleId(g) };
+    }),
+  );
+}
+
+/** Fill Name/Code for roles shown on the selected company node. */
+async function hydrateVisibleRoles(): Promise<void> {
+  rememberRolesFromGrants();
+  const ids = Array.from(new Set(grantsForNode(selectedKey.value).map((g) => grantRoleId(g)).filter(Boolean)));
+  const missing = ids.filter((id) => !rolesById.value[id]?.Name);
+  if (!missing.length) return;
   try {
     const roleStore = createModelStore('auth.Role');
-    const companyStore = createModelStore('base.Company');
-    const roleRows = (await roleStore.Search(['IsActive', '=', true] as any, { fields: ['Id', 'Name', 'Code'], limit: 500 } as any)) as any[];
-    roles.value = (roleRows || []).map((r) => ({ Id: String(r.Id), Name: r.Name, Code: r.Code }));
-    companies.value = ((await companyStore.Search(['IsActive', '=', true] as any, {
-      fields: ['Id', 'Name', 'DisplayName', 'ParentId'],
-      limit: 500,
-    } as any)) as GrantCompanyRow[]) || [];
-    if (!grantCompanyTreeHasKey(treeNodes.value, selectedKey.value)) {
-      selectedKey.value = ALL_KEY;
-    }
+    const rows = ((await roleStore.Search(['Id', 'in', missing] as any, {
+      fields: ['Id', 'Name', 'Code'],
+      limit: missing.length,
+    } as any)) as any[]) || [];
+    rememberRoles(rows);
   } catch (err) {
     errorText.value = err instanceof Error ? err.message : String(err);
   }
@@ -224,6 +245,7 @@ async function addRoles(records: Array<Record<string, unknown>>): Promise<void> 
   const roleIds = records.map((row) => grantRefId(row?.Id)).filter(Boolean);
   if (!roleIds.length) return;
   errorText.value = '';
+  rememberRoles(records as Array<{ Id?: unknown; Name?: unknown; Code?: unknown }>);
   const next = [...grants.value];
   for (const roleId of roleIds) {
     if (selectedKey.value === ALL_KEY) {
@@ -255,8 +277,16 @@ async function removeVisibleGrant(roleId: string): Promise<void> {
   setGrants(grants.value.filter((row) => row !== existing));
 }
 
+watch(
+  [selectedKey, grants],
+  () => {
+    void hydrateVisibleRoles();
+  },
+  { deep: true, immediate: true },
+);
+
 onMounted(() => {
-  void reloadCatalog();
+  void loadCatalog();
 });
 
 defineExpose({
@@ -266,5 +296,7 @@ defineExpose({
   addRoles,
   removeVisibleGrant,
   grants,
+  loadTreeChildren,
+  catalogLoading,
 });
 </script>

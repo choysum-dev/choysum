@@ -137,7 +137,7 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
         return () =>
           h('div', { 'data-stub': 'ChoyFormView', 'data-testid': 'user-form-chrome' }, [
             h('div', { 'data-testid': 'user-form-trailing' }, slots.trailing?.()),
-            slots.default?.(),
+            slots.default?.({ formData: { Id: 'u1', Username: 'ada' }, viewMode: 'display', loading: false }),
           ]);
       },
     });
@@ -160,8 +160,13 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
     expect(trailing).not.toBeNull();
     expect(trailing!.querySelector('[data-testid=user-form-identity-stats]')).toBeNull();
     expect(trailing!.querySelector('[data-stub=ChoyStatBox]')).toBeNull();
-    // O2M registered for stat lengths without Sessions/Tokens tabs.
-    expect(mounted.qa('[data-stub=ChoyVirtualField]').length).toBeGreaterThanOrEqual(2);
+    // Count fields registered for Identity stats; Sessions/Tokens collections stay off Browse.
+    const virtualProps = mounted.qa('[data-stub=ChoyVirtualField]').map(el => el.getAttribute('data-prop'));
+    expect(virtualProps).toContain('SessionCount');
+    expect(virtualProps).toContain('TokenCount');
+    expect(virtualProps).toContain('HasUsablePassword');
+    expect(virtualProps).not.toContain('Sessions');
+    expect(virtualProps).not.toContain('Tokens');
     expect(mounted.q('[data-testid=user-form-audit-tab]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
     expect(
@@ -256,7 +261,10 @@ test('UserFormView session/token stats open related lists with forced query', as
       name: 'ChoyFormView',
       props: ['store', 'recordId', 'viewMode', 'actionIds'],
       setup(_: unknown, { slots }: any) {
-        return () => h('div', { 'data-stub': 'ChoyFormView' }, [slots.default?.()]);
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData: { Id: 'u1', Username: 'ada' }, viewMode: 'display', loading: false }),
+          ]);
       },
     });
 
@@ -323,7 +331,10 @@ test('UserFormView create mode omits identity summary stats', async () => {
       name: 'ChoyFormView',
       props: ['store', 'recordId', 'viewMode', 'actionIds'],
       setup(_: unknown, { slots }: any) {
-        return () => h('div', { 'data-stub': 'ChoyFormView' }, [slots.default?.()]);
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData: {}, viewMode: 'create', loading: false }),
+          ]);
       },
     });
 

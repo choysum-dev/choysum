@@ -4,6 +4,12 @@
 import {
   GRANT_ALL_COMPANIES_KEY,
   buildGrantCompanyTree,
+  buildLazyGrantCompanyCatalog,
+  buildLazyGrantCompanyChildren,
+  grantCompanyChildFlagCondition,
+  grantCompanyChildrenCondition,
+  grantCompanyParentsWithChildren,
+  grantCompanyRootCondition,
   grantCompanyTreeHasKey,
   grantCompanyTreeLabel,
   grantRefId,
@@ -38,4 +44,35 @@ test('grantRefId reads relation objects and scalars', () => {
   expect(grantRefId({ Id: 'c1' })).toBe('c1');
   expect(grantRefId('c2')).toBe('c2');
   expect(grantRefId(null)).toBe('');
+});
+
+test('lazy grant catalog preloads roots and leaves nested companies unloaded', () => {
+  const roots = [
+    { Id: 'c-main', Name: 'Main' },
+    { Id: 'c-orphan', DisplayName: 'Verify', ParentId: 'missing' },
+  ];
+  const tree = buildLazyGrantCompanyCatalog('All companies', roots, new Set(['c-main']));
+  expect(tree[0].__id).toBe(GRANT_ALL_COMPANIES_KEY);
+  expect(tree[0].children?.map((node) => node.__id)).toEqual(['c-main', 'c-orphan']);
+  const main = tree[0].children?.find((node) => node.__id === 'c-main');
+  const orphan = tree[0].children?.find((node) => node.__id === 'c-orphan');
+  expect(main?.__leafKnown).toBe(false);
+  expect(main?.children).toBeUndefined();
+  expect(orphan?.__leafKnown).toBe(true);
+  expect(grantCompanyTreeHasKey(tree, 'c-child')).toBe(false);
+  const kids = buildLazyGrantCompanyChildren(
+    [{ Id: 'c-child', Name: 'Branch', ParentId: { Id: 'c-main' } }],
+    new Set(),
+  );
+  expect(kids).toEqual([{ __id: 'c-child', __label: 'Branch', __leafKnown: true, children: [] }]);
+  expect(grantCompanyParentsWithChildren([{ Id: 'c-child', ParentId: { Id: 'c-main' } }])).toEqual(new Set(['c-main']));
+  expect(grantCompanyRootCondition().And[0]).toEqual(['IsActive', '=', true]);
+  expect(grantCompanyChildrenCondition('c-main').And).toEqual([
+    ['IsActive', '=', true],
+    ['ParentId', '=', 'c-main'],
+  ]);
+  expect(grantCompanyChildFlagCondition(['c-main']).And).toEqual([
+    ['IsActive', '=', true],
+    ['ParentId', 'in', ['c-main']],
+  ]);
 });

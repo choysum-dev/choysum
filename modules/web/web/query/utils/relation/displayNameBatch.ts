@@ -8,6 +8,7 @@
 
 /**
  * For each target model, Search Id in ids with fields Id+DisplayName.
+ * Ids that Search omits are loaded with BrowseMany when the store exposes it.
  * Failed targets are skipped (warned); callers keep raw ids as fallback.
  * `createModelStore` is intentionally loose so overload-heavy registry factories typecheck.
  */
@@ -26,10 +27,14 @@ export async function batchLoadRefRecordsByModel(
       if (ids.size === 0) return;
       const map = new Map<string, any>();
       try {
-        let targetStore: { Search?: (condition?: any, options?: any) => Promise<any> };
+        let targetStore: {
+          Search?: (condition?: any, options?: any) => Promise<any>;
+          BrowseMany?: (ids: string[], fields?: any) => Promise<any>;
+        };
         try {
           targetStore = createModelStore(model) as {
             Search?: (condition?: any, options?: any) => Promise<any>;
+            BrowseMany?: (ids: string[], fields?: any) => Promise<any>;
           };
         } catch (e) {
           console.warn(`${logPrefix} Failed to create store for target '${model}'`, e);
@@ -40,21 +45,33 @@ export async function batchLoadRefRecordsByModel(
           lookups.set(model, map);
           return;
         }
+        const ingest = (rows: unknown) => {
+          for (const r of (rows as Array<{ Id?: unknown }>) || []) {
+            const key = String(r?.Id ?? '');
+            if (!key || key === 'undefined') continue;
+            map.set(key, r);
+          }
+        };
         const idList = Array.from(ids);
         for (let i = 0; i < idList.length; i += REF_DISPLAY_NAME_IN_CHUNK) {
           const chunk = idList.slice(i, i + REF_DISPLAY_NAME_IN_CHUNK);
           try {
-            const results = await targetStore.Search(['Id', 'in', chunk], {
-              fields: ['Id', 'DisplayName'],
-            });
-            for (const r of (results as Array<{ Id?: unknown }>) || []) {
-              const key = String(r.Id ?? '');
-              if (!key || key === 'undefined') continue;
-              map.set(key, r);
-            }
+            ingest(
+              await targetStore.Search(['Id', 'in', chunk], {
+                fields: ['Id', 'DisplayName'],
+              })
+            );
           } catch (e) {
-            // Keep earlier chunks; only this chunk falls back to raw ids at call sites.
+            // Keep earlier chunks; BrowseMany may still fill this chunk.
             console.warn(`${logPrefix} Failed to hydrate chunk for target '${model}'`, e);
+          }
+          const missing = chunk.filter(id => !map.has(id));
+          if (missing.length > 0 && typeof targetStore.BrowseMany === 'function') {
+            try {
+              ingest(await targetStore.BrowseMany(missing, ['Id', 'DisplayName']));
+            } catch (e) {
+              console.warn(`${logPrefix} Failed to browse missing ids for target '${model}'`, e);
+            }
           }
         }
         lookups.set(model, map);

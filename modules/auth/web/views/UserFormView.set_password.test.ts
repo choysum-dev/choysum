@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { h } from 'vue';
+import { h, onMounted, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import * as VueRouter from 'vue-router';
 import {
@@ -96,12 +96,25 @@ test('UserFormView: refreshPasswordProvisionFlag and openSetPasswordDialog', asy
     stubSfc(ChoyFormView as any, {
       name: 'ChoyFormView',
       props: ['store', 'recordId', 'viewMode', 'actionIds'],
-      setup(_: unknown, { slots }: any) {
+      setup(props: any, { slots }: any) {
+        const formData = ref<Record<string, unknown>>({});
+        onMounted(async () => {
+          try {
+            const id = String(props.recordId || '').trim();
+            if (id && typeof props.store?.Browse === 'function') {
+              formData.value = ((await props.store.Browse(id, ['Id', 'Username', 'HasUsablePassword'])) ||
+                {}) as Record<string, unknown>;
+            }
+          } catch {
+            formData.value = {};
+          }
+        });
         return () =>
           h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData: formData.value, viewMode: 'display', loading: false }),
             slots['statusbar-buttons']?.({
-              formData: { Username: 'ada' },
-              recordId: 'u1',
+              formData: formData.value,
+              recordId: props.recordId,
               loading: false,
             }),
           ]);
@@ -168,7 +181,29 @@ async function mountUserFormView(options: {
   stubSfc(ChoyFormView as any, {
     name: 'ChoyFormView',
     props: ['store', 'recordId', 'viewMode', 'actionIds'],
-    setup: () => () => h('div', { 'data-stub': 'ChoyFormView' }),
+    setup(props: any, { slots }: any) {
+      const formData = ref<Record<string, unknown>>({});
+      onMounted(async () => {
+        try {
+          const id = String(props.recordId || '').trim();
+          if (id && typeof props.store?.Browse === 'function') {
+            formData.value = ((await props.store.Browse(id, ['Id', 'Username', 'HasUsablePassword'])) ||
+              {}) as Record<string, unknown>;
+          }
+        } catch {
+          formData.value = {};
+        }
+      });
+      return () =>
+        h('div', { 'data-stub': 'ChoyFormView' }, [
+          slots.default?.({ formData: formData.value, viewMode: props.viewMode || 'display', loading: false }),
+          slots['statusbar-buttons']?.({
+            formData: formData.value,
+            recordId: props.recordId,
+            loading: false,
+          }),
+        ]);
+    },
   });
   const mounted = mountApp(UserFormView as any, {
     reactiveProps: true,
@@ -324,42 +359,23 @@ test('UserFormView: openSetPasswordDialog no-ops without id or username', async 
   }
 });
 
-test('UserFormView: stale Browse result does not overwrite newer selection', async () => {
-  let resolveFirst: ((row: unknown) => void) | undefined;
-  let call = 0;
+test('UserFormView: stale draft for another record hides the password CTA', async () => {
   let mounted: MountAppResult | null = null;
   try {
     mounted = await mountUserFormView({
-      route: { path: '/auth/users/u1', fullPath: '/auth/users/u1', params: { id: 'u1' } },
-      recordId: 'u1',
+      route: { path: '/auth/users/u2', fullPath: '/auth/users/u2', params: { id: 'u2' } },
+      recordId: 'u2',
       store: {
         modelName: 'auth.User',
         storeId: 'user-form-stale',
         state: { queryState: {}, result: { rows: [], total: 0 } },
         metadata: { fields: {} },
-        Browse: async () => {
-          call += 1;
-          if (call === 1) {
-            return await new Promise(resolve => {
-              resolveFirst = resolve;
-            });
-          }
-          return { Id: 'u2', Username: 'bob', HasUsablePassword: false };
-        },
+        Browse: async () => ({ Id: 'u1', Username: 'stale', HasUsablePassword: true }),
       },
     });
-    const ss = mounted.setupState() as {
-      refreshPasswordProvisionFlag: () => Promise<void>;
-    };
-    void ss.refreshPasswordProvisionFlag();
-    const second = ss.refreshPasswordProvisionFlag();
-    await flushPromises();
-    if (resolveFirst) {
-      resolveFirst({ Id: 'u1', Username: 'stale', HasUsablePassword: true });
-    }
-    await second;
-    await flushPromises();
-    expect(readShowSetPasswordSlot(ss as Record<string, unknown>)).toBe(true);
+    const ss = mounted.setupState() as Record<string, unknown>;
+    expect(readShowSetPasswordSlot(ss)).toBe(false);
+    expect(readHasUsablePassword(ss)).toBe(null);
   } finally {
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);

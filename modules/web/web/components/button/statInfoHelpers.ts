@@ -3,13 +3,16 @@
 
 import { Comment, Fragment, Text, type VNode } from 'vue';
 
-/** Resolve the displayed stat value (D7): explicit `value` wins, else relation array length, else empty. */
+/** Resolve the displayed stat value (D7): explicit `value` wins, else a numeric field, else relation array length, else empty. */
 export function resolveStatDisplayValue(opts: {
   value?: number | string | null;
   relationValue?: unknown;
   emptyValue?: number | string;
 }): number | string {
   if (opts.value !== undefined && opts.value !== null) return opts.value;
+  if (typeof opts.relationValue === 'number' && Number.isFinite(opts.relationValue)) {
+    return opts.relationValue;
+  }
   if (Array.isArray(opts.relationValue)) return opts.relationValue.length;
   return opts.emptyValue ?? '';
 }
