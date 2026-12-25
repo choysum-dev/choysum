@@ -34,14 +34,6 @@ SPDX-License-Identifier: Apache-2.0
       class="min-h-full"
       :data-form-id="bindFormDraft(formData)"
     >
-      <p
-        v-if="lockTechnicalUser && effectiveRecordId"
-        class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
-        role="status"
-        data-testid="user-form-technical-principal"
-      >
-        {{ _t('This is the technical principal. It cannot be edited, copied, deleted, or given a password.') }}
-      </p>
       <!-- Sheet chrome (outside ChoySection): Header owns row; compact identity in #title. -->
       <div class="user-form-identity" data-testid="user-form-identity">
         <ChoyFormSheetHeader :emphasize-title="false">

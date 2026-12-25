@@ -3731,17 +3731,17 @@ msgctxt "web/views/TokenListView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/UserFormView.vue:49
+#: web/views/UserFormView.vue:46
 msgctxt "web/views/UserFormView"
 msgid "Access"
 msgstr "授权"
 
-#: web/views/UserFormView.vue:41
+#: web/views/UserFormView.vue:38
 msgctxt "web/views/UserFormView"
 msgid "Access Tokens"
 msgstr "访问令牌"
 
-#: web/views/UserFormView.vue:90
+#: web/views/UserFormView.vue:87
 msgctxt "web/views/UserFormView"
 msgid "Appearance"
 msgstr "外观"
@@ -3771,22 +3771,22 @@ msgctxt "web/views/UserFormView"
 msgid "Edit User"
 msgstr "编辑用户"
 
-#: web/views/UserFormView.vue:79
+#: web/views/UserFormView.vue:76
 msgctxt "web/views/UserFormView"
 msgid "Locale"
 msgstr "区域"
 
-#: web/views/UserFormView.vue:40
+#: web/views/UserFormView.vue:37
 msgctxt "web/views/UserFormView"
 msgid "Login Sessions"
 msgstr "登录会话"
 
-#: web/views/UserFormView.vue:62
+#: web/views/UserFormView.vue:59
 msgctxt "web/views/UserFormView"
 msgid "Preferences"
 msgstr "偏好设置"
 
-#: web/views/UserFormView.vue:65
+#: web/views/UserFormView.vue:62
 msgctxt "web/views/UserFormView"
 msgid "Profile"
 msgstr "个人资料"
@@ -3796,7 +3796,7 @@ msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/UserFormView.vue:85
+#: web/views/UserFormView.vue:82
 msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr "选择时区"
@@ -3805,11 +3805,6 @@ msgstr "选择时区"
 msgctxt "web/views/UserFormView"
 msgid "Set password"
 msgstr "设置密码"
-
-#: web/views/UserFormView.vue:13
-msgctxt "web/views/UserFormView"
-msgid "This is the technical principal. It cannot be edited, copied, deleted, or given a password."
-msgstr "这是技术主体，不能编辑、复制、删除或设置密码。"
 
 #: web/views/user_actions.ts:17
 msgctxt "web/views/UserFormView"
@@ -3976,7 +3971,7 @@ msgctxt "web/views/settings_actions"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/views/token_search_defaults.ts:38
+#: web/views/token_search_defaults.ts:39
 msgctxt "web/views/token_search_defaults@tokenNotRevokedDefaultFilter"
 msgid "Not Revoked"
 msgstr "未吊销"
@@ -5729,6 +5724,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/UserFormView"
 #~ msgid "System"
 #~ msgstr "系统"
+
+#~ msgctxt "web/views/UserFormView"
+#~ msgid "This is the technical principal. It cannot be edited, copied, deleted, or given a password."
+#~ msgstr "这是技术主体，不能编辑、复制、删除或设置密码。"
 
 #~ msgctxt "web/views/UserFormView"
 #~ msgid "Tokens"

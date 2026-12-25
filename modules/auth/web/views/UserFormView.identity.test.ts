@@ -385,7 +385,7 @@ function readLockTechnicalUser(ss: Record<string, unknown>): boolean {
   return Boolean(lock);
 }
 
-test('UserFormView locks the choybot record and shows the technical-principal banner', async () => {
+test('UserFormView locks the choybot record', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -431,7 +431,6 @@ test('UserFormView locks the choybot record and shows the technical-principal ba
     });
     await flushPromises();
 
-    expect(mounted.q('[data-testid=user-form-technical-principal]')).not.toBeNull();
     expect(readLockTechnicalUser(mounted.setupState() as Record<string, unknown>)).toBe(true);
     const canAction = (mounted.setupState() as { canUserFormAction?: (id: string) => boolean }).canUserFormAction;
     expect(typeof canAction).toBe('function');
@@ -501,7 +500,6 @@ test('UserFormView fails closed when technical principal lookup fails', async ()
     await flushPromises();
 
     expect(readLockTechnicalUser(mounted.setupState() as Record<string, unknown>)).toBe(true);
-    expect(mounted.q('[data-testid=user-form-technical-principal]')).not.toBeNull();
 
     mounted.unmount();
     mounted = null;
