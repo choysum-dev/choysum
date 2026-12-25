@@ -96,7 +96,7 @@ export default class UserRole extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Grant All Companies', { scope: 'auth.model.UserRole.fields' }),
-    help: _lt('When enabled, this role applies in every company the user can already access. It does not add companies. Leave off for a company-specific grant.', {
+    help: _lt('When enabled, this role applies in every company the user can already access. It does not add companies, except a global auth.admin grant which includes every active company. Leave off for a company-specific grant.', {
       scope: 'auth.model.UserRole.fields',
     }),
   })

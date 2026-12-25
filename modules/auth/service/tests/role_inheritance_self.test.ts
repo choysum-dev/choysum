@@ -25,7 +25,7 @@ async function createRole(codePrefix: string): Promise<string> {
       Code: uid(codePrefix),
       Description: 'inheritance self-guard',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any,
   );

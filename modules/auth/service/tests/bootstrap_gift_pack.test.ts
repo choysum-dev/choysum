@@ -597,7 +597,7 @@ test('gift pack: stacking auth.admin with a deny role keeps admin Method/Field a
             Code: uid('DENY'),
             Description: 'stacked deny pack',
             IsActive: true,
-            IsSystem: false,
+            IsBuiltIn: false,
           } as any,
           ['Id'] as any
         );
@@ -685,7 +685,7 @@ test('PR-C-2 gift pack: role without packs remains deny-default empty', async ()
           Code: uid('BARE'),
           Description: 'no gift pack',
           IsActive: true,
-          IsSystem: false,
+          IsBuiltIn: false,
         } as any,
         ['Id'] as any
       );

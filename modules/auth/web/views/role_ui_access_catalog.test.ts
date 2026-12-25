@@ -377,6 +377,27 @@ test('pagesForMenu keeps per-application create/detail routes on the materialize
   expect(ungroupedRoutes(index)).toEqual(['route-login']);
 });
 
+test('catalog labels prefer Title over resource Name', () => {
+  const tree = buildRoleUiAccessCatalog(
+    [],
+    [
+      {
+        Id: 'menu-partner',
+        Name: 'partner.menu.root',
+        Title: 'Partner Management',
+        Type: 'MENU',
+        ParentId: null,
+      },
+    ],
+    [],
+    [],
+    labels,
+  );
+  const dumped = JSON.stringify(tree);
+  expect(dumped).toContain('Partner Management');
+  expect(dumped).not.toContain('"__label":"partner.menu.root"');
+});
+
 test('applicationProductLabel prefers root menu title then module category', () => {
   expect(
     applicationProductLabel(

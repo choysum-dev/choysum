@@ -136,6 +136,13 @@ export type GetInitialSetupStateResp = {
  */
 export type GetPublicAuthPolicyReq = Record<string, never>;
 
+/** xml_id auth.user_choybot ResId for form identity locks. Empty payload. */
+export type ResolveTechnicalPrincipalReq = Record<string, never>;
+
+export type ResolveTechnicalPrincipalResp = {
+  Id: string;
+};
+
 export type GetPublicAuthPolicyResp = {
   AllowSelfRegistration: boolean;
   PasswordMinLength: number;

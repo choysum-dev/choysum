@@ -84,6 +84,7 @@ test('UserFormView: refreshPasswordProvisionFlag and openSetPasswordDialog', asy
     state: { queryState: {}, result: { rows: [], total: 0 } },
     metadata: { fields: {} },
     Browse: browse,
+    ResolveTechnicalPrincipal: async () => ({ Id: 'bot' }),
   };
   let mounted: MountAppResult | null = null;
   try {
@@ -205,6 +206,9 @@ async function mountUserFormView(options: {
         ]);
     },
   });
+  if (typeof (options.store as any).ResolveTechnicalPrincipal !== 'function') {
+    (options.store as any).ResolveTechnicalPrincipal = async () => ({ Id: 'bot' });
+  }
   const mounted = mountApp(UserFormView as any, {
     reactiveProps: true,
     props: {
@@ -424,6 +428,66 @@ test('UserFormView: set-password onSuccess updates flag when record still matche
     expect(readShowSetPasswordSlot(ss)).toBe(true);
   } finally {
     closeAllDialogs();
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('UserFormView: choybot record hides set-password and locks the form', async () => {
+  let mounted: MountAppResult | null = null;
+  try {
+    mounted = await mountUserFormView({
+      route: { path: '/auth/users/bot', fullPath: '/auth/users/bot', params: { id: 'bot' } },
+      recordId: 'bot',
+      store: {
+        modelName: 'auth.User',
+        storeId: 'user-form-choybot',
+        state: { queryState: {}, result: { rows: [], total: 0 } },
+        metadata: { fields: {} },
+        Browse: async () => ({ Id: 'bot', Username: 'choybot', HasUsablePassword: false }),
+        ResolveTechnicalPrincipal: async () => ({ Id: 'bot' }),
+      },
+    });
+    const ss = mounted.setupState() as Record<string, unknown>;
+    expect(readShowSetPasswordSlot(ss)).toBe(false);
+    const lock = ss.lockTechnicalUser;
+    const locked =
+      typeof lock === 'object' && lock != null && 'value' in (lock as object)
+        ? Boolean((lock as { value: boolean }).value)
+        : Boolean(lock);
+    expect(locked).toBe(true);
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('UserFormView: ordinary user form stays unlocked after technical principal lookup', async () => {
+  let mounted: MountAppResult | null = null;
+  try {
+    mounted = await mountUserFormView({
+      route: { path: '/auth/users/u1', fullPath: '/auth/users/u1', params: { id: 'u1' } },
+      recordId: 'u1',
+      store: {
+        modelName: 'auth.User',
+        storeId: 'user-form-ordinary',
+        state: { queryState: {}, result: { rows: [], total: 0 } },
+        metadata: { fields: {} },
+        Browse: async () => ({ Id: 'u1', Username: 'ada', HasUsablePassword: true }),
+        ResolveTechnicalPrincipal: async () => ({ Id: 'bot' }),
+      },
+    });
+    const ss = mounted.setupState() as Record<string, unknown>;
+    expect(readShowSetPasswordSlot(ss)).toBe(true);
+    const lock = ss.lockTechnicalUser;
+    const locked =
+      typeof lock === 'object' && lock != null && 'value' in (lock as object)
+        ? Boolean((lock as { value: boolean }).value)
+        : Boolean(lock);
+    expect(locked).toBe(false);
+  } finally {
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyFormView as any);

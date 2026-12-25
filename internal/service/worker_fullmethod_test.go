@@ -19,6 +19,9 @@ func TestIsWorkerOnlyFullMethod(t *testing.T) {
 	if !isWorkerOnlyFullMethod("document.AttachmentContent/RunGarbageCollection") {
 		t.Fatal("expected document GC routing key")
 	}
+	if !isWorkerOnlyFullMethod("auth.Session/CleanExpiredSessions") {
+		t.Fatal("expected session expire routing key")
+	}
 	if isWorkerOnlyFullMethod("document.AttachmentContent/PrepareUpload") {
 		t.Fatal("interactive method must not be worker-only")
 	}

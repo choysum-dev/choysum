@@ -188,9 +188,11 @@ export function buildAuthzCatalog(
   const catalogResources: AuthzCatalogResource[] = [];
   for (const row of resources || []) {
     const id = refId(row?.Id);
-    const name = String(row?.Name || '').trim();
+    const title = String(row?.Title || '').trim();
+    const resourceName = String(row?.Name || '').trim();
+    const name = title || resourceName || id;
     const type = resourceTypeOf(row?.Type);
-    if (!id || !name || !type) continue;
+    if (!id || !type) continue;
     catalogResources.push({
       id,
       name,
@@ -475,7 +477,7 @@ export async function loadRoleAuthzSaveContext(): Promise<{
   return await withPermissionGraphBypass(async () => {
     const [resources, menuRoutes, routeActions] = await Promise.all([
       MetaUiResource.Search([], {
-        fields: ['Id', 'Name', 'Type', 'ParentId', 'MetaApplicationId', 'Requires'],
+        fields: ['Id', 'Name', 'Title', 'Type', 'ParentId', 'MetaApplicationId', 'Requires'],
         limit: 10000,
       } as any),
       MetaUiResourceMenuRoute.Search([], {

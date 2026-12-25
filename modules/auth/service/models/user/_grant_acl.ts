@@ -161,8 +161,10 @@ export async function assertHomeCompanyStillGranted(userId: string): Promise<voi
   const trusted = isTrustedGrantMutation();
   await withPermissionGraphBypass(async () => {
     const UserModel = (await import('./user')).default as typeof User;
-    const user = await UserModel.Browse(uid, ['Id', 'CompanyId', 'CompanyIds', 'IsSystem'] as any);
-    if (!user || (user as any).IsSystem === true) return;
+    const user = await UserModel.Browse(uid, ['Id', 'Username', 'CompanyId', 'CompanyIds'] as any);
+    if (!user) return;
+    const { userMayOmitCompany } = await import('./_system_user');
+    if (await userMayOmitCompany(user as { Id?: string; Username?: string })) return;
     const home = maybeId((user as any).CompanyId);
     if (!home) {
       throw newAuthError({

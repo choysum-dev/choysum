@@ -1066,22 +1066,27 @@ msgctxt "meta.model.MetaTypeParameterRaw.fields"
 msgid "Service"
 msgstr "服务"
 
-#: service/models/ui_resource.ts:129
+#: service/models/ui_resource.ts:146
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/ui_resource.ts:145
+#: service/models/ui_resource.ts:162
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Children"
 msgstr "下级"
 
-#: service/models/ui_resource.ts:121
+#: service/models/ui_resource.ts:138
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Default Roles"
 msgstr "默认角色"
 
-#: service/models/ui_resource.ts:138 service/models/ui_resource.ts:76
+#: service/models/ui_resource.ts:67
+msgctxt "meta.model.MetaUiResource.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/models/ui_resource.ts:155 service/models/ui_resource.ts:93
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Module"
 msgstr "模块"
@@ -1091,47 +1096,47 @@ msgctxt "meta.model.MetaUiResource.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/ui_resource.ts:87
+#: service/models/ui_resource.ts:104
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Parent"
 msgstr "上级"
 
-#: service/models/ui_resource.ts:95
+#: service/models/ui_resource.ts:112
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Parent Path"
 msgstr "父路径"
 
-#: service/models/ui_resource.ts:79
+#: service/models/ui_resource.ts:96
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Path"
 msgstr "路径"
 
-#: service/models/ui_resource.ts:73
+#: service/models/ui_resource.ts:90
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Requires"
 msgstr "依赖要求"
 
-#: service/models/ui_resource.ts:70
+#: service/models/ui_resource.ts:87
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Sequence"
 msgstr "序列"
 
-#: service/models/ui_resource.ts:64
+#: service/models/ui_resource.ts:81
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Title"
 msgstr "称谓"
 
-#: service/models/ui_resource.ts:67
+#: service/models/ui_resource.ts:84
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Title Text"
 msgstr "标题文本"
 
-#: service/models/ui_resource.ts:61
+#: service/models/ui_resource.ts:78
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Type"
 msgstr "类型"
 
-#: service/models/ui_resource.ts:118
+#: service/models/ui_resource.ts:135
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "UI Path"
 msgstr "界面路径"
@@ -1141,7 +1146,7 @@ msgctxt "meta.model.MetaUiResourceMenuRoute.fields"
 msgid "Menu"
 msgstr "菜单"
 
-#: service/models/ui_resource_menu_route.ts:28
+#: service/models/ui_resource_menu_route.ts:27
 msgctxt "meta.model.MetaUiResourceMenuRoute.fields"
 msgid "Route"
 msgstr "路由"
@@ -1266,7 +1271,7 @@ msgctxt "service/models/module_operation"
 msgid "run failed"
 msgstr "执行失败"
 
-#: service/models/ui_resource.ts:110
+#: service/models/ui_resource.ts:127
 msgctxt "service/models/ui_resource"
 msgid "Cycle detected: %s cannot be assigned under one of its descendants"
 msgstr "检测到循环：%s 不能挂到其子孙节点下"

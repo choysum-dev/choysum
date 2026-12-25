@@ -37,7 +37,6 @@ func TestEnsureSystemUserCreatesInactiveMappedUser(t *testing.T) {
 		password_hash TEXT,
 		has_usable_password BOOLEAN,
 		is_active BOOLEAN,
-		is_system BOOLEAN,
 		created_uid TEXT,
 		updated_uid TEXT,
 		company_id TEXT
@@ -76,7 +75,6 @@ func TestEnsureSystemUserCreatesInactiveMappedUser(t *testing.T) {
 	var row struct {
 		Username          string
 		IsActive          bool   `gorm:"column:is_active"`
-		IsSystem          bool   `gorm:"column:is_system"`
 		HasUsablePassword bool   `gorm:"column:has_usable_password"`
 		CreatedUID        string `gorm:"column:created_uid"`
 		UpdatedUID        string `gorm:"column:updated_uid"`
@@ -85,7 +83,7 @@ func TestEnsureSystemUserCreatesInactiveMappedUser(t *testing.T) {
 	if err := db.Table("auth_user_ensure").Where("id = ?", id).Take(&row).Error; err != nil {
 		t.Fatalf("load choybot: %v", err)
 	}
-	if row.Username != "choybot" || row.IsActive || !row.IsSystem || row.HasUsablePassword {
+	if row.Username != "choybot" || row.IsActive || row.HasUsablePassword {
 		t.Fatalf("choybot row = %+v", row)
 	}
 	if row.CreatedUID != id || row.UpdatedUID != id {

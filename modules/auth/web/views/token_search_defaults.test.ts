@@ -28,6 +28,10 @@ test('tokenNotRevokedDefaultFilter is selected Revoked=false', () => {
   });
 });
 
+test('tokenNotRevokedDefaultFilter uses helper translate when callers omit _t', () => {
+  expect(tokenNotRevokedDefaultFilter().name).toBe('Not Revoked');
+});
+
 test('isTokenRelatedCollectionEntry reads platform condition query', () => {
   expect(isTokenRelatedCollectionEntry({})).toBe(false);
   expect(

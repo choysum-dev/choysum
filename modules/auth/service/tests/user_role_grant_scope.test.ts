@@ -49,7 +49,7 @@ test('UserRole grant scope: company grant requires a company and rejects global+
       ['Id'] as any
     );
     const role = await Role.Create(
-      { Name: uid('role'), Code: uid('ROLE'), Description: 'grant', IsActive: true, IsSystem: false } as any,
+      { Name: uid('role'), Code: uid('ROLE'), Description: 'grant', IsActive: true, IsBuiltIn: false } as any,
       ['Id'] as any
     );
 
@@ -88,7 +88,7 @@ test('UserRole grant scope: live uniqueness for company and global grants; soft-
       ['Id'] as any
     );
     const role = await Role.Create(
-      { Name: uid('role'), Code: uid('ROLE'), Description: 'uniq', IsActive: true, IsSystem: false } as any,
+      { Name: uid('role'), Code: uid('ROLE'), Description: 'uniq', IsActive: true, IsBuiltIn: false } as any,
       ['Id'] as any
     );
     const first = await UserRole.Create(
@@ -171,7 +171,7 @@ test('UserRole grant scope: a company grant can name a company outside the opera
       ['Id'] as any
     );
     const role = await Role.Create(
-      { Name: uid('role'), Code: uid('ROLE'), Description: 'open company', IsActive: true, IsSystem: false } as any,
+      { Name: uid('role'), Code: uid('ROLE'), Description: 'open company', IsActive: true, IsBuiltIn: false } as any,
       ['Id'] as any
     );
     const grant = await UserRole.Create(

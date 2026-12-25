@@ -13,8 +13,14 @@ import {
   decodeForcedCondition,
   FORCED_QUERY_KEY,
 } from '@/web/web/navigation/forcedConditionQuery';
+import { createTranslate } from '@/web/web/i18n';
 
 type TranslateFn = (msgid: string) => string;
+
+const { _t: tokenNotRevokedTranslate } = createTranslate('auth', {
+  path: 'web/views/token_search_defaults',
+  location: 'tokenNotRevokedDefaultFilter',
+});
 
 /** Match Not Revoked presets by query shape (name is i18n). */
 function isNotRevokedFilterQuery(query: unknown): boolean {
@@ -28,7 +34,7 @@ function isNotRevokedFilterQuery(query: unknown): boolean {
 }
 
 /** Default Access Tokens collection filter: active (not revoked) only. Clearable in Search. */
-export function tokenNotRevokedDefaultFilter(_t: TranslateFn): NamedFilter<Token> {
+export function tokenNotRevokedDefaultFilter(_t: TranslateFn = tokenNotRevokedTranslate): NamedFilter<Token> {
   return {
     name: _t('Not Revoked'),
     query: ['Revoked', '=', false],
@@ -144,7 +150,7 @@ export function tokenRelatedDefaultsNeedUiRemount(
   return userClearedDefaultFilters(qs) || !appliedIncludesNotRevoked(qs);
 }
 
-function ensureNotRevokedPreset(qs: TokenQueryState, _t: TranslateFn): NamedFilter<Token>[] {
+function ensureNotRevokedPreset(qs: TokenQueryState, _t: TranslateFn = tokenNotRevokedTranslate): NamedFilter<Token>[] {
   const preset = tokenNotRevokedDefaultFilter(_t);
   const existing = Array.isArray(qs.defaultFilters) ? qs.defaultFilters.slice() : [];
   const hasNotRevoked = existing.some((f) => f && isNotRevokedFilterQuery(f.query));
@@ -168,7 +174,7 @@ function ensureNotRevokedPreset(qs: TokenQueryState, _t: TranslateFn): NamedFilt
  */
 export function ensureTokenDefaultFilters(
   store: { state?: { queryState?: TokenQueryState } } | null | undefined,
-  _t: TranslateFn,
+  _t: TranslateFn = tokenNotRevokedTranslate,
   opts?: EnsureTokenDefaultFiltersOptions,
 ): void {
   const qs = store?.state?.queryState;
@@ -209,7 +215,7 @@ type TokenDefaultsStore = { state?: { queryState?: TokenQueryState } } | null | 
  */
 export function useTokenCollectionSearchDefaults(
   store: TokenDefaultsStore,
-  _t: TranslateFn,
+  _t: TranslateFn = tokenNotRevokedTranslate,
 ): { searchRemountKey: Ref<number> } {
   const route = useRoute();
   const searchRemountKey = ref(0);

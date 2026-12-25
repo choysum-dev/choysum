@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { purgeObsoleteTerminologyEditorRole } from './terminology_grant_cleanup';
+import { purgeSeedAdminMainCompanyGrant } from './admin_grant_cleanup';
+import { dropLeftoverUserIsSystemColumn } from './user_is_system_cleanup';
 
 test('purgeObsoleteTerminologyEditorRole: deletes leftover grants, role, and xml_ids', async () => {
   const calls: string[] = [];
@@ -115,4 +117,66 @@ test('purgeObsoleteTerminologyEditorRole: skips grant xml_id cleanup when a gran
   expect(calls.some(s => s.includes('DELETE FROM meta_model_data') && s.includes('rfr_terminology_editor_tt_logical'))).toBe(
     false
   );
+});
+
+test('purgeSeedAdminMainCompanyGrant: deletes leftover xml_id grant rows', async () => {
+  const calls: string[] = [];
+  const prev = (globalThis as any).$choysum;
+  (globalThis as any).$choysum = {
+    ...(prev || {}),
+    db: {
+      execute: async (sql: string) => {
+        calls.push(sql);
+      },
+    },
+  };
+  try {
+    await purgeSeedAdminMainCompanyGrant();
+  } finally {
+    (globalThis as any).$choysum = prev;
+  }
+  expect(calls.length).toBe(2);
+  expect(calls[0]).toContain('userrole_admin_admin_main');
+  expect(calls[0]).toContain('auth_user_role');
+  expect(calls[1]).toContain('meta_model_data');
+});
+
+test('purgeSeedAdminMainCompanyGrant: no-ops without db', async () => {
+  const prev = (globalThis as any).$choysum;
+  (globalThis as any).$choysum = { ...(prev || {}), db: undefined };
+  try {
+    await purgeSeedAdminMainCompanyGrant();
+  } finally {
+    (globalThis as any).$choysum = prev;
+  }
+});
+
+test('dropLeftoverUserIsSystemColumn: drops leftover is_system', async () => {
+  const calls: string[] = [];
+  const prev = (globalThis as any).$choysum;
+  (globalThis as any).$choysum = {
+    ...(prev || {}),
+    db: {
+      execute: async (sql: string) => {
+        calls.push(sql);
+      },
+    },
+  };
+  try {
+    await dropLeftoverUserIsSystemColumn();
+  } finally {
+    (globalThis as any).$choysum = prev;
+  }
+  expect(calls.length).toBe(1);
+  expect(calls[0]).toContain('DROP COLUMN IF EXISTS is_system');
+});
+
+test('dropLeftoverUserIsSystemColumn: no-ops without db', async () => {
+  const prev = (globalThis as any).$choysum;
+  (globalThis as any).$choysum = { ...(prev || {}), db: undefined };
+  try {
+    await dropLeftoverUserIsSystemColumn();
+  } finally {
+    (globalThis as any).$choysum = prev;
+  }
 });

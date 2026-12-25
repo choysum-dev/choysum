@@ -36,7 +36,7 @@
         "Code": "e2e.auth.user",
         "Description": "E2E role for module management tests",
         "IsActive": true,
-        "IsSystem": false
+        "IsBuiltIn": false
       }
     },
     {
@@ -47,7 +47,7 @@
         "Code": "e2e.auth.admin",
         "Description": "E2E admin role for module management tests",
         "IsActive": true,
-        "IsSystem": true
+        "IsBuiltIn": true
       }
     },
     {
@@ -165,22 +165,6 @@
           "ref": "auth.e2e_role_admin"
         },
         "GrantAllCompanies": true
-      }
-    },
-    {
-      "name": "e2e_admin_userrole_admin_main",
-      "model": "UserRole",
-      "values": {
-        "UserId": {
-          "ref": "auth.e2e_admin_user"
-        },
-        "RoleId": {
-          "ref": "auth.e2e_role_admin"
-        },
-        "GrantCompanyId": {
-          "ref": "base.company_main"
-        },
-        "GrantAllCompanies": false
       }
     },
     {

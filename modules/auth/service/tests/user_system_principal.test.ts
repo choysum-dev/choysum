@@ -29,13 +29,18 @@ test('auth.user_choybot is seeded as an inactive system user', async () => {
   const id = await choybotId();
   expect(id).toBeTruthy();
   const row = (await withPermissionGraphBypass(async () =>
-    User.Browse(id, ['Id', 'Username', 'IsActive', 'IsSystem', 'HasUsablePassword'] as any)
-  )) as { Username?: string; IsActive?: boolean; IsSystem?: boolean; HasUsablePassword?: boolean } | null;
+    User.Browse(id, ['Id', 'Username', 'IsActive', 'HasUsablePassword'] as any)
+  )) as { Username?: string; IsActive?: boolean; HasUsablePassword?: boolean } | null;
   expect(row).toBeTruthy();
   expect(String(row?.Username)).toBe('choybot');
   expect(row?.IsActive).toBe(false);
-  expect(row?.IsSystem).toBe(true);
   expect(row?.HasUsablePassword).toBe(false);
+});
+
+test('ResolveTechnicalPrincipal returns the choybot xml_id ResId', async () => {
+  const id = await choybotId();
+  const resp = await withPermissionGraphBypass(async () => User.ResolveTechnicalPrincipal({} as any));
+  expect(String(resp?.Id || '')).toBe(id);
 });
 
 test('User.Search and NameSearch omit choybot', async () => {
@@ -91,4 +96,41 @@ test('interactive create cannot claim the choybot username', async () => {
   await expectThrows(() =>
     withPermissionGraphBypass(async () => User.Create({ Username: 'choybot', IsActive: true } as any, ['Id'] as any))
   );
+});
+
+test('unresolved auth.user_choybot xml_id still hides, blocks login, and blocks writes', async () => {
+  const id = await choybotId();
+  const xmlRows = (await withPermissionGraphBypass(async () =>
+    MetaModelData.Search(
+      { And: [['Module', '=', 'auth'], ['Name', '=', 'user_choybot']] } as any,
+      { fields: ['Id'], limit: 1 } as any
+    )
+  )) as Array<Record<string, unknown>>;
+  const xmlRow = xmlRows[0];
+  expect(xmlRow?.Id).toBeTruthy();
+
+  await withPermissionGraphBypass(async () =>
+    MetaModelData.UpdateById(String(xmlRow.Id), { Name: 'user_choybot_unresolved' } as any, ['Id'] as any)
+  );
+  try {
+    const hidden = await withPermissionGraphBypass(async () =>
+      User.Search(['Username', '=', 'choybot'] as any, { fields: ['Id', 'Username'] } as any)
+    );
+    expect(Array.isArray(hidden) && hidden.length === 0).toBe(true);
+    await expectThrows(() => withPermissionGraphBypass(async () => User.ResolveTechnicalPrincipal({} as any)));
+    await expectThrows(() =>
+      User.Login({
+        UsernameOrEmail: 'choybot',
+        Password: 'anything',
+        RememberMe: false,
+        DeviceInfo: { userAgent: 'choybot-unresolved' },
+      } as any)
+    );
+    await expectThrows(() => withPermissionGraphBypass(async () => User.UpdateById(id, { FirstName: 'nope' } as any)));
+  } finally {
+    await withPermissionGraphBypass(async () =>
+      MetaModelData.UpdateById(String(xmlRow.Id), { Name: 'user_choybot' } as any, ['Id'] as any)
+    );
+  }
+  expect(await choybotId()).toBe(id);
 });

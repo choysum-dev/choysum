@@ -196,7 +196,7 @@ export default class Session extends BaseModel {
     index: true,
     copy: false,
     string: _lt('Expires At', { scope: 'auth.model.Session.fields' }),
-    help: _lt('When the session expires. After that the status becomes expired.', {
+    help: _lt('When the login session expires. This follows the refresh-token lifetime. After that the status becomes expired.', {
       scope: 'auth.model.Session.fields',
     }),
   })
@@ -312,5 +312,31 @@ export default class Session extends BaseModel {
         exceptSessionId: exceptSessionId || '',
       });
     }
+  }
+
+  /**
+   * Worker routing target that marks expired active sessions as expired.
+   * Not a public interactive RPC (`public` omitted so it is not gRPC-discovered);
+   * TaskWorker invokes this in-process via the FullMethod allowlist.
+   */
+  static async CleanExpiredSessions(nowISO?: string): Promise<number> {
+    const now = nowISO ? new Date(nowISO) : new Date();
+    const expired = await this.Search(
+      {
+        And: [
+          ['ExpiresAt', '<', now],
+          ['Status', '=', 'active'],
+        ],
+      } as any,
+      { fields: ['Id'], limit: 5000 } as any
+    );
+    let count = 0;
+    for (const row of expired || []) {
+      const id = String((row as { Id?: string }).Id || '').trim();
+      if (!id) continue;
+      await this.UpdateById(id, { Status: 'expired' } as any);
+      count += 1;
+    }
+    return count;
   }
 }

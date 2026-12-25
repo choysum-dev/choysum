@@ -20,6 +20,7 @@ import {
   DEFAULT_USERNAME_MIN_LENGTH,
   isPersistBrowserTimezoneEnabled,
 } from './_auth_app_settings';
+import { lookupTechnicalUser, SYSTEM_USER_USERNAME } from './_system_user';
 
 const CompanyService = createServiceByModel<typeof Company>('base.Company');
 
@@ -278,7 +279,7 @@ export async function provisionRegisteredUserBaseline(
 /**
  * Validate login candidate and enforce password/account checks.
  */
-export function validateLoginCandidateOrThrow(user: User | undefined, usernameOrEmail: string, password: string): User {
+export async function validateLoginCandidateOrThrow(user: User | undefined, usernameOrEmail: string, password: string): Promise<User> {
   if (!user) {
     throw newAuthError({
       code: AuthErrCode.USER_NOT_FOUND,
@@ -295,7 +296,13 @@ export function validateLoginCandidateOrThrow(user: User | undefined, usernameOr
       .withMetadata({ username: usernameOrEmail });
   }
 
-  if (!user.IsActive || (user as { IsSystem?: boolean }).IsSystem === true) {
+  const technical = await lookupTechnicalUser();
+  const userId = String(user.Id || '').trim();
+  const username = String(user.Username || '').trim();
+  const isTechnical = technical.resolved
+    ? !!userId && technical.id === userId
+    : username === SYSTEM_USER_USERNAME;
+  if (!user.IsActive || isTechnical) {
     throw newAuthError({
       code: AuthErrCode.ACCOUNT_DISABLED,
       message: _t('Account is disabled', { scope: 'service/models/user/_lifecycle_auth' }),
@@ -346,18 +353,68 @@ export async function issueLoginTokensAndSession(
         AccessTokenId: tokenId,
         DeviceInfo: opts.deviceInfo || {},
         IpAddress: opts.ipAddress || '',
-        ExpiresAt: new Date(tokens.expiresAt),
+        ExpiresAt: new Date(tokens.refreshExpiresAt),
         LastActivityAt: new Date(),
         Status: 'active',
         Metadata: {
           rememberMe: !!opts.rememberMe,
           createdAt: Date.now(),
         },
-      });
+      } as any);
     });
+    const sessions = await Session.Search(['AccessTokenId', '=', tokenId] as any, { fields: ['Id'], limit: 1 } as any);
+    const sessionId = String((sessions?.[0] as { Id?: string } | undefined)?.Id || '').trim();
+    if (sessionId) {
+      await stampSessionIdOnTokenPair(tokens, sessionId);
+    }
   }
 
   return tokens;
+}
+
+async function stampSessionIdOnTokenPair(tokens: TokenPair, sessionId: string): Promise<void> {
+  const auth = resolveChoysum()?.auth;
+  if (!auth || !sessionId) return;
+  const ids: string[] = [];
+  try {
+    const access = auth.validateToken(tokens.accessToken, 'access', false);
+    const accessId = String(access?.tokenId || '').trim();
+    if (accessId) ids.push(accessId);
+  } catch {
+    // Token rows may still be stamped from the refresh JTI.
+  }
+  try {
+    const refresh = auth.validateToken(tokens.refreshToken, 'refresh', false);
+    const refreshId = String(refresh?.tokenId || '').trim();
+    if (refreshId) ids.push(refreshId);
+  } catch {
+    // Access-token stamp is enough for logout lookup.
+  }
+  for (const tokenId of ids) {
+    const rows = await Token.Search(['TokenId', '=', tokenId] as any, {
+      fields: ['Id', 'Metadata'],
+      limit: 1,
+    } as any);
+    const row = rows?.[0] as { Id?: string; Metadata?: Record<string, unknown> } | undefined;
+    const id = String(row?.Id || '').trim();
+    if (!id) continue;
+    const metadata = row?.Metadata && typeof row.Metadata === 'object' ? { ...row.Metadata } : {};
+    metadata.sessionId = sessionId;
+    await Token.UpdateById(id, { Metadata: metadata } as any);
+  }
+}
+
+async function sessionIdFromTokenIdentity(identity: { tokenId?: string; metadata?: { sessionId?: string } } | null | undefined): Promise<string> {
+  const fromMeta = String(identity?.metadata?.sessionId || '').trim();
+  if (fromMeta) return fromMeta;
+  const tokenId = String(identity?.tokenId || '').trim();
+  if (!tokenId) return '';
+  const rows = await Token.Search(['TokenId', '=', tokenId] as any, {
+    fields: ['Id', 'Metadata'],
+    limit: 1,
+  } as any);
+  const metadata = (rows?.[0] as { Metadata?: Record<string, unknown> } | undefined)?.Metadata;
+  return String(metadata?.sessionId || '').trim();
 }
 
 /**
@@ -395,8 +452,20 @@ export async function refreshTokensWithLatestMetadata(
       .withMetadata({ userId: user.Id, username: user.Username });
   }
   const metadata = await deps.extractUserMetadata(user);
+  const sessionId = await sessionIdFromTokenIdentity(identity);
+  if (sessionId) {
+    (metadata as TokenMetadata & { sessionId?: string }).sessionId = sessionId;
+  }
 
-  return await Token.refreshTokens(refreshToken, metadata);
+  const tokens = await Token.refreshTokens(refreshToken, metadata);
+  if (sessionId) {
+    await Session.UpdateById(sessionId, {
+      LastActivityAt: new Date(),
+      ExpiresAt: new Date(tokens.refreshExpiresAt),
+    } as any);
+    await stampSessionIdOnTokenPair(tokens, sessionId);
+  }
+  return tokens;
 }
 
 /**
@@ -421,6 +490,11 @@ export async function revokeLogoutArtifacts(token: string, allDevices: boolean):
   await Token.revokeToken(token, 'User initiated logout');
 
   try {
+    const sessionId = await sessionIdFromTokenIdentity(identity);
+    if (sessionId) {
+      await Session.revokeSession(sessionId);
+      return;
+    }
     const tokenId = String(identity?.tokenId || '').trim();
     const sessions = tokenId ? await Session.Search(['AccessTokenId', '=', tokenId]) : [];
     if (sessions.length > 0) {

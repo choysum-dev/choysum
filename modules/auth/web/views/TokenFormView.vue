@@ -71,7 +71,7 @@ SPDX-License-Identifier: Apache-2.0
                 data-testid="token-form-sessions"
               >
                 <ChoyVarcharField :store="store" prop="Sessions.DisplayName" />
-                <ChoyVarcharField :store="store" prop="Sessions.Status" />
+                <ChoySelectionField :store="store" prop="Sessions.Status" />
                 <ChoyVarcharField :store="store" prop="Sessions.IpAddress" />
                 <ChoyDatetimeField :store="store" prop="Sessions.LastActivityAt" />
               </ChoyOneToManyField>

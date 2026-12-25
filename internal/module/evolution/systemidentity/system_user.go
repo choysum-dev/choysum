@@ -224,9 +224,6 @@ func EnsureSystemUser(ctx context.Context, runtimeScope scope.Scope) (string, er
 		"created_uid":         userID,
 		"updated_uid":         userID,
 	}
-	if session.Migrator().HasColumn(userTable, "is_system") {
-		row["is_system"] = true
-	}
 	if createErr := session.Table(userTable).Create(row).Error; createErr != nil {
 		return "", xfmt.Errorf("insert auth.user_choybot: %w", createErr)
 	}

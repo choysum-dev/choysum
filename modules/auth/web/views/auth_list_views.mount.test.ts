@@ -16,6 +16,7 @@ import {
   ChoyManyToOneField,
   ChoyManyToOneIdField,
   ChoySearchView,
+  ChoySelectionField,
   ChoyTableColumn,
   ChoyVarcharField,
   ChoyViewSwitcher,
@@ -61,6 +62,10 @@ function installListStubs(capture: Captured) {
   stubSfc(ChoySearchView as any, { name: 'ChoySearchView', setup: () => () => null });
   stubSfc(ChoyTableColumn as any, { name: 'ChoyTableColumn', setup: () => () => null });
   stubSfc(ChoyVarcharField as any, { name: 'ChoyVarcharField', setup: () => () => null });
+  stubSfc(ChoySelectionField as any, {
+    name: 'ChoySelectionField',
+    setup: () => () => h('div', { 'data-stub': 'ChoySelectionField' }),
+  });
   stubSfc(ChoyBooleanField as any, { name: 'ChoyBooleanField', setup: () => () => null });
   stubSfc(ChoyDatetimeField as any, { name: 'ChoyDatetimeField', setup: () => () => null });
   stubSfc(ChoyImageField as any, { name: 'ChoyImageField', setup: () => () => null });
@@ -74,6 +79,7 @@ function restoreListStubs() {
   restoreSfc(ChoySearchView as any);
   restoreSfc(ChoyTableColumn as any);
   restoreSfc(ChoyVarcharField as any);
+  restoreSfc(ChoySelectionField as any);
   restoreSfc(ChoyBooleanField as any);
   restoreSfc(ChoyDatetimeField as any);
   restoreSfc(ChoyImageField as any);
@@ -279,5 +285,34 @@ describe('auth list views action wiring', () => {
         restoreListStubs();
       }
     }
+  });
+
+  test('SessionListView renders Status as a selection field', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const { router } = createFeStubRouter({
+      route: {
+        path: '/auth/sessions',
+        fullPath: '/auth/sessions',
+        meta: { model: 'auth.Session', pageKind: 'collection', viewKind: 'list' },
+      },
+    });
+    const capture: Captured = {};
+    installListStubs(capture);
+    const store = {
+      id: 'auth-session-status',
+      modelName: 'auth.Session',
+      storeId: 'auth-session-status',
+      state: { queryState: {}, result: { rows: [], total: 0 } },
+      metadata: { fields: {} },
+    };
+    const mounted = mountApp(SessionListView as any, {
+      props: { store },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+    expect(mounted.q('[data-stub=ChoySelectionField]')).not.toBeNull();
+    mounted.unmount();
+    restoreListStubs();
   });
 });

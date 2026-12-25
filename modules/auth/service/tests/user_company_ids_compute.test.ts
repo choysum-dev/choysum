@@ -42,7 +42,7 @@ test('User.CompanyIds is computed from company grants and ignores global grants'
     expect(((afterCreate as any).CompanyIds || []).includes(mainId)).toBe(true);
 
     const role = await Role.Create(
-      { Name: uid('role'), Code: uid('ROLE'), Description: 'compute', IsActive: true, IsSystem: false } as any,
+      { Name: uid('role'), Code: uid('ROLE'), Description: 'compute', IsActive: true, IsBuiltIn: false } as any,
       ['Id'] as any
     );
     await UserRole.Create(
@@ -106,7 +106,7 @@ test('User.CompanyIds ignores global grants and keeps the home company when only
       ['Id'] as any
     );
     const role = await Role.Create(
-      { Name: uid('role'), Code: uid('ROLE'), Description: 'home', IsActive: true, IsSystem: false } as any,
+      { Name: uid('role'), Code: uid('ROLE'), Description: 'home', IsActive: true, IsBuiltIn: false } as any,
       ['Id'] as any
     );
     await UserRole.Create(
@@ -165,10 +165,67 @@ test('User.CompanyId update fails when the new home company has no company grant
   });
 });
 
+test('global auth.admin grant expands CompanyIds to every active company', async () => {
+  const companies = await withPermissionGraphBypass(async () =>
+    Company.Search(['IsActive', '=', true] as any, { fields: ['Id'], limit: 50 } as any)
+  );
+  const activeIds = (companies || []).map((c: any) => String(c.Id || '').trim()).filter(Boolean);
+  expect(activeIds.length > 0).toBe(true);
+
+  const admin = await withPermissionGraphBypass(async () =>
+    User.Search(['Username', '=', 'admin'] as any, {
+      fields: ['Id', 'CompanyIds'],
+      includeSystemUsers: true,
+      limit: 1,
+    } as any)
+  );
+  const ids = (((admin as any)?.[0]?.CompanyIds || []) as unknown[]).map(String);
+  for (const id of activeIds) {
+    expect(ids.includes(id)).toBe(true);
+  }
+});
+
+test('ordinary global grants still do not expand CompanyIds', async () => {
+  const companies = await withPermissionGraphBypass(async () =>
+    Company.Search(['IsActive', '=', true] as any, { fields: ['Id', 'Code'], limit: 20 } as any)
+  );
+  const main = (companies || []).find((c: any) => String(c.Code) === 'MAIN') || companies?.[0];
+  const other = (companies || []).find((c: any) => String(c.Id) !== String(main?.Id));
+  const mainId = String(main?.Id || '').trim();
+  expect(mainId.length > 0).toBe(true);
+  if (!other?.Id) return;
+
+  await withModelContext({ activeCompanyId: mainId, enabledCompanyIds: [mainId] } as any, async () => {
+    const user = await User.Create(
+      {
+        Username: uid('gadmin'),
+        PasswordHash: 'test',
+        FirstName: 'G',
+        LastName: 'A',
+        CompanyId: mainId,
+        IsActive: true,
+      } as any,
+      ['Id'] as any
+    );
+    const role = await Role.Create(
+      { Name: uid('role'), Code: uid('ROLE'), Description: 'ordinary global', IsActive: true, IsBuiltIn: false } as any,
+      ['Id'] as any
+    );
+    await UserRole.Create(
+      { UserId: { Id: user.Id }, RoleId: { Id: role.Id }, GrantAllCompanies: true } as any,
+      ['Id'] as any
+    );
+    const after = await User.Browse(user.Id, ['CompanyIds'] as any);
+    const ids = ((after as any).CompanyIds || []).map(String);
+    expect(ids.includes(mainId)).toBe(true);
+    expect(ids.includes(String(other.Id))).toBe(false);
+  });
+});
+
 test('choybot system user can omit company and grants', async () => {
   const rows = await withPermissionGraphBypass(async () =>
-    User.Search(['Username', '=', 'choybot'] as any, { fields: ['Id', 'IsSystem', 'CompanyId', 'CompanyIds'], includeSystemUsers: true, limit: 1 } as any)
+    User.Search(['Username', '=', 'choybot'] as any, { fields: ['Id', 'Username', 'CompanyId', 'CompanyIds'], includeSystemUsers: true, limit: 1 } as any)
   );
   const bot = (rows as any)?.[0];
-  expect(bot?.IsSystem).toBe(true);
+  expect(String(bot?.Username || '')).toBe('choybot');
 });

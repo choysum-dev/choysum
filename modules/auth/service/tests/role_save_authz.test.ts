@@ -669,7 +669,7 @@ test('Role.SaveAuthz: system role Code rename stays locked', async () => {
         Name: uid('SysRole'),
         Code: code,
         IsActive: true,
-        IsSystem: true,
+        IsBuiltIn: true,
       } as any,
       ['Id'] as any,
     );

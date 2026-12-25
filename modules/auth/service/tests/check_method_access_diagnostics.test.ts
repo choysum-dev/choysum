@@ -143,7 +143,7 @@ async function createRole(): Promise<string> {
       Code: uid('CODE'),
       Description: 'e5',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any
   );

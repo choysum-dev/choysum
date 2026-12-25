@@ -12,13 +12,9 @@ SPDX-License-Identifier: Apache-2.0
       data-testid="admin-set-password-dialog"
     >
       <ChoyDialogHeader class="space-y-1 text-start">
-        <ChoyDialogTitle>{{ _t('Set password') }}</ChoyDialogTitle>
+        <ChoyDialogTitle>{{ dialogTitle }}</ChoyDialogTitle>
         <ChoyDialogDescription>
-          {{
-            usernameText
-              ? _t('Set a login password for %s.', usernameText)
-              : _t('Set a login password for this user.')
-          }}
+          {{ dialogDescription }}
         </ChoyDialogDescription>
       </ChoyDialogHeader>
 
@@ -84,7 +80,7 @@ SPDX-License-Identifier: Apache-2.0
               :busy="saving || loading"
               data-testid="admin-set-password-submit"
             >
-              {{ _t('Set password') }}
+              {{ dialogTitle }}
             </ChoyAction>
           </ChoyDialogFooter>
         </template>
@@ -133,6 +129,8 @@ const props = defineProps<{
   username?: string;
   /** Called after Password is written successfully (before close). */
   onSuccess?: () => void;
+  /** True when the user already has a usable password (Change vs Set copy). */
+  hasUsablePassword?: boolean;
 }>();
 
 const emit = defineEmits<{ 'update:modelValue': [boolean] }>();
@@ -157,6 +155,18 @@ const formStore = createUiModelStore({
 
 const usernameText = computed(() => String(props.username ?? '').trim());
 const recordIdText = computed(() => String(props.recordId ?? '').trim());
+const isChangePassword = computed(() => props.hasUsablePassword === true);
+const dialogTitle = computed(() => (isChangePassword.value ? _t('Change password') : _t('Set password')));
+const dialogDescription = computed(() => {
+  if (isChangePassword.value) {
+    return usernameText.value
+      ? _t('Change the login password for %s.', usernameText.value)
+      : _t('Change the login password for this user.');
+  }
+  return usernameText.value
+    ? _t('Set a login password for %s.', usernameText.value)
+    : _t('Set a login password for this user.');
+});
 
 const { policy, refresh } = usePublicAuthPolicy({
   immediate: false,

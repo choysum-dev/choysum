@@ -152,7 +152,7 @@ async function createRole(codePrefix: string): Promise<string> {
       Code: uid(codePrefix),
       Description: 'grant',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any
   );

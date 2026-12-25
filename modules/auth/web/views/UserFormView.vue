@@ -8,6 +8,7 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="{ store, recordId, viewMode }"
     title-prop="Username"
     :action-ids="{ create: userActions.create, edit: userActions.edit, copy: userActions.copy, delete: userActions.delete }"
+    :can-action="canUserFormAction"
     v-on="$attrs"
   >
     <!-- Always mount when admin can set password on an existing user (Set vs Change label). -->
@@ -33,6 +34,14 @@ SPDX-License-Identifier: Apache-2.0
       class="min-h-full"
       :data-form-id="bindFormDraft(formData)"
     >
+      <p
+        v-if="lockTechnicalUser && effectiveRecordId"
+        class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+        role="status"
+        data-testid="user-form-technical-principal"
+      >
+        {{ _t('This is the technical principal. It cannot be edited, copied, deleted, or given a password.') }}
+      </p>
       <!-- Sheet chrome (outside ChoySection): Header owns row; compact identity in #title. -->
       <div class="user-form-identity" data-testid="user-form-identity">
         <ChoyFormSheetHeader :emphasize-title="false">
@@ -54,6 +63,7 @@ SPDX-License-Identifier: Apache-2.0
                   :drag="false"
                   hide-label
                   hide-help
+                  :readonly="lockTechnicalUser"
                 />
               </div>
               <div class="user-form-identity__fields min-w-0 w-full flex-1">
@@ -66,6 +76,7 @@ SPDX-License-Identifier: Apache-2.0
                       orientation="horizontal"
                       hide-help
                       :show-word-limit="false"
+                      :readonly="lockTechnicalUser"
                     />
                     <ChoyVarcharField
                       :store="store"
@@ -73,6 +84,7 @@ SPDX-License-Identifier: Apache-2.0
                       orientation="horizontal"
                       hide-help
                       :show-word-limit="false"
+                      :readonly="lockTechnicalUser"
                     />
                     <ChoyDatetimeField
                       v-if="effectiveRecordId"
@@ -91,6 +103,7 @@ SPDX-License-Identifier: Apache-2.0
                       orientation="horizontal"
                       hide-help
                       :show-word-limit="false"
+                      :readonly="lockTechnicalUser"
                     />
                     <ChoyBooleanField
                       :store="store"
@@ -98,6 +111,7 @@ SPDX-License-Identifier: Apache-2.0
                       widget="switch"
                       orientation="horizontal"
                       hide-help
+                      :readonly="lockTechnicalUser"
                     />
                   </ChoyCol>
                 </ChoyGrid>
@@ -136,7 +150,7 @@ SPDX-License-Identifier: Apache-2.0
             <div class="flex flex-col gap-4">
               <ChoyGrid>
                 <ChoyCol>
-                  <ChoyManyToOneIdField :store="store" prop="CompanyId" />
+                  <ChoyManyToOneIdField :store="store" prop="CompanyId" :readonly="lockTechnicalUser" />
                 </ChoyCol>
               </ChoyGrid>
               <div v-if="effectiveRecordId" class="flex min-h-0 flex-1 flex-col">
@@ -151,13 +165,13 @@ SPDX-License-Identifier: Apache-2.0
                 <div class="text-sm font-medium text-foreground">{{ _t('Profile') }}</div>
                 <ChoyGrid>
                   <ChoyCol>
-                    <ChoyVarcharField :store="store" prop="FirstName" hide-help />
+                    <ChoyVarcharField :store="store" prop="FirstName" hide-help :readonly="lockTechnicalUser" />
                   </ChoyCol>
                   <ChoyCol>
-                    <ChoyVarcharField :store="store" prop="LastName" hide-help />
+                    <ChoyVarcharField :store="store" prop="LastName" hide-help :readonly="lockTechnicalUser" />
                   </ChoyCol>
                   <ChoyCol>
-                    <ChoyVarcharField :store="store" prop="FullName" />
+                    <ChoyVarcharField :store="store" prop="FullName" :readonly="lockTechnicalUser" />
                   </ChoyCol>
                 </ChoyGrid>
               </div>
@@ -165,7 +179,7 @@ SPDX-License-Identifier: Apache-2.0
                 <div class="text-sm font-medium text-foreground">{{ _t('Locale') }}</div>
                 <ChoyGrid>
                   <ChoyCol>
-                    <ChoyManyToOneIdField :store="store" prop="LanguageId" />
+                    <ChoyManyToOneIdField :store="store" prop="LanguageId" :readonly="lockTechnicalUser" />
                   </ChoyCol>
                   <ChoyCol>
                     <ChoySelectionField
@@ -173,6 +187,7 @@ SPDX-License-Identifier: Apache-2.0
                       prop="Timezone"
                       :placeholder="_t('Select a time zone')"
                       :select-props="{ filterable: true, allowCreate: false }"
+                      :readonly="lockTechnicalUser"
                     />
                   </ChoyCol>
                 </ChoyGrid>
@@ -181,10 +196,10 @@ SPDX-License-Identifier: Apache-2.0
                 <div class="text-sm font-medium text-foreground">{{ _t('Appearance') }}</div>
                 <ChoyGrid>
                   <ChoyCol>
-                    <ChoySelectionField :store="store" prop="Theme" hide-help />
+                    <ChoySelectionField :store="store" prop="Theme" hide-help :readonly="lockTechnicalUser" />
                   </ChoyCol>
                   <ChoyCol>
-                    <ChoySelectionField :store="store" prop="Density" hide-help />
+                    <ChoySelectionField :store="store" prop="Density" hide-help :readonly="lockTechnicalUser" />
                   </ChoyCol>
                 </ChoyGrid>
               </div>
@@ -212,7 +227,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useFormTreeWorkspace } from './useFormTreeWorkspace';
 import { useRoute, useRouter } from 'vue-router';
 import { Hash, Monitor } from 'lucide-vue-next';
@@ -252,6 +267,7 @@ import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCa
 import { isUserAvatarFieldVisible } from './user_avatar_visibility';
 import AdminSetPasswordDialog from '../dialogs/admin-set-password/AdminSetPasswordDialog.vue';
 import UserGrantAccessField from './UserGrantAccessField.vue';
+import { createModelStore } from '@/web/web/stores/registry';
 
 defineOptions({ name: 'UserFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/UserFormView' });
@@ -362,6 +378,11 @@ const hasUsablePassword = computed<boolean | null>(() => {
 
 watch(effectiveRecordId, () => {
   passwordFlagOverride.value = null;
+  void loadTechnicalPrincipal();
+});
+
+onMounted(() => {
+  void loadTechnicalPrincipal();
 });
 
 /**
@@ -369,8 +390,60 @@ watch(effectiveRecordId, () => {
  * Label depends on HasUsablePassword; missing/unknown flag still shows Set password.
  */
 const showSetPasswordSlot = computed(
-  () => canWriteUser.value && !!effectiveRecordId.value && !!setPasswordUsername.value,
+  () =>
+    canWriteUser.value &&
+    !!effectiveRecordId.value &&
+    !!setPasswordUsername.value &&
+    !lockTechnicalUser.value,
 );
+
+const technicalPrincipalId = ref('');
+const technicalLookup = ref<'pending' | 'ready' | 'failed'>('pending');
+
+async function loadTechnicalPrincipal(): Promise<void> {
+  if (createMode.value) {
+    technicalLookup.value = 'ready';
+    technicalPrincipalId.value = '';
+    return;
+  }
+  technicalLookup.value = 'pending';
+  try {
+    type TechnicalPrincipalApi = {
+      ResolveTechnicalPrincipal: (req: Record<string, never>) => Promise<{ Id?: string }>;
+    };
+    const storeApi = store as unknown as Partial<TechnicalPrincipalApi>;
+    const api: TechnicalPrincipalApi =
+      typeof storeApi.ResolveTechnicalPrincipal === 'function'
+        ? (storeApi as TechnicalPrincipalApi)
+        : (createModelStore('auth.User') as unknown as TechnicalPrincipalApi);
+    const resp = await api.ResolveTechnicalPrincipal({});
+    const id = String(resp?.Id || '').trim();
+    if (!id) {
+      technicalLookup.value = 'failed';
+      technicalPrincipalId.value = '';
+      return;
+    }
+    technicalPrincipalId.value = id;
+    technicalLookup.value = 'ready';
+  } catch {
+    technicalLookup.value = 'failed';
+    technicalPrincipalId.value = '';
+  }
+}
+
+/** Fail closed: pending or failed xml_id lookup keeps an existing user form read-only. */
+const lockTechnicalUser = computed(() => {
+  if (createMode.value) return false;
+  if (!effectiveRecordId.value) return false;
+  if (technicalLookup.value !== 'ready') return true;
+  return technicalPrincipalId.value === effectiveRecordId.value;
+});
+
+function canUserFormAction(actionId: string | undefined): boolean {
+  if (!canAction(actionId)) return false;
+  if (!lockTechnicalUser.value) return true;
+  return actionId !== userActions.edit && actionId !== userActions.copy && actionId !== userActions.delete;
+}
 
 const setPasswordButtonLabel = computed(() =>
   hasUsablePassword.value === true ? _t('Change password') : _t('Set password'),
@@ -410,6 +483,7 @@ function openSetPasswordDialog(
     props: {
       recordId: id,
       username,
+      hasUsablePassword: hasUsablePassword.value === true,
       onSuccess: () => {
         if (effectiveRecordId.value === id) passwordFlagOverride.value = true;
       },

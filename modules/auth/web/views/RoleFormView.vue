@@ -400,7 +400,7 @@ const HEAVY_TAB_COMPANION_PATHS = [
   'UiResources.Allow',
   'UiResources.MetaApplicationId',
   'UiResources.MetaUiResourceId',
-  'IsSystem',
+  'IsBuiltIn',
 ] as const;
 let registeredHeavyTabStoreId = '';
 /** Drop companion Browse paths registered for deferred Role form tabs. */
@@ -437,7 +437,7 @@ onBeforeUnmount(() => {
   }
 });
 
-/** Form draft from ChoyFormView; IsSystem comes from the main Browse companion. */
+/** Form draft from ChoyFormView; IsBuiltIn comes from the main Browse companion. */
 const formDraft = ref<Record<string, unknown>>({});
 const formControllerMode = ref<ViewMode | undefined>(undefined);
 
@@ -451,15 +451,15 @@ const existingRecordId = computed(() => {
   return id;
 });
 
-/** Keep Id/IsSystem from the form draft; return Id for a template bind. */
+/** Keep Id/IsBuiltIn from the form draft; return Id for a template bind. */
 function bindFormDraft(formData: unknown): string {
   const row = formData && typeof formData === 'object' ? (formData as Record<string, unknown>) : {};
   const next = {
     Id: row.Id,
-    IsSystem: row.IsSystem,
+    IsBuiltIn: row.IsBuiltIn,
   };
   const prev = formDraft.value;
-  if (prev.Id !== next.Id || prev.IsSystem !== next.IsSystem) {
+  if (prev.Id !== next.Id || prev.IsBuiltIn !== next.IsBuiltIn) {
     formDraft.value = next;
   }
   return String(next.Id ?? '').trim();
@@ -472,15 +472,15 @@ const draftMatchesRecord = computed(() => {
   return !draftId || draftId === id;
 });
 
-/** Existing-record IsSystem: pending until the main form draft carries a boolean. */
+/** Existing-record IsBuiltIn: pending until the main form draft carries a boolean. */
 const systemLookup = computed<'pending' | 'ready'>(() => {
   if (!existingRecordId.value) return 'ready';
   if (!draftMatchesRecord.value) return 'pending';
-  const flag = formDraft.value.IsSystem;
+  const flag = formDraft.value.IsBuiltIn;
   return flag === true || flag === false ? 'ready' : 'pending';
 });
 
-const loadedIsSystem = computed(() => formDraft.value.IsSystem === true && draftMatchesRecord.value);
+const loadedIsBuiltIn = computed(() => formDraft.value.IsBuiltIn === true && draftMatchesRecord.value);
 
 const effectiveFormMode = computed<ViewMode>(
   () => formControllerMode.value ?? (viewMode as ViewMode | undefined) ?? 'display',
@@ -491,19 +491,19 @@ const lockSystemRole = computed(() => {
   if (effectiveFormMode.value === 'create') return false;
   if (!existingRecordId.value) return false;
   if (systemLookup.value !== 'ready') return true;
-  return loadedIsSystem.value;
+  return loadedIsBuiltIn.value;
 });
 
 
 /**
  * Built-in chip next to Name; only after the form draft confirms a stored built-in role.
  * Pending lookup keeps the chip hidden (lock stays fail-closed separately).
- * Create/copy drafts exclude create so they do not inherit source IsSystem chrome.
+ * Create/copy drafts exclude create so they do not inherit source IsBuiltIn chrome.
  */
 const showBuiltInBadge = computed(
   () =>
     systemLookup.value === 'ready' &&
-    loadedIsSystem.value &&
+    loadedIsBuiltIn.value &&
     effectiveFormMode.value !== 'create',
 );
 
@@ -551,11 +551,11 @@ watch(activeTab, (tab) => {
 
 /** Empty-tree / service-permission / UI-grant banner for the UI Permissions tab. */
 function uiAccessBannerKind(formData: Record<string, unknown> | undefined) {
-  // Wait for IsSystem on the main form draft so built-ins never flash empty/bypass.
+  // Wait for IsBuiltIn on the main form draft so built-ins never flash empty/bypass.
   if (existingRecordId.value && systemLookup.value === 'pending') return 'none';
-  // Copy/create drafts are not stored built-ins even if the source draft still has IsSystem.
+  // Copy/create drafts are not stored built-ins even if the source draft still has IsBuiltIn.
   const isStoredSystem =
-    loadedIsSystem.value && effectiveFormMode.value !== 'create';
+    loadedIsBuiltIn.value && effectiveFormMode.value !== 'create';
   return resolveRoleUiAccessBanner({
     accessUiResourceIds: formData?.AccessUiResourceIds,
     recordRules: formData?.RecordRules,

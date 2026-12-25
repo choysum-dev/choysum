@@ -94,9 +94,9 @@ test('normalizeInstallUserCreateValues: prefers existing PasswordHash and strips
   });
 });
 
-test('validateLoginCandidateOrThrow: throws USER_NOT_FOUND when user is undefined', () => {
+test('validateLoginCandidateOrThrow: throws USER_NOT_FOUND when user is undefined', async () => {
   try {
-    validateLoginCandidateOrThrow(undefined, 'u', 'pw');
+    await validateLoginCandidateOrThrow(undefined, 'u', 'pw');
     expect.unreachable();
   } catch (e: unknown) {
     const err = e as { code?: string; grpcCode?: unknown };
@@ -105,7 +105,7 @@ test('validateLoginCandidateOrThrow: throws USER_NOT_FOUND when user is undefine
   }
 });
 
-test('validateLoginCandidateOrThrow: throws INVALID_PASSWORD for wrong password', () => {
+test('validateLoginCandidateOrThrow: throws INVALID_PASSWORD for wrong password', async () => {
   const passwordHash = hashPassword('correct');
   const activeUser = loginStub({
     Id: 'U1',
@@ -114,7 +114,7 @@ test('validateLoginCandidateOrThrow: throws INVALID_PASSWORD for wrong password'
     IsActive: true,
   });
   try {
-    validateLoginCandidateOrThrow(activeUser, 'user1', 'wrong');
+    await validateLoginCandidateOrThrow(activeUser, 'user1', 'wrong');
     expect.unreachable();
   } catch (e: unknown) {
     const err = e as { code?: string; metadata?: { username?: string } };
@@ -123,7 +123,7 @@ test('validateLoginCandidateOrThrow: throws INVALID_PASSWORD for wrong password'
   }
 });
 
-test('validateLoginCandidateOrThrow: throws ACCOUNT_DISABLED for inactive user', () => {
+test('validateLoginCandidateOrThrow: throws ACCOUNT_DISABLED for inactive user', async () => {
   const passwordHash = hashPassword('correct');
   const inactiveUser = loginStub({
     Id: 'U1',
@@ -132,7 +132,7 @@ test('validateLoginCandidateOrThrow: throws ACCOUNT_DISABLED for inactive user',
     IsActive: false,
   });
   try {
-    validateLoginCandidateOrThrow(inactiveUser, 'user1', 'correct');
+    await validateLoginCandidateOrThrow(inactiveUser, 'user1', 'correct');
     expect.unreachable();
   } catch (e: unknown) {
     const err = e as { code?: string; metadata?: { userId?: string } };
@@ -141,7 +141,7 @@ test('validateLoginCandidateOrThrow: throws ACCOUNT_DISABLED for inactive user',
   }
 });
 
-test('validateLoginCandidateOrThrow: returns user on successful validation', () => {
+test('validateLoginCandidateOrThrow: returns user on successful validation', async () => {
   const passwordHash = hashPassword('correct');
   const activeUser = loginStub({
     Id: 'U1',
@@ -149,7 +149,7 @@ test('validateLoginCandidateOrThrow: returns user on successful validation', () 
     PasswordHash: passwordHash,
     IsActive: true,
   });
-  const result = validateLoginCandidateOrThrow(activeUser, 'user1', 'correct');
+  const result = await validateLoginCandidateOrThrow(activeUser, 'user1', 'correct');
   expect(result).toBe(activeUser);
 });
 

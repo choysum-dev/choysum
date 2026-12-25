@@ -50,10 +50,10 @@ import {
   assertNotSystemUserRow,
   assertUsersNotSystem,
   excludeSystemUserCondition,
+  lookupTechnicalUser,
   searchOptionsWithoutSystemFlag,
   shouldHideSystemUsers,
-  systemUserMutationError,
-  systemUserWriteAllowed,
+  userMayOmitCompany,
 } from './_system_user';
 
 const Language = createServiceByModel<typeof LanguageModel>('base.Language');
@@ -107,6 +107,8 @@ import {
   type GetInitialSetupStateResp,
   type GetPublicAuthPolicyReq,
   type GetPublicAuthPolicyResp,
+  type ResolveTechnicalPrincipalReq,
+  type ResolveTechnicalPrincipalResp,
   type LoginReq,
   type LogoutReq,
   type RefreshTokensReq,
@@ -421,24 +423,48 @@ export default class User extends AttachmentOwnerMixin {
     condition: ['IsActive', '=', true],
     readonly: true,
     string: _lt('Accessible Companies', { scope: 'auth.model.User.fields' }),
-    help: _lt('Companies this user can access. Computed from company-specific role grants. Global grants do not add companies.', {
+    help: _lt('Companies this user can access. Computed from company-specific role grants. Global grants do not add companies, except a global auth.admin grant which includes every active company.', {
       scope: 'auth.model.User.fields',
     }),
   })
   CompanyIds: string[];
 
   /**
-   * Distinct company ids from live company grants. Global grants do not add companies.
+   * Distinct company ids from live company grants. Global grants do not add companies,
+   * except a live global auth.admin grant which includes every active company.
    */
   @SqlCompute<User>('CompanyIds')
   sqlCompanyIds() {
     const selfIdRef = this.$sql.col('auth_user', 'Id');
     const dialect = String(resolveChoysum()?.db?.dialectName || 'postgres').toLowerCase();
-    const grantFilter = sql`
+    const companyGrantFilter = sql`
       ur.user_id = ${selfIdRef}
       and ur.deleted_at is null
       and ur.grant_all_companies = false
       and ur.grant_company_id is not null
+    `;
+    const platformAdminGrant = sql`
+      exists (
+        select 1
+        from auth_user_role ur
+        inner join auth_role r on r.id = ur.role_id
+        where ur.user_id = ${selfIdRef}
+          and ur.deleted_at is null
+          and ur.grant_all_companies = true
+          and r.deleted_at is null
+          and r.code = 'auth.admin'
+      )
+    `;
+    const accessibleIds = sql`
+      select c.id as grant_company_id
+      from base_company c
+      where ${platformAdminGrant}
+        and c.deleted_at is null
+        and c.is_active = true
+      union
+      select distinct ur.grant_company_id as grant_company_id
+      from auth_user_role ur
+      where ${companyGrantFilter}
     `;
 
     if (dialect === 'sqlite') {
@@ -446,9 +472,7 @@ export default class User extends AttachmentOwnerMixin {
         (
           select coalesce(json_group_array(grant_company_id), json('[]'))
           from (
-            select distinct ur.grant_company_id as grant_company_id
-            from auth_user_role ur
-            where ${grantFilter}
+            ${accessibleIds}
           )
         )
       `;
@@ -459,9 +483,7 @@ export default class User extends AttachmentOwnerMixin {
         (
           select coalesce(json_arrayagg(grant_company_id), json_array())
           from (
-            select distinct ur.grant_company_id as grant_company_id
-            from auth_user_role ur
-            where ${grantFilter}
+            ${accessibleIds}
           ) grant_rows
         )
       `;
@@ -471,9 +493,7 @@ export default class User extends AttachmentOwnerMixin {
       (
         select coalesce(json_agg(grant_company_id), '[]'::json)
         from (
-          select distinct ur.grant_company_id as grant_company_id
-          from auth_user_role ur
-          where ${grantFilter}
+          ${accessibleIds}
         ) grant_rows
       )
     `;
@@ -521,22 +541,6 @@ export default class User extends AttachmentOwnerMixin {
     }),
   })
   IsActive: boolean;
-
-  /**
-   * Technical principal used for install, upgrade, cron, and anonymous setup.
-   * System users cannot log in and are omitted from interactive Search / NameSearch.
-   */
-  @Field({
-    type: 'boolean',
-    default: () => false,
-    index: true,
-    copy: false,
-    string: _lt('System User', { scope: 'auth.model.User.fields' }),
-    help: _lt('System users run install, upgrade, and scheduled jobs, and cannot sign in.', {
-      scope: 'auth.model.User.fields',
-    }),
-  })
-  IsSystem: boolean;
 
   /**
    * Timestamp of the most recent successful login.
@@ -713,9 +717,9 @@ export default class User extends AttachmentOwnerMixin {
   /**
    * Interactive users must have a primary company.
    */
-  @Constraint<User>(['CompanyId', 'IsSystem'])
-  requirePrimaryCompanyConstraint(): void {
-    if (this.IsSystem === true) return;
+  @Constraint<User>(['CompanyId', 'Username', 'Id'])
+  async requirePrimaryCompanyConstraint(): Promise<void> {
+    if (await userMayOmitCompany(this)) return;
     const companyId = normalizeScopeId(this.CompanyId);
     if (!companyId) {
       // Password create seeds Username/PasswordHash first; CompanyId arrives on the follow-up write.
@@ -730,9 +734,9 @@ export default class User extends AttachmentOwnerMixin {
   /**
    * When company grants exist, the primary company must be one of them.
    */
-  @Constraint<User>(['CompanyId', 'CompanyIds', 'IsSystem'])
-  primaryCompanyInGrantsConstraint(): void {
-    if (this.IsSystem === true) return;
+  @Constraint<User>(['CompanyId', 'CompanyIds', 'Username', 'Id'])
+  async primaryCompanyInGrantsConstraint(): Promise<void> {
+    if (await userMayOmitCompany(this)) return;
     const allowed = buildAllowedCompanyIds(this);
     if (allowed.length === 0) return;
     const companyId = normalizeScopeId(this.CompanyId);
@@ -916,8 +920,8 @@ export default class User extends AttachmentOwnerMixin {
    * First company grant so computed CompanyIds includes the primary company.
    */
   private static async provisionHomeCompanyGrant(created: unknown, source: Record<string, unknown>): Promise<void> {
-    if (source.IsSystem === true) return;
     const userId = String((created as { Id?: string } | undefined)?.Id || '').trim();
+    if (await userMayOmitCompany({ Id: userId, Username: source.Username })) return;
     const companyId = normalizeScopeId(source.CompanyId);
     if (!userId || !companyId) return;
     await withPermissionGraphBypass(async () => {
@@ -975,7 +979,7 @@ export default class User extends AttachmentOwnerMixin {
    */
   static async Search(condition: any = [], options?: any): Promise<any> {
     const nextOptions = searchOptionsWithoutSystemFlag(options);
-    const hidden = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    const hidden = shouldHideSystemUsers(options) ? await excludeSystemUserCondition(condition) : condition;
     const nextCondition = await User.applyUserVisibility(hidden);
     return super.Search(nextCondition, nextOptions);
   }
@@ -1009,14 +1013,14 @@ export default class User extends AttachmentOwnerMixin {
 
   static async Count(condition: any = [], options?: any): Promise<number> {
     const nextOptions = searchOptionsWithoutSystemFlag(options);
-    const hidden = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    const hidden = shouldHideSystemUsers(options) ? await excludeSystemUserCondition(condition) : condition;
     const nextCondition = await User.applyUserVisibility(hidden);
     return super.Count(nextCondition, nextOptions);
   }
 
   static async NameSearch(name: string, condition: any = [], options?: any): Promise<any> {
     const nextOptions = searchOptionsWithoutSystemFlag(options);
-    const hidden = shouldHideSystemUsers(options) ? excludeSystemUserCondition(condition) : condition;
+    const hidden = shouldHideSystemUsers(options) ? await excludeSystemUserCondition(condition) : condition;
     const nextCondition = await User.applyUserVisibility(hidden);
     return super.NameSearch(name, nextCondition, nextOptions);
   }
@@ -1111,9 +1115,6 @@ export default class User extends AttachmentOwnerMixin {
       (guardedTargets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean)
     );
     await assertCanWriteUsers((guardedTargets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean));
-    if (raw.IsSystem === true && !systemUserWriteAllowed()) {
-      systemUserMutationError();
-    }
     const passwordWire = typeof raw.Password === 'string' && raw.Password.length > 0 ? raw.Password : '';
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
 
@@ -1186,9 +1187,6 @@ export default class User extends AttachmentOwnerMixin {
       passwordMinLength: updatePolicy?.PasswordMinLength,
     });
     const identity = prepared.values as Record<string, unknown>;
-    if (identity.IsSystem === true && !systemUserWriteAllowed()) {
-      systemUserMutationError();
-    }
     if (
       identity.Username !== undefined ||
       identity.Email !== undefined ||
@@ -1248,9 +1246,6 @@ export default class User extends AttachmentOwnerMixin {
     assertUpdatePasswordSideChannelAllowed(raw);
     await assertUsersNotSystem(User, [id]);
     await assertCanWriteUsers([id]);
-    if (raw.IsSystem === true && !systemUserWriteAllowed()) {
-      systemUserMutationError();
-    }
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
     if (typeof raw.Password === 'string' && raw.Password.length > 0 && !usernameHint) {
       const row = (await this.Browse(id, ['Username'] as any)) as { Username?: string } | null;
@@ -1326,6 +1321,22 @@ export default class User extends AttachmentOwnerMixin {
   static async GetPublicAuthPolicy(req: GetPublicAuthPolicyReq): Promise<GetPublicAuthPolicyResp> {
     requireSessionEnvelope(req, 'GetPublicAuthPolicy');
     return await readPublicAuthPolicy();
+  }
+
+  /**
+   * Resolve the seeded technical principal Id from xml_id auth.user_choybot.
+   * Used by the user form lock; does not require MetaModelData read.
+   */
+  static async ResolveTechnicalPrincipal(req: ResolveTechnicalPrincipalReq): Promise<ResolveTechnicalPrincipalResp> {
+    requireSessionEnvelope(req, 'ResolveTechnicalPrincipal');
+    const lookup = await lookupTechnicalUser();
+    if (!lookup.resolved || !lookup.id) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Technical principal is unavailable', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.FailedPrecondition);
+    }
+    return { Id: lookup.id };
   }
 
   /**
@@ -1493,7 +1504,7 @@ export default class User extends AttachmentOwnerMixin {
       },
       { includeSystemUsers: true } as any
     );
-    const user = validateLoginCandidateOrThrow((users || [])[0], usernameOrEmail, password);
+    const user = await validateLoginCandidateOrThrow((users || [])[0], usernameOrEmail, password);
 
     try {
       // First login with empty User.Timezone + baggage clientTz → persist and refresh metadata.
@@ -1856,14 +1867,14 @@ export default class User extends AttachmentOwnerMixin {
       }
       // Record ACL: Browse under the caller's rules (visibility). UpdateById below still
       // applies record-rule write ACL; field-rule bypass is only for PasswordHash.
-      const user = await this.Browse(targetId, ['Id', 'Username', 'IsActive', 'IsSystem'] as any);
+      const user = await this.Browse(targetId, ['Id', 'Username', 'IsActive'] as any);
       if (!user) {
         throw newAuthError({
           code: AuthErrCode.USER_NOT_FOUND,
           message: _t('User not found', { scope: 'service/models/user' }),
         }).withGrpcCode(GrpcCode.NotFound);
       }
-      assertNotSystemUserRow(user as { IsSystem?: boolean });
+      await assertNotSystemUserRow(user as { Id?: string; Username?: string });
       const username = String((user as { Username?: string }).Username || '').trim();
       const hashed = hashWirePassword(password, username, setPolicy.PasswordMinLength);
       await withFieldRuleBypass(() =>
@@ -2222,8 +2233,8 @@ export default class User extends AttachmentOwnerMixin {
    * Restores one user by Id. System users cannot be archived or restored interactively.
    */
   static async RestoreById(id: string, options?: any): Promise<number> {
-    const row = await this.Browse(id, ['Id', 'IsSystem'] as any, { withDeleted: true } as any);
-    assertNotSystemUserRow(row as { IsSystem?: boolean } | null);
+    const row = await this.Browse(id, ['Id', 'Username'] as any, { withDeleted: true } as any);
+    await assertNotSystemUserRow(row as { Id?: string; Username?: string } | null);
     return super.RestoreById(id, options);
   }
 
@@ -2231,8 +2242,8 @@ export default class User extends AttachmentOwnerMixin {
    * Copies a user. System users cannot be duplicated.
    */
   static async Copy(id: string, defaults?: Partial<Record<string, unknown>>, options?: any): Promise<any> {
-    const row = await this.Browse(id, ['Id', 'IsSystem'] as any);
-    assertNotSystemUserRow(row as { IsSystem?: boolean } | null);
+    const row = await this.Browse(id, ['Id', 'Username'] as any);
+    await assertNotSystemUserRow(row as { Id?: string; Username?: string } | null);
     return super.Copy(id, defaults, options);
   }
 }

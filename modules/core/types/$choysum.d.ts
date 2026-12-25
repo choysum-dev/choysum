@@ -37,6 +37,9 @@ interface TokenMetadata {
 
   // Hint that the frontend PermissionState cache is stale.
   permStateVersion?: number;
+
+  // Login session bound to this token pair. Refresh copies the id; AccessTokenId stays the login JTI.
+  sessionId?: string;
 }
 
 interface TokenIdentity {

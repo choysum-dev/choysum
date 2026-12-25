@@ -110,7 +110,7 @@ test('User.UpdateById Grants replaces a home-company grant in one write', async 
     const home = before.find(row => row.GrantAllCompanies !== true && row.GrantCompanyId === mainId);
     expect(!!home?.Id).toBe(true);
     const role = await Role.Create(
-      { Name: uid('role'), Code: uid('ROLE'), Description: 'replace', IsActive: true, IsSystem: false } as any,
+      { Name: uid('role'), Code: uid('ROLE'), Description: 'replace', IsActive: true, IsBuiltIn: false } as any,
       ['Id'] as any
     );
     await User.UpdateById(
@@ -173,7 +173,7 @@ test('User.UpdateById Grants rejects emptying the home company and keeps the pre
       ['Id'] as any
     );
     const role = await Role.Create(
-      { Name: uid('role'), Code: uid('ROLE'), Description: 'home', IsActive: true, IsSystem: false } as any,
+      { Name: uid('role'), Code: uid('ROLE'), Description: 'home', IsActive: true, IsBuiltIn: false } as any,
       ['Id'] as any
     );
     await UserRole.Create(
@@ -201,75 +201,30 @@ test('User.UpdateById Grants rejects emptying the home company and keeps the pre
   });
 });
 
-test('interactive admin self-save rejects emptying MAIN grants with the home-company error', async () => {
+test('seed admin keeps CompanyIds after leftover MAIN company grants are removed', async () => {
   const mainId = await withPermissionGraphBypass(() => companyByCode('MAIN'));
-  const companies = await withPermissionGraphBypass(async () =>
-    Company.Search(['IsActive', '=', true] as any, { fields: ['Id', 'Code', 'CurrencyId'], limit: 20 } as any)
-  );
-  const child = (companies || []).find((c: any) => String(c.Id) !== mainId);
-  let childId = String(child?.Id || '').trim();
-  if (!childId) {
-    childId = await withPermissionGraphBypass(async () => {
-      const created = await Company.Create(
-        {
-          Name: uid('SelfCo'),
-          Code: uid('SC').slice(0, 8),
-          Timezone: 'UTC',
-          CurrencyId: (companies?.[0] as any)?.CurrencyId,
-          IsActive: true,
-        } as any,
-        ['Id'] as any
-      );
-      return String(created.Id);
-    });
-  }
   const admin = await withPermissionGraphBypass(async () => {
-    const rows = await User.Search(['Username', '=', 'admin'] as any, { fields: ['Id'], limit: 1, includeSystemUsers: true } as any);
-    return String((rows as any)?.[0]?.Id || '').trim();
+    const rows = await User.Search(['Username', '=', 'admin'] as any, { fields: ['Id', 'CompanyIds'], limit: 1, includeSystemUsers: true } as any);
+    return (rows as any)?.[0] as { Id?: string; CompanyIds?: unknown[] } | undefined;
   });
-  expect(admin.length > 0).toBe(true);
-  const adminRole = await withPermissionGraphBypass(async () => {
-    const rows = await Role.Search(['Code', '=', 'auth.admin'] as any, { fields: ['Id'], limit: 1 } as any);
-    return String((rows as any)?.[0]?.Id || '').trim();
-  });
-  expect(adminRole.length > 0).toBe(true);
+  const adminId = String(admin?.Id || '').trim();
+  expect(adminId.length > 0).toBe(true);
 
-  const before = await grantRows(admin);
-  if (!before.some(row => row.GrantAllCompanies !== true && row.GrantCompanyId === childId)) {
+  const before = await grantRows(adminId);
+  expect(before.some(row => row.GrantAllCompanies === true)).toBe(true);
+  const homeIds = before.filter(row => row.GrantAllCompanies !== true && row.GrantCompanyId === mainId).map(row => row.Id);
+
+  if (homeIds.length > 0) {
     await withPermissionGraphBypass(async () => {
-      await UserRole.Create(
-        {
-          UserId: { Id: admin },
-          RoleId: { Id: adminRole },
-          GrantAllCompanies: false,
-          GrantCompanyId: childId,
-        } as any,
-        ['Id'] as any
-      );
+      await UserRole.Delete(['Id', 'in', homeIds] as any);
     });
   }
-  const seeded = await grantRows(admin);
-  const homeIds = seeded.filter(row => row.GrantAllCompanies !== true && row.GrantCompanyId === mainId).map(row => row.Id);
-  expect(homeIds.length > 0).toBe(true);
 
-  await withModelContext({ activeCompanyId: mainId, enabledCompanyIds: [mainId, childId] } as any, async () => {
-    setIdentity(admin);
-    const jsCtx = ensureRequestContext();
-    jsCtx.req = { depth: 0 };
-    delete (jsCtx as any)[RR_CACHE_KEY];
-    delete (jsCtx as any)[FR_CACHE_KEY];
-    const message = await expectThrows(() =>
-      User.UpdateById(
-        admin,
-        { Grants: { delete: homeIds.map(Id => ({ Id })) } } as any,
-        ['Id', 'Username', { Grants: ['Id', 'RoleId', 'GrantCompanyId', 'GrantAllCompanies'] }] as any
-      )
-    );
-    expect(message).toContain('Primary company must be included in the user company grants');
-    setIdentity();
-    const after = await grantRows(admin);
-    expect(homeIds.every(id => after.some(row => row.Id === id))).toBe(true);
-  });
+  const after = await withPermissionGraphBypass(async () => User.Browse(adminId, ['CompanyIds'] as any));
+  expect(((after as any).CompanyIds || []).map(String).includes(mainId)).toBe(true);
+  const remaining = await grantRows(adminId);
+  expect(remaining.some(row => row.GrantAllCompanies === true)).toBe(true);
+  expect(remaining.some(row => row.GrantAllCompanies !== true && row.GrantCompanyId === mainId)).toBe(false);
 });
 
 test('interactive User.UpdateById Grants rejects a user with no company grants', async () => {
@@ -322,7 +277,7 @@ test('Role.UpdateById UserGrants writes a company grant with the role save', asy
       ['Id'] as any
     );
     const role = await Role.Create(
-      { Name: uid('role'), Code: uid('ROLE'), Description: 'role grants', IsActive: true, IsSystem: false } as any,
+      { Name: uid('role'), Code: uid('ROLE'), Description: 'role grants', IsActive: true, IsBuiltIn: false } as any,
       ['Id'] as any
     );
     await Role.UpdateById(

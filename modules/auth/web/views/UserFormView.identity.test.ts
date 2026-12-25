@@ -43,6 +43,7 @@ import {
 import { decodeForcedCondition } from '@/web/web/navigation/forcedConditionQuery';
 import UserFormView from './UserFormView.vue';
 import UserGrantAccessField from './UserGrantAccessField.vue';
+import { userActions } from './user_actions';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
@@ -123,6 +124,7 @@ test('UserFormView identity hosts summary stats; Form trailing does not', async 
     state: { queryState: {}, result: { rows: [], total: 0 } },
     metadata: { fields: {} },
     Browse: async () => ({ Id: 'u1', Username: 'ada', HasUsablePassword: true }),
+    ResolveTechnicalPrincipal: async () => ({ Id: 'bot' }),
   };
 
   let mounted: MountAppResult | null = null;
@@ -239,6 +241,7 @@ test('UserFormView session/token stats open related lists with forced query', as
     state: { queryState: {}, result: { rows: [], total: 0 } },
     metadata: { fields: {} },
     Browse: async () => ({ Id: 'u1', Username: 'ada', HasUsablePassword: true }),
+    ResolveTechnicalPrincipal: async () => ({ Id: 'bot' }),
   };
 
   let mounted: MountAppResult | null = null;
@@ -323,6 +326,7 @@ test('UserFormView create mode omits identity summary stats', async () => {
     state: { queryState: {}, result: { rows: [], total: 0 } },
     metadata: { fields: {} },
     Browse: async () => null,
+    ResolveTechnicalPrincipal: async () => ({ Id: 'bot' }),
   };
 
   let mounted: MountAppResult | null = null;
@@ -360,6 +364,144 @@ test('UserFormView create mode omits identity summary stats', async () => {
     expect(mounted.q('[data-testid=user-form-last-login]')).toBeNull();
     expect(mounted.q('[data-testid=user-form-identity-stats]')).toBeNull();
     expect(mounted.q('[data-testid=choy-form-sheet-stats]')).toBeNull();
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) {
+      restoreSfc(Comp);
+    }
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+function readLockTechnicalUser(ss: Record<string, unknown>): boolean {
+  const lock = ss.lockTechnicalUser;
+  if (typeof lock === 'object' && lock != null && 'value' in (lock as object)) {
+    return Boolean((lock as { value: boolean }).value);
+  }
+  return Boolean(lock);
+}
+
+test('UserFormView locks the choybot record and shows the technical-principal banner', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/users/bot',
+      fullPath: '/auth/users/bot',
+      params: { id: 'bot' },
+      meta: { model: 'auth.User', pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'auth.User',
+    storeId: 'user-form-identity-choybot',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+    Browse: async () => ({ Id: 'bot', Username: 'choybot', HasUsablePassword: false }),
+    ResolveTechnicalPrincipal: async () => ({ Id: 'bot' }),
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) {
+      stubPassthrough(Comp);
+    }
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData: { Id: 'bot', Username: 'choybot' }, viewMode: 'display', loading: false }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(UserFormView as any, {
+      props: { store, recordId: 'bot' },
+      plugins: [pinia, router as any],
+      provide: {
+        [CollaborationCapsKey as any]: { document: true },
+      },
+    });
+    await flushPromises();
+
+    expect(mounted.q('[data-testid=user-form-technical-principal]')).not.toBeNull();
+    expect(readLockTechnicalUser(mounted.setupState() as Record<string, unknown>)).toBe(true);
+    const canAction = (mounted.setupState() as { canUserFormAction?: (id: string) => boolean }).canUserFormAction;
+    expect(typeof canAction).toBe('function');
+    expect(canAction?.(String(userActions.edit || ''))).toBe(false);
+    expect(canAction?.(String(userActions.copy || ''))).toBe(false);
+    expect(canAction?.(String(userActions.delete || ''))).toBe(false);
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) {
+      restoreSfc(Comp);
+    }
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+    clearModelRouteIndex();
+  }
+});
+
+test('UserFormView fails closed when technical principal lookup fails', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/users/u1',
+      fullPath: '/auth/users/u1',
+      params: { id: 'u1' },
+      meta: { model: 'auth.User', pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'auth.User',
+    storeId: 'user-form-identity-lookup-fail',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+    Browse: async () => ({ Id: 'u1', Username: 'ada', HasUsablePassword: true }),
+    ResolveTechnicalPrincipal: async () => {
+      throw new Error('xml_id lookup failed');
+    },
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) {
+      stubPassthrough(Comp);
+    }
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData: { Id: 'u1', Username: 'ada' }, viewMode: 'display', loading: false }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(UserFormView as any, {
+      props: { store, recordId: 'u1' },
+      plugins: [pinia, router as any],
+      provide: {
+        [CollaborationCapsKey as any]: { document: true },
+      },
+    });
+    await flushPromises();
+
+    expect(readLockTechnicalUser(mounted.setupState() as Record<string, unknown>)).toBe(true);
+    expect(mounted.q('[data-testid=user-form-technical-principal]')).not.toBeNull();
 
     mounted.unmount();
     mounted = null;

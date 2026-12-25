@@ -5,6 +5,7 @@ package vueparser
 
 import (
 	"errors"
+	"os"
 
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
 	tscore "github.com/buke/typescript-go-internal/v7/pkg/core"
@@ -1243,5 +1244,52 @@ defineMenu('auth.menu.settings_app', {
 	}
 	if decls[0].Title != "auth" {
 		t.Fatalf("commented title = %q, want auth", decls[0].Title)
+	}
+}
+
+func TestCollectUiResourceDecls_ImportedTitleConst(t *testing.T) {
+	dir := t.TempDir()
+	titlesPath := filepath.Join(dir, "titles.ts")
+	menusPath := filepath.Join(dir, "menus.ts")
+	if err := os.WriteFile(titlesPath, []byte(`
+import { createTranslate } from '@/web/web/i18n';
+const { _lt } = createTranslate('partner', { scope: 'web/menu/menus' });
+export const partnerRootMenuTitle = _lt('Partner Management');
+export const partnerListMenuTitle = _lt('Partner List');
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	source := `
+import { partnerListMenuTitle, partnerRootMenuTitle } from './titles';
+defineMenu('partner.menu.root', {
+  title: partnerRootMenuTitle,
+  children: [
+    defineMenu('partner.menu.partner_list', {
+      title: partnerListMenuTitle,
+      path: '/partner/partners',
+    }),
+  ],
+});
+`
+	if err := os.WriteFile(menusPath, []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	decls, issues := collectUiResourceDecls(menusPath, source)
+	if len(issues) != 0 {
+		t.Fatalf("issues=%#v", issues)
+	}
+	byID := map[string]*parser.UiResourceDecl{}
+	for _, decl := range decls {
+		if decl != nil {
+			byID[decl.ID] = decl
+		}
+	}
+	root := byID["partner.menu.root"]
+	if root == nil || root.Title != "Partner Management" || root.TitleText == nil || root.TitleText.Src != "Partner Management" {
+		t.Fatalf("root=%#v", root)
+	}
+	leaf := byID["partner.menu.partner_list"]
+	if leaf == nil || leaf.Title != "Partner List" || leaf.TitleText == nil || leaf.TitleText.Src != "Partner List" {
+		t.Fatalf("leaf=%#v", leaf)
 	}
 }

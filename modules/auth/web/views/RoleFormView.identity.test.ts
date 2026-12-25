@@ -121,7 +121,7 @@ function baseStore() {
     storeId: 'role-form-identity',
     state: { queryState: {}, result: { rows: [], total: 0 } },
     metadata: { fields: {} },
-    Browse: async () => ({ Id: 'r1', IsSystem: true }),
+    Browse: async () => ({ Id: 'r1', IsBuiltIn: true }),
   };
 }
 
@@ -141,7 +141,7 @@ test('RoleFormView identity shows Name and Built-in badge; default tab is Users'
     Id: 'r1',
     Name: 'System Admin',
     Code: 'auth.admin',
-    IsSystem: true,
+    IsBuiltIn: true,
     AccessUiResourceIds: [],
     RecordRules: [{ Id: 'rr1' }],
     FieldRules: [],
@@ -231,7 +231,7 @@ test('RoleFormView create/copy draft hides Built-in badge and system banner', as
   const formData = {
     Name: 'System Admin',
     Code: 'auth.admin',
-    IsSystem: true,
+    IsBuiltIn: true,
     AccessUiResourceIds: [],
     RecordRules: [{ Id: 'rr1' }],
     FieldRules: [],
@@ -267,7 +267,7 @@ test('RoleFormView create/copy draft hides Built-in badge and system banner', as
       lockSystemRole: boolean | { value: boolean };
       uiAccessBannerKind: (fd: Record<string, unknown>) => string;
     };
-    // viewMode=create while the source draft still carries IsSystem (Copy draft).
+    // viewMode=create while the source draft still carries IsBuiltIn (Copy draft).
     expect(unwrapSetup(setup.activeTab)).toBe('ui_permissions');
     expect(unwrapSetup(setup.showBuiltInBadge)).toBe(false);
     expect(unwrapSetup(setup.lockSystemRole)).toBe(false);
@@ -300,7 +300,7 @@ test('RoleFormView UI Access hides banners for built-in role with empty tree', a
 
   const formData = {
     Id: 'r1',
-    IsSystem: true,
+    IsBuiltIn: true,
     AccessUiResourceIds: [],
     RecordRules: [{ Id: 'rr1' }],
     FieldRules: [],
@@ -360,7 +360,7 @@ test('RoleFormView UI Access shows bypass banner when tree empty but data rules 
 
   const formData = {
     Id: 'r4',
-    IsSystem: false,
+    IsBuiltIn: false,
     AccessUiResourceIds: [],
     RecordRules: [{ Id: 'rr1' }],
     FieldRules: [],
@@ -387,7 +387,7 @@ test('RoleFormView UI Access shows bypass banner when tree empty but data rules 
       props: {
         store: {
           ...baseStore(),
-          Browse: async () => ({ Id: 'r4', IsSystem: false }),
+          Browse: async () => ({ Id: 'r4', IsBuiltIn: false }),
         },
         recordId: 'r4',
       },
@@ -422,7 +422,7 @@ test('RoleFormView UI Access shows empty banner when no tree grants and no data 
 
   const formData = {
     Id: 'r2',
-    IsSystem: false,
+    IsBuiltIn: false,
     AccessUiResourceIds: [],
     RecordRules: [],
     FieldRules: [],
@@ -449,7 +449,7 @@ test('RoleFormView UI Access shows empty banner when no tree grants and no data 
       props: {
         store: {
           ...baseStore(),
-          Browse: async () => ({ Id: 'r2', IsSystem: false }),
+          Browse: async () => ({ Id: 'r2', IsBuiltIn: false }),
         },
         recordId: 'r2',
       },
@@ -485,7 +485,7 @@ test('RoleFormView UI Access hides banners when UiResources rows exist (tree edi
 
   const formData = {
     Id: 'r5',
-    IsSystem: false,
+    IsBuiltIn: false,
     AccessUiResourceIds: [],
     RecordRules: [],
     FieldRules: [],
@@ -512,7 +512,7 @@ test('RoleFormView UI Access hides banners when UiResources rows exist (tree edi
       props: {
         store: {
           ...baseStore(),
-          Browse: async () => ({ Id: 'r5', IsSystem: false }),
+          Browse: async () => ({ Id: 'r5', IsBuiltIn: false }),
         },
         recordId: 'r5',
       },
@@ -551,7 +551,7 @@ test('RoleFormView UI Access hides banners when data rules and UiResources both 
 
   const formData = {
     Id: 'r6',
-    IsSystem: false,
+    IsBuiltIn: false,
     AccessUiResourceIds: [],
     RecordRules: [{ Id: 'rr1' }],
     FieldRules: [],
@@ -578,7 +578,7 @@ test('RoleFormView UI Access hides banners when data rules and UiResources both 
       props: {
         store: {
           ...baseStore(),
-          Browse: async () => ({ Id: 'r6', IsSystem: false }),
+          Browse: async () => ({ Id: 'r6', IsBuiltIn: false }),
         },
         recordId: 'r6',
       },
@@ -616,7 +616,7 @@ test('RoleFormView UI Access hides banners when tree has grants', async () => {
 
   const formData = {
     Id: 'r3',
-    IsSystem: false,
+    IsBuiltIn: false,
     AccessUiResourceIds: ['menu-a'],
     RecordRules: [],
     FieldRules: [],
@@ -643,7 +643,7 @@ test('RoleFormView UI Access hides banners when tree has grants', async () => {
       props: {
         store: {
           ...baseStore(),
-          Browse: async () => ({ Id: 'r3', IsSystem: false }),
+          Browse: async () => ({ Id: 'r3', IsBuiltIn: false }),
         },
         recordId: 'r3',
       },
@@ -692,7 +692,7 @@ test('RoleFormView keeps deferred-tab collections on Browse before those panes m
               formData: {
                 Id: 'r1',
                 Name: 'System Admin',
-                IsSystem: true,
+                IsBuiltIn: true,
                 AccessUiResourceIds: [],
                 RecordRules: [],
                 FieldRules: [],
@@ -733,7 +733,7 @@ test('RoleFormView keeps deferred-tab collections on Browse before those panes m
     expect(paths).toContain('AccessUiResourceIds');
     expect(paths).toContain('UiResources.MetaUiResourceId');
     expect(paths).toContain('UiResources.Allow');
-    expect(paths).toContain('IsSystem');
+    expect(paths).toContain('IsBuiltIn');
 
     mounted.unmount();
     mounted = null;
@@ -772,7 +772,7 @@ test('RoleFormView UI Access keeps the standing hint under RoleUiAccessField', a
             slots.default?.({
               formData: {
                 Id: 'r1',
-                IsSystem: true,
+                IsBuiltIn: true,
                 AccessUiResourceIds: ['menu-home'],
                 RecordRules: [],
                 FieldRules: [],

@@ -70,7 +70,7 @@ test('auth chrome DisplayName: Role uses Name; ACL rule rows prefix the record i
       Code: roleCode,
       Description: 'display name fixture',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id', 'Name'] as any,
   )) as { Id?: string; Name?: string };
@@ -330,7 +330,7 @@ test('RoleMethodAccess and RoleUiResource reject invalid Allow values', async ()
       Code: uid('allow_role').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 50),
       Description: 'allow validation',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any,
   )) as { Id?: string };

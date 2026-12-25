@@ -70,7 +70,7 @@ const props = withDefaults(
 );
 
 const store = resolvePageStore(props.store, 'TokenListView');
-const { searchRemountKey } = useTokenCollectionSearchDefaults(store, _t);
+const { searchRemountKey } = useTokenCollectionSearchDefaults(store);
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch({ store });
 const showHeader = props.showHeader;
 

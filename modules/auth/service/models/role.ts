@@ -87,7 +87,7 @@ const SAVE_AUTHZ_DEFAULT_FIELDS = [
   'Code',
   'Description',
   'IsActive',
-  'IsSystem',
+  'IsBuiltIn',
   'DisplayName',
   'AccessUiResourceIds',
   {
@@ -190,11 +190,12 @@ export default class Role extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Built-in', { scope: 'auth.model.Role.fields' }),
-    help: _lt('System roles are seeded. Code and Built-in cannot be changed, and they should not be deleted.', {
+    renameFrom: 'IsSystem',
+    help: _lt('Built-in roles are seeded. Code and Built-in cannot be changed, and they should not be deleted.', {
       scope: 'auth.model.Role.fields',
     }),
   })
-  IsSystem: boolean;
+  IsBuiltIn: boolean;
 
   /**
    * UI-tree editor projection that only carries allow/resource-level UI resource Ids.
@@ -320,7 +321,7 @@ export default class Role extends AuthzMutationModel {
   UiResources: RoleUiResource[];
 
   /**
-   * Soft-delete matching roles; built-in (`IsSystem`) rows are rejected.
+   * Soft-delete matching roles; built-in (`IsBuiltIn`) rows are rejected.
    */
   static override async Delete<C extends ModelCtor>(
     this: C,
@@ -332,7 +333,7 @@ export default class Role extends AuthzMutationModel {
   }
 
   /**
-   * Soft-delete one role by Id; built-in (`IsSystem`) rows are rejected.
+   * Soft-delete one role by Id; built-in (`IsBuiltIn`) rows are rejected.
    */
   static override async DeleteById<C extends ModelCtor>(
     this: C,
@@ -487,7 +488,7 @@ export default class Role extends AuthzMutationModel {
 
   /**
    * Update matching roles while keeping the UI access projection synchronized.
-   * Built-in roles reject Code / IsSystem identity changes.
+   * Built-in roles reject Code / IsBuiltIn identity changes.
    */
   static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -560,7 +561,7 @@ export default class Role extends AuthzMutationModel {
 
   /**
    * Update one role by Id while keeping the UI access projection synchronized.
-   * Built-in roles reject Code / IsSystem identity changes.
+   * Built-in roles reject Code / IsBuiltIn identity changes.
    */
   static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -734,15 +735,15 @@ async function assertNoSystemRolesMatched<C extends ModelCtor>(
   options?: SoftDeleteOptions
 ): Promise<void> {
   const rows = await withRecordRuleBypass(() =>
-    model.Search(condition, { ...options, fields: ['Id', 'IsSystem'] as never })
+    model.Search(condition, { ...options, fields: ['Id', 'IsBuiltIn'] as never })
   );
-  if (rows.some(row => isSystemRoleFlag((row as { IsSystem?: unknown }).IsSystem))) {
+  if (rows.some(row => isSystemRoleFlag((row as { IsBuiltIn?: unknown }).IsBuiltIn))) {
     throwSystemRoleProtected(action);
   }
 }
 
 /**
- * Reject Code / IsSystem writes when any matched row is a built-in system role.
+ * Reject Code / IsBuiltIn writes when any matched row is a built-in system role.
  * Same-value writes are allowed so clients can resubmit unchanged identity fields.
  */
 async function assertSystemRoleIdentityMutable<C extends ModelCtor>(
@@ -752,21 +753,21 @@ async function assertSystemRoleIdentityMutable<C extends ModelCtor>(
   options?: SoftDeleteOptions
 ): Promise<void> {
   const touchesCode = Object.prototype.hasOwnProperty.call(values, 'Code');
-  const touchesIsSystem = Object.prototype.hasOwnProperty.call(values, 'IsSystem');
-  if (!touchesCode && !touchesIsSystem) return;
+  const touchesIsBuiltIn = Object.prototype.hasOwnProperty.call(values, 'IsBuiltIn');
+  if (!touchesCode && !touchesIsBuiltIn) return;
 
   const rows = await withRecordRuleBypass(() =>
-    model.Search(condition, { ...options, fields: ['Id', 'Code', 'IsSystem'] as never })
+    model.Search(condition, { ...options, fields: ['Id', 'Code', 'IsBuiltIn'] as never })
   );
   for (const row of rows) {
-    const current = row as { Code?: unknown; IsSystem?: unknown };
-    if (!isSystemRoleFlag(current.IsSystem)) continue;
+    const current = row as { Code?: unknown; IsBuiltIn?: unknown };
+    if (!isSystemRoleFlag(current.IsBuiltIn)) continue;
     if (touchesCode) {
       const next = current.Code == null ? '' : String(current.Code);
       const incoming = values.Code == null ? '' : String(values.Code);
       if (incoming !== next) throwSystemRoleProtected('renamed');
     }
-    if (touchesIsSystem && !isSystemRoleFlag(values.IsSystem)) {
+    if (touchesIsBuiltIn && !isSystemRoleFlag(values.IsBuiltIn)) {
       throwSystemRoleProtected('unmarked as system');
     }
   }

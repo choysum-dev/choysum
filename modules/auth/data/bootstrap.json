@@ -4,28 +4,34 @@
       "name": "role_user",
       "model": "Role",
       "values": {
-        "Name": "User",
+        "Name": {
+          "en_US": "User",
+          "zh_CN": "用户"
+        },
         "Code": "auth.user",
         "Description": {
           "en_US": "Registered user role",
           "zh_CN": "注册用户角色"
         },
         "IsActive": true,
-        "IsSystem": true
+        "IsBuiltIn": true
       }
     },
     {
       "name": "role_admin",
       "model": "Role",
       "values": {
-        "Name": "System Admin",
+        "Name": {
+          "en_US": "System Admin",
+          "zh_CN": "系统管理员"
+        },
         "Code": "auth.admin",
         "Description": {
           "en_US": "Super administrator role",
           "zh_CN": "超级管理员角色"
         },
         "IsActive": true,
-        "IsSystem": true
+        "IsBuiltIn": true
       }
     },
     {
@@ -35,7 +41,6 @@
       "values": {
         "Username": "choybot",
         "IsActive": false,
-        "IsSystem": true,
         "HasUsablePassword": false,
         "Theme": "light",
         "Density": "comfortable"
@@ -76,22 +81,6 @@
           "ref": "auth.role_admin"
         },
         "GrantAllCompanies": true
-      }
-    },
-    {
-      "name": "userrole_admin_admin_main",
-      "model": "UserRole",
-      "values": {
-        "UserId": {
-          "ref": "auth.user_admin"
-        },
-        "RoleId": {
-          "ref": "auth.role_admin"
-        },
-        "GrantCompanyId": {
-          "ref": "base.company_main"
-        },
-        "GrantAllCompanies": false
       }
     },
     {
@@ -193,6 +182,21 @@
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "auth.User/ChangePassword"
+        },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_resolve_technical_principal",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": {
+          "serviceRef": "auth.User/ResolveTechnicalPrincipal"
         },
         "Allow": true
       }

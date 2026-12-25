@@ -42,7 +42,7 @@ async function createSystemRole(): Promise<{ id: string; code: string }> {
       Code: code,
       Description: 'system lock fixture',
       IsActive: true,
-      IsSystem: true,
+      IsBuiltIn: true,
     } as any,
     ['Id', 'Code'] as any
   );
@@ -105,31 +105,31 @@ test('auth.Role: UpdateById blocks Code rename on system roles', async () => {
   expect(String((row as any).Code)).toBe(code);
 });
 
-test('auth.Role: UpdateById blocks clearing IsSystem on system roles', async () => {
+test('auth.Role: UpdateById blocks clearing IsBuiltIn on system roles', async () => {
   allowRoleWrites();
   const { id } = await createSystemRole();
   let err: unknown;
   try {
-    await Role.UpdateById(id, { IsSystem: false } as any);
+    await Role.UpdateById(id, { IsBuiltIn: false } as any);
   } catch (e) {
     err = e;
   }
   expect(isAuthError(err)).toBe(true);
   expect((err as any).code).toBe(AuthErrCode.VALIDATION_FAILED);
-  const row = await Role.Browse(id, ['IsSystem'] as any);
-  expect((row as any).IsSystem).toBe(true);
+  const row = await Role.Browse(id, ['IsBuiltIn'] as any);
+  expect((row as any).IsBuiltIn).toBe(true);
 });
 
-test('auth.Role: UpdateById allows same Code / IsSystem resubmit on system roles', async () => {
+test('auth.Role: UpdateById allows same Code / IsBuiltIn resubmit on system roles', async () => {
   allowRoleWrites();
   const { id, code } = await createSystemRole();
   const updated = await Role.UpdateById(
     id,
-    { Code: code, IsSystem: true, Description: 'still system' } as any,
-    ['Id', 'Code', 'IsSystem', 'Description'] as any
+    { Code: code, IsBuiltIn: true, Description: 'still system' } as any,
+    ['Id', 'Code', 'IsBuiltIn', 'Description'] as any
   );
   expect(String((updated as any).Code)).toBe(code);
-  expect((updated as any).IsSystem).toBe(true);
+  expect((updated as any).IsBuiltIn).toBe(true);
 });
 
 test('auth.Role: non-system roles remain deletable', async () => {
@@ -140,7 +140,7 @@ test('auth.Role: non-system roles remain deletable', async () => {
       Name: uid('UserRole'),
       Code: code,
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any
   );
@@ -157,7 +157,7 @@ test('auth.Role: DeleteById removes non-system roles', async () => {
       Name: uid('DelById'),
       Code: code,
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any,
   );

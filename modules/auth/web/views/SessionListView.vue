@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField prop="UserId.Username" :store="store" />
     <ChoyVarcharField prop="IpAddress" :store="store" />
-    <ChoyVarcharField prop="Status" :store="store" />
+    <ChoySelectionField prop="Status" :store="store" />
     <ChoyDatetimeField prop="LastActivityAt" mode="datetime" :store="store" />
     <ChoyDatetimeField prop="ExpiresAt" mode="datetime" :store="store" />
     <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
@@ -28,7 +28,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Session from '@/auth/service/models/session';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyDatetimeField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField } from '@/web';
+import { ChoyDatetimeField, ChoyListView, ChoySearchView, ChoySelectionField, ChoyTableColumn, ChoyVarcharField } from '@/web';
 import { sessionActions } from './session_actions';
 
 defineOptions({ name: 'SessionListView', inheritAttrs: true });

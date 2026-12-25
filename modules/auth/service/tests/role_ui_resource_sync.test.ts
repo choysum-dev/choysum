@@ -140,7 +140,7 @@ async function createRole(code: string): Promise<{ id: string }> {
       Code: code,
       Description: 'role ui sync fixture',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any
   );

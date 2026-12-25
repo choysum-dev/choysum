@@ -58,6 +58,23 @@ export default class MetaUiResource extends BaseModel {
   @Field({ type: 'varchar', size: 255, notNull: true, unique: true, index: true, string: _lt('Name', { scope: 'meta.model.MetaUiResource.fields' }) })
   Name!: string;
 
+  /**
+   * Chrome title: stored Title when present, otherwise the resource Name.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'meta.model.MetaUiResource.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<MetaUiResource>('DisplayName')
+  sqlDisplayName() {
+    const titleRef = this.$sql.field('Title');
+    const nameRef = this.$sql.field('Name');
+    return sql<unknown>`coalesce(nullif(${titleRef}, ''), ${nameRef})`;
+  }
+
   @Field({ type: 'varchar', size: 16, notNull: true, string: _lt('Type', { scope: 'meta.model.MetaUiResource.fields' }) })
   Type!: UiResourceType;
 
