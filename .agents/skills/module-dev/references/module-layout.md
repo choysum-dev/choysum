@@ -5,6 +5,17 @@ Part of [`module-dev`](../SKILL.md). Authoritative for `package.json` →
 [initdata](./initdata.md); model authoring in [model-and-imd](./model-and-imd.md);
 web registration in [web-resources](./web-resources.md).
 
+## JS dependencies
+
+Third-party JS packages belong in top-level `peerDependencies`. The host
+runtime supplies those packages; modules do not ship `node_modules`. Do not
+put JS packages in `dependencies` or `devDependencies`.
+
+`modules/web` pins the Vue runtime as an exact `peerDependencies.vue`
+(`major.minor.patch`). Other modules that declare `vue` use `^` plus that
+same pin. Other shared packages use the same range string in every module
+that declares them; this shared-range rule excludes `vue`.
+
 ## `choysum` keys
 
 Declared under `package.json` → `"choysum": { … }`:

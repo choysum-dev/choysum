@@ -168,6 +168,18 @@ func TestValidatePackageJSON(t *testing.T) {
 	if err := ValidatePackageJSON(&validPaths); err != nil {
 		t.Fatalf("valid paths should pass, got %v", err)
 	}
+
+	withDeps := *valid
+	withDeps.Dependencies = map[string]string{"vue": "^3.5.38"}
+	if err := ValidatePackageJSON(&withDeps); err == nil || !strings.Contains(err.Error(), "dependencies is not allowed") {
+		t.Fatalf("dependencies expected error, got %v", err)
+	}
+
+	withDevDeps := *valid
+	withDevDeps.DevDependencies = map[string]string{"typescript": "6.0.3"}
+	if err := ValidatePackageJSON(&withDevDeps); err == nil || !strings.Contains(err.Error(), "devDependencies is not allowed") {
+		t.Fatalf("devDependencies expected error, got %v", err)
+	}
 }
 
 func TestBuildExternalDependencies(t *testing.T) {

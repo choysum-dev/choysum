@@ -37,7 +37,10 @@ updates:
           - patch
 
   - package-ecosystem: npm
-    directory: /
+    directories:
+      - /pkg/jsengine/scripts/vuesfc
+      - /pkg/jsengine/scripts/vuevirtual
+      - /scripts/typecheck_vue_codegen
     schedule:
       interval: weekly
       day: monday
@@ -49,8 +52,7 @@ updates:
       - javascript
     commit-message:
       prefix: chore
+    versioning-strategy: increase
     groups:
-      npm-root-minor-patch:
-        update-types:
-          - minor
-          - patch
+      toolchain-js:
+        group-by: dependency-name
