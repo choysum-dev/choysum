@@ -370,12 +370,33 @@ The audit tab sits after that host so extender tabs stay before audit.
   `router.push` a related record from M2O / O2M / M2M chrome.
 - One field per cell; labels / Required / help via
   `createTranslate('<module>', { scope: 'web/views/…' })` — extract/sync rather
-  than empty `msgstr`.
+  than empty `msgstr`. Help copy itself lives on the model
+  ([model-and-imd](./model-and-imd.md) Field help). A Form or dialog may pass
+  an explicit `:help` only to stay aligned with that model text.
 - Presentation follows the **service model**; FE must not invent a second
   schema. Closed selection / XOR honesty is backed by backend Constraint /
   Onchange — do not “hide” invalid combos as the only guard.
 - Platform contract rows: lock delete and critical keys in the Form UI; add
   model-layer guards when List bulk delete must be blocked too.
+
+### Field help visibility
+
+FieldsGet supplies the tip unless the host sets `hide-help` or `hide-label`
+(`hide-label` also hides help). Decide per surface, not per model:
+
+| Surface | Help |
+| --- | --- |
+| Form fields whose invariant is easy to mix up (home company, XOR grant, rule condition/perms, token id vs secret, readonly audit source) | Show |
+| Compact identity bars, avatar, sheet titles, `DisplayName` | Hide (`hide-help` or `hide-label`) |
+| Theme / density and other self-explanatory selections | Hide |
+| List columns, stat buttons, audit tabs | Hide (lists do not render tips) |
+| Login / Register / Setup cards; password command dialogs | Hide; use labels, placeholders, dialog copy, and inline errors |
+| Custom grant trees and other hosts that do not render the raw field | Banner or caption, not the unused field `help` |
+| XOR / exclusive scope fields when the Form already has a banner | Hide the repeated field icons; keep the banner |
+| Tab that uses `hide-label` on a collection whose merge rule still matters | Add a short caption on the tab |
+
+Do not add a second help string on the Form just because the model omitted
+one. Add the model `help` first, then choose show vs hide on the surface.
 
 ### Nested relation open (display)
 

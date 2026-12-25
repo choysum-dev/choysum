@@ -93,13 +93,51 @@ keep at most one narrow bridge helper file when needed.
 
 ### Labels and domains
 
-- `string` is the short UI label; use `help` for invariants (subset rules,
-  XOR scopes, “not a FK”).
+- `string` is the short UI label; use `help` for invariants the label cannot
+  carry. Details: [Field help](#field-help).
 - Closed value sets use `selection` (static list or callable), not free
   `varchar`, unless the set is truly open-ended.
 - Computed display mirrors (`DisplayName` = another column) need labels that
   say what is shown; avoid calling a JTI mirror a generic “Display Name”
   without `help`.
+
+### Field help
+
+User-visible `help` is the operator-facing invariant, not a second label and
+not a developer note. Author it with `_lt` on the same stable
+`<module>.model.<Model>.fields` scope as `string`.
+
+Write help when the field has a rule an admin can get wrong:
+
+| Put in `help` | Example |
+| --- | --- |
+| Empty / omit meaning | Empty language uses the session default; empty role on a record rule means every user |
+| Uniqueness and identity | Username stays unique among deleted rows; email can also sign in; phone cannot |
+| XOR / exclusive scopes | Grant company required unless global grant; pick only one rule scope level |
+| Subset / membership | Home company must stay in accessible companies; enabled companies are a subset |
+| Computed or readonly source | Accessible companies come from company-specific grants; global grants do not add companies; session IP is recorded by the server |
+| Off / deny / revoke effect | Inactive user cannot sign in and the row is kept; revoked token cannot request or refresh |
+| Count / collection semantics | Session count includes expired and revoked non-deleted rows; token count includes unrevoked refresh tokens |
+| Default and combine rule | Record-rule grant combines with OR; restrict combines with AND; default is grant |
+| Not a secret / not a FK | Token ID is the JTI in the payload, not the bearer secret |
+
+Do **not** write help that:
+
+- Restates the label (`Theme` → “UI color theme”)
+- Names an RPC, table, or internal flag (`SwitchCompanyScope`, `deleted_at`)
+- Talks like an API validator (“other values are rejected”)
+- Describes a type the admin never sees (`base.Language` row)
+- Overclaims product behavior (a global grant “adds companies”)
+
+Leave help off when the label and options already say enough: first/last name,
+avatar, free-text description, `DisplayName` titles, audit columns, internal
+metadata, theme/density selections.
+
+Keep `help` truthful to the live query or constraint. If Search, a SQL count,
+or a grant rule changes, update the help in the same change. Where a Form
+already shows a banner for the same XOR, the model may still carry the help
+for FieldsGet and other surfaces; the Form hides the repeated icons
+([web-resources](./web-resources.md) field help visibility).
 
 ### Review output (fields)
 
@@ -109,6 +147,8 @@ When reviewing fields, report:
   missing XOR / `onDelete`, projection mistaken for storage.
 - Naming issues: overloaded `*Id`, duty unclear from the name, property ≠
   label, enum stored as free text.
+- Help issues: missing invariant, tautology, outdated claim, RPC/API wording,
+  or UI that shows/hides the tip on the wrong surface.
 - Recommended rename or split (and whether a data migration is required).
 
 ## Backend behavior (after fields + RPC)
