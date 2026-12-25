@@ -106,6 +106,9 @@ jobs:
           python3 scripts/ci/forbid_legacy_ui_imports.py
           python3 scripts/ci/forbid_choy_kit_gates_test.py
           python3 scripts/ci/forbid_choy_kit_gates.py
+          python3 scripts/ci/check_js_dep_alignment_test.py
+          python3 scripts/ci/check_js_dep_alignment.py
+          python3 scripts/ci/refresh_esm_lock_test.py
 
       - name: Install Chromium for e2e unit coverage
         if: ${{ matrix.chromium == 'true' }}

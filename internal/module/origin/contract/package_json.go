@@ -26,6 +26,8 @@ type PackageJSON struct {
 	Description      string            `json:"description,omitempty"`
 	License          string            `json:"license,omitempty"`
 	Author           string            `json:"author,omitempty"`
+	Dependencies     map[string]string `json:"dependencies,omitempty"`
+	DevDependencies  map[string]string `json:"devDependencies,omitempty"`
 	PeerDependencies map[string]string `json:"peerDependencies,omitempty"`
 	Choysum          ChoysumMeta       `json:"choysum"`
 }
@@ -191,6 +193,12 @@ func ValidatePackageJSON(pkg *PackageJSON) error {
 	}
 	if strings.TrimSpace(pkg.Choysum.Application) == "" {
 		return xfmt.Errorf("choysum.application is required")
+	}
+	if len(pkg.Dependencies) > 0 {
+		return xfmt.Errorf("dependencies is not allowed; declare JS packages in peerDependencies")
+	}
+	if len(pkg.DevDependencies) > 0 {
+		return xfmt.Errorf("devDependencies is not allowed; declare JS packages in peerDependencies")
 	}
 	if cliRange := strings.TrimSpace(pkg.Choysum.CLI); cliRange != "" {
 		if _, err := msemver.NewConstraint(cliRange); err != nil {
