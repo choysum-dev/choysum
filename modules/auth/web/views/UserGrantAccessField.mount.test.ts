@@ -188,6 +188,28 @@ test('UserGrantAccessField lists only local grants on a company page and edits t
     await state.addRoles([{ Id: 'r-global' }]);
     await flushPromises();
     expect(draft.Grants.some((row: any) => row?.GrantCompanyId === 'c1' && row?.GrantAllCompanies === false && String(row?.RoleId?.Id || row?.RoleId) === 'r-global')).toBe(true);
+    if (state.selectedKey && typeof state.selectedKey === 'object' && 'value' in state.selectedKey) {
+      state.selectedKey.value = '__all__';
+    } else {
+      state.selectedKey = '__all__';
+    }
+    await flushPromises();
+    await state.addRoles([{ Id: 'r-new' }]);
+    await state.addRoles([{ Id: 'r-new' }]);
+    expect(draft.Grants.some((row: any) => String(row?.RoleId?.Id || row?.RoleId) === 'r-new')).toBe(true);
+    expect(typeof state.isGlobalGrant).toBe('function');
+    state.isGlobalGrant('r-new');
+    state.isGlobalGrant('r-global');
+    expect(typeof state.companyGrant).toBe('function');
+    state.companyGrant('r-local', 'c1');
+    await state.addRoles([{ Id: 'r-global' }]);
+    if (state.selectedKey && typeof state.selectedKey === 'object' && 'value' in state.selectedKey) {
+      state.selectedKey.value = 'c1';
+    } else {
+      state.selectedKey = 'c1';
+    }
+    await flushPromises();
+    await state.addRoles([{ Id: 'r-local' }]);
     mounted.unmount();
     mounted = null;
   } finally {
@@ -276,3 +298,118 @@ test('UserGrantAccessField uses nested Role Name/Code without a title Search', a
     else g.__choysumFeCreateModelStore = previous;
   }
 });
+
+test('UserGrantAccessField hydrates missing role titles and removes a visible grant', async () => {
+  const restoreStores = installGrantStores();
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: FeStoreHook };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'auth.Role') {
+      return {
+        Search: async () => {
+          throw new Error('role titles down');
+        },
+      };
+    }
+    if (model === 'base.Company') {
+      return { Search: companySearch(GRANT_COMPANIES) };
+    }
+    return previous ? previous(model) : null;
+  };
+  const draft = {
+    Id: 'u1',
+    Grants: [{ Id: 'g1', RoleId: { Id: 'r-missing' }, GrantAllCompanies: true }],
+  };
+  let mounted: MountAppResult | null = null;
+  try {
+    stubSfc(ChoyTreeLayout, {
+      name: 'ChoyTreeLayout',
+      setup(_: unknown, { slots }: any) {
+        return () => h('div', [slots.nav?.(), slots.default?.()]);
+      },
+    });
+    stubSfc(ChoyTree, {
+      name: 'ChoyTree',
+      props: ['data'],
+      setup() {
+        return () => h('div');
+      },
+    });
+    stubSfc(GrantRelationList, {
+      name: 'GrantRelationList',
+      props: ['rows'],
+      setup() {
+        return () => h('div');
+      },
+    });
+    mounted = mountApp(UserGrantAccessField as any, {
+      props: { store: userStore() },
+      provide: { 'form-root': { mode: 'edit', draft } },
+    });
+    await flushPromises();
+    const state = mounted.setupState() as any;
+    expect(String(state.errorText || '')).toContain('role titles down');
+    await state.removeVisibleGrant('r-missing');
+    await flushPromises();
+    expect(draft.Grants.length).toBe(0);
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    restoreSfc(ChoyTree);
+    restoreSfc(ChoyTreeLayout);
+    restoreSfc(GrantRelationList);
+    restoreStores();
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+
+test('UserGrantAccessField hydrates string RoleId grants and company catalog errors', async () => {
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: FeStoreHook };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'base.Company') {
+      return {
+        Search: async () => {
+          throw new Error('company tree down');
+        },
+      };
+    }
+    if (model === 'auth.Role') {
+      return { Search: async () => [{ Id: 'r-str', Name: 'String Role', Code: 'str' }] };
+    }
+    return previous ? previous(model) : null;
+  };
+  const draft = {
+    Id: 'u1',
+    Grants: [{ Id: 'g-str', RoleId: 'r-str', GrantAllCompanies: true }],
+  };
+  let mounted: MountAppResult | null = null;
+  try {
+    stubSfc(ChoyTreeLayout, {
+      name: 'ChoyTreeLayout',
+      setup(_: unknown, { slots }: any) {
+        return () => h('div', [slots.nav?.(), slots.default?.()]);
+      },
+    });
+    stubSfc(ChoyTree, { name: 'ChoyTree', setup: () => () => h('div') });
+    stubSfc(GrantRelationList, { name: 'GrantRelationList', setup: () => () => h('div') });
+    mounted = mountApp(UserGrantAccessField as any, {
+      props: { store: userStore() },
+      provide: { 'form-root': { mode: 'edit', draft } },
+    });
+    await flushPromises();
+    expect(String((mounted.setupState() as any).errorText || '')).toContain('company tree down');
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    restoreSfc(ChoyTree);
+    restoreSfc(ChoyTreeLayout);
+    restoreSfc(GrantRelationList);
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+

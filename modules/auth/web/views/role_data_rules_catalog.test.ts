@@ -239,7 +239,29 @@ test('buildRoleDataRulesLazyCatalog leaves application models unloaded and count
   expect(countRoleDataRulesForNode(auth, collections, fullContext)).toBe(3);
   expect(countRoleDataRulesForNode(tree[0], collections, partialContext)).toBe(5);
   expect(countRoleDataRulesForNode(auth, collections, partialContext)).toBe(3);
+
+  const recordMapContext = {
+    serviceModelById: { 'svc-browse': 'model-user' } as Record<string, string>,
+    modelApplicationById: fullContext.modelApplicationById,
+    applicationNameById: fullContext.applicationNameById,
+  };
+  expect(
+    matchesRoleDataRuleRow({ MetaServiceId: 'svc-browse' }, { kind: 'method', scope: 'model', modelId: 'model-user' } as any, recordMapContext),
+  ).toBe(true);
+  const unassignedTree = buildRoleDataRulesLazyCatalog(apps, true, labels);
+  const unassigned = unassignedTree[0]?.children?.find((n) => n.__id === 'unassigned');
+  const unassignedContext = {
+    serviceModelById: fullContext.serviceModelById,
+    modelApplicationById: buildModelApplicationIndex([
+      { Id: 'model-orphan', Name: 'Orphan', Application: '', Abstract: false },
+    ]),
+    applicationNameById: fullContext.applicationNameById,
+  };
+  expect(
+    countRoleDataRulesForNode(unassigned, { record: [{ MetaModelId: 'model-orphan' }], field: [], method: [] }, unassignedContext),
+  ).toBeGreaterThan(0);
 });
+
 
 test('unassignedModelCondition matches empty or unknown Application names', () => {
   expect(unassignedModelCondition([])).toEqual({

@@ -434,6 +434,11 @@ func (m *moduleInstaller) commitInstall(buildResult *module.BuildResult, persist
 	if m.schemaOnly {
 		m.module.Status = meta.ToInstall
 		if err := sqliteretry.WithLockRetry(func() error {
+			return replaceModuleDependenciesFn(m.runtimeScope.Session(), m.module)
+		}); err != nil {
+			return nil, xfmt.Errorf("error saving schema-only module dependencies %s: %w", m.module.Name, err)
+		}
+		if err := sqliteretry.WithLockRetry(func() error {
 			return m.runtimeScope.Session().
 				Omit("Dependencies", "Dependents", "Models", "Components", "UiResources").
 				Save(m.module).Error

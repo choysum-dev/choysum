@@ -15,10 +15,7 @@ function dialectName(db: ChoysumDb): string {
 }
 
 async function execSql(db: ChoysumDb, sql: string): Promise<void> {
-  if (!db.execute) {
-    throw new Error('auth role identity remap requires $choysum.db.execute');
-  }
-  await db.execute(sql, '[]');
+  await db.execute!(sql, '[]');
 }
 
 function renameXmlNameSql(fromName: string, toName: string): string {

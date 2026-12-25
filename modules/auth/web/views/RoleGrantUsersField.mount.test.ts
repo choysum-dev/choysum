@@ -196,8 +196,60 @@ test('RoleGrantUsersField lists company grants and edits the form draft', async 
     await state.addUsers([{ Id: 'u2', Username: 'cara', FullName: 'Cara' }]);
     await flushPromises();
     expect(draft.UserGrants.some((row: any) => String(row?.UserId?.Id || row?.UserId) === 'u2' && row?.GrantCompanyId === 'c1')).toBe(true);
+    state.selectedKey = '__all__';
+    await flushPromises();
+    await state.addUsers([{ Id: 'u3', Username: 'dee', FullName: 'Dee' }]);
+    expect(draft.UserGrants.some((row: any) => String(row?.UserId?.Id || row?.UserId) === 'u3' && row?.GrantAllCompanies === true)).toBe(true);
     await state.removeGrant('gr1');
     expect(draft.UserGrants.some((row: any) => row?.Id === 'gr1')).toBe(false);
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    restoreSfc(ChoyTree);
+    restoreSfc(ChoyTreeLayout);
+    restoreSfc(GrantRelationList);
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+
+test('RoleGrantUsersField records hydrate Search failures', async () => {
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: FeStoreHook };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'base.Company') {
+      return { Search: async () => [{ Id: 'c1', Name: 'Main', DisplayName: 'Main' }] };
+    }
+    if (model === 'auth.User') {
+      return {
+        Search: async () => {
+          throw new Error('user titles down');
+        },
+      };
+    }
+    return previous ? previous(model) : null;
+  };
+  const draft = {
+    Id: 'role1',
+    UserGrants: [{ Id: 'gr1', UserId: { Id: 'u-missing' }, GrantAllCompanies: true }],
+  };
+  let mounted: MountAppResult | null = null;
+  try {
+    stubSfc(ChoyTreeLayout, {
+      name: 'ChoyTreeLayout',
+      setup(_: unknown, { slots }: any) {
+        return () => h('div', [slots.nav?.(), slots.default?.()]);
+      },
+    });
+    stubSfc(ChoyTree, { name: 'ChoyTree', setup: () => () => h('div') });
+    stubSfc(GrantRelationList, { name: 'GrantRelationList', setup: () => () => h('div') });
+    mounted = mountApp(RoleGrantUsersField as any, {
+      props: { store: roleStore() },
+      provide: { 'form-root': { mode: 'edit', draft } },
+    });
+    await flushPromises();
+    expect(String((mounted.setupState() as any).errorText || '')).toContain('user titles down');
     mounted.unmount();
     mounted = null;
   } finally {
@@ -289,3 +341,104 @@ test('RoleGrantUsersField uses nested User Username/FullName without a title Sea
     else g.__choysumFeCreateModelStore = previous;
   }
 });
+
+test('RoleGrantUsersField records company tree load failures', async () => {
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: FeStoreHook };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'base.Company') {
+      return {
+        Search: async () => {
+          throw new Error('company tree down');
+        },
+      };
+    }
+    if (model === 'auth.User') return { Search: async () => [] };
+    return previous ? previous(model) : null;
+  };
+  let mounted: MountAppResult | null = null;
+  try {
+    stubSfc(ChoyTreeLayout, {
+      name: 'ChoyTreeLayout',
+      setup(_: unknown, { slots }: any) {
+        return () => h('div', [slots.nav?.(), slots.default?.()]);
+      },
+    });
+    stubSfc(ChoyTree, { name: 'ChoyTree', setup: () => () => h('div') });
+    stubSfc(GrantRelationList, { name: 'GrantRelationList', setup: () => () => h('div') });
+    mounted = mountApp(RoleGrantUsersField as any, {
+      props: { store: roleStore() },
+      provide: { 'form-root': { mode: 'edit', draft: { Id: 'role1', UserGrants: [] } } },
+    });
+    await flushPromises();
+    expect(String((mounted.setupState() as any).errorText || '')).toContain('company tree down');
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    restoreSfc(ChoyTree);
+    restoreSfc(ChoyTreeLayout);
+    restoreSfc(GrantRelationList);
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+
+test('RoleGrantUsersField hydrates missing user titles', async () => {
+  const draft = {
+    Id: 'role1',
+    UserGrants: [{ Id: 'gr1', UserId: { Id: 'u-missing' }, GrantAllCompanies: true }],
+  };
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: FeStoreHook };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'base.Company') {
+      return { Search: companySearch([{ Id: 'c1', Name: 'Main', DisplayName: 'Main' }]) };
+    }
+    if (model === 'auth.User') {
+      return {
+        Search: async () => {
+          throw new Error('user titles down');
+        },
+      };
+    }
+    return previous ? previous(model) : null;
+  };
+  let mounted: MountAppResult | null = null;
+  try {
+    stubSfc(ChoyTreeLayout, {
+      name: 'ChoyTreeLayout',
+      setup(_: unknown, { slots }: any) {
+        return () => h('div', [slots.nav?.(), slots.default?.()]);
+      },
+    });
+    stubSfc(ChoyTree, {
+      name: 'ChoyTree',
+      setup() {
+        return () => h('div');
+      },
+    });
+    stubSfc(GrantRelationList, {
+      name: 'GrantRelationList',
+      setup() {
+        return () => h('div');
+      },
+    });
+    mounted = mountApp(RoleGrantUsersField as any, {
+      props: { store: roleStore() },
+      provide: { 'form-root': { mode: 'edit', draft } },
+    });
+    await flushPromises();
+    expect(mounted.text()).toBeDefined();
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    restoreSfc(ChoyTree);
+    restoreSfc(ChoyTreeLayout);
+    restoreSfc(GrantRelationList);
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+

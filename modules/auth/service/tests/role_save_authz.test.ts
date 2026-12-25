@@ -180,6 +180,58 @@ const targets = new Map<string, RpcRequireTarget>([
   [updateTarget.requireKey, updateTarget],
 ]);
 
+test('mergeGrantWrite and draft helpers cover replace wrappers and method scopes', () => {
+  expect(mergeGrantWrite([{ Id: 'g1', Allow: true }], { replace: [{ MetaUiResourceId: 'x', Allow: true }] })).toEqual([
+    { MetaUiResourceId: 'x', Allow: true },
+  ]);
+  expect(mergeGrantWrite([{ Allow: true, MetaUiResourceId: 'loose' }], null)).toEqual([
+    { Allow: true, MetaUiResourceId: 'loose' },
+  ]);
+  expect(evaluateDraftUiResource([{ Allow: false }], { id: 'r', name: 'r', type: 'ROUTE', parentId: '', appId: 'app', requires: [] })).toBe(
+    'deny',
+  );
+  expect(evaluateDraftMethod([{ MetaApplicationId: 'app-auth', Allow: true }], searchTarget)).toBe('allow');
+  expect(evaluateDraftMethod([{ Allow: false }], searchTarget)).toBe('deny');
+  expect(
+    evaluateDraftMethod([{ MetaServiceId: 'svc-search', MetaModelId: 'model-user', Allow: true }], searchTarget),
+  ).toBe('none');
+  expect(buildAuthzCatalog([{ Id: 'x', Name: 'x', Type: 'WIDGET' }], [], []).resources.length).toBe(0);
+  const draft = {
+    UiResources: [] as Array<Record<string, any>>,
+    MethodAccesses: [] as Array<Record<string, any>>,
+  };
+  applyRoleAuthzSaveSuggestions(draft, {
+    missingUi: [],
+    missingMethods: [
+      {
+        requireKey: 'rpc:/auth.User/*',
+        modelKey: 'auth.User',
+        method: '*',
+        serviceId: '',
+        modelId: 'model-user',
+        applicationId: 'app-auth',
+      },
+    ],
+    methodConflicts: [],
+  });
+  expect(draft.MethodAccesses.some(row => row.MetaModelId === 'model-user' && !row.MetaServiceId)).toBe(true);
+  applyRoleAuthzSaveSuggestions(draft, {
+    missingUi: [],
+    missingMethods: [
+      {
+        requireKey: 'rpc:/auth.User/*',
+        modelKey: 'auth.User',
+        method: '*',
+        serviceId: '',
+        modelId: 'model-user',
+        applicationId: 'app-auth',
+      },
+    ],
+    methodConflicts: [],
+  });
+  expect(draft.MethodAccesses.filter(row => row.MetaModelId === 'model-user' && !row.MetaServiceId).length).toBe(1);
+});
+
 test('evaluateDraftUiResource: resource allow wins over global deny', () => {
   expect(
     evaluateDraftUiResource(
@@ -272,6 +324,8 @@ test('applyRoleAuthzSaveSuggestions writes UI and Method allows', () => {
   expect(draft.UiResources.some(row => row.MetaUiResourceId === 'menu-child' && row.Allow === true)).toBe(true);
   expect(draft.UiResources.some(row => row.MetaUiResourceId === 'menu-parent' && row.Allow === true)).toBe(true);
   expect(draft.MethodAccesses.some(row => row.MetaServiceId === 'svc-search' && row.Allow === true)).toBe(true);
+  applyRoleAuthzSaveSuggestions(draft, analysis);
+  expect(draft.MethodAccesses.filter(row => row.MetaServiceId === 'svc-search').length).toBe(1);
 });
 
 test('evaluateDraftMethod: model allow covers a named service', () => {
@@ -291,6 +345,9 @@ test('mergeGrantWrite: O2M patch deletes, updates, and creates grant rows', () =
   expect(merged).toEqual([
     { Id: 'g2', MetaUiResourceId: 'b', Allow: false },
     { MetaUiResourceId: 'c', Allow: true },
+  ]);
+  expect(mergeGrantWrite([{ MetaUiResourceId: 'loose', Allow: true }], { create: [] })).toEqual([
+    { MetaUiResourceId: 'loose', Allow: true },
   ]);
 });
 

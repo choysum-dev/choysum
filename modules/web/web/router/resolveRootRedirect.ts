@@ -26,11 +26,8 @@ export function resolveRootRedirect(): RootRedirectTarget {
     // Auth store unavailable (early boot / unit mounts without pinia) → guest entry.
     return { name: 'login' }
   }
-  try {
-    if (!hasRuntimeLandReady()) {
-      return LAND_WAIT_PATH
-    }
-  } catch {
+  // hasRuntimeLandReady fail-closes to false when the auth store throws.
+  if (!hasRuntimeLandReady()) {
     return LAND_WAIT_PATH
   }
   return resolveRuntimeDefaultLandPath()

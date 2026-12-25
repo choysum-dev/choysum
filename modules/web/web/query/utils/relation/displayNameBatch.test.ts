@@ -105,6 +105,21 @@ test('batchLoadRefRecordsByModel keeps earlier chunk results when a later chunk 
   expect(map?.has('id-200')).toBe(false);
 });
 
+test('batchLoadRefRecordsByModel BrowseMany failure keeps Search hits', async () => {
+  const createModelStore = () =>
+    ({
+      Search: async () => [],
+      BrowseMany: async () => {
+        throw new Error('browse boom');
+      },
+    }) as any;
+  const lookups = await batchLoadRefRecordsByModel(
+    new Map([['auth.User', new Set(['sys-1'])]]),
+    createModelStore,
+  );
+  expect(lookups.get('auth.User')?.size).toBe(0);
+});
+
 test('batchLoadRefRecordsByModel skips stores without Search', async () => {
   const lookups = await batchLoadRefRecordsByModel(
     new Map([['base.Company', new Set(['c1'])]]),

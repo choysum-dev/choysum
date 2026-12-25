@@ -250,13 +250,8 @@ const canEdit = computed(() => {
   return mode === 'edit' || mode === 'create';
 });
 
-/** Live Form UiResources; mount tests without form-root count as empty. */
-const uiResourceRows = computed((): Array<Record<string, any>> => {
-  const fromField = uiResourcesArray.getItems();
-  if (Array.isArray(fromField)) return fromField;
-  const draft = formRoot?.draft;
-  return Array.isArray(draft?.UiResources) ? draft.UiResources : [];
-});
+/** Live Form UiResources; asMutableArray already returns an array. */
+const uiResourceRows = computed((): Array<Record<string, any>> => uiResourcesArray.getItems());
 
 type PaneItem = {
   key: string;

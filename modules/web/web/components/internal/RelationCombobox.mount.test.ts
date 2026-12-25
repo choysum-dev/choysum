@@ -331,4 +331,25 @@ describe('RelationCombobox mount', () => {
     expect(state.open).toBe(true);
     m.unmount();
   });
+
+  test('focus restores the saved label when the input still shows the raw id', async () => {
+    const m = mountApp(RelationCombobox as any, {
+      props: {
+        modelValue: 'p1',
+        selectedOption: { id: 'p1', label: 'Pinned', raw: { Id: 'p1', DisplayName: 'Pinned' } },
+        search: async () => [],
+        searchKey: 'partner.Partner',
+        debounce: 0,
+      },
+    });
+    await nextTick();
+    const input = m.q('input') as HTMLInputElement | null;
+    expect(input).toBeTruthy();
+    input!.value = 'p1';
+    input!.dispatchEvent(new Event('focus', { bubbles: true }));
+    await nextTick();
+    expect(input!.value).toBe('Pinned');
+    expect(String((m.setupState() as any).query || '')).toBe('Pinned');
+    m.unmount();
+  });
 });

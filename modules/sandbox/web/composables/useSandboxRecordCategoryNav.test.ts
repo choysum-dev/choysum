@@ -169,3 +169,42 @@ test('KeepAlive reactivation adopts the current category query', async () => {
   });
   mounted.unmount();
 });
+
+test('missing tree, collect fallback, and onSelect keep the selected key', async () => {
+  const { router } = createFeStubRouter({
+    route: { path: '/sandbox/records', fullPath: '/sandbox/records?category=root', query: { category: ['root'] } },
+  });
+  const treeRef = ref<any>(null);
+  const Host = defineComponent({
+    setup() {
+      return useSandboxRecordCategoryNav(treeRef);
+    },
+    template: '<div>{{ selectedKey }}</div>',
+  });
+  const mounted = mountApp(Host, { plugins: [router] });
+  await flushPromises();
+  const ss = mounted.setupState() as any;
+  expect(ss.selectedKey).toBe('root');
+  expect(ss.forcedCondition).toEqual({ And: [['CategoryId', 'in', ['root']]] });
+  ss.onSelect(null, { key: 'root', subtreeIds: null as any });
+  expect(ss.forcedCondition).toEqual({ And: [['CategoryId', 'in', ['root']]] });
+
+  treeRef.value = {
+    hasKey: async () => {
+      throw new Error('hasKey failed');
+    },
+    collectSubtreeIds: async () => {
+      throw new Error('collect failed');
+    },
+  };
+  ss.selectedKey = 'root';
+  await flushPromises();
+  expect(ss.forcedCondition).toEqual({ And: [['CategoryId', 'in', ['root']]] });
+
+  treeRef.value = {};
+  ss.selectedKey = 'leaf';
+  await flushPromises();
+  expect(ss.forcedCondition).toEqual({ And: [['CategoryId', 'in', ['leaf']]] });
+  mounted.unmount();
+});
+

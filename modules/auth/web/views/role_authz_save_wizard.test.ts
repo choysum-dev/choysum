@@ -28,6 +28,10 @@ test('analysisFromSaveAuthzResp treats an empty saved payload as no wizard', () 
   expect(analysisNeedsWizard(analysis)).toBe(false);
 });
 
+test('groupMissingUiByType keeps unknown types in the other bucket', () => {
+  expect(groupMissingUiByType([{ resourceId: 'x', name: 'x', type: '' as any }])[0]?.type).toBe('');
+});
+
 test('groupMissingUiByType orders menus, routes, and actions', () => {
   expect(
     groupMissingUiByType([

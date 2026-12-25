@@ -11,6 +11,7 @@ import ChoyTableHost from '@/web/web/components/internal/ChoyTableHost.vue';
 import ChoyViewScope from '@/web/web/components/view/ChoyViewScope.vue';
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import { ChoyDialog, ChoyDialogContent, ChoyDialogTitle } from '@/web/web/components/layout/choyDialog';
+import { resolveConfirmChoy } from '@/web/web/composables/confirmChoyAction';
 
 const DummyFormView = defineComponent({
   name: 'DummyFormView',
@@ -254,5 +255,193 @@ describe('ChoyOneToManyField dialog formView', () => {
     await s.handleDialogSubmit();
     expect(unwrapRef(s.dialogVisible)).toBe(false);
     m.unmount();
+  });
+
+  test('dialog submit uses form submit outcome and failed remove reopens edit', async () => {
+    installStubs();
+    const { binding } = makeBinding({
+      items: [{ Id: '1', Name: 'Alpha' }],
+    });
+    const m = mountApp(ChoyOneToManyField as any, {
+      props: { binding, confirmOnRemove: true, formView: DummyFormView },
+    });
+    await nextTick();
+    m.click('[data-testid=stub-row-click]');
+    await nextTick();
+    const s = m.setupState() as any;
+    expect(unwrapRef(s.dialogVisible)).toBe(true);
+    s.dialogFormRef = {
+      submit: async () => ({ ok: false }),
+    };
+    await s.handleDialogSubmit();
+    expect(unwrapRef(s.dialogVisible)).toBe(true);
+    s.dialogFormRef = {
+      submit: async () => ({ ok: true, record: { Id: '1', Name: 'Gamma' } }),
+    };
+    await s.handleDialogSubmit();
+    await flushPromises();
+    expect(unwrapRef(s.dialogVisible)).toBe(false);
+
+    m.click('[data-testid=stub-row-click]');
+    await nextTick();
+    expect(unwrapRef(s.dialogVisible)).toBe(true);
+    const removePromise = s.handleDialogRemove();
+    await nextTick();
+    resolveConfirmChoy('cancel');
+    await removePromise;
+    await flushPromises();
+    expect(unwrapRef(s.dialogVisible)).toBe(true);
+    m.unmount();
+  });
+
+  test('dialog submit false stays open and cancel of a dirty draft can reopen', async () => {
+    installStubs();
+    const { binding } = makeBinding({
+      items: [{ Id: '1', Name: 'Alpha' }],
+    });
+    const m = mountApp(ChoyOneToManyField as any, {
+      props: { binding, confirmOnRemove: false, formView: DummyFormView },
+    });
+    await nextTick();
+    m.click('[data-testid=stub-row-click]');
+    await nextTick();
+    const s = m.setupState() as any;
+    expect(unwrapRef(s.dialogVisible)).toBe(true);
+    s.dialogFormRef = {
+      submit: async () => false,
+      getFormData: () => ({ Id: '1', Name: 'Alpha' }),
+    };
+    await s.handleDialogSubmit();
+    expect(unwrapRef(s.dialogVisible)).toBe(true);
+    s.dialogForceDirty = true;
+    s.dialogFormRef = {
+      isDirty: () => true,
+      getFormData: () => ({ Id: '1', Name: 'Changed' }),
+      cancel: async () => {},
+    };
+    const cancelPromise = s.handleDialogFooterCancel();
+    await nextTick();
+    resolveConfirmChoy('cancel');
+    await cancelPromise;
+    await flushPromises();
+    expect(unwrapRef(s.dialogVisible)).toBe(true);
+    m.unmount();
+  });
+
+  test('display cancel, throwing isDirty, form cancel, and registered form APIs', async () => {
+    installStubs();
+    const { binding } = makeBinding({
+      items: [{ Id: '1', Name: 'Alpha' }],
+      isEditMode: false,
+    });
+    const display = mountApp(ChoyOneToManyField as any, {
+      props: { binding, formView: DummyFormView },
+    });
+    await nextTick();
+    display.click('[data-testid=stub-row-click]');
+    await nextTick();
+    const displayState = display.setupState() as any;
+    expect(unwrapRef(displayState.dialogMode)).toBe('display');
+    await displayState.handleDialogFooterCancel();
+    expect(unwrapRef(displayState.dialogVisible)).toBe(false);
+    display.unmount();
+
+    const editBinding = makeBinding({ items: [{ Id: '1', Name: 'Alpha' }] });
+    const m = mountApp(ChoyOneToManyField as any, {
+      props: { binding: editBinding.binding, formView: DummyFormView },
+    });
+    await nextTick();
+    m.click('[data-testid=stub-row-click]');
+    await nextTick();
+    const s = m.setupState() as any;
+    s.dialogFormRef = {
+      isDirty: () => {
+        throw new Error('dirty boom');
+      },
+      getFormData: () => ({ Id: '1', Name: 'Alpha' }),
+    };
+    const dirtyCancel = s.handleDialogFooterCancel();
+    await nextTick();
+    resolveConfirmChoy('cancel');
+    await dirtyCancel;
+    await flushPromises();
+
+    m.click('[data-testid=stub-row-click]');
+    await nextTick();
+    s.dialogForceDirty = false;
+    s.dialogFormRef = {
+      cancel: async () => {},
+    };
+    await s.handleDialogFooterCancel();
+    await flushPromises();
+
+    m.click('[data-testid=stub-row-click]');
+    await nextTick();
+    const register = (m.root as any)?.$?.provides?.['form-child-submit-api-register']
+      || (m.app as any)?._context?.provides?.['form-child-submit-api-register'];
+    if (typeof register === 'function') {
+      register({ token: '' });
+      register({ token: 'a', api: { submit: async () => true, getFormData: () => ({ Name: 'Zed' }) } });
+      register({ token: 'b', api: { submit: async () => true, getFormData: () => ({ Name: 'Zed' }) } });
+      register({ token: 'b' });
+    }
+    s.dialogFormRef = null;
+    await s.handleDialogSubmit();
+    await flushPromises();
+    await s.dialogFormSubmitHandler?.({ formData: { Id: '1', Name: 'Dummy' } });
+    s.cancelHandler?.();
+    await flushPromises();
+    m.unmount();
+  });
+
+  test('cancelled table delete and display save keep the row', async () => {
+    installStubs();
+    const { binding, items } = makeBinding({
+      items: [{ Id: '1', Name: 'Alpha' }],
+    });
+    const m = mountApp(ChoyOneToManyField as any, {
+      props: { binding, confirmOnRemove: true, formView: DummyFormView },
+    });
+    await nextTick();
+    const remove = m.q('[data-testid=choy-o2m-row-remove]') as HTMLElement | null;
+    remove?.click();
+    await nextTick();
+    resolveConfirmChoy('cancel');
+    await flushPromises();
+    expect(items.value).toHaveLength(1);
+    m.unmount();
+
+    const confirmed = makeBinding({
+      items: [{ Id: '1', Name: 'Alpha' }],
+    });
+    const confirmedMount = mountApp(ChoyOneToManyField as any, {
+      props: { binding: confirmed.binding, confirmOnRemove: true, formView: DummyFormView },
+    });
+    await nextTick();
+    const confirmedRemove = confirmedMount.q('[data-testid=choy-o2m-row-remove]') as HTMLElement | null;
+    expect(confirmedRemove).not.toBeNull();
+    confirmedRemove!.click();
+    await nextTick();
+    await flushPromises();
+    resolveConfirmChoy('confirm');
+    await flushPromises();
+    expect(confirmed.items.value).toHaveLength(0);
+    confirmedMount.unmount();
+
+    const displayBinding = makeBinding({
+      items: [{ Id: '1', Name: 'Alpha' }],
+      isEditMode: false,
+    });
+    const display = mountApp(ChoyOneToManyField as any, {
+      props: { binding: displayBinding.binding, formView: DummyFormView },
+    });
+    await nextTick();
+    display.click('[data-testid=stub-row-click]');
+    await nextTick();
+    const s = display.setupState() as any;
+    expect(unwrapRef(s.dialogMode)).toBe('display');
+    s.handleDialogSave({ Id: '1', Name: 'Alpha' });
+    expect(unwrapRef(s.dialogVisible)).toBe(false);
+    display.unmount();
   });
 });

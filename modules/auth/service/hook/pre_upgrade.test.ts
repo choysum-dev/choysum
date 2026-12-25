@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { AuthRoleIdentityRemapHooks } from './pre_upgrade';
 import { remapLegacyAuthRoleIdentity } from './role_identity_remap';
 
 test('remapLegacyAuthRoleIdentity: rewrites leftover role codes, xml_ids, and defaultRoles', async () => {
@@ -61,4 +62,24 @@ test('remapLegacyAuthRoleIdentity: no-ops without db', async () => {
   } finally {
     (globalThis as any).$choysum = prev;
   }
+});
+
+test('remapLegacyAuthRoleIdentity: uses mysql defaultRoles rewrite', async () => {
+  const calls: string[] = [];
+  const prev = (globalThis as any).$choysum;
+  (globalThis as any).$choysum = {
+    ...(prev || {}),
+    db: {
+      dialectName: 'mysql',
+      execute: async (sql: string) => {
+        calls.push(sql);
+      },
+    },
+  };
+  try {
+    await AuthRoleIdentityRemapHooks.remapLegacyAuthRoleIdentity();
+  } finally {
+    (globalThis as any).$choysum = prev;
+  }
+  expect(calls[9]).toContain('CAST(default_roles AS CHAR)');
 });

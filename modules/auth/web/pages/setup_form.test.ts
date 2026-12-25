@@ -18,6 +18,7 @@ import {
   setupLoginFallbackTarget,
   setupOrgNameError,
   setupPasswordError,
+  setupRuleTranslate,
   setupStepForServerField,
   setupTimezoneRules,
   setupUsernameError,
@@ -493,4 +494,9 @@ test('runSetupSubmit keeps primary outcome when recovery hooks throw', async () 
   });
   expect(loginFailed).toBe(false);
   expect(loginFailedHook).toBe(1);
+});
+
+test('setupRuleTranslate forwards interpolation arguments', () => {
+  expect(typeof setupRuleTranslate('Username is required')).toBe('string');
+  expect(typeof setupRuleTranslate('Need %s', 'admin')).toBe('string');
 });

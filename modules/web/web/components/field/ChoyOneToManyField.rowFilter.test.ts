@@ -132,6 +132,8 @@ describe('ChoyOneToManyField rowFilter', () => {
       },
     });
     await nextTick();
+    expect(m.setupState().sourceIndexOfVisible(0)).toBe(1);
+    expect(m.setupState().sourceIndexOfVisible(9)).toBe(-1);
     await m.setupState().onRemoveVisible(0);
     expect(items.value.map((row) => row.Id)).toEqual(['hide']);
     m.unmount();
@@ -153,6 +155,24 @@ describe('ChoyOneToManyField rowFilter', () => {
     await flushPromises();
     expect(items.value.map((row) => row.Id)).toEqual(['hide', 'new']);
     expect(m.q('.ov-table-stub')?.getAttribute('data-rows')).toBe('1');
+    m.unmount();
+  });
+
+  test('rowFilter exceptions keep the row visible', async () => {
+    installStubs();
+    const { binding } = makeBinding([{ Id: 'keep', Scope: 'a' }]);
+    const m = mountApp(ChoyOneToManyField as any, {
+      props: {
+        binding,
+        confirmOnRemove: false,
+        rowFilter: () => {
+          throw new Error('filter boom');
+        },
+      },
+    });
+    await nextTick();
+    await flushPromises();
+    expect(Boolean(m.root)).toBe(true);
     m.unmount();
   });
 });

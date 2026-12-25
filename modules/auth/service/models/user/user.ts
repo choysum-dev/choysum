@@ -38,6 +38,7 @@ import {
   prepareUserUpdateWriteValues,
   hashWirePassword,
   normalizeWirePassword,
+  buildUnusablePasswordHash,
 } from './_password_write';
 import {
   withTrustedPasswordHashForCreate,
@@ -2218,7 +2219,6 @@ export default class User extends AttachmentOwnerMixin {
     const rows = await User.Search(condition, {
       fields: ['Id'] as any,
       includeSystemUsers: true,
-      withDeleted: true,
       onlyDeleted: true,
       ...(options || {}),
     } as any);
@@ -2240,10 +2240,22 @@ export default class User extends AttachmentOwnerMixin {
 
   /**
    * Copies a user. System users cannot be duplicated.
+   * PasswordHash is copy:false and notNull, so the clone gets an unusable hash
+   * unless install_mode supplies a trusted PasswordHash in defaults.
    */
   static async Copy(id: string, defaults?: Partial<Record<string, unknown>>, options?: any): Promise<any> {
     const row = await this.Browse(id, ['Id', 'Username'] as any);
     await assertNotSystemUserRow(row as { Id?: string; Username?: string } | null);
-    return super.Copy(id, defaults, options);
+    const next = { ...((defaults || {}) as Record<string, unknown>) };
+    assertCreateNotSystemUser(next);
+    delete next.Password;
+    if (!isInstallModeContext()) {
+      delete next.PasswordHash;
+    }
+    if (typeof next.PasswordHash !== 'string' || !String(next.PasswordHash).trim()) {
+      next.PasswordHash = buildUnusablePasswordHash();
+      next.HasUsablePassword = false;
+    }
+    return await withFieldRuleBypass(() => super.Copy(id, next, options));
   }
 }

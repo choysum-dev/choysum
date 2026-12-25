@@ -6,6 +6,7 @@ package service
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -123,5 +124,77 @@ func TestInjectAnonymousSetupIdentityPreservesSession(t *testing.T) {
 	identity := jsCtx["identity"].(map[string]any)
 	if identity["userId"] != "human-1" {
 		t.Fatalf("session identity overwritten: %#v", identity)
+	}
+}
+
+func TestJsIdentityUserIDGuards(t *testing.T) {
+	if got := jsIdentityUserID(nil); got != "" {
+		t.Fatalf("nil ctx = %q", got)
+	}
+	if got := jsIdentityUserID(map[string]any{}); got != "" {
+		t.Fatalf("missing identity = %q", got)
+	}
+	if got := jsIdentityUserID(map[string]any{"identity": "nope"}); got != "" {
+		t.Fatalf("non-map identity = %q", got)
+	}
+	if got := jsIdentityUserID(map[string]any{"identity": map[string]any{"userId": 12}}); got != "" {
+		t.Fatalf("non-string userId = %q", got)
+	}
+	if got := jsIdentityUserID(map[string]any{"identity": map[string]any{"userId": "  u1  "}}); got != "u1" {
+		t.Fatalf("trimmed userId = %q", got)
+	}
+}
+
+func TestInjectAnonymousSetupIdentityCreatesMissingMaps(t *testing.T) {
+	runtimeScope, userID := seedSetupChoybot(t)
+	jsCtx := map[string]any{}
+	injectAnonymousSetupIdentity(context.Background(), runtimeScope, jsCtx, "auth.User/GetInitialSetupState")
+	identity, _ := jsCtx["identity"].(map[string]any)
+	if identity == nil || identity["userId"] != userID {
+		t.Fatalf("identity = %#v, want %s", jsCtx["identity"], userID)
+	}
+	ctxMap, _ := jsCtx["ctx"].(map[string]any)
+	if ctxMap == nil || ctxMap["activeCompanyId"] == "" {
+		t.Fatalf("ctx = %#v", jsCtx["ctx"])
+	}
+
+	kept := map[string]any{
+		"identity": map[string]any{"userId": 99},
+		"ctx":      map[string]any{"activeCompanyId": "keep-co"},
+	}
+	injectAnonymousSetupIdentity(context.Background(), runtimeScope, kept, "/base.Company/GetInitialSetupOptions")
+	if kept["identity"].(map[string]any)["userId"] != userID {
+		t.Fatalf("non-string identity was not replaced: %#v", kept["identity"])
+	}
+	if kept["ctx"].(map[string]any)["activeCompanyId"] != "keep-co" {
+		t.Fatalf("existing company overwritten: %#v", kept["ctx"])
+	}
+}
+
+func TestInjectAnonymousSetupIdentitySkipsResolveMissAndError(t *testing.T) {
+	injectAnonymousSetupIdentity(context.Background(), nil, map[string]any{}, "/auth.User/CompleteInitialSetup")
+	injectAnonymousSetupIdentity(context.Background(), &setupIdentityScope{ctx: context.Background()}, nil, "/auth.User/CompleteInitialSetup")
+
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "setup-miss.sqlite")), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	jsCtx := map[string]any{}
+	injectAnonymousSetupIdentity(context.Background(), &setupIdentityScope{session: &scope.Session{DB: db}}, jsCtx, "/auth.User/CompleteInitialSetup")
+	if _, ok := jsCtx["identity"]; ok {
+		t.Fatalf("miss must not inject: %#v", jsCtx)
+	}
+
+	runtimeScope, _ := seedSetupChoybot(t)
+	session := runtimeScope.Session()
+	if err := session.Callback().Query().Before("gorm:query").Register("fail_setup_identity", func(tx *gorm.DB) {
+		tx.AddError(errors.New("forced resolve failure"))
+	}); err != nil {
+		t.Fatal(err)
+	}
+	errCtx := map[string]any{}
+	injectAnonymousSetupIdentity(context.Background(), runtimeScope, errCtx, "/auth.User/CompleteInitialSetup")
+	if _, ok := errCtx["identity"]; ok {
+		t.Fatalf("resolve error must not inject: %#v", errCtx)
 	}
 }

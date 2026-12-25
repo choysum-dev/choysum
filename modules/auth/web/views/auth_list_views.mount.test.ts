@@ -36,6 +36,14 @@ import { userActions } from './user_actions';
 import UserListView from './UserListView.vue';
 import { userRoleActions } from './user_role_actions';
 import UserRoleListView from './UserRoleListView.vue';
+import { fieldRuleActions } from './role_field_rule_actions';
+import RoleFieldRuleListView from './RoleFieldRuleListView.vue';
+import { methodAccessActions } from './role_method_access_actions';
+import RoleMethodAccessListView from './RoleMethodAccessListView.vue';
+import { recordRuleActions } from './role_record_rule_actions';
+import RoleRecordRuleListView from './RoleRecordRuleListView.vue';
+import { uiResourceGrantActions } from './role_ui_resource_actions';
+import RoleUiResourceListView from './RoleUiResourceListView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
@@ -240,6 +248,34 @@ describe('auth list views action wiring', () => {
         path: '/auth/tokens',
         props: { showHeader: false },
         expectCreate: false,
+      },
+      {
+        Comp: RoleFieldRuleListView,
+        actions: fieldRuleActions as any,
+        model: 'auth.RoleFieldRule',
+        path: '/auth/role-field-rules',
+        expectCreate: true,
+      },
+      {
+        Comp: RoleMethodAccessListView,
+        actions: methodAccessActions as any,
+        model: 'auth.RoleMethodAccess',
+        path: '/auth/role-method-accesses',
+        expectCreate: true,
+      },
+      {
+        Comp: RoleRecordRuleListView,
+        actions: recordRuleActions as any,
+        model: 'auth.RoleRecordRule',
+        path: '/auth/role-record-rules',
+        expectCreate: true,
+      },
+      {
+        Comp: RoleUiResourceListView,
+        actions: uiResourceGrantActions as any,
+        model: 'auth.RoleUiResource',
+        path: '/auth/ui-resource-grants',
+        expectCreate: true,
       },
     ];
 

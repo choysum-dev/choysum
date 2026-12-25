@@ -14,9 +14,11 @@ import {
   mergeRoleUiAccessJoins,
   mergeRoleUiAccessResources,
   defaultRoleUiAccessRecord,
+  grantTargetForLeaf,
   isRoleUiAccessDenied,
   isRoleUiAccessSwitchOn,
   matchesRoleUiAccessRow,
+  roleUiAccessWildcardCover,
   pagesForMenu,
   parseRoleUiAccessLeaf,
   applicationProductLabel,
@@ -513,7 +515,11 @@ test('countRoleUiAccessGrantForNode rolls unexpanded ancestor counts from Parent
     sampleResources.find((row) => row.Id === 'route-user-detail')!,
     sampleResources.find((row) => row.Id === 'action-create')!,
   ]);
-  lookup = mergeRoleUiAccessJoins(lookup, sampleMenuRoutes, sampleRouteActions);
+  lookup = mergeRoleUiAccessJoins(lookup, sampleMenuRoutes, [
+    ...sampleRouteActions,
+    { RouteUiResourceId: 'route-users', ActionUiResourceId: 'menu-users' },
+    { RouteUiResourceId: '', ActionUiResourceId: 'action-create' },
+  ]);
   const rows = [
     { Id: 'g1', MetaApplicationId: null, MetaUiResourceId: null },
     { Id: 'a1', MetaApplicationId: 'app-auth', MetaUiResourceId: null },
@@ -566,4 +572,102 @@ test('defaultRoleUiAccessRecord prefills exclusive scope ids', () => {
     MetaApplicationId: null,
     MetaUiResourceId: 'route-users',
   });
+  expect(
+    defaultRoleUiAccessRecord({
+      scope: 'menu',
+      resourceId: 'menu-users',
+    } as any),
+  ).toEqual({
+    Allow: true,
+    MetaApplicationId: null,
+    MetaUiResourceId: 'menu-users',
+  });
+});
+
+test('grantTargetForLeaf and wildcard cover handle empty and application rows', () => {
+  expect(grantTargetForLeaf(null)).toBeNull();
+  expect(grantTargetForLeaf({ scope: 'global' })).toEqual({ scope: 'global' });
+  expect(grantTargetForLeaf({ scope: 'application', applicationId: 'app-auth' })).toEqual({
+    scope: 'application',
+    applicationId: 'app-auth',
+  });
+  expect(grantTargetForLeaf({ scope: 'menu', resourceId: 'menu-users' })).toEqual({
+    scope: 'resource',
+    resourceId: 'menu-users',
+  });
+  expect(roleUiAccessWildcardCover([], null)).toBeNull();
+  expect(
+    roleUiAccessWildcardCover(
+      [{ Allow: true, MetaApplicationId: 'app-auth', MetaUiResourceId: null }],
+      { resourceId: 'menu-users', applicationId: 'app-auth' },
+    ),
+  ).toBe('application');
+  expect(
+    roleUiAccessWildcardCover(
+      [{ Allow: true, MetaApplicationId: null, MetaUiResourceId: null }],
+      { resourceId: 'menu-users' },
+    ),
+  ).toBe('global');
+});
+
+test('ungrouped-route grant counts include pane actions and parseLeaf rejects empty ids', () => {
+  const index = buildRoleUiAccessIndex(
+    [
+      { Id: 'route-orphan', Type: 'ROUTE', Name: 'orphan' },
+      { Id: 'action-orphan', Type: 'ACTION', Name: 'run' },
+    ],
+    [],
+    [{ RouteUiResourceId: 'route-orphan', ActionUiResourceId: 'action-orphan' }],
+  );
+  expect(
+    countRoleUiAccessGrantForNode(
+      {
+        __id: 'resource:route-orphan',
+        leaf: { scope: 'ungrouped-route', resourceId: 'route-orphan' },
+        paneActionIds: ['action-orphan'],
+      } as any,
+      [{ MetaUiResourceId: 'action-orphan', Allow: true }],
+      index,
+    ),
+  ).toBe(1);
+  expect(parseRoleUiAccessLeaf({ leaf: { scope: 'menu', resourceId: '' } } as any)).toBeNull();
+  expect(parseRoleUiAccessLeaf({ leaf: { scope: 'application', applicationId: '' } } as any)).toBeNull();
+  expect(parseRoleUiAccessLeaf({ leaf: { scope: 'other' } } as any)).toBeNull();
+  const menuIndex = buildRoleUiAccessIndex(
+    [
+      { Id: 'menu-root', Type: 'MENU', Name: 'root' },
+      { Id: 'menu-not-action', Type: 'MENU', Name: 'folder' },
+    ],
+    [],
+    [{ RouteUiResourceId: 'route-x', ActionUiResourceId: 'menu-not-action' }],
+  );
+  expect(
+    countRoleUiAccessGrantForNode(
+      { __id: 'catalog' } as any,
+      [{ MetaUiResourceId: 'menu-root', Allow: true }],
+      menuIndex,
+    ),
+  ).toBe(1);
+});
+
+
+test('routePathBelongsToMenu treats :param segments as wildcards', () => {
+  expect(routePathBelongsToMenu('/web/property-definitions/:app', '/web/property-definitions/base/new')).toBe(
+    true,
+  );
+  expect(routePathBelongsToMenu('/web/roles', '/web/users')).toBe(false);
+});
+
+test('resource titles fall back through TitleText.src and Id', () => {
+  const index = buildRoleUiAccessIndex(
+    [
+      { Id: 't1', Name: '', Title: '', TitleText: { src: 'FromSrc' }, Type: 'MENU', MetaApplicationId: 'app-auth' },
+      { Id: 't2', Name: '', Title: '', Type: 'MENU', MetaApplicationId: 'app-auth' },
+    ],
+    [],
+    [],
+  );
+  const tree = buildRoleUiAccessLazyCatalog([{ Id: 'app-auth', Name: 'auth' }], index, labels);
+  expect(JSON.stringify(tree)).toContain('FromSrc');
+  expect(JSON.stringify(tree)).toContain('t2');
 });

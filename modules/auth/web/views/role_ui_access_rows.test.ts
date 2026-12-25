@@ -25,10 +25,13 @@ test('routesFromMenuChilds keeps ROUTE children and ignores child menus', () => 
     routesFromMenuChilds([
       { Id: 'child-menu', Type: 'MENU', Name: 'Child' },
       { Id: 'route-b', Type: 'ROUTE', Name: 'B', Sequence: 2 },
+      { Id: 'route-c', Type: 'ROUTE', Title: 'C', Sequence: 0 },
       { Id: 'route-a', Type: 'ROUTE', Name: 'A', Sequence: 1 },
+      { Id: 'route-d', Type: 'ROUTE', IdOnly: true },
     ]).map((row) => row.Id),
-  ).toEqual(['route-a', 'route-b']);
+  ).toEqual(['route-c', 'route-d', 'route-a', 'route-b']);
 });
+
 
 test('flattenMenuGrantRows lists menu then each route and its actions', () => {
   const rows = flattenMenuGrantRows(

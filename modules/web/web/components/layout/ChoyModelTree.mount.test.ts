@@ -73,4 +73,115 @@ describe('ChoyModelTree mount', () => {
     expect(await exposed.hasKey?.('missing')).toBe(false);
     mounted.unmount();
   });
+
+  test('eager load preloads children, orders nodes, and collects subtree ids on select', async () => {
+    const Search = fnRecorder(async (condition: any) => {
+      const leaves: any[] = [];
+      const walk = (c: any) => {
+        if (Array.isArray(c) && typeof c[0] === 'string') leaves.push(c);
+        else if (c?.And) for (const part of c.And) walk(part);
+      };
+      walk(condition);
+      const parent = leaves.find((leaf) => leaf[0] === 'ParentId');
+      if (parent?.[1] === 'is') {
+        return [
+          { Id: { toEntity: () => ({ Id: 'b' }) }, Name: '', DisplayName: 'Beta', ParentId: null, Sequence: 2 },
+          { Id: 'a', Name: 'Alpha', ParentId: null, Sequence: 1 },
+        ];
+      }
+      if (parent?.[1] === '=' && parent?.[2] === 'a') {
+        return [{ Id: 'a1', Name: 'Child', ParentId: 'a', Sequence: 1 }];
+      }
+      if (parent?.[1] === 'in') {
+        const ids = parent[2] as string[];
+        if (ids.includes('a') && !ids.includes('a1')) return [{ Id: 'a1', Name: 'Child', ParentId: 'a' }];
+        return [];
+      }
+      return [];
+    });
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search,
+    }));
+    const selected: any[] = [];
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: {
+        model: 'demo.Category',
+        lazy: false,
+        showAll: true,
+        allLabel: 'All',
+        orderField: 'Sequence',
+        fields: ['Name', 'DisplayName'],
+        labelField: ['Name', 'DisplayName'],
+        condition: ['IsActive', '=', true],
+      },
+      on: {
+        onSelect: (_data: unknown, info: unknown) => selected.push(info),
+      },
+    });
+    await flushPromises();
+    expect(mounted.text()).toContain('Alpha');
+    expect(mounted.text()).toContain('Beta');
+    const ss = mounted.setupState() as any;
+    await ss.onSelect({ __id: 'all' });
+    await ss.onSelect({ __id: 'a' });
+    expect(selected.length).toBeGreaterThan(0);
+    await ss.loadTreeNode({ data: { __id: 'all' } }, () => {});
+    mounted.unmount();
+  });
+
+  test('root Search failure and lazy child failure keep an empty tree', async () => {
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async () => {
+        throw new Error('search down');
+      },
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: { model: 'demo.Category', lazy: true, showAll: true, allLabel: 'All' },
+    });
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    await ss.loadTreeNode({ data: { __id: 'root' } }, () => {});
+    await ss.onSelect({ __id: 'root' });
+    mounted.unmount();
+  });
+
+  test('same Sequence falls back to label order and All children stay empty', async () => {
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async (condition: any) => {
+        const leaf = Array.isArray(condition?.And) ? condition.And[0] : condition;
+        if (Array.isArray(leaf) && leaf[0] === 'ParentId' && leaf[1] === 'is') {
+          return [
+            { Id: 'b', ParentId: null, Sequence: 1 },
+            { Id: 'a', ParentId: null, Sequence: 1 },
+          ];
+        }
+        return [];
+      },
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: {
+        model: 'demo.Category',
+        lazy: true,
+        showAll: true,
+        allLabel: 'All',
+        orderField: 'Sequence',
+        labelField: ['Missing'],
+        nodeKeyField: 'Id',
+      },
+    });
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    const all = { __id: 'all', __label: 'All', __leafKnown: true };
+    let kids: unknown;
+    await ss.loadTreeNode({ data: all }, (rows: unknown) => {
+      kids = rows;
+    });
+    expect(kids).toEqual([]);
+    expect(mounted.text()).toContain('b');
+    expect(mounted.text()).toContain('a');
+    mounted.unmount();
+  });
 });

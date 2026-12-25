@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { isInstallModeContext } from '@/core/service/api/authz';
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { getCurrentReq, getOrInitReqServiceState, memoizeInReqState } from '@/core/service/api/context';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaModelDataModel from '@/meta/service/models/model_data';
@@ -40,7 +41,8 @@ function reqState(): Record<string, unknown> | undefined {
 export async function lookupTechnicalUser(): Promise<TechnicalUserLookup> {
   return await memoizeInReqState(reqState(), TECHNICAL_USER_CACHE_KEY, async () => {
     try {
-      const id = String((await MetaModelData.Ref(SYSTEM_USER_XML_ID)) || '').trim();
+      // xml_id lookup is identity infrastructure; Login allowlist and deny-default ACL must not hide it.
+      const id = String((await withPermissionGraphBypass(async () => MetaModelData.Ref(SYSTEM_USER_XML_ID))) || '').trim();
       if (!id) return { id: '', resolved: false };
       return { id, resolved: true };
     } catch {

@@ -548,4 +548,174 @@ describe('ChoyTree cascade selection', () => {
     expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['branch']);
     m.unmount();
   });
+
+  test('Home/End/ArrowLeft and leafOnly keys cover keyboard and checked leaves', async () => {
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: treeData,
+        checkStrictly: false,
+        defaultExpandAll: true,
+        mode: 'check',
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    ss.setCheckedKeys(['a', 'ghost']);
+    expect(ss.getCheckedKeys(true).sort()).toEqual(['a', 'ghost']);
+    ss.focusedKey = 'b';
+    ss.onTreeKeydown({ key: 'Home', preventDefault() {} });
+    await nextTick();
+    expect(ss.focusedKey).toBe('root');
+    ss.onTreeKeydown({ key: 'End', preventDefault() {} });
+    await nextTick();
+    expect(ss.focusedKey).toBe('b');
+    ss.onTreeKeydown({ key: 'ArrowLeft', preventDefault() {} });
+    await nextTick();
+    expect(ss.focusedKey).toBe('root');
+    ss.onTreeKeydown({ key: 'ArrowUp', preventDefault() {} });
+    const focusRoot = ((ss.rootEl && (ss.rootEl.value || ss.rootEl)) ||
+      m.q('[data-anchor="choy.tree"]')) as HTMLElement | null;
+    ss.onTreeFocus({ target: focusRoot });
+    if (focusRoot && typeof focusRoot.dispatchEvent === 'function') {
+      const focusEvent = new Event('focus');
+      Object.defineProperty(focusEvent, 'target', { configurable: true, value: focusRoot });
+      focusRoot.dispatchEvent(focusEvent);
+    }
+    m.unmount();
+  });
+
+  test('empty data clears focusedKey', async () => {
+    const m = mountApp(ChoyTree as any, {
+      props: { data: treeData, mode: 'select', defaultExpandAll: true },
+      reactiveProps: true,
+    });
+    await nextTick();
+    (m.props as any).data = [];
+    await nextTick();
+    const ss = m.setupState() as any;
+    expect(ss.focusedKey).toBe('');
+    m.unmount();
+  });
+
+  test('checkbox click, expanded proxy, and ArrowRight move into an expanded child', async () => {
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: treeData,
+        mode: 'check',
+        checkStrictly: false,
+        defaultExpandAll: true,
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    const row = (ss.visibleRows as Array<{ key: string; data: unknown }>).find((r) => r.key === 'root');
+    ss.onCheckboxChange(row, true);
+    await nextTick();
+    const proxy = ss.toTreeNodeProxy({ key: 'root', data: treeData[0], level: 1 });
+    expect(typeof proxy.expanded).toBe('boolean');
+    proxy.expanded = false;
+    proxy.expand();
+    proxy.collapse();
+    ss.focusedKey = 'root';
+    ss.onTreeKeydown({ key: 'ArrowRight', preventDefault() {} });
+    await nextTick();
+    ss.onTreeKeydown({ key: 'ArrowRight', preventDefault() {} });
+    await nextTick();
+    const treeRoot = ((ss.rootEl && (ss.rootEl.value || ss.rootEl)) ||
+      m.q('[data-anchor="choy.tree"]')) as HTMLElement | null;
+    ss.onTreeFocus({ target: treeRoot });
+    ss.onTreeFocus({ target: document.createElement('div') });
+    ss.onTreeKeydown({ key: ' ', preventDefault() {} });
+    ss.setCheckedKeys(['root']);
+    expect(Array.isArray(ss.getCheckedKeys(true))).toBe(true);
+    expect(ss.rowElement('missing')).toBeNull();
+    m.unmount();
+  });
+
+  test('lazy collapse proxy runs after a parent expands', async () => {
+    const lazyData = [{ __id: 'folder', __label: 'Folder', __leafKnown: false }];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: lazyData,
+        mode: 'select',
+        lazy: true,
+        load: (_node: unknown, resolve: (rows: unknown[]) => void) => {
+          resolve([{ __id: 'child', __label: 'Child', __leafKnown: true }]);
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    ss.focusedKey = 'folder';
+    ss.onTreeKeydown({ key: 'ArrowRight', preventDefault() {} });
+    await flushPromises();
+    const proxy = ss.toTreeNodeProxy({ key: 'folder', data: lazyData[0], level: 1 });
+    proxy.expand();
+    proxy.expanded = false;
+    expect(proxy.expanded).toBe(false);
+    m.unmount();
+  });
+
+  test('lazy load proxy collapse and tree focus move onto the current row', async () => {
+    const loadProxy: { current: { collapse?: () => void } | null } = { current: null };
+    const lazyData = [{ __id: 'folder', __label: 'Folder', __leafKnown: false }];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: lazyData,
+        mode: 'select',
+        lazy: true,
+        load: (node: { collapse?: () => void }, resolve: (rows: unknown[]) => void) => {
+          loadProxy.current = node;
+          resolve([{ __id: 'child', __label: 'Child', __leafKnown: true }]);
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    ss.focusedKey = 'folder';
+    ss.onTreeKeydown({ key: 'ArrowRight', preventDefault() {} });
+    await flushPromises();
+    loadProxy.current?.collapse?.();
+    const root = ((ss.rootEl && (ss.rootEl.value || ss.rootEl)) ||
+      m.q('[data-anchor="choy.tree"]')) as HTMLElement | null;
+    ss.onTreeFocus({ target: root });
+    if (root && typeof root.dispatchEvent === 'function') {
+      const focusEvent = new Event('focus');
+      Object.defineProperty(focusEvent, 'target', { configurable: true, value: root });
+      root.dispatchEvent(focusEvent);
+    }
+    await nextTick();
+    expect(ss.focusedKey).toBeTruthy();
+    m.unmount();
+  });
+
+  test('nested indeterminate children keep the parent half-checked', async () => {
+    const nested = [
+      {
+        __id: 'root',
+        __label: 'Root',
+        children: [
+          {
+            __id: 'branch',
+            __label: 'Branch',
+            children: [
+              { __id: 'a', __label: 'A', __leafKnown: true, children: [] },
+              { __id: 'b', __label: 'B', __leafKnown: true, children: [] },
+            ],
+          },
+          { __id: 'c', __label: 'C', __leafKnown: true, children: [] },
+        ],
+      },
+    ];
+    const m = mountApp(ChoyTree as any, {
+      props: { data: nested, checkStrictly: false, defaultExpandAll: true, mode: 'check' },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    ss.setCheckedKeys(['a', 'c']);
+    await nextTick();
+    expect(ss.checkboxDisplayState(nested[0])).toBe('indeterminate');
+    m.unmount();
+  });
 });
+

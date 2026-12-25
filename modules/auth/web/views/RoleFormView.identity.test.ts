@@ -5,7 +5,7 @@
  * RoleFormView: Identity chrome (Name + Built-in badge); UI Access empty/bypass banners.
  */
 
-import { h } from 'vue';
+import { h, reactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
 import * as VueRouter from 'vue-router';
@@ -810,6 +810,226 @@ test('RoleFormView UI Access keeps the standing hint under RoleUiAccessField', a
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView SaveAuthz submit saves, completes gaps, and cancels the wizard', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r1',
+      fullPath: '/auth/roles/r1',
+      params: { id: 'r1' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+  const saveCalls: Array<Record<string, unknown>> = [];
+  let submitHandler: ((ctx: any) => Promise<any>) | undefined;
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction', 'submitHandler'],
+      setup(props: any, { slots }: any) {
+        submitHandler = props.submitHandler;
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: { Id: 'r1', Name: 'Ops', IsBuiltIn: false },
+              viewMode: 'edit',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+    const store = {
+      ...baseStore(),
+      SaveAuthz: async (payload: Record<string, unknown>) => {
+        saveCalls.push(payload);
+        if (saveCalls.length === 1) {
+          return {
+            Status: 'incomplete',
+            MissingUi: [{ ResourceId: 'menu-users', Name: 'Users', Type: 'MENU' }],
+            MissingMethods: [{ RequireKey: 'rpc:/auth.User/Search' }],
+            MethodConflicts: [],
+          };
+        }
+        return { Status: 'saved', Role: { Id: 'r1', Name: 'Ops' } };
+      },
+    };
+    mounted = mountApp(RoleFormView as any, {
+      props: { store, recordId: 'r1' },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+    expect(typeof submitHandler).toBe('function');
+    const pending = submitHandler!({ formData: { Id: 'r1', Name: 'Ops' }, mode: 'edit' });
+    await flushPromises();
+    const apply = mounted.q('[data-testid=role-authz-save-wizard-apply]') as HTMLElement | null;
+    expect(apply).not.toBeNull();
+    apply!.click();
+    const outcome = await pending;
+    expect(saveCalls.length).toBeGreaterThan(1);
+    expect(outcome?.handled).toBe(true);
+
+    saveCalls.length = 0;
+    (store as any).SaveAuthz = async (payload: Record<string, unknown>) => {
+      saveCalls.push(payload);
+      return {
+        Status: 'incomplete',
+        MissingUi: [{ ResourceId: 'menu-users', Name: 'Users', Type: '' }],
+        MissingMethods: [],
+        MethodConflicts: [{ RequireKey: 'rpc:/auth.User/UpdateById' }],
+      };
+    };
+    const cancelled = submitHandler!({ formData: { Id: 'r1', Name: 'Ops' }, mode: 'edit' });
+    await flushPromises();
+    const setup = mounted.setupState() as any;
+    if (typeof setup.onWizardOpenChange === 'function') setup.onWizardOpenChange(false);
+    const cancelOutcome = await cancelled;
+    expect(cancelOutcome?.skipSuccessMessage).toBe(true);
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView exposes tab helpers and throws when SaveAuthz does not save', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r1',
+      fullPath: '/auth/roles/r1',
+      params: { id: 'r1' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+  let submitHandler: ((ctx: any) => Promise<any>) | undefined;
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction', 'submitHandler'],
+      setup(props: any, { slots }: any) {
+        submitHandler = props.submitHandler;
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: { Id: 'r1', Name: 'Ops', IsBuiltIn: false },
+              viewMode: 'edit',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+    mounted = mountApp(RoleFormView as any, {
+      props: {
+        store: {
+          ...baseStore(),
+          SaveAuthz: async () => ({ Status: 'error' }),
+        },
+        recordId: 'r1',
+      },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+    mounted.root.openDataRulesTab?.();
+    mounted.root.openUiResourceGrants?.();
+    await flushPromises();
+    let threw = false;
+    try {
+      await submitHandler!({ formData: { Id: 'r1', Name: 'Ops' }, mode: 'edit' });
+    } catch {
+      threw = true;
+    }
+    expect(threw).toBe(true);
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView create save replaces the new-record path', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/new',
+      fullPath: '/auth/roles/new',
+      params: { id: 'new' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+  const replaced: unknown[] = [];
+  router.replace = async (to: unknown) => {
+    replaced.push(to);
+  };
+  let submitHandler: ((ctx: any) => Promise<any>) | undefined;
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction', 'submitHandler'],
+      setup(props: any, { slots }: any) {
+        submitHandler = props.submitHandler;
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: { Name: 'Ops', IsBuiltIn: false },
+              viewMode: 'create',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+    mounted = mountApp(RoleFormView as any, {
+      props: {
+        store: reactive({
+          ...baseStore(),
+          storeId: 'role-form-create-path',
+          SaveAuthz: async () => ({ Status: 'saved', Role: { Id: 'r-new', Name: 'Ops' } }),
+        }),
+        recordId: 'new',
+        viewMode: 'create',
+      },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+    const liveStore = (mounted.props as any).store;
+    liveStore.storeId = 'role-form-create-path-2';
+    await flushPromises();
+    await submitHandler!({ formData: { Name: 'Ops' }, mode: 'create' });
+    expect(replaced.length).toBeGreaterThan(0);
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
   }
 });

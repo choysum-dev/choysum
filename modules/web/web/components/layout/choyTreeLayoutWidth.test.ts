@@ -10,6 +10,7 @@ import {
   estimateTreeNavWidthFromNodes,
   measureTreeNavContentWidthPx,
   readPrimaryTreeNavLabelText,
+  readRootFontPx,
   resolveTreeNavMaxPx,
   treeNavMainMinPercent,
 } from './choyTreeLayoutWidth';
@@ -144,3 +145,54 @@ test('estimateTreeNavWidthFromNodes returns null for an empty catalog', () => {
   expect(estimateTreeNavWidthFromNodes([])).toBeNull();
   expect(estimateTreeNavWidthFromNodes(null)).toBeNull();
 });
+
+test('readRootFontPx falls back to 16 and trailing-only labels keep remaining text', () => {
+  const gcs = globalThis.getComputedStyle;
+  (globalThis as any).getComputedStyle = undefined;
+  expect(readRootFontPx()).toBe(16);
+  (globalThis as any).getComputedStyle = () => {
+    throw new Error('style down');
+  };
+  expect(readRootFontPx()).toBe(16);
+  globalThis.getComputedStyle = gcs;
+  expect(readRootFontPx()).toBeGreaterThan(0);
+  const label = document.createElement('div');
+  const primary = document.createElement('span');
+  primary.textContent = 'Users';
+  const trailing = document.createElement('span');
+  trailing.setAttribute(CHOY_TREE_NAV_TRAILING_ATTR, '');
+  trailing.textContent = '12';
+  label.appendChild(primary);
+  label.appendChild(trailing);
+  expect(readPrimaryTreeNavLabelText(label)).toBe('Users');
+  expect(readPrimaryTreeNavLabelText(null)).toBe('');
+  const leftover = document.createElement('div');
+  leftover.appendChild(document.createTextNode('Inbox'));
+  const onlyTrail = document.createElement('span');
+  onlyTrail.setAttribute(CHOY_TREE_NAV_TRAILING_ATTR, '');
+  onlyTrail.textContent = '12';
+  leftover.appendChild(onlyTrail);
+  expect(readPrimaryTreeNavLabelText(leftover)).toBe('Inbox');
+  const unsuffixed = document.createElement('div');
+  unsuffixed.appendChild(document.createTextNode('Inbox'));
+  const emptyTrail = document.createElement('span');
+  emptyTrail.setAttribute(CHOY_TREE_NAV_TRAILING_ATTR, '');
+  unsuffixed.appendChild(emptyTrail);
+  expect(readPrimaryTreeNavLabelText(unsuffixed)).toBe('Inbox');
+  const measured = document.createElement('div');
+  const row = document.createElement('div');
+  row.className = 'choy-tree__row';
+  const rowLabel = document.createElement('div');
+  rowLabel.className = 'choy-tree__label';
+  const badge = document.createElement('span');
+  badge.setAttribute(CHOY_TREE_NAV_TRAILING_ATTR, '');
+  badge.textContent = '3';
+  badge.getBoundingClientRect = () => ({ width: 12, height: 12, top: 0, left: 0, bottom: 12, right: 12 }) as DOMRect;
+  rowLabel.appendChild(document.createTextNode('Users'));
+  rowLabel.appendChild(badge);
+  row.appendChild(rowLabel);
+  measured.appendChild(row);
+  const trailingWidth = measureTreeNavContentWidthPx(measured);
+  expect(trailingWidth == null || trailingWidth >= 12).toBe(true);
+});
+

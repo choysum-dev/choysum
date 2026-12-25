@@ -6,9 +6,42 @@ import { createMenuPlugin } from '@/core/web/menu';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { defineComponent, h } from 'vue';
 import { NO_LAND_PATH } from './resolveDefaultLandPath';
-import { resolveRuntimeDefaultLandPath } from './resolveRuntimeDefaultLandPath';
+import {
+  hasRuntimeLandReady,
+  hasRuntimeRouteGrantSnapshot,
+  resolveRuntimeDefaultLandPath,
+} from './resolveRuntimeDefaultLandPath';
 
 describe('resolveRuntimeDefaultLandPath', () => {
+  test('grant snapshot helpers fail closed without pinia', () => {
+    setActivePinia(undefined as any);
+    expect(hasRuntimeRouteGrantSnapshot()).toBe(false);
+    expect(hasRuntimeLandReady()).toBe(false);
+  });
+
+  test('land path falls back when menu lookup throws', () => {
+    setActivePinia(createPinia());
+    expect(resolveRuntimeDefaultLandPath()).toBe(NO_LAND_PATH);
+  });
+
+  test('land path falls back when the installed menu tree throws', () => {
+    setActivePinia(createPinia());
+    const plugin = createMenuPlugin();
+    plugin.install({
+      config: { globalProperties: {} },
+      provide() {},
+    } as any);
+    const previous = plugin.manager.getMenus.bind(plugin.manager);
+    plugin.manager.getMenus = () => {
+      throw new Error('menus down');
+    };
+    try {
+      expect(resolveRuntimeDefaultLandPath()).toBe(NO_LAND_PATH);
+    } finally {
+      plugin.manager.getMenus = previous;
+    }
+  });
+
   test('falls back to the Error page without menu injection', () => {
     setActivePinia(createPinia());
     const empty = createMenuPlugin();

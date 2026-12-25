@@ -786,7 +786,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Depth"
 msgstr "深度选项"
 
-#: web/views/SandboxRecordFormView.vue:208 web/views/SandboxRecordFormView.vue:216
+#: web/views/SandboxRecordFormView.vue:215 web/views/SandboxRecordFormView.vue:223
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Edit Line"
 msgstr "编辑明细"
@@ -806,17 +806,12 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Identity"
 msgstr "基本信息"
 
-#: web/views/SandboxRecordFormView.vue:203
-msgctxt "web/views/SandboxRecordFormView"
-msgid "Lines"
-msgstr "明细行"
-
-#: web/views/SandboxRecordFormView.vue:215
+#: web/views/SandboxRecordFormView.vue:222
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Lines (kanban)"
 msgstr "明细行（看板）"
 
-#: web/views/SandboxRecordFormView.vue:207
+#: web/views/SandboxRecordFormView.vue:214
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Lines (table)"
 msgstr "明细行（表格）"
@@ -831,7 +826,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Mark Open"
 msgstr "标记打开"
 
-#: web/views/SandboxRecordFormView.vue:208 web/views/SandboxRecordFormView.vue:216
+#: web/views/SandboxRecordFormView.vue:215 web/views/SandboxRecordFormView.vue:223
 msgctxt "web/views/SandboxRecordFormView"
 msgid "New Line"
 msgstr "新建明细"
@@ -841,7 +836,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Numbers"
 msgstr "数值"
 
-#: web/views/SandboxRecordFormView.vue:235
+#: web/views/SandboxRecordFormView.vue:205
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Onchange: Active/State warn → toast; State disables Progress statusbar clicks (options stay visible); Currency/Category rewrite values; negative Int Value → field error; Line Quantity silently clamps to 1…999 (no toast)."
 msgstr "Onchange：Active/State 警告 → toast；State 禁用 Progress 状态栏点击（选项仍可见）；Currency/Category 改写值；负 Int Value → 字段错误；Line Quantity 静默限制到 1…999（无 toast）。"
@@ -851,7 +846,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Open demo dialog"
 msgstr "打开演示对话框"
 
-#: web/views/SandboxRecordFormView.vue:221
+#: web/views/SandboxRecordFormView.vue:228
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Qty"
 msgstr "数量"
@@ -921,12 +916,12 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Temporal"
 msgstr "时间"
 
-#: web/views/SandboxRecordFormView.vue:219
+#: web/views/SandboxRecordFormView.vue:226
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Unnamed Line"
 msgstr "未命名明细"
 
-#: web/views/SandboxRecordFormView.vue:208 web/views/SandboxRecordFormView.vue:216
+#: web/views/SandboxRecordFormView.vue:215 web/views/SandboxRecordFormView.vue:223
 msgctxt "web/views/SandboxRecordFormView"
 msgid "View Line"
 msgstr "查看明细"
@@ -1417,6 +1412,10 @@ msgstr "属性定义"
 #~ msgctxt "web/views/SandboxRecordFormView"
 #~ msgid "Add Line"
 #~ msgstr "添加明细"
+
+#~ msgctxt "web/views/SandboxRecordFormView"
+#~ msgid "Lines"
+#~ msgstr "明细行"
 
 #~ msgctxt "web/views/SandboxRecordFormView"
 #~ msgid "Required"

@@ -227,6 +227,53 @@ test('withModelSudo skipCompany applies in install_mode', async () => {
   );
 });
 
+test('withModelSudo skipCompany requires a request context and restores after throws', async () => {
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          ctx: { sudo: true },
+        },
+      },
+    },
+    () => {
+      let missing = '';
+      try {
+        withModelSudo(() => 'no-req', { skipCompany: true });
+      } catch (error) {
+        missing = String((error as Error)?.message || error);
+      }
+      expect(missing.includes('sudo skipCompany requires a request context')).toBe(true);
+    }
+  );
+
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          ctx: { sudo: true },
+          req: { depth: 0, companyMode: 'strict' },
+        },
+      },
+    },
+    () => {
+      const req = getCurrentReq() as { companyMode?: string };
+      let threw = false;
+      try {
+        withModelSudo(() => {
+          throw new Error('sudo boom');
+        }, { skipCompany: true });
+      } catch (error) {
+        threw = String((error as Error)?.message || error).includes('sudo boom');
+      }
+      expect(threw).toBe(true);
+      expect(req.companyMode).toBe('strict');
+    }
+  );
+
+  (globalThis as any).__choysumComputeAudit = { sudoHits: [] };
+});
+
 test('withModelSudo skips audit when CHOYSUM_SUDO_AUDIT_ENABLED is false', async () => {
   const originalEnv = (globalThis as any).__CHOYSUM_RUNTIME_ENV__;
   (globalThis as any).__CHOYSUM_RUNTIME_ENV__ = { CHOYSUM_SUDO_AUDIT_ENABLED: false };

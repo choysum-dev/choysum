@@ -115,12 +115,21 @@ func TestNewDefaultAuthConfig(t *testing.T) {
 	if !entryAllowsModelOp(login.RecordRuleAllow, "base.Language", "read") {
 		t.Fatalf("expected Login recordRuleAllow to include base.Language:read, got %#v", login.RecordRuleAllow)
 	}
+	if !entryAllowsModelOp(login.RecordRuleAllow, "auth.Token", "write") {
+		t.Fatalf("expected Login recordRuleAllow to include auth.Token:write, got %#v", login.RecordRuleAllow)
+	}
 	refresh := cfg.GrpcEntryPolicy["auth.User/RefreshTokens"]
 	if refresh == nil || !refresh.SkipAuthentication || !refresh.SkipMethodAccess || !refresh.SkipCompanyFilter || !refresh.SkipFieldRule {
 		t.Fatalf("unexpected refresh policy: %#v", refresh)
 	}
 	if !entryAllowsModelOp(refresh.RecordRuleAllow, "base.Language", "read") {
 		t.Fatalf("expected RefreshTokens recordRuleAllow to include base.Language:read, got %#v", refresh.RecordRuleAllow)
+	}
+	if !entryAllowsModelOp(refresh.RecordRuleAllow, "auth.Token", "write") {
+		t.Fatalf("expected RefreshTokens recordRuleAllow to include auth.Token:write, got %#v", refresh.RecordRuleAllow)
+	}
+	if !entryAllowsModelOp(refresh.RecordRuleAllow, "auth.Session", "write") {
+		t.Fatalf("expected RefreshTokens recordRuleAllow to include auth.Session:write, got %#v", refresh.RecordRuleAllow)
 	}
 	logout := cfg.GrpcEntryPolicy["auth.User/Logout"]
 	if logout == nil || logout.SkipAuthentication || !logout.SkipMethodAccess || !logout.SkipCompanyFilter {

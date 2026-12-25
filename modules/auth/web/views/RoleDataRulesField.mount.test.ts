@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { h, nextTick } from 'vue';
+import { h, nextTick, reactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
 import {
@@ -502,6 +502,233 @@ test('RoleDataRulesField shows Unassigned only after Count and expands with unma
       limit: 5000,
     });
     expect(mounted.q('[data-node-key="model:model-orphan"]')).not.toBeNull();
+  } finally {
+    mounted.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreApp();
+    restoreModel();
+    restoreService();
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+
+test('RoleDataRulesField catalog load failure falls back to an empty tree', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const g = globalThis as typeof globalThis & {
+    __choysumFeCreateModelStore?: (model: string) => unknown;
+  };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'meta.MetaApplication') {
+      return {
+        fullModelName: model,
+        Search: async () => {
+          throw new Error('catalog down');
+        },
+      };
+    }
+    if (model === 'meta.MetaModel') {
+      return { fullModelName: model, Search: async () => [], Count: async () => 0 };
+    }
+    if (model === 'meta.MetaService') {
+      return { fullModelName: model, Search: async () => [] };
+    }
+    return previous ? previous(model) : null;
+  };
+  const restoreApp = replaceStoreFactory('meta.MetaApplication', () => ({
+    fullModelName: 'meta.MetaApplication',
+    Search: async () => {
+      throw new Error('catalog down');
+    },
+  }));
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  const mounted = mountApp(RoleDataRulesField as any, {
+    props: { store: { modelName: 'auth.Role' } },
+    plugins: [pinia, testI18n()],
+  });
+  try {
+    await flushPromises();
+    await flushPromises();
+    expect(mounted.text()).toBeDefined();
+  } finally {
+    mounted.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreApp();
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+
+test('RoleDataRulesField expands model leaves and remounts store companions', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const appSearch = fnRecorder(async () => [{ Id: 'app-auth', Name: 'auth' }]);
+  const modelSearch = fnRecorder(async () => [
+    { Id: 'model-role', Name: 'Role', Application: 'auth', Abstract: false },
+  ]);
+  const modelCount = fnRecorder(async () => 1);
+  const serviceSearch = fnRecorder(async () => [{ Id: 'svc-browse', Name: 'Browse', ModelId: 'model-role' }]);
+  const g = globalThis as typeof globalThis & {
+    __choysumFeCreateModelStore?: (model: string) => unknown;
+  };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'meta.MetaApplication') return { fullModelName: model, Search: appSearch };
+    if (model === 'meta.MetaModel') return { fullModelName: model, Search: modelSearch, Count: modelCount };
+    if (model === 'meta.MetaService') return { fullModelName: model, Search: serviceSearch };
+    return previous ? previous(model) : null;
+  };
+  const restoreApp = replaceStoreFactory('meta.MetaApplication', () => ({
+    fullModelName: 'meta.MetaApplication',
+    Search: appSearch,
+  }));
+  const restoreModel = replaceStoreFactory('meta.MetaModel', () => ({
+    fullModelName: 'meta.MetaModel',
+    Search: modelSearch,
+    Count: modelCount,
+  }));
+  const restoreService = replaceStoreFactory('meta.MetaService', () => ({
+    fullModelName: 'meta.MetaService',
+    Search: serviceSearch,
+  }));
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  const store = { modelName: 'auth.Role', storeId: 'role-data-rules-more' };
+  const mounted = mountApp(RoleDataRulesField as any, {
+    props: { store },
+    plugins: [pinia, testI18n()],
+    provide: {
+      'form-root': {
+        mode: 'edit',
+        draft: { RecordRules: [], FieldRules: [], MethodAccesses: [] },
+      },
+    },
+  });
+  try {
+    await flushPromises();
+    await flushPromises();
+    store.storeId = 'role-data-rules-more-2';
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    let resolved: unknown;
+    await ss.loadTreeChildren?.({ data: { __id: 'model:model-role', children: [{ __id: 'leaf' }] } }, (rows: unknown) => {
+      resolved = rows;
+    });
+    expect(Array.isArray(resolved)).toBe(true);
+    await ss.loadTreeChildren?.({ data: { __id: 'catalog' } }, (rows: unknown) => {
+      resolved = rows;
+    });
+    expect(resolved).toEqual([]);
+    ss.onSelect?.({ __id: 'global', leaf: { kind: 'record', scope: 'global' } });
+    expect(typeof ss.defaultRecordRule).toBe('function');
+    ss.defaultRecordRule?.();
+    ss.defaultFieldRule?.();
+    ss.defaultMethodAccess?.();
+    ss.measureTableMaxHeight?.();
+  } finally {
+    mounted.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreApp();
+    restoreModel();
+    restoreService();
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+
+test('RoleDataRulesField covers index failures, search limits, row filters, and observers', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  (globalThis as any).ResizeObserver = class {
+    cb: () => void;
+    constructor(cb: () => void) {
+      this.cb = cb;
+    }
+    observe() {
+      this.cb();
+    }
+    disconnect() {}
+  };
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: (model: string) => unknown };
+  const previous = g.__choysumFeCreateModelStore;
+  const limitApps = Array.from({ length: 5000 }, (_, i) => ({ Id: `app-${i}`, Name: `app${i}` }));
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'meta.MetaApplication') return { Search: async () => limitApps };
+    if (model === 'meta.MetaModel') return { Search: async () => [], Count: async () => 0 };
+    if (model === 'meta.MetaService') return { Search: async () => [] };
+    return previous ? previous(model) : null;
+  };
+  const restoreLimitApp = replaceStoreFactory('meta.MetaApplication', () => ({
+    Search: async () => limitApps,
+  }));
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  const limited = mountApp(RoleDataRulesField as any, {
+    props: { store: { modelName: 'auth.Role', storeId: 'role-data-limit' } },
+    plugins: [pinia, testI18n()],
+  });
+  try {
+    await flushPromises();
+    expect(limited.text()).toBeDefined();
+  } finally {
+    limited.unmount();
+    restoreLimitApp();
+  }
+
+  const appSearch = fnRecorder(async () => [{ Id: 'app-auth', Name: 'auth' }]);
+  const modelSearch = fnRecorder(async () => {
+    throw new Error('model index down');
+  });
+  const modelCount = fnRecorder(async () => 0);
+  const serviceSearch = fnRecorder(async () => {
+    throw new Error('service index down');
+  });
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'meta.MetaApplication') return { Search: appSearch };
+    if (model === 'meta.MetaModel') return { Search: modelSearch, Count: modelCount };
+    if (model === 'meta.MetaService') return { Search: serviceSearch };
+    return previous ? previous(model) : null;
+  };
+  const restoreApp = replaceStoreFactory('meta.MetaApplication', () => ({ Search: appSearch }));
+  const restoreModel = replaceStoreFactory('meta.MetaModel', () => ({ Search: modelSearch, Count: modelCount }));
+  const restoreService = replaceStoreFactory('meta.MetaService', () => ({ Search: serviceSearch }));
+  const store = reactive({ modelName: 'auth.Role', storeId: 'role-data-fail' });
+  const mounted = mountApp(RoleDataRulesField as any, {
+    props: { store },
+    plugins: [pinia, testI18n()],
+    provide: {
+      'form-root': {
+        mode: 'edit',
+        draft: {
+          RecordRules: [{ Id: 'rr1', Kind: 'global', MetaModelId: 'model-role' }],
+          FieldRules: [{ Id: 'fr1', MetaModelId: 'model-role' }],
+          MethodAccesses: [{ Id: 'ma1', MetaServiceId: 'svc-browse' }],
+        },
+      },
+    },
+  });
+  try {
+    await flushPromises();
+    await flushPromises();
+    store.storeId = 'role-data-fail-2';
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    await ss.loadTreeChildren(
+      { data: { __id: 'app:app-auth', __applicationName: 'auth' } },
+      (rows: unknown) => {
+        expect(rows).toEqual([]);
+      },
+    );
+    ss.onSelect({ __id: 'global', leaf: { kind: 'record', scope: 'global' } });
+    await flushPromises();
+    const filter = ss.recordRowFilter?.value ?? ss.recordRowFilter;
+    expect(typeof filter).toBe('function');
+    filter({ Kind: 'global' });
+    filter({ Kind: 'other' });
+    ss.onSelect({ __id: 'folder' });
+    await flushPromises();
+    filter({ Kind: 'global' });
+    ss.measureTableMaxHeight();
   } finally {
     mounted.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);

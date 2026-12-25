@@ -44,6 +44,7 @@ import { decodeForcedCondition } from '@/web/web/navigation/forcedConditionQuery
 import UserFormView from './UserFormView.vue';
 import UserGrantAccessField from './UserGrantAccessField.vue';
 import { userActions } from './user_actions';
+import { useAuthStore } from '@/auth/web/stores/auth';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
@@ -388,6 +389,12 @@ function readLockTechnicalUser(ss: Record<string, unknown>): boolean {
 test('UserFormView locks the choybot record', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
+  const auth = useAuthStore(pinia);
+  (auth as any).identity = { userId: 'admin', metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1'] } };
+  (auth as any).permissionState = {
+    permStateVersion: 1,
+    byCompany: { '*': { ui: { routes: ['*'], menus: ['*'], actions: ['*'] } }, c1: { ui: { routes: ['*'], menus: ['*'], actions: ['*'] } } },
+  };
   const { router } = createFeStubRouter({
     route: {
       path: '/auth/users/bot',
@@ -437,6 +444,7 @@ test('UserFormView locks the choybot record', async () => {
     expect(canAction?.(String(userActions.edit || ''))).toBe(false);
     expect(canAction?.(String(userActions.copy || ''))).toBe(false);
     expect(canAction?.(String(userActions.delete || ''))).toBe(false);
+    expect(canAction?.(String(userActions.create || ''))).toBe(true);
 
     mounted.unmount();
     mounted = null;
@@ -448,6 +456,64 @@ test('UserFormView locks the choybot record', async () => {
     restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
     clearModelRouteIndex();
+  }
+});
+
+test('UserFormView fails closed when technical principal lookup returns an empty id', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/users/u1',
+      fullPath: '/auth/users/u1',
+      params: { id: 'u1' },
+      meta: { model: 'auth.User', pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'auth.User',
+    storeId: 'user-form-identity-empty-principal',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+    Browse: async () => ({ Id: 'u1', Username: 'ada', HasUsablePassword: true }),
+    ResolveTechnicalPrincipal: async () => ({ Id: '' }),
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) {
+      stubPassthrough(Comp);
+    }
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData: { Id: 'u1', Username: 'ada' }, viewMode: 'display', loading: false }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(UserFormView as any, {
+      props: { store, recordId: 'u1' },
+      plugins: [pinia, router as any],
+      provide: {
+        [CollaborationCapsKey as any]: { document: true },
+      },
+    });
+    await flushPromises();
+    expect(readLockTechnicalUser(mounted.setupState() as Record<string, unknown>)).toBe(true);
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) {
+      restoreSfc(Comp);
+    }
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
   }
 });
 
@@ -508,6 +574,63 @@ test('UserFormView fails closed when technical principal lookup fails', async ()
     for (const Comp of stubTargets) {
       restoreSfc(Comp);
     }
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('UserFormView reloads the technical principal when the record id changes', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/users/u1',
+      fullPath: '/auth/users/u1',
+      params: { id: 'u1' },
+      meta: { model: 'auth.User', pageKind: 'record' },
+    },
+  });
+  let lookups = 0;
+  const store = {
+    modelName: 'auth.User',
+    storeId: 'user-form-identity-record-watch',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+    Browse: async () => ({ Id: 'u1', Username: 'ada', HasUsablePassword: true }),
+    ResolveTechnicalPrincipal: async () => {
+      lookups += 1;
+      return { Id: 'bot' };
+    },
+  };
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData: { Id: 'u1', Username: 'ada' }, viewMode: 'display', loading: false }),
+          ]);
+      },
+    });
+    mounted = mountApp(UserFormView as any, {
+      props: { store, recordId: 'u1' },
+      plugins: [pinia, router as any],
+      provide: { [CollaborationCapsKey as any]: { document: true } },
+      reactiveProps: true,
+    });
+    await flushPromises();
+    (mounted.props as any).recordId = 'u2';
+    await flushPromises();
+    expect(lookups).toBeGreaterThan(1);
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
   }

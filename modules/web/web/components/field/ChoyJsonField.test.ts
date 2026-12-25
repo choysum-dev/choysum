@@ -536,4 +536,49 @@ describe('ChoyJsonField', () => {
       restoreDialogStubs();
     }
   });
+
+  test('cyclic JSON preview is empty and popup open-change toggles the dialog', async () => {
+    installFieldBaseStub();
+    installPrettyStub();
+    installDialogStubs();
+    stubSfc(ChoyDialog as any, {
+      name: 'ChoyDialog',
+      props: { open: { type: Boolean, default: false } },
+      emits: ['update:open'],
+      setup(props: any, { slots, emit }: any) {
+        return () =>
+          h('div', { class: 'dialog-stub', 'data-open': props.open ? '1' : '0' }, [
+            h('button', {
+              type: 'button',
+              'data-testid': 'json-dialog-open-change',
+              onClick: () => emit('update:open', !props.open),
+            }),
+            props.open ? slots.default?.() : null,
+          ]);
+      },
+    });
+    const cyclic: Record<string, unknown> = {};
+    cyclic.self = cyclic;
+    const binding = makeBinding(
+      { Payload: cyclic },
+      { isForm: true, isEditMode: true, viewMode: 'edit', fieldPrefix: null },
+    );
+    const m = mountApp(ChoyJsonField as any, {
+      props: { binding, renderMode: 'table', popup: true, nullable: true },
+    });
+    try {
+      await nextTick();
+      await flushPromises();
+      (m.q('[data-testid=json-dialog-open-change]') as HTMLButtonElement).click();
+      await nextTick();
+      expect(m.q('.dialog-stub')?.getAttribute('data-open')).toBe('1');
+      (m.q('[data-testid=json-dialog-open-change]') as HTMLButtonElement).click();
+      await nextTick();
+      expect(m.q('.dialog-stub')?.getAttribute('data-open')).toBe('0');
+      expect(m.text()).toBeDefined();
+    } finally {
+      m.unmount();
+      restoreDialogStubs();
+    }
+  });
 });

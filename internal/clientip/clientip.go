@@ -38,11 +38,8 @@ func Normalize(raw string) string {
 	if ip == nil {
 		return ""
 	}
-	normalized := ip.String()
-	if len(normalized) > 45 {
-		return ""
-	}
-	return normalized
+	// ParseIP/String yields a bare IPv4 or IPv6 form that already fits varchar(45).
+	return ip.String()
 }
 
 // FromAddr normalizes a net.Addr or host:port string.

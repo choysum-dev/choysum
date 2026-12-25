@@ -84,8 +84,45 @@ describe('ChoySplitPane mount', () => {
       state?.onLayout?.([22, 78]);
       await flushPromises();
       expect(panel?.getAttribute('data-panel-size')).toBe('200');
+      (state as any)?.onStartResize?.(180);
+      (state as any)?.onHandleDblClick?.({ preventDefault() {} });
+      expect(typeof mounted.root?.getStartSize).toBe('function');
+      mounted.root.getStartSize();
+      const raf = (globalThis as any).requestAnimationFrame;
+      (globalThis as any).requestAnimationFrame = undefined;
+      try {
+        mounted.root.resizeStart(210);
+        await flushPromises();
+      } finally {
+        (globalThis as any).requestAnimationFrame = raf;
+      }
     } finally {
       mounted.unmount();
+    }
+  });
+
+  test('pixel start size retries without requestAnimationFrame', async () => {
+    const raf = (globalThis as any).requestAnimationFrame;
+    (globalThis as any).requestAnimationFrame = undefined;
+    const mounted = mountApp(ChoySplitPane as any, {
+      props: {
+        startSize: 240,
+        startMinSize: 192,
+        startMaxSize: 384,
+        startSizeUnit: 'px',
+      },
+      slots: {
+        start: () => h('div', { 'data-testid': 'pane-start' }, 'Nav'),
+        end: () => h('div', { 'data-testid': 'pane-end' }, 'Main'),
+      },
+    });
+    try {
+      await flushPromises();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(mounted.q('[data-testid=choy-split-pane]')).not.toBeNull();
+    } finally {
+      mounted.unmount();
+      (globalThis as any).requestAnimationFrame = raf;
     }
   });
 

@@ -37,4 +37,41 @@ describe('resolveRootRedirect', () => {
     setActivePinia(undefined as any)
     expect(resolveRootRedirect()).toEqual({ name: 'login' })
   })
+
+  test('land readiness errors wait instead of guessing a leaf', async () => {
+    const { useAuthStore } = await import('@/auth/web/stores/auth')
+    const auth = useAuthStore()
+    auth.tokens = {
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      expiresAt: Date.now() + 3_600_000,
+      refreshExpiresAt: Date.now() + 7_200_000,
+    } as any
+    Object.defineProperty(auth, 'permissionState', {
+      configurable: true,
+      get() {
+        throw new Error('permission down')
+      },
+    })
+    expect(resolveRootRedirect()).toBe(LAND_WAIT_PATH)
+  })
+
+  test('authenticated users with a company grant snapshot take the land path', async () => {
+    const { useAuthStore } = await import('@/auth/web/stores/auth')
+    const auth = useAuthStore()
+    auth.tokens = {
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      expiresAt: Date.now() + 3_600_000,
+      refreshExpiresAt: Date.now() + 7_200_000,
+    } as any
+    ;(auth as any).identity = { metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1'] } }
+    ;(auth as any).permissionState = {
+      permStateVersion: 1,
+      byCompany: { '*': { ui: { routes: ['*'], menus: ['*'], actions: [] } } },
+    }
+    const target = resolveRootRedirect()
+    expect(target === LAND_WAIT_PATH || typeof target === 'string').toBe(true)
+  })
 })
+

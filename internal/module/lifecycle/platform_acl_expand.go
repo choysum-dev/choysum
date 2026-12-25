@@ -29,6 +29,9 @@ const (
 // expandPlatformAclFn is swapped in tests to skip or fail expansion.
 var expandPlatformAclFn = expandPlatformAcl
 
+// resolvePlatformAclHostsFn lists expansion hosts (overridable in tests).
+var resolvePlatformAclHostsFn = resolvePlatformAclHosts
+
 // platformAclORMCaller builds the install_mode ORM caller used to write grants.
 var platformAclORMCaller = InstallModeORMCaller
 
@@ -80,7 +83,7 @@ func expandPlatformAcl(
 		return xfmt.Errorf("platform ACL expansion requires a JS executor")
 	}
 
-	hosts, err := resolvePlatformAclHosts(runtimeScope, mod, allHosts)
+	hosts, err := resolvePlatformAclHostsFn(runtimeScope, mod, allHosts)
 	if err != nil {
 		return err
 	}
@@ -111,6 +114,18 @@ func expandPlatformAcl(
 		}
 	}
 	return nil
+}
+
+func platformAclGrantRoleID(pack *platformAclPack, roleKey string, roleIDs map[string]string) (string, error) {
+	role, ok := pack.roleByKey(roleKey)
+	if !ok {
+		return "", xfmt.Errorf("platform ACL role key %q is missing", roleKey)
+	}
+	roleID := strings.TrimSpace(roleIDs[role.XmlID])
+	if roleID == "" {
+		return "", xfmt.Errorf("platform ACL role %s is missing", role.XmlID)
+	}
+	return roleID, nil
 }
 
 func platformAclPackModulePath(runtimeScope scope.Scope, mod *meta.Module) (string, error) {
@@ -220,8 +235,10 @@ func expandPlatformAclHost(
 		if modelID == "" {
 			continue
 		}
-		role, _ := pack.roleByKey(grant.Role)
-		roleID := roleIDs[role.XmlID]
+		roleID, err := platformAclGrantRoleID(pack, grant.Role, roleIDs)
+		if err != nil {
+			return err
+		}
 		xmlName := platformAclRecordXmlName(grant.Role, grant.Model, grant.Op)
 		desired[xmlName] = struct{}{}
 		if err := upsertPlatformAclRecordGrant(ctx, session, caller, host, xmlName, roleID, modelID, grant, authModels["RoleRecordRule"]); err != nil {
@@ -236,8 +253,10 @@ func expandPlatformAclHost(
 		if modelID == "" {
 			continue
 		}
-		role, _ := pack.roleByKey(grant.Role)
-		roleID := roleIDs[role.XmlID]
+		roleID, err := platformAclGrantRoleID(pack, grant.Role, roleIDs)
+		if err != nil {
+			return err
+		}
 		xmlName := platformAclFieldXmlName(grant.Role, grant.Model, grant.Op)
 		desired[xmlName] = struct{}{}
 		if err := upsertPlatformAclFieldGrant(ctx, session, caller, host, xmlName, roleID, modelID, grant, authModels["RoleFieldRule"]); err != nil {
@@ -252,8 +271,10 @@ func expandPlatformAclHost(
 		if modelID == "" {
 			continue
 		}
-		role, _ := pack.roleByKey(grant.Role)
-		roleID := roleIDs[role.XmlID]
+		roleID, err := platformAclGrantRoleID(pack, grant.Role, roleIDs)
+		if err != nil {
+			return err
+		}
 		for _, method := range grant.Methods {
 			serviceID, err := lookupMetaServiceID(session, modelID, method)
 			if err != nil {
@@ -405,6 +426,7 @@ func platformAclGrantSearchDomain(ormModel string, values map[string]any) map[st
 			[]any{"PermWrite", "=", values["PermWrite"]},
 			[]any{"PermCreate", "=", values["PermCreate"]},
 			[]any{"PermDelete", "=", values["PermDelete"]},
+			[]any{"Condition", "=", values["Condition"]},
 		}
 		return map[string]any{"And": and}
 	case platformAclMethodModel:

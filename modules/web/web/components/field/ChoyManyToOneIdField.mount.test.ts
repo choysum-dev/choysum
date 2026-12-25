@@ -407,6 +407,9 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     const display = m.q('.choy-field-display-text') as HTMLElement;
     expect(display.className).toContain('text-muted-foreground');
     expect(display.getAttribute('role')).toBeNull();
+    const ss = m.setupState() as any;
+    expect(typeof ss.unresolvedIdLabel).toBe('function');
+    expect(ss.unresolvedIdLabel('cur-pending')).toBe('');
     m.unmount();
   });
 });

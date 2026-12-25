@@ -1019,9 +1019,6 @@ func (c *uiParseCtx) loadTitleIdents() {
 	}
 	dir := filepath.Dir(sourcePath)
 	for _, match := range namedImportPattern.FindAllStringSubmatch(c.source, -1) {
-		if len(match) != 3 {
-			continue
-		}
 		imported := resolveRelativeModuleFile(dir, match[2])
 		if imported == "" {
 			continue
@@ -1067,9 +1064,6 @@ func collectTitleIdents(source string, ownerModule string, bindings map[string]p
 		return
 	}
 	for _, match := range titleConstPattern.FindAllStringSubmatch(source, -1) {
-		if len(match) != 3 {
-			continue
-		}
 		title, titleText, ok := parser.ParseResourceTitleExpr(strings.TrimSpace(match[2]), ownerModule, bindings)
 		if !ok {
 			continue

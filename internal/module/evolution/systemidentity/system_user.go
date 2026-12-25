@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"strings"
+	"sync"
 	"time"
 
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
@@ -19,6 +20,12 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	xfmt "golang.org/x/exp/errors/fmt"
 	"gorm.io/gorm"
+)
+
+var (
+	systemUserCryptoMu     sync.Mutex
+	systemUserRandRead     = rand.Read
+	systemUserHashPassword = bcrypt.GenerateFromPassword
 )
 
 const (
@@ -135,6 +142,32 @@ func lookupSystemUserID(session *scope.Session) (string, error) {
 	return strings.TrimSpace(userData.ResID), nil
 }
 
+// SystemUserPresent reports whether auth.user_choybot maps to an existing user row.
+func SystemUserPresent(ctx context.Context, runtimeScope scope.Scope) bool {
+	id := LookupSystemUserID(ctx, runtimeScope)
+	if id == "" {
+		return false
+	}
+	session := (*scope.Session)(nil)
+	if runtimeScope != nil {
+		session = runtimeScope.Session()
+	}
+	if session == nil && ctx != nil {
+		if sess, ok := scope.SessionFromContext(ctx); ok {
+			session = sess
+		}
+	}
+	table, _, err := lookupAuthUserTable(session)
+	if err != nil || table == "" {
+		return false
+	}
+	var n int64
+	if countErr := session.Table(table).Where("id = ?", id).Count(&n).Error; countErr != nil {
+		return false
+	}
+	return n > 0
+}
+
 func lookupUserCompanyID(session *scope.Session, userID string) (string, error) {
 	var userModel meta.Model
 	if lookupErr := session.DB.Where("application = ? AND name = ?", "auth", "User").First(&userModel).Error; lookupErr != nil {
@@ -183,6 +216,26 @@ func EnsureSystemUser(ctx context.Context, runtimeScope scope.Scope) (string, er
 	}
 	if ctx == nil {
 		ctx = context.Background()
+	}
+	txRoot := runtimeScope.WithContext(ctx)
+	if txRoot == nil {
+		txRoot = runtimeScope
+	}
+	if transactor := txRoot.Transactor(); transactor != nil {
+		var userID string
+		err := transactor.Required(ctx, func(txScope scope.Scope, _ scope.Transaction) error {
+			id, ensureErr := ensureSystemUserOnScope(txScope)
+			userID = id
+			return ensureErr
+		})
+		return userID, err
+	}
+	return ensureSystemUserOnScope(txRoot)
+}
+
+func ensureSystemUserOnScope(runtimeScope scope.Scope) (string, error) {
+	if runtimeScope == nil {
+		return "", nil
 	}
 	session := runtimeScope.Session()
 	if session == nil || session.DB == nil {
@@ -355,11 +408,15 @@ func stampEmptyAuditActors(session *scope.Session, userID string) error {
 }
 
 func unusablePasswordHash() (string, error) {
+	systemUserCryptoMu.Lock()
+	randRead := systemUserRandRead
+	hashPassword := systemUserHashPassword
+	systemUserCryptoMu.Unlock()
 	buf := make([]byte, 32)
-	if _, err := rand.Read(buf); err != nil {
+	if _, err := randRead(buf); err != nil {
 		return "", xfmt.Errorf("generate choybot password secret: %w", err)
 	}
-	hashed, err := bcrypt.GenerateFromPassword([]byte(hex.EncodeToString(buf)), 10)
+	hashed, err := hashPassword([]byte(hex.EncodeToString(buf)), 10)
 	if err != nil {
 		return "", xfmt.Errorf("hash choybot password: %w", err)
 	}

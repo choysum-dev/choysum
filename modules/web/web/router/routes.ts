@@ -70,12 +70,8 @@ export const routes: RouteRecordRaw[] = [
     path: '/:pathMatch(.*)*',
     name: 'CatchAll',
     redirect: (to) => {
-      try {
-        const authReady = hasRuntimeLandReady();
-        if (!authReady) {
-          return LAND_WAIT_PATH;
-        }
-      } catch {
+      // hasRuntimeLandReady fail-closes to false when the auth store throws.
+      if (!hasRuntimeLandReady()) {
         return LAND_WAIT_PATH;
       }
       const target = resolveRuntimeDefaultLandPath();

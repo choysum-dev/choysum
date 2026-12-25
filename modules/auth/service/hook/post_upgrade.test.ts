@@ -4,6 +4,11 @@
 import { purgeObsoleteTerminologyEditorRole } from './terminology_grant_cleanup';
 import { purgeSeedAdminMainCompanyGrant } from './admin_grant_cleanup';
 import { dropLeftoverUserIsSystemColumn } from './user_is_system_cleanup';
+import {
+  AuthSeedAdminGrantCleanupHooks,
+  AuthTerminologyEditorCleanupHooks,
+  AuthUserIsSystemCleanupHooks,
+} from './post_upgrade';
 
 test('purgeObsoleteTerminologyEditorRole: deletes leftover grants, role, and xml_ids', async () => {
   const calls: string[] = [];
@@ -95,6 +100,29 @@ test('purgeObsoleteTerminologyEditorRole: skips role xml_id cleanup when role de
   expect(calls.some(s => s.includes('rma_terminology_editor_tt_logical') && s.includes('meta_model_data'))).toBe(true);
 });
 
+test('purgeObsoleteTerminologyEditorRole: warns when leftover xml_id deletes fail', async () => {
+  const calls: string[] = [];
+  const prev = (globalThis as any).$choysum;
+  (globalThis as any).$choysum = {
+    ...(prev || {}),
+    db: {
+      execute: async (sql: string) => {
+        calls.push(sql);
+        if (sql.includes('DELETE FROM meta_model_data')) {
+          throw new Error('xml_id busy');
+        }
+      },
+    },
+  };
+  try {
+    await purgeObsoleteTerminologyEditorRole();
+  } finally {
+    (globalThis as any).$choysum = prev;
+  }
+  expect(calls.some(s => s.includes('DELETE FROM auth_role') && !s.includes('auth_role_'))).toBe(true);
+  expect(calls.filter(s => s.includes('DELETE FROM meta_model_data')).length).toBe(2);
+});
+
 test('purgeObsoleteTerminologyEditorRole: skips grant xml_id cleanup when a grant delete fails', async () => {
   const calls: string[] = [];
   const prev = (globalThis as any).$choysum;
@@ -175,6 +203,48 @@ test('dropLeftoverUserIsSystemColumn: no-ops without db', async () => {
   const prev = (globalThis as any).$choysum;
   (globalThis as any).$choysum = { ...(prev || {}), db: undefined };
   try {
+    await dropLeftoverUserIsSystemColumn();
+  } finally {
+    (globalThis as any).$choysum = prev;
+  }
+});
+
+test('post-upgrade hooks run cleanup helpers', async () => {
+  const calls: string[] = [];
+  const prev = (globalThis as any).$choysum;
+  (globalThis as any).$choysum = {
+    ...(prev || {}),
+    db: {
+      execute: async (sql: string) => {
+        calls.push(sql);
+      },
+    },
+  };
+  try {
+    await AuthTerminologyEditorCleanupHooks.cleanupObsoleteTerminologyEditorRole();
+    await AuthSeedAdminGrantCleanupHooks.cleanupSeedAdminMainCompanyGrant();
+    await AuthUserIsSystemCleanupHooks.cleanupLeftoverUserIsSystemColumn();
+  } finally {
+    (globalThis as any).$choysum = prev;
+  }
+  expect(calls.length).toBe(14);
+});
+
+test('cleanup helpers warn when leftover deletes fail', async () => {
+  const prev = (globalThis as any).$choysum;
+  (globalThis as any).$choysum = {
+    ...(prev || {}),
+    db: {
+      execute: async (sql: string) => {
+        if (sql.includes('role_terminology_editor') || sql.includes('userrole_admin_admin_main') || sql.includes('is_system')) {
+          throw new Error('locked');
+        }
+      },
+    },
+  };
+  try {
+    await purgeObsoleteTerminologyEditorRole();
+    await purgeSeedAdminMainCompanyGrant();
     await dropLeftoverUserIsSystemColumn();
   } finally {
     (globalThis as any).$choysum = prev;

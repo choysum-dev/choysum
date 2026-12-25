@@ -13,6 +13,7 @@ import {
   grantCompanyTreeHasKey,
   grantCompanyTreeLabel,
   grantRefId,
+  assertGrantCompanySearchComplete,
 } from './grant_company_tree';
 
 test('buildGrantCompanyTree nests ParentId under one All companies root', () => {
@@ -75,4 +76,15 @@ test('lazy grant catalog preloads roots and leaves nested companies unloaded', (
     ['IsActive', '=', true],
     ['ParentId', 'in', ['c-main']],
   ]);
+});
+
+test('assertGrantCompanySearchComplete throws when Search hits the limit', () => {
+  let threw = false;
+  try {
+    assertGrantCompanySearchComplete([{}, {}], 2, 'Company');
+  } catch {
+    threw = true;
+  }
+  expect(threw).toBe(true);
+  assertGrantCompanySearchComplete([{}], 2, 'Company');
 });

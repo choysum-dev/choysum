@@ -120,7 +120,7 @@ func (c executorCaller) Call(ctx context.Context, service string, lang string, a
 	reqContext := map[string]any{
 		"ctx": reqCtx,
 	}
-	if systemID := strings.TrimSpace(systemidentity.LookupSystemUserID(ctx, c.scope)); systemID != "" {
+	if systemID := strings.TrimSpace(systemidentity.LookupSystemUserID(ctx, c.scope)); systemID != "" && systemidentity.SystemUserPresent(ctx, c.scope) {
 		reqContext["identity"] = map[string]any{"userId": systemID}
 	}
 	requestID := "cli-setup-" + xid.New().String()

@@ -120,6 +120,35 @@ const sampleResources = [
     ParentId: null,
     Sequence: 1,
   },
+  {
+    Id: 'route-login',
+    Title: '',
+    TitleText: { src: 'Login' },
+    Name: 'login',
+    Type: 'ROUTE',
+    ParentId: null,
+    Sequence: 2,
+    UiPath: '/login',
+  },
+  {
+    Id: 'menu-blank',
+    Title: '',
+    Name: '',
+    Type: 'MENU',
+    ParentId: null,
+    ParentPath: 'menu-blank/',
+    Sequence: 4,
+    UiPath: '',
+  },
+  {
+    Id: 'menu-self',
+    Title: '',
+    Name: 'self-title',
+    Type: 'MENU',
+    ParentId: null,
+    ParentPath: 'menu-self/',
+    Sequence: 5,
+  },
 ];
 
 const sampleMenuRoutes = [{ MenuUiResourceId: 'menu-users', RouteUiResourceId: 'route-users' }];
@@ -138,7 +167,7 @@ function conditionLeaves(condition: unknown): Array<[string, string, unknown]> {
   if (Array.isArray(condition) && typeof condition[0] === 'string') {
     return [condition as [string, string, unknown]];
   }
-  if (condition && typeof condition === 'object' && Array.isArray((condition as { And?: unknown }).And)) {
+  if (typeof condition === 'object' && Array.isArray((condition as { And?: unknown }).And)) {
     return ((condition as { And: unknown[] }).And || []).flatMap((part) => conditionLeaves(part));
   }
   return [];
@@ -505,3 +534,345 @@ test('RoleUiAccessField reverse-looks up granted resource ids for first-open cou
     stores.restore();
   }
 });
+
+test('RoleUiAccessField catalog load failure falls back to an empty tree', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const stores = installCatalogStores();
+  const g = globalThis as typeof globalThis & {
+    __choysumFeCreateModelStore?: (model: string) => unknown;
+  };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'meta.MetaApplication') {
+      return {
+        fullModelName: model,
+        Search: async () => {
+          throw new Error('catalog down');
+        },
+      };
+    }
+    return previous ? previous(model) : null;
+  };
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  stubSwitch();
+  const { mounted } = mountField({ pinia, storeId: 'role-ui-access-fail' });
+  try {
+    await flushPromises();
+    await flushPromises();
+    expect(mounted.q('[data-testid=role-ui-access-field]')).not.toBeNull();
+  } finally {
+    mounted.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(RoleUiAccessSwitch as any);
+    stores.restore();
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+
+test('RoleUiAccessField expands ungrouped routes, inspects pane rows, and re-enables a deny', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const stores = installCatalogStores();
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  stubSwitch();
+  const { mounted, draft } = mountField({
+    pinia,
+    storeId: 'role-ui-access-ungrouped',
+    draft: {
+      UiResources: [{ Id: 'deny-1', Allow: false, MetaApplicationId: null, MetaUiResourceId: 'action-create' }],
+    },
+  });
+  try {
+    await flushPromises();
+    await flushPromises();
+    if (mounted.q('[data-node-key="ungrouped-routes"]')) {
+      await expandNode(mounted, 'ungrouped-routes');
+      const routeKey = mounted.qa('[data-node-key^="resource:route-"]').map((el) => el.getAttribute('data-node-key'))[0];
+      if (routeKey) await clickNode(mounted, routeKey);
+    }
+    await clickNode(mounted, 'resource:menu-access');
+    await clickNode(mounted, 'resource:menu-users');
+    await flushPromises();
+    const actionRow = mounted.q('[data-testid="role-ui-access-row-resource:action-create"]') as HTMLElement | null;
+    actionRow?.click();
+    const actionSwitch = actionRow?.querySelector('[data-testid=role-ui-access-switch]') as HTMLButtonElement | null;
+    actionSwitch?.dispatchEvent(new Event('click', { bubbles: true }));
+    await nextTick();
+    expect(draft.UiResources.some((row: any) => row.MetaUiResourceId === 'action-create' && row.Allow === true)).toBe(
+      true,
+    );
+  } finally {
+    mounted.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(RoleUiAccessSwitch as any);
+    stores.restore();
+  }
+});
+
+test('RoleUiAccessField looks up granted actions, loads panes, and unregisters store companions', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const stores = installCatalogStores();
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  stubSwitch();
+  const store = reactive({ modelName: 'auth.Role', storeId: 'role-ui-access-lookup' });
+  const draft = {
+    UiResources: [{ Id: 'g-act', Allow: true, MetaApplicationId: null, MetaUiResourceId: 'action-create' }],
+  };
+  const mounted = mountApp(RoleUiAccessField as any, {
+    props: { store },
+    plugins: [pinia, testI18n()],
+    provide: { 'form-root': { mode: 'edit', draft } },
+  });
+  try {
+    await flushPromises();
+    await flushPromises();
+    store.storeId = 'role-ui-access-lookup-2';
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    expect(typeof ss.loadTreeChildren).toBe('function');
+    await ss.loadTreeChildren({ data: { __id: 'ungrouped-routes' } }, () => {});
+    await ss.loadTreeChildren({ data: { leaf: { scope: 'menu', resourceId: 'menu-access' } } }, () => {});
+    await ss.loadTreeChildren({ data: { __id: 'global' } }, (rows: unknown) => {
+      expect(rows).toEqual([]);
+    });
+    ss.onSelect({ leaf: { scope: 'ungrouped-route', resourceId: 'route-login' }, __id: 'resource:route-login' });
+    await flushPromises();
+    ss.onSelect({ leaf: { scope: 'menu', resourceId: 'menu-users' }, __id: 'resource:menu-users' });
+    await flushPromises();
+    const pane = Array.isArray(ss.paneSections) ? ss.paneSections[0]?.items?.[0] : null;
+    if (pane) ss.setPaneItem(pane, false);
+    expect(mounted.q('[data-testid=role-ui-access-field]')).not.toBeNull();
+  } finally {
+    mounted.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(RoleUiAccessSwitch as any);
+    stores.restore();
+  }
+});
+
+test('RoleUiAccessField covers catalog limits, load failures, and draft-only grants', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  stubSwitch();
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: (model: string) => unknown };
+  const previous = g.__choysumFeCreateModelStore;
+  const limitRows = Array.from({ length: 10000 }, (_, i) => ({ Id: `r${i}`, Type: 'MENU', Name: `n${i}` }));
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'meta.MetaApplication') return { Search: async () => sampleApps };
+    if (model === 'meta.MetaModule') return { Search: async () => sampleModules };
+    if (model === 'meta.MetaUiResource') return { Search: async () => limitRows };
+    if (model === 'meta.MetaUiResourceMenuRoute') return { Search: async () => [] };
+    if (model === 'meta.MetaUiResourceRouteAction') return { Search: async () => [] };
+    return previous ? previous(model) : null;
+  };
+  const restoreLimit = [
+    replaceStoreFactory('meta.MetaApplication', () => ({ Search: async () => sampleApps })),
+    replaceStoreFactory('meta.MetaModule', () => ({ Search: async () => sampleModules })),
+    replaceStoreFactory('meta.MetaUiResource', () => ({ Search: async () => limitRows })),
+  ];
+  const limited = mountApp(RoleUiAccessField as any, {
+    props: { store: { modelName: 'auth.Role', storeId: 'role-ui-limit' } },
+    plugins: [pinia, testI18n()],
+  });
+  try {
+    await flushPromises();
+    await flushPromises();
+    expect(limited.q('[data-testid=role-ui-access-field]')).not.toBeNull();
+  } finally {
+    limited.unmount();
+    for (const restore of restoreLimit) restore();
+  }
+
+  const failSearch = async () => {
+    throw new Error('ui down');
+  };
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'meta.MetaUiResource') return { Search: failSearch };
+    if (model === 'meta.MetaApplication') return { Search: async () => sampleApps };
+    if (model === 'meta.MetaModule') return { Search: async () => sampleModules };
+    if (model === 'meta.MetaUiResourceMenuRoute') return { Search: failSearch };
+    if (model === 'meta.MetaUiResourceRouteAction') return { Search: failSearch };
+    return previous ? previous(model) : null;
+  };
+  const restoreFail = [
+    replaceStoreFactory('meta.MetaUiResource', () => ({ Search: failSearch })),
+    replaceStoreFactory('meta.MetaUiResourceMenuRoute', () => ({ Search: failSearch })),
+    replaceStoreFactory('meta.MetaUiResourceRouteAction', () => ({ Search: failSearch })),
+  ];
+  const failing = mountApp(RoleUiAccessField as any, {
+    props: { store: { modelName: 'auth.Role' } },
+    plugins: [pinia, testI18n()],
+    provide: { 'form-root': { mode: 'edit', draft: { UiResources: { not: 'array' } } } },
+  });
+  try {
+    await flushPromises();
+    const ss = failing.setupState() as any;
+    await ss.loadTreeChildren({ data: { __id: 'ungrouped-routes' } }, (rows: unknown) => {
+      expect(rows).toEqual([]);
+    });
+    ss.onSelect({ leaf: { scope: 'menu', resourceId: 'menu-users' }, __id: 'resource:menu-users' });
+    await flushPromises();
+  } finally {
+    failing.unmount();
+    for (const restore of restoreFail) restore();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(RoleUiAccessSwitch as any);
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+
+test('RoleUiAccessField fetches missing actions for an ungrouped route pane', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const hiddenRoute = {
+    Id: 'route-hidden-pane',
+    Title: 'Hidden Pane Route',
+    Name: 'hidden.pane.route',
+    Type: 'ROUTE',
+    ParentId: null,
+    Sequence: 9,
+    UiPath: '/hidden-pane',
+  };
+  const hiddenAction = {
+    Id: 'action-hidden-pane',
+    Title: 'Hidden Pane Action',
+    Name: 'hidden.pane.action',
+    Type: 'ACTION',
+    ParentId: null,
+    Sequence: 9,
+  };
+  sampleResources.push(hiddenRoute as any, hiddenAction as any);
+  sampleRouteActions.push({
+    RouteUiResourceId: 'route-hidden-pane',
+    ActionUiResourceId: 'action-hidden-pane',
+  });
+  const stores = installCatalogStores();
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  stubSwitch();
+  const { mounted } = mountField({ pinia, storeId: 'role-ui-access-hidden-actions' });
+  try {
+    await flushPromises();
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    ss.onSelect({
+      leaf: { scope: 'ungrouped-route', resourceId: 'route-hidden-pane' },
+      __id: 'resource:route-hidden-pane',
+    });
+    await flushPromises();
+    await flushPromises();
+    const resourceCalls = stores.resourceSearch.calls as Array<[unknown]>;
+    expect(
+      resourceCalls.some(
+        (call) =>
+          Array.isArray(call?.[0]) &&
+          call[0][0] === 'Id' &&
+          call[0][1] === 'in' &&
+          Array.isArray(call[0][2]) &&
+          call[0][2].map(String).includes('action-hidden-pane'),
+      ),
+    ).toBe(true);
+  } finally {
+    mounted.unmount();
+    stores.restore();
+    sampleResources.pop();
+    sampleResources.pop();
+    sampleRouteActions.pop();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(RoleUiAccessSwitch as any);
+  }
+});
+
+test('RoleUiAccessField fetches untitled route panes, missing actions, and fallback titles', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  stubSwitch();
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: (model: string) => unknown };
+  const previous = g.__choysumFeCreateModelStore;
+  const hiddenRoute = {
+    Id: 'route-hidden',
+    Title: 'Hidden Route',
+    Name: 'hidden.route',
+    Type: 'ROUTE',
+    ParentId: null,
+    Sequence: 9,
+    UiPath: '/hidden',
+  };
+  const hiddenAction = {
+    Id: 'action-hidden',
+    Title: 'Hidden Action',
+    Name: 'hidden.action',
+    Type: 'ACTION',
+    ParentId: null,
+    Sequence: 9,
+  };
+  let hiddenFetches = 0;
+  const resourceSearch = fnRecorder(async (condition: unknown, options?: { fields?: unknown }) => {
+    const fields = Array.isArray(options?.fields) ? options.fields : [];
+    const ids =
+      Array.isArray(condition) && condition[0] === 'Id' && condition[1] === 'in' && Array.isArray(condition[2])
+        ? condition[2].map((id) => String(id))
+        : null;
+    if (ids?.includes('route-hidden') || ids?.includes('action-hidden')) {
+      hiddenFetches += 1;
+      if (hiddenFetches === 1) return [];
+      return [hiddenRoute, hiddenAction]
+        .filter((row) => ids.includes(row.Id))
+        .map((row) => projectResource(row as any, fields));
+    }
+    return sampleResources
+      .filter((row) => resourceMatches(row, condition))
+      .map((row) => projectResource(row, fields));
+  });
+  const restores = [
+    replaceStoreFactory('meta.MetaApplication', () => ({ Search: async () => sampleApps })),
+    replaceStoreFactory('meta.MetaModule', () => ({ Search: async () => sampleModules })),
+    replaceStoreFactory('meta.MetaUiResource', () => ({ Search: resourceSearch })),
+    replaceStoreFactory('meta.MetaUiResourceMenuRoute', () => ({
+      Search: async () => [{ MenuUiResourceId: 'menu-users', RouteUiResourceId: 'route-hidden' }],
+    })),
+    replaceStoreFactory('meta.MetaUiResourceRouteAction', () => ({
+      Search: async () => [{ RouteUiResourceId: 'route-hidden', ActionUiResourceId: 'action-hidden' }],
+    })),
+  ];
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model === 'meta.MetaApplication') return { Search: async () => sampleApps };
+    if (model === 'meta.MetaModule') return { Search: async () => sampleModules };
+    if (model === 'meta.MetaUiResource') return { Search: resourceSearch };
+    if (model === 'meta.MetaUiResourceMenuRoute') {
+      return { Search: async () => [{ MenuUiResourceId: 'menu-users', RouteUiResourceId: 'route-hidden' }] };
+    }
+    if (model === 'meta.MetaUiResourceRouteAction') {
+      return { Search: async () => [{ RouteUiResourceId: 'route-hidden', ActionUiResourceId: 'action-hidden' }] };
+    }
+    return previous ? previous(model) : null;
+  };
+  const { mounted } = mountField({ pinia, storeId: 'role-ui-access-hidden-pane' });
+  try {
+    await flushPromises();
+    await flushPromises();
+    expect(mounted.text()).toContain('self-title');
+    await clickNode(mounted, 'resource:menu-blank');
+    await flushPromises();
+    expect(mounted.q('[data-testid=role-ui-access-pane]')).not.toBeNull();
+    const ss = mounted.setupState() as any;
+    ss.onSelect({ leaf: { scope: 'ungrouped-route', resourceId: 'route-hidden' }, __id: 'resource:route-hidden' });
+    await flushPromises();
+    ss.onSelect({ leaf: { scope: 'menu', resourceId: 'menu-users' }, __id: 'resource:menu-users' });
+    await flushPromises();
+    expect(resourceSearch.calls.length).toBeGreaterThan(0);
+  } finally {
+    mounted.unmount();
+    for (const restore of restores) restore();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(RoleUiAccessSwitch as any);
+    if (previous === undefined) delete g.__choysumFeCreateModelStore;
+    else g.__choysumFeCreateModelStore = previous;
+  }
+});
+

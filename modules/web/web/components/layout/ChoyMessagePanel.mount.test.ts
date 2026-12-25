@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { CollaborationCapsKey } from '@/web/web/platform/collaborationCaps';
 import { UseMessagePanelInboxTipsKey } from '@/web/web/composables/message-panel/useMessagePanelInboxTips';
+import { useAuthStore } from '@/auth/web/stores/auth';
 import ChoyMessagePanel from './ChoyMessagePanel.vue';
 
 function mountPanel(opts: { props?: Record<string, unknown>; caps: Record<string, boolean> }) {
@@ -49,6 +50,34 @@ describe('ChoyMessagePanel mount', () => {
     await flushPromises();
     expect(wrapper.q('[data-testid="message-panel-engine"]')).toBeNull();
     expect(wrapper.q('[data-anchor="choy.message-panel"]')).toBeNull();
+    wrapper.unmount();
+  });
+
+  test('hydrateInbox skips a second load for the same signed-in key', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const auth = useAuthStore(pinia);
+    auth.tokens = {
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      expiresAt: Date.now() + 3_600_000,
+      refreshExpiresAt: Date.now() + 7_200_000,
+    } as any;
+    (auth as any).identity = { userId: 'u1', metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1'] } };
+    const wrapper = mountApp(ChoyMessagePanel as any, {
+      plugins: [pinia],
+      provide: {
+        [CollaborationCapsKey]: capsChat,
+        [UseMessagePanelInboxTipsKey]: () => ({ activate() {}, deactivate() {} }),
+      },
+    });
+    await flushPromises();
+    const ss = wrapper.setupState() as any;
+    expect(typeof ss.hydrateInbox).toBe('function');
+    await ss.hydrateInbox();
+    ss.sessionsLoaded = true;
+    ss.discussionsLoaded = true;
+    await ss.hydrateInbox();
     wrapper.unmount();
   });
 });

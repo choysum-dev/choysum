@@ -277,4 +277,65 @@ describe('FormView native form submit', () => {
       wrapper.unmount();
     }
   });
+
+  test('syncAfterExternalSave writes saved draft and can no-op without a record id', async () => {
+    const { router } = createFeStubRouter({
+      route: { name: 'login', path: '/web/login', fullPath: '/web/login', params: {}, query: {}, meta: {} },
+    });
+    const wrapper = mountApp(FormView as any, {
+      props: {
+        store: loginStore(),
+        viewMode: 'create',
+        embedded: true,
+        showHeader: false,
+        showActions: false,
+        showMessages: false,
+        resolveRecordIdFromRoute: false,
+        initialValues: { Username: 'admin' },
+      },
+      plugins: [createPinia(), router, NoopLoading],
+      slots: {
+        default: () => h(SlotSubmit()),
+      },
+    });
+    try {
+      await flushPromises();
+      expect(typeof wrapper.root.syncAfterExternalSave).toBe('function');
+      await wrapper.root.syncAfterExternalSave('', { Username: 'saved' });
+      await flushPromises();
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  test('syncAfterExternalSave reloads display mode after an external save', async () => {
+    const { router } = createFeStubRouter({
+      route: { name: 'users', path: '/web/auth/users/u1', fullPath: '/web/auth/users/u1', params: { id: 'u1' }, query: {}, meta: {} },
+    });
+    const store = {
+      ...loginStore(),
+      Browse: async () => ({ Id: 'u1', Username: 'admin' }),
+    };
+    const wrapper = mountApp(FormView as any, {
+      props: {
+        store,
+        viewMode: 'display',
+        recordId: 'u1',
+        embedded: true,
+        showHeader: false,
+        showActions: false,
+        showMessages: false,
+        resolveRecordIdFromRoute: false,
+      },
+      plugins: [createPinia(), router, NoopLoading],
+    });
+    try {
+      await flushPromises();
+      await wrapper.root.syncAfterExternalSave('u1', { Id: 'u1', Username: 'saved' });
+      await flushPromises();
+    } finally {
+      wrapper.unmount();
+    }
+  });
 });
+

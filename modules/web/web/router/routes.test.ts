@@ -26,6 +26,26 @@ test('web routes: root sends guests to login; catch-all uses default land path',
   expect(catchAll.redirect({ path: '/unknown-xyz' })).toBe(LAND_WAIT_PATH);
 });
 
+test('web routes: catch-all land readiness errors wait', async () => {
+  setActivePinia(createPinia());
+  const { useAuthStore } = await import('@/auth/web/stores/auth');
+  const auth = useAuthStore();
+  auth.tokens = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 3_600_000,
+    refreshExpiresAt: Date.now() + 7_200_000,
+  } as any;
+  Object.defineProperty(auth, 'permissionState', {
+    configurable: true,
+    get() {
+      throw new Error('permission down');
+    },
+  });
+  const catchAll = routes.find(route => route.name === 'CatchAll') as any;
+  expect(catchAll.redirect({ path: '/unknown-xyz' })).toBe(LAND_WAIT_PATH);
+});
+
 test('web routes: registers Error page under GuestLayout and Settings in the shell menus', () => {
   const guest = routes.find(route => route.name === 'GuestLayout') as any;
   const error = guest?.children?.find((route: any) => route.name === 'Error');

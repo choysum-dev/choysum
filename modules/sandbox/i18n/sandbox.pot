@@ -792,8 +792,8 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Depth"
 msgstr ""
 
-#: web/views/SandboxRecordFormView.vue:208
-#: web/views/SandboxRecordFormView.vue:216
+#: web/views/SandboxRecordFormView.vue:215
+#: web/views/SandboxRecordFormView.vue:223
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Edit Line"
 msgstr ""
@@ -813,17 +813,12 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Identity"
 msgstr ""
 
-#: web/views/SandboxRecordFormView.vue:203
-msgctxt "web/views/SandboxRecordFormView"
-msgid "Lines"
-msgstr ""
-
-#: web/views/SandboxRecordFormView.vue:215
+#: web/views/SandboxRecordFormView.vue:222
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Lines (kanban)"
 msgstr ""
 
-#: web/views/SandboxRecordFormView.vue:207
+#: web/views/SandboxRecordFormView.vue:214
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Lines (table)"
 msgstr ""
@@ -838,8 +833,8 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Mark Open"
 msgstr ""
 
-#: web/views/SandboxRecordFormView.vue:208
-#: web/views/SandboxRecordFormView.vue:216
+#: web/views/SandboxRecordFormView.vue:215
+#: web/views/SandboxRecordFormView.vue:223
 msgctxt "web/views/SandboxRecordFormView"
 msgid "New Line"
 msgstr ""
@@ -849,7 +844,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Numbers"
 msgstr ""
 
-#: web/views/SandboxRecordFormView.vue:235
+#: web/views/SandboxRecordFormView.vue:205
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Onchange: Active/State warn → toast; State disables Progress statusbar clicks (options stay visible); Currency/Category rewrite values; negative Int Value → field error; Line Quantity silently clamps to 1…999 (no toast)."
 msgstr ""
@@ -859,7 +854,7 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Open demo dialog"
 msgstr ""
 
-#: web/views/SandboxRecordFormView.vue:221
+#: web/views/SandboxRecordFormView.vue:228
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Qty"
 msgstr ""
@@ -929,13 +924,13 @@ msgctxt "web/views/SandboxRecordFormView"
 msgid "Temporal"
 msgstr ""
 
-#: web/views/SandboxRecordFormView.vue:219
+#: web/views/SandboxRecordFormView.vue:226
 msgctxt "web/views/SandboxRecordFormView"
 msgid "Unnamed Line"
 msgstr ""
 
-#: web/views/SandboxRecordFormView.vue:208
-#: web/views/SandboxRecordFormView.vue:216
+#: web/views/SandboxRecordFormView.vue:215
+#: web/views/SandboxRecordFormView.vue:223
 msgctxt "web/views/SandboxRecordFormView"
 msgid "View Line"
 msgstr ""

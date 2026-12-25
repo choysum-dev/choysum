@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { diffRoleChildReplace } from './_role_child_delta';
+import { rewriteUnchangedRoleChildren } from './_role_child_delta';
 
 const UI_KEYS = ['Allow', 'MetaApplicationId', 'MetaUiResourceId'];
 
@@ -72,4 +73,24 @@ test('diffRoleChildReplace treats equivalent record-rule conditions as unchanged
       'MetaModelId',
     ]),
   ).toBeNull();
+});
+
+test('diffRoleChildReplace treats unknown ids as updates and keeps leftover Allow text', () => {
+  const patch = diffRoleChildReplace(
+    [{ Id: 'g1', Allow: 'maybe', MetaUiResourceId: 'r1' }],
+    [
+      { Id: 'g1', Allow: null, MetaUiResourceId: 'r1' },
+      { Id: 'missing', Allow: true, MetaUiResourceId: 'r2' },
+    ],
+    UI_KEYS,
+  );
+  expect(patch?.update?.some(row => row.Id === 'missing')).toBe(true);
+  expect(patch?.update?.some(row => row.Allow == null)).toBe(true);
+});
+
+test('rewriteUnchangedRoleChildren accepts replace wrappers and ignores empty payloads', async () => {
+  const values: Record<string, unknown> = { Name: 'role', UiResources: { replace: [] } };
+  await rewriteUnchangedRoleChildren('', values);
+  await rewriteUnchangedRoleChildren('role-1', values);
+  expect(values.Name).toBe('role');
 });

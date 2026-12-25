@@ -23,6 +23,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/jsexecutor"
+	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -368,8 +369,21 @@ func TestExecutorCallerExecuteError(t *testing.T) {
 
 func TestExecutorCallerStampsChoybotIdentity(t *testing.T) {
 	runtimeScope := newExecutorTestScope(t, "", "")
-	if err := runtimeScope.db.AutoMigrate(&modmeta.ModelData{}); err != nil {
+	if err := runtimeScope.db.AutoMigrate(&modmeta.ModelData{}, &meta.Model{}); err != nil {
 		t.Fatalf("migrate model data: %v", err)
+	}
+	if err := runtimeScope.db.Create(&meta.Model{
+		Name:        "User",
+		Application: "auth",
+		ModelTable:  "auth_user_setup",
+	}).Error; err != nil {
+		t.Fatalf("seed auth.User model: %v", err)
+	}
+	if err := runtimeScope.db.Exec(`CREATE TABLE auth_user_setup (id TEXT PRIMARY KEY)`).Error; err != nil {
+		t.Fatalf("user table: %v", err)
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO auth_user_setup (id) VALUES (?)`, "choybot-setup-id").Error; err != nil {
+		t.Fatalf("seed choybot row: %v", err)
 	}
 	if err := runtimeScope.db.Create(&modmeta.ModelData{
 		Application: "auth",
@@ -394,6 +408,42 @@ func TestExecutorCallerStampsChoybotIdentity(t *testing.T) {
 	reqMeta := executor.requests[0].Context["req"].(map[string]any)
 	if reqMeta["method"] != "auth.User/CompleteInitialSetup" || reqMeta["recordRuleMode"] != "allowlist" {
 		t.Fatalf("setup entry policy = %v", reqMeta)
+	}
+}
+
+func TestExecutorCallerSkipsIdentityWhenChoybotRowMissing(t *testing.T) {
+	runtimeScope := newExecutorTestScope(t, "", "")
+	if err := runtimeScope.db.AutoMigrate(&modmeta.ModelData{}, &meta.Model{}); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	if err := runtimeScope.db.Create(&meta.Model{
+		Name:        "User",
+		Application: "auth",
+		ModelTable:  "auth_user_setup_missing",
+	}).Error; err != nil {
+		t.Fatalf("seed auth.User model: %v", err)
+	}
+	if err := runtimeScope.db.Exec(`CREATE TABLE auth_user_setup_missing (id TEXT PRIMARY KEY)`).Error; err != nil {
+		t.Fatalf("user table: %v", err)
+	}
+	if err := runtimeScope.db.Create(&modmeta.ModelData{
+		Application: "auth",
+		Module:      "auth",
+		Name:        "user_choybot",
+		ModelId:     "model-user",
+		ModelName:   "User",
+		ResID:       "dangling-choybot",
+		NoUpdate:    true,
+	}).Error; err != nil {
+		t.Fatalf("seed mapping: %v", err)
+	}
+	executor := &fakeJsExecutor{resp: &jsengine.JsResponse{Result: map[string]any{"ok": true}}}
+	caller := executorCaller{executor: executor, scope: runtimeScope}
+	if _, err := caller.Call(context.Background(), serviceCompleteSetup, "", map[string]any{}); err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	if _, ok := executor.requests[0].Context["identity"]; ok {
+		t.Fatal("must not stamp identity when the choybot user row is missing")
 	}
 }
 
@@ -437,4 +487,92 @@ func containsString(items []string, want string) bool {
 		}
 	}
 	return false
+}
+
+func TestApplySetupEntryPolicyBranches(t *testing.T) {
+	t.Run("invalid service", func(t *testing.T) {
+		err := applySetupEntryPolicy(newExecutorTestScope(t, "", ""), map[string]any{}, "not-a-method")
+		if err == nil || !strings.Contains(err.Error(), "not app.Model.Method") {
+			t.Fatalf("err = %v", err)
+		}
+		if _, err := setupMethodKey("auth.User"); err == nil {
+			t.Fatal("expected invalid key")
+		}
+		if _, err := setupMethodKey("User.Login"); err == nil {
+			t.Fatal("expected invalid key with one dot")
+		}
+		if _, err := setupMethodKey("auth.User."); err == nil {
+			t.Fatal("expected invalid trailing dot")
+		}
+	})
+
+	t.Run("auth runtime options unavailable", func(t *testing.T) {
+		runtimeScope := newExecutorTestScope(t, "", "")
+		runtimeScope.config = nil
+		err := applySetupEntryPolicy(runtimeScope, map[string]any{}, serviceSetupOptions)
+		if err == nil || !strings.Contains(err.Error(), "auth runtime options unavailable") {
+			t.Fatalf("err = %v", err)
+		}
+	})
+
+	t.Run("auth disabled skips all gates", func(t *testing.T) {
+		runtimeScope := newExecutorTestScope(t, "", "")
+		runtimeScope.config.Auth.Enabled = false
+		reqMeta := map[string]any{}
+		if err := applySetupEntryPolicy(runtimeScope, reqMeta, serviceCompleteSetup); err != nil {
+			t.Fatal(err)
+		}
+		if reqMeta["companyMode"] != "skip" || reqMeta["recordRuleMode"] != "skip" || reqMeta["fieldRuleMode"] != "skip" {
+			t.Fatalf("reqMeta = %#v", reqMeta)
+		}
+	})
+
+	t.Run("per-flag skips", func(t *testing.T) {
+		runtimeScope := newExecutorTestScope(t, "", "")
+		runtimeScope.config.Auth.GrpcCompanyFilter = false
+		runtimeScope.config.Auth.GrpcRecordRule = false
+		runtimeScope.config.Auth.GrpcFieldRule = false
+		reqMeta := map[string]any{}
+		if err := applySetupEntryPolicy(runtimeScope, reqMeta, serviceSetupOptions); err != nil {
+			t.Fatal(err)
+		}
+		if reqMeta["companyMode"] != "skip" || reqMeta["recordRuleMode"] != "skip" || reqMeta["fieldRuleMode"] != "skip" {
+			t.Fatalf("reqMeta = %#v", reqMeta)
+		}
+	})
+
+	t.Run("missing method policy", func(t *testing.T) {
+		runtimeScope := newExecutorTestScope(t, "", "")
+		delete(runtimeScope.config.Auth.GrpcEntryPolicy, "base.Company/GetInitialSetupOptions")
+		err := applySetupEntryPolicy(runtimeScope, map[string]any{}, serviceSetupOptions)
+		if err == nil || !strings.Contains(err.Error(), "setup entry policy missing") {
+			t.Fatalf("err = %v", err)
+		}
+		runtimeScope.config.Auth.GrpcEntryPolicy["base.Company/GetInitialSetupOptions"] = nil
+		err = applySetupEntryPolicy(runtimeScope, map[string]any{}, serviceSetupOptions)
+		if err == nil || !strings.Contains(err.Error(), "setup entry policy missing") {
+			t.Fatalf("nil policy err = %v", err)
+		}
+	})
+
+	t.Run("skip record rule", func(t *testing.T) {
+		runtimeScope := newExecutorTestScope(t, "", "")
+		reqMeta := map[string]any{}
+		if err := applySetupEntryPolicy(runtimeScope, reqMeta, "auth.User.GetInitialSetupState"); err != nil {
+			t.Fatal(err)
+		}
+		if reqMeta["recordRuleMode"] != "skip" {
+			t.Fatalf("reqMeta = %#v", reqMeta)
+		}
+	})
+}
+
+func TestSetupRecordRuleAllowSkipsEmptyModelAndOp(t *testing.T) {
+	got := setupRecordRuleAllow([]config.EntryRecordRuleAllow{
+		{Model: "  ", Ops: []string{"read"}},
+		{Model: "base.Company", Ops: []string{"", "  ", "read"}},
+	})
+	if len(got) != 1 || got[0] != "base.Company:read" {
+		t.Fatalf("allow = %#v", got)
+	}
 }

@@ -215,6 +215,15 @@ message Job_GetJob_Resp { google.protobuf.Value result = 1; }
 		}
 	})
 
+	t.Run("empty GetJob result is not cancelled", func(t *testing.T) {
+		md := mustTaskCancelGetJobMD(t)
+		store, ctx := cancelCheckStore(t, md, func(*dynamicpb.Message) {})
+		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-empty-result")
+		if cancelled || !ok {
+			t.Fatalf("empty result = %v,%v", cancelled, ok)
+		}
+	})
+
 	t.Run("CancelRequestedAt on generated GetJob result", func(t *testing.T) {
 		md := mustTaskCancelGetJobMD(t)
 		store, ctx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {

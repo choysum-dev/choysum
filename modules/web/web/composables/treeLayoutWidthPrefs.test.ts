@@ -51,6 +51,35 @@ test('writeTreeLayoutWidthPref stores a manual pixel width per user and scope', 
   expect(storage.getItem(treeLayoutWidthStorageKey('u1'))).toContain('260');
 });
 
+test('readTreeLayoutWidthPref falls back when storage is missing or JSON is invalid', () => {
+  expect(readTreeLayoutWidthPref('scope', 'u1', null)).toEqual({ mode: 'auto' });
+  const storage = memoryStorage();
+  storage.setItem(treeLayoutWidthStorageKey('u1'), '{bad');
+  expect(readTreeLayoutWidthPref('scope', 'u1', storage)).toEqual({ mode: 'auto' });
+  storage.setItem(treeLayoutWidthStorageKey('u1'), '[]');
+  expect(readTreeLayoutWidthPref('scope', 'u1', storage)).toEqual({ mode: 'auto' });
+});
+
+test('readTreeLayoutWidthPref uses localStorage when storage is omitted', () => {
+  expect(readTreeLayoutWidthPref('missing-scope', 'u-local')).toEqual({ mode: 'auto' });
+});
+
+test('readTreeLayoutWidthPref returns auto when localStorage access throws', () => {
+  const desc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new Error('blocked');
+    },
+  });
+  try {
+    expect(readTreeLayoutWidthPref('scope', 'u1')).toEqual({ mode: 'auto' });
+  } finally {
+    if (desc) Object.defineProperty(globalThis, 'localStorage', desc);
+    else delete (globalThis as any).localStorage;
+  }
+});
+
 test('writeTreeLayoutWidthPref auto clears a previous manual width', () => {
   const storage = memoryStorage();
   writeTreeLayoutWidthPref('scope', 'u1', { mode: 'manual', px: 300 }, storage);

@@ -7,6 +7,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"net"
 	"testing"
 
 	"github.com/choysum-dev/choysum/pkg/auth"
@@ -15,6 +16,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 )
 
@@ -83,6 +85,16 @@ func TestBuildJsContext_SpanMetadataAndCompanyGuards(t *testing.T) {
 		))
 		jsCtx := svc.buildJsContext(ctx)
 		if got := jsCtx["req"].(map[string]any)["clientIp"]; got != "203.0.113.10" {
+			t.Fatalf("clientIp = %#v", got)
+		}
+	})
+
+	t.Run("client ip falls back to grpc peer", func(t *testing.T) {
+		ctx := peer.NewContext(context.Background(), &peer.Peer{
+			Addr: &net.TCPAddr{IP: net.ParseIP("198.51.100.20"), Port: 9},
+		})
+		jsCtx := svc.buildJsContext(ctx)
+		if got := jsCtx["req"].(map[string]any)["clientIp"]; got != "198.51.100.20" {
 			t.Fatalf("clientIp = %#v", got)
 		}
 	})

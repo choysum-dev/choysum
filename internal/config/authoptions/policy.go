@@ -93,7 +93,8 @@ func defaultGrpcEntryPolicy() map[string]*EntryMethodConfig {
 			SkipMethodAccess:   true,
 			RecordRuleAllow: []EntryRecordRuleAllow{
 				{Model: "auth.User", Ops: []string{"read", "write"}},
-				{Model: "auth.Token", Ops: []string{"create", "read"}},
+				// Login creates the token pair, then stamps sessionId onto those rows.
+				{Model: "auth.Token", Ops: []string{"create", "read", "write"}},
 				{Model: "auth.Session", Ops: []string{"create", "read"}},
 				{Model: "base.Company", Ops: []string{"read"}},
 				// extractUserMetadata resolves User.LanguageId → terminology Code.
@@ -108,7 +109,9 @@ func defaultGrpcEntryPolicy() map[string]*EntryMethodConfig {
 			SkipMethodAccess:   true,
 			RecordRuleAllow: []EntryRecordRuleAllow{
 				{Model: "auth.User", Ops: []string{"read"}},
-				{Model: "auth.Token", Ops: []string{"create", "read"}},
+				// Refresh creates replacement tokens, then restamps sessionId and session expiry.
+				{Model: "auth.Token", Ops: []string{"create", "read", "write"}},
+				{Model: "auth.Session", Ops: []string{"read", "write"}},
 				{Model: "base.Company", Ops: []string{"read"}},
 				// Same LanguageId → Code enrichment as Login.
 				{Model: "base.Language", Ops: []string{"read"}},

@@ -75,7 +75,7 @@ SPDX-License-Identifier: Apache-2.0
 </style>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h, inject, onMounted, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, inject, onMounted, ref, watch } from 'vue';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyTree, ChoyTreeLayout } from '@/web';
 import { createModelStore } from '@/web/web/stores/registry';
@@ -84,6 +84,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type User from '@/auth/service/models/user/user';
 import GrantRelationList, { type GrantRelationRow } from './GrantRelationList.vue';
 import { GRANT_ALL_COMPANIES_KEY, grantRefId } from './grant_company_tree';
+import { GrantPickerLoadError } from './grant_picker_load_error';
 import { useGrantCompanyTree } from './useGrantCompanyTree';
 
 defineOptions({ name: 'UserGrantAccessField' });
@@ -125,15 +126,9 @@ const editable = computed(() => {
 const userId = computed(() => String(formRoot?.draft?.Id || '').trim());
 const grants = computed(() => grantsArray.getItems());
 
-const pickerLoadError = defineComponent({
-  name: 'PickerLoadError',
-  setup() {
-    return () => h('p', { role: 'alert' }, _t('Unable to load picker. Close and reopen to retry.'));
-  },
-});
 const RoleListView = defineAsyncComponent({
   loader: () => import('./RoleListView.vue') as Promise<Record<string, unknown>>,
-  errorComponent: pickerLoadError,
+  errorComponent: GrantPickerLoadError,
 });
 
 const roleColumns = computed(() => [

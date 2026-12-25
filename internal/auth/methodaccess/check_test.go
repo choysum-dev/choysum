@@ -6,18 +6,53 @@ package methodaccess
 import (
 	"context"
 	"errors"
+	"io"
+	"log/slog"
 	"net"
+	"strings"
 	"testing"
 
 	grpcclient "github.com/choysum-dev/choysum/pkg/grpc/client"
 	"github.com/choysum-dev/choysum/pkg/grpc/converter"
 	"github.com/choysum-dev/choysum/pkg/grpc/loader"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/scope"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/types/dynamicpb"
 )
+
+type methodAccessScope struct {
+	ctx context.Context
+}
+
+func (s methodAccessScope) Run(fn func(scope.Scope) error) error { return fn(s) }
+func (s methodAccessScope) Session() *scope.Session              { return nil }
+func (s methodAccessScope) Transactor() scope.Transactor         { return nil }
+func (s methodAccessScope) WithContext(ctx context.Context) scope.Scope {
+	return methodAccessScope{ctx: ctx}
+}
+func (s methodAccessScope) Context() context.Context { return s.ctx }
+func (s methodAccessScope) Logger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}
+
+type nilJSExecutor struct{}
+
+func (nilJSExecutor) Execute(context.Context, *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	return nil, nil
+}
+
+type capturingExecutor struct {
+	stubExecutor
+	scopeSeen bool
+}
+
+func (c *capturingExecutor) Execute(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	_, c.scopeSeen = scope.ScopeFromContext(ctx)
+	return c.stubExecutor.Execute(ctx, req)
+}
 
 const googleProtobufStructProto = `syntax = "proto3";
 package google.protobuf;
@@ -147,6 +182,82 @@ func TestCheckFallsBackWhenHasLocalMethodNil(t *testing.T) {
 	}
 	if !got.Allowed || got.Local || got.Reason != "grpc_allow" {
 		t.Fatalf("fallback result = %+v", got)
+	}
+}
+
+func TestCheckFallsBackReturnsGRPCError(t *testing.T) {
+	_, err := Check(context.Background(), Options{
+		CompanyID:       "co-1",
+		ServiceFullName: "/base.Company/Create",
+	})
+	if err == nil {
+		t.Fatal("expected gRPC fallback error")
+	}
+}
+
+func TestCheckLocalRuntimeScopeNilResponseAndParseErrors(t *testing.T) {
+	runtimeScope := methodAccessScope{ctx: context.Background()}
+	exec := &capturingExecutor{stubExecutor: stubExecutor{result: map[string]any{"allowed": true, "reason": "ok"}}}
+	got, err := Check(context.Background(), Options{
+		RuntimeScope:   runtimeScope,
+		JSExecutor:     exec,
+		HasLocalMethod: func() bool { return true },
+	})
+	if err != nil || !got.Allowed || !exec.scopeSeen {
+		t.Fatalf("runtime scope result=%+v err=%v seen=%v", got, err, exec.scopeSeen)
+	}
+
+	_, err = Check(context.Background(), Options{
+		JSExecutor:     nilJSExecutor{},
+		HasLocalMethod: func() bool { return true },
+	})
+	if err == nil || !strings.Contains(err.Error(), "empty JS response") {
+		t.Fatalf("nil response err=%v", err)
+	}
+
+	_, err = Check(context.Background(), Options{
+		JSExecutor:     &stubExecutor{result: "nope"},
+		HasLocalMethod: func() bool { return true },
+	})
+	if err == nil || !strings.Contains(err.Error(), "invalid CheckMethodAccess result type") {
+		t.Fatalf("type err=%v", err)
+	}
+
+	_, err = Check(context.Background(), Options{
+		JSExecutor:     &stubExecutor{result: map[string]any{"reason": "missing"}},
+		HasLocalMethod: func() bool { return true },
+	})
+	if err == nil || !strings.Contains(err.Error(), "missing 'allowed'") {
+		t.Fatalf("allowed err=%v", err)
+	}
+}
+
+func TestNormalizeHitRuleIdsShapes(t *testing.T) {
+	stringIDs, err := parseJSDecision(map[string]any{
+		"allowed":    true,
+		"hitRuleIds": []string{" r2 ", "", "r1", "r1"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stringIDs.HitRuleIds) != 2 || stringIDs.HitRuleIds[0] != "r1" || stringIDs.HitRuleIds[1] != "r2" {
+		t.Fatalf("[]string ids = %#v", stringIDs.HitRuleIds)
+	}
+
+	commaIDs, err := parseJSDecision(map[string]any{
+		"allowed":    false,
+		"hitRuleIds": " r2, ,r1, r1 ",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(commaIDs.HitRuleIds) != 2 || commaIDs.HitRuleIds[0] != "r1" {
+		t.Fatalf("comma ids = %#v", commaIDs.HitRuleIds)
+	}
+
+	unknown, err := parseJSDecision(map[string]any{"allowed": true, "hitRuleIds": 12})
+	if err != nil || unknown.HitRuleIds != nil {
+		t.Fatalf("unknown type = %#v err=%v", unknown.HitRuleIds, err)
 	}
 }
 

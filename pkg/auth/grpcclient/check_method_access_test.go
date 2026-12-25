@@ -118,6 +118,19 @@ func TestDecisionFromMap(t *testing.T) {
 	}
 }
 
+func TestHitRuleIdsFromAny(t *testing.T) {
+	if got := hitRuleIdsFromAny(nil); got != nil {
+		t.Fatalf("nil: %#v", got)
+	}
+	got := hitRuleIdsFromAny([]string{" r1 ", "", "r2"})
+	if len(got) != 2 || got[0] != "r1" || got[1] != "r2" {
+		t.Fatalf("[]string: %#v", got)
+	}
+	if got := hitRuleIdsFromAny(7); got != nil {
+		t.Fatalf("default: %#v", got)
+	}
+}
+
 func TestCheckMethodAccess(t *testing.T) {
 	t.Run("returns grpc result and forwards incoming metadata", func(t *testing.T) {
 		registerCheckMethodAccessProto(t)
@@ -181,6 +194,49 @@ func TestCheckMethodAccess(t *testing.T) {
 		var missingDialer *grpcclient.MissingServiceDialerError
 		if !errors.As(err, &missingDialer) {
 			t.Fatalf("expected MissingServiceDialerError, got %T (%v)", err, err)
+		}
+	})
+
+	t.Run("returns request convert errors", func(t *testing.T) {
+		loader.ResetGlobalForTests()
+		loader.Global().RegisterProto("google/protobuf/struct.proto", googleProtobufStructProto)
+		loader.Global().RegisterProto("auth/check_method_access.proto", `
+syntax = "proto3";
+package auth;
+message User_CheckMethodAccess_Req {
+  string request = 1;
+}
+message User_CheckMethodAccess_Resp {
+  string result = 1;
+}
+service User {
+  rpc CheckMethodAccess (User_CheckMethodAccess_Req) returns (User_CheckMethodAccess_Resp);
+}
+`)
+		_, err := CheckMethodAccess(context.Background(), "company-1", "/sales.Order/Read")
+		if err == nil {
+			t.Fatal("expected request convert error")
+		}
+	})
+
+	t.Run("returns response convert errors", func(t *testing.T) {
+		registerCheckMethodAccessProto(t)
+		loader.Global().RegisterProto("auth/check_method_access.proto", `
+syntax = "proto3";
+package auth;
+import "google/protobuf/struct.proto";
+message User_CheckMethodAccess_Req {
+  google.protobuf.Value req = 1;
+}
+service User {
+  rpc CheckMethodAccess (User_CheckMethodAccess_Req) returns (google.protobuf.Value);
+}
+`)
+		server := &recordingDynamicUserServer{omitResult: true}
+		ctx := grpcclient.ContextWithServiceDialer(context.Background(), newDynamicUserServiceDialer(t, server))
+		_, err := CheckMethodAccess(ctx, "company-1", "/sales.Order/Read")
+		if err == nil {
+			t.Fatal("expected response convert error")
 		}
 	})
 
