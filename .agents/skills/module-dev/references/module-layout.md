@@ -13,8 +13,8 @@ put JS packages in `dependencies` or `devDependencies`.
 
 `modules/web` pins the Vue runtime as an exact `peerDependencies.vue`
 (`major.minor.patch`). Other modules that declare `vue` use `^` plus that
-same pin. Shared packages use the same range string in every module that
-declares them.
+same pin. Other shared packages use the same range string in every module
+that declares them; this shared-range rule excludes `vue`.
 
 ## `choysum` keys
 
