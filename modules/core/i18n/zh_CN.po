@@ -6,27 +6,47 @@ msgctxt "core.model.AppSetting.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/orm/model/model.ts:456
+#: service/orm/model/app_setting_base_model.ts:129
+msgctxt "core.model.AppSetting.fields"
+msgid "Key"
+msgstr "键"
+
+#: service/orm/model/app_setting_base_model.ts:130
+msgctxt "core.model.AppSetting.fields"
+msgid "Parameter name inside this application. Do not prefix it with the application name."
+msgstr "本应用内的参数名。不要加上应用名前缀。"
+
+#: service/orm/model/app_setting_base_model.ts:140
+msgctxt "core.model.AppSetting.fields"
+msgid "Stored as text in the format expected by this parameter."
+msgstr "按该参数约定的文本格式存储。"
+
+#: service/orm/model/app_setting_base_model.ts:139
+msgctxt "core.model.AppSetting.fields"
+msgid "Value"
+msgstr "值"
+
+#: service/orm/model/model.ts:457
 msgctxt "core.model.BaseModel.fields"
 msgid "Created At"
 msgstr "创建时间"
 
-#: service/orm/model/model.ts:492
+#: service/orm/model/model.ts:493
 msgctxt "core.model.BaseModel.fields"
 msgid "Created By"
 msgstr "创建人"
 
-#: service/orm/model/model.ts:478
+#: service/orm/model/model.ts:479
 msgctxt "core.model.BaseModel.fields"
 msgid "Deleted At"
 msgstr "删除时间"
 
-#: service/orm/model/model.ts:520
+#: service/orm/model/model.ts:521
 msgctxt "core.model.BaseModel.fields"
 msgid "Deleted By"
 msgstr "删除人"
 
-#: service/orm/model/model.ts:434
+#: service/orm/model/model.ts:435
 msgctxt "core.model.BaseModel.fields"
 msgid "Display Name"
 msgstr "显示名称"
@@ -36,12 +56,12 @@ msgctxt "core.model.BaseModel.fields"
 msgid "Parent Path"
 msgstr "父级路径"
 
-#: service/orm/model/model.ts:467
+#: service/orm/model/model.ts:468
 msgctxt "core.model.BaseModel.fields"
 msgid "Updated At"
 msgstr "更新时间"
 
-#: service/orm/model/model.ts:506
+#: service/orm/model/model.ts:507
 msgctxt "core.model.BaseModel.fields"
 msgid "Updated By"
 msgstr "更新人"
@@ -356,17 +376,17 @@ msgctxt "service/runtime/validation/engine"
 msgid "model \"%s\" is readonly and cannot be written"
 msgstr "模型 \"%s\" 为只读，不能写入"
 
-#: service/runtime/validation/engine.ts:383
+#: service/runtime/validation/engine.ts:384
 msgctxt "service/runtime/validation/engine"
 msgid "reference \"%s\" belongs to company \"%s\", which is incompatible with parent company \"%s\""
 msgstr "引用 \"%s\" 属于公司 \"%s\"，与父记录公司 \"%s\" 不兼容"
 
-#: service/runtime/validation/engine.ts:284 service/runtime/validation/engine.ts:308 service/runtime/validation/engine.ts:364
+#: service/runtime/validation/engine.ts:285 service/runtime/validation/engine.ts:309 service/runtime/validation/engine.ts:365
 msgctxt "service/runtime/validation/engine"
 msgid "reference \"%s\" points to company \"%s\", which is outside ctx.enabledCompanyIds"
 msgstr "引用 \"%s\" 指向公司 \"%s\"，不在 ctx.enabledCompanyIds 中"
 
-#: service/runtime/validation/engine.ts:340
+#: service/runtime/validation/engine.ts:341
 msgctxt "service/runtime/validation/engine"
 msgid "reference \"%s\" with id \"%s\" is not visible in current company scope"
 msgstr "引用 \"%s\"（id \"%s\"）在当前公司范围内不可见"

@@ -71,6 +71,9 @@ SPDX-License-Identifier: Apache-2.0
               />
             </ChoyTab>
             <ChoyTab :label="_t('Inherited Roles')" value="inherited_roles">
+              <p class="mb-3 text-sm text-foreground/70">
+                {{ _t('Permissions from inherited roles are merged into this role.') }}
+              </p>
               <ChoyManyToManyField
                 :store="store"
                 prop="InheritedRoles"

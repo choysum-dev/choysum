@@ -198,6 +198,9 @@ export default class User extends AttachmentOwnerMixin {
     notNull: true,
     tracking: true,
     string: _lt('Username', { scope: 'auth.model.User.fields' }),
+    help: _lt('Login name. Unique even among deleted users.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   Username: string;
 
@@ -210,6 +213,9 @@ export default class User extends AttachmentOwnerMixin {
     unique: true,
     tracking: true,
     string: _lt('Email', { scope: 'auth.model.User.fields' }),
+    help: _lt('Optional. When set, it can also be used to sign in and must be unique.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   Email: string;
 
@@ -222,6 +228,9 @@ export default class User extends AttachmentOwnerMixin {
     unique: true,
     tracking: true,
     string: _lt('Phone', { scope: 'auth.model.User.fields' }),
+    help: _lt('Optional contact number. When set, it must be unique and cannot be used to sign in.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   Phone: string;
 
@@ -250,6 +259,9 @@ export default class User extends AttachmentOwnerMixin {
     default: () => true,
     copy: false,
     string: _lt('Has Usable Password', { scope: 'auth.model.User.fields' }),
+    help: _lt('True when a login password is provisioned. False after admin create without a password.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   HasUsablePassword: boolean;
 
@@ -282,6 +294,9 @@ export default class User extends AttachmentOwnerMixin {
     type: 'varchar',
     size: 200,
     string: _lt('Full Name', { scope: 'auth.model.User.fields' }),
+    help: _lt('Generated from first name, last name, and the language person-name format.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   FullName: string;
 
@@ -329,7 +344,7 @@ export default class User extends AttachmentOwnerMixin {
     index: true,
     tracking: true,
     string: _lt('Language', { scope: 'auth.model.User.fields' }),
-    help: _lt('Active base.Language row used for terminology.', {
+    help: _lt('Language for the UI and terminology. Empty uses the session default.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -344,7 +359,7 @@ export default class User extends AttachmentOwnerMixin {
     size: 64,
     tracking: true,
     string: _lt('Time Zone', { scope: 'auth.model.User.fields' }),
-    help: _lt('Display timezone; empty uses browser timezone on first login.', {
+    help: _lt('Display timezone. Empty uses the browser timezone on first login.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -364,9 +379,6 @@ export default class User extends AttachmentOwnerMixin {
     default: () => 'light',
     tracking: true,
     string: _lt('Theme', { scope: 'auth.model.User.fields' }),
-    help: _lt('UI color theme (light, dark, or follow the system).', {
-      scope: 'auth.model.User.fields',
-    }),
   })
   Theme: 'light' | 'dark' | 'auto' | null;
 
@@ -382,9 +394,6 @@ export default class User extends AttachmentOwnerMixin {
     default: () => 'comfortable',
     tracking: true,
     string: _lt('Density', { scope: 'auth.model.User.fields' }),
-    help: _lt('Spacing density for lists and the app shell.', {
-      scope: 'auth.model.User.fields',
-    }),
   })
   Density: 'comfortable' | 'compact' | null;
 
@@ -397,7 +406,7 @@ export default class User extends AttachmentOwnerMixin {
     condition: ['IsActive', '=', true],
     tracking: true,
     string: _lt('Primary Company', { scope: 'auth.model.User.fields' }),
-    help: _lt('Home company for this user. Distinct from additional companies and from the active write company.', {
+    help: _lt('Home company for this user. Distinct from additional companies and from the active write company. It must stay in the accessible companies.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -412,7 +421,7 @@ export default class User extends AttachmentOwnerMixin {
     condition: ['IsActive', '=', true],
     readonly: true,
     string: _lt('Accessible Companies', { scope: 'auth.model.User.fields' }),
-    help: _lt('Companies granted to this user. Computed from company-specific role grants.', {
+    help: _lt('Companies this user can access. Computed from company-specific role grants. Global grants do not add companies.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -478,7 +487,7 @@ export default class User extends AttachmentOwnerMixin {
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
     string: _lt('Active Company', { scope: 'auth.model.User.fields' }),
-    help: _lt('Company used for current write operations; switched via SwitchCompanyScope.', {
+    help: _lt('Company used for current write operations. Updated when switching company.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -492,7 +501,7 @@ export default class User extends AttachmentOwnerMixin {
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
     string: _lt('Enabled Companies', { scope: 'auth.model.User.fields' }),
-    help: _lt('Readable company scope for the current session; switched via SwitchCompanyScope.', {
+    help: _lt('Readable company scope for the current session. Must be a subset of accessible companies. Updated when switching company.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -507,6 +516,9 @@ export default class User extends AttachmentOwnerMixin {
     index: true,
     tracking: true,
     string: _lt('Active', { scope: 'auth.model.User.fields' }),
+    help: _lt('Off means this user cannot sign in. The record is kept.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   IsActive: boolean;
 
@@ -520,6 +532,9 @@ export default class User extends AttachmentOwnerMixin {
     index: true,
     copy: false,
     string: _lt('System User', { scope: 'auth.model.User.fields' }),
+    help: _lt('System users run install, upgrade, and scheduled jobs, and cannot sign in.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   IsSystem: boolean;
 
@@ -531,6 +546,9 @@ export default class User extends AttachmentOwnerMixin {
     index: true,
     copy: false,
     string: _lt('Last Login', { scope: 'auth.model.User.fields' }),
+    help: _lt('Time of the most recent successful sign-in.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   LastLogin: Date;
 
@@ -566,7 +584,7 @@ export default class User extends AttachmentOwnerMixin {
     readonly: true,
     copy: false,
     string: _lt('Session Count', { scope: 'auth.model.User.fields' }),
-    help: _lt('Number of login sessions for this user.', {
+    help: _lt('Number of login session records for this user, including expired and revoked sessions that are not deleted.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -594,7 +612,7 @@ export default class User extends AttachmentOwnerMixin {
     readonly: true,
     copy: false,
     string: _lt('Token Count', { scope: 'auth.model.User.fields' }),
-    help: _lt('Number of access tokens for this user that are not revoked.', {
+    help: _lt('Number of tokens for this user that are not revoked, including refresh tokens.', {
       scope: 'auth.model.User.fields',
     }),
   })

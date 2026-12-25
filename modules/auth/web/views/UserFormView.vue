@@ -151,10 +151,10 @@ SPDX-License-Identifier: Apache-2.0
                 <div class="text-sm font-medium text-foreground">{{ _t('Profile') }}</div>
                 <ChoyGrid>
                   <ChoyCol>
-                    <ChoyVarcharField :store="store" prop="FirstName" />
+                    <ChoyVarcharField :store="store" prop="FirstName" hide-help />
                   </ChoyCol>
                   <ChoyCol>
-                    <ChoyVarcharField :store="store" prop="LastName" />
+                    <ChoyVarcharField :store="store" prop="LastName" hide-help />
                   </ChoyCol>
                   <ChoyCol>
                     <ChoyVarcharField :store="store" prop="FullName" />
@@ -181,10 +181,10 @@ SPDX-License-Identifier: Apache-2.0
                 <div class="text-sm font-medium text-foreground">{{ _t('Appearance') }}</div>
                 <ChoyGrid>
                   <ChoyCol>
-                    <ChoySelectionField :store="store" prop="Theme" />
+                    <ChoySelectionField :store="store" prop="Theme" hide-help />
                   </ChoyCol>
                   <ChoyCol>
-                    <ChoySelectionField :store="store" prop="Density" />
+                    <ChoySelectionField :store="store" prop="Density" hide-help />
                   </ChoyCol>
                 </ChoyGrid>
               </div>

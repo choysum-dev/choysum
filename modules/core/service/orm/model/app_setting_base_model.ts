@@ -120,10 +120,27 @@ export default class AppSettingBaseModel extends BaseModel {
     return this.$sql.field('Key');
   }
 
-  @Field({ type: 'varchar', size: 255, notNull: true, unique: true, index: true })
+  @Field({
+    type: 'varchar',
+    size: 255,
+    notNull: true,
+    unique: true,
+    index: true,
+    string: _lt('Key', { scope: 'core.model.AppSetting.fields' }),
+    help: _lt('Parameter name inside this application. Do not prefix it with the application name.', {
+      scope: 'core.model.AppSetting.fields',
+    }),
+  })
   Key!: string;
 
-  @Field({ type: 'text', notNull: true })
+  @Field({
+    type: 'text',
+    notNull: true,
+    string: _lt('Value', { scope: 'core.model.AppSetting.fields' }),
+    help: _lt('Stored as text in the format expected by this parameter.', {
+      scope: 'core.model.AppSetting.fields',
+    }),
+  })
   Value!: string;
 
   /**

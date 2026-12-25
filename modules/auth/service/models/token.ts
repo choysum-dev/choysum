@@ -66,7 +66,7 @@ export default class Token extends BaseModel {
     unique: true,
     copy: false,
     string: _lt('Token ID', { scope: 'auth.model.Token.fields' }),
-    help: _lt('Stable id embedded in the signed token payload.', {
+    help: _lt('Stable id embedded in the signed token payload. This is not the bearer secret.', {
       scope: 'auth.model.Token.fields',
     }),
   })
@@ -120,7 +120,7 @@ export default class Token extends BaseModel {
     notNull: true,
     index: true,
     string: _lt('Type', { scope: 'auth.model.Token.fields' }),
-    help: _lt('Access or refresh. Other values are rejected.', {
+    help: _lt('Access tokens authorize requests. Refresh tokens only issue a new token pair.', {
       scope: 'auth.model.Token.fields',
     }),
   })
@@ -135,6 +135,9 @@ export default class Token extends BaseModel {
     index: true,
     copy: false,
     string: _lt('Expires At', { scope: 'auth.model.Token.fields' }),
+    help: _lt('When this token expires and can no longer be used.', {
+      scope: 'auth.model.Token.fields',
+    }),
   })
   ExpiresAt: Date;
 
@@ -148,6 +151,9 @@ export default class Token extends BaseModel {
     copy: false,
     tracking: true,
     string: _lt('Revoked', { scope: 'auth.model.Token.fields' }),
+    help: _lt('On means this token can no longer be used to request or refresh.', {
+      scope: 'auth.model.Token.fields',
+    }),
   })
   Revoked: boolean;
 
@@ -171,6 +177,9 @@ export default class Token extends BaseModel {
     copy: false,
     tracking: true,
     string: _lt('Revocation Reason', { scope: 'auth.model.Token.fields' }),
+    help: _lt('Reason recorded when the token was revoked.', {
+      scope: 'auth.model.Token.fields',
+    }),
   })
   RevocationReason: string;
 

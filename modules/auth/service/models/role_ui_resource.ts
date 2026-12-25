@@ -77,6 +77,9 @@ export default class RoleUiResource extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Application Scope', { scope: 'auth.model.RoleUiResource.fields' }),
+    help: _lt('Leave Application and UI Resource empty for a global UI rule on this role. Pick only one of them.', {
+      scope: 'auth.model.RoleUiResource.fields',
+    }),
   })
   MetaApplicationId: string | null;
 
@@ -97,6 +100,9 @@ export default class RoleUiResource extends AuthzMutationModel {
         OR (meta_ui_resource_id IS NULL AND meta_application_id IS NULL)
     )`,
     string: _lt('UI Resource', { scope: 'auth.model.RoleUiResource.fields' }),
+    help: _lt('Leave Application and UI Resource empty for a global UI rule on this role. Pick only one of them.', {
+      scope: 'auth.model.RoleUiResource.fields',
+    }),
   })
   MetaUiResourceId: string | null;
 

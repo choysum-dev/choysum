@@ -67,10 +67,10 @@ SPDX-License-Identifier: Apache-2.0
             </div>
             <ChoyGrid>
               <ChoyCol>
-                <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
+                <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" hide-help />
               </ChoyCol>
               <ChoyCol>
-                <ChoyManyToOneIdField :store="store" prop="MetaUiResourceId" />
+                <ChoyManyToOneIdField :store="store" prop="MetaUiResourceId" hide-help />
               </ChoyCol>
             </ChoyGrid>
           </ChoyTab>

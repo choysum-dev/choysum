@@ -84,7 +84,7 @@ export default class RoleRecordRule extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Kind', { scope: 'auth.model.RoleRecordRule.fields' }),
-    help: _lt('Grant rules widen access; restrict rules narrow it.', {
+    help: _lt('Grant rules widen access and combine with OR. Restrict rules narrow access and combine with AND. Default is grant.', {
       scope: 'auth.model.RoleRecordRule.fields',
     }),
   })
@@ -101,6 +101,9 @@ export default class RoleRecordRule extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Application', { scope: 'auth.model.RoleRecordRule.fields' }),
+    help: _lt('Leave Application and Model empty for global scope. Pick only one level. Empty Role is audience, not scope.', {
+      scope: 'auth.model.RoleRecordRule.fields',
+    }),
   })
   MetaApplicationId: string | null;
 
@@ -121,6 +124,9 @@ export default class RoleRecordRule extends AuthzMutationModel {
         OR (meta_model_id IS NULL AND meta_application_id IS NULL)
       )`,
     string: _lt('Model', { scope: 'auth.model.RoleRecordRule.fields' }),
+    help: _lt('Leave Application and Model empty for global scope. Pick only one level. Empty Role is audience, not scope.', {
+      scope: 'auth.model.RoleRecordRule.fields',
+    }),
   })
   MetaModelId: string | null;
 
@@ -132,6 +138,9 @@ export default class RoleRecordRule extends AuthzMutationModel {
     notNull: false,
     tracking: true,
     string: _lt('Filter Condition', { scope: 'auth.model.RoleRecordRule.fields' }),
+    help: _lt('Query condition that matching records must satisfy. Empty means every record in this scope.', {
+      scope: 'auth.model.RoleRecordRule.fields',
+    }),
   })
   Condition: UntypedQueryCondition;
 
@@ -143,6 +152,9 @@ export default class RoleRecordRule extends AuthzMutationModel {
     default: () => false,
     tracking: true,
     string: _lt('Read', { scope: 'auth.model.RoleRecordRule.fields' }),
+    help: _lt('Whether matching records may be read when this rule applies. Unchecked means not allowed.', {
+      scope: 'auth.model.RoleRecordRule.fields',
+    }),
   })
   PermRead: boolean;
 
@@ -154,6 +166,9 @@ export default class RoleRecordRule extends AuthzMutationModel {
     default: () => false,
     tracking: true,
     string: _lt('Write', { scope: 'auth.model.RoleRecordRule.fields' }),
+    help: _lt('Whether matching records may be written when this rule applies. Unchecked means not allowed.', {
+      scope: 'auth.model.RoleRecordRule.fields',
+    }),
   })
   PermWrite: boolean;
 
@@ -165,6 +180,9 @@ export default class RoleRecordRule extends AuthzMutationModel {
     default: () => false,
     tracking: true,
     string: _lt('Create', { scope: 'auth.model.RoleRecordRule.fields' }),
+    help: _lt('Whether matching records may be created when this rule applies. Unchecked means not allowed.', {
+      scope: 'auth.model.RoleRecordRule.fields',
+    }),
   })
   PermCreate: boolean;
 
@@ -176,6 +194,9 @@ export default class RoleRecordRule extends AuthzMutationModel {
     default: () => false,
     tracking: true,
     string: _lt('Delete', { scope: 'auth.model.RoleRecordRule.fields' }),
+    help: _lt('Whether matching records may be deleted when this rule applies. Unchecked means not allowed.', {
+      scope: 'auth.model.RoleRecordRule.fields',
+    }),
   })
   PermDelete: boolean;
 

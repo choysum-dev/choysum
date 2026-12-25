@@ -47,7 +47,7 @@ SPDX-License-Identifier: Apache-2.0
           data-testid="role-grant-users-scope"
         >{{ selectedLabel }}</div>
         <p v-if="selectedKey === GRANT_ALL_COMPANIES_KEY" class="text-sm text-foreground/70">
-          {{ _t('Users with a global grant have this role in every company they can access.') }}
+          {{ _t('Users with a global grant have this role in every company they can already access. A global grant does not add companies.') }}
         </p>
         <p v-if="errorText" class="text-sm text-destructive" data-testid="role-grant-users-error">{{ errorText }}</p>
         <GrantRelationList

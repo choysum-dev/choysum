@@ -1,32 +1,32 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/role.ts:200
+#: service/models/role.ts:206
 msgctxt "auth.model.Role.fields"
 msgid "Accessible UI Resources"
 msgstr "可访问的界面资源"
 
-#: service/models/role.ts:174
+#: service/models/role.ts:177
 msgctxt "auth.model.Role.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/role.ts:186
+#: service/models/role.ts:192
 msgctxt "auth.model.Role.fields"
 msgid "Built-in"
 msgstr "内置"
 
-#: service/models/role.ts:147
+#: service/models/role.ts:150
 msgctxt "auth.model.Role.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/role.ts:232
+#: service/models/role.ts:238
 msgctxt "auth.model.Role.fields"
 msgid "Company-scoped and global user grants for this role."
 msgstr "该角色的按公司与全局用户授予。"
 
-#: service/models/role.ts:162
+#: service/models/role.ts:165
 msgctxt "auth.model.Role.fields"
 msgid "Description"
 msgstr "描述"
@@ -36,22 +36,27 @@ msgctxt "auth.model.Role.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role.ts:299
+#: service/models/role.ts:308
 msgctxt "auth.model.Role.fields"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: service/models/role.ts:269
+#: service/models/role.ts:135
+msgctxt "auth.model.Role.fields"
+msgid "Human-readable role name."
+msgstr "给人看的角色名称。"
+
+#: service/models/role.ts:275
 msgctxt "auth.model.Role.fields"
 msgid "Inherited By Roles"
 msgstr "被以下角色继承"
 
-#: service/models/role.ts:250
+#: service/models/role.ts:256
 msgctxt "auth.model.Role.fields"
 msgid "Inherited Roles"
 msgstr "继承角色"
 
-#: service/models/role.ts:289
+#: service/models/role.ts:298
 msgctxt "auth.model.Role.fields"
 msgid "Method Accesses"
 msgstr "方法访问"
@@ -61,42 +66,52 @@ msgctxt "auth.model.Role.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/role.ts:251
+#: service/models/role.ts:178
+msgctxt "auth.model.Role.fields"
+msgid "Off means this role no longer grants permissions and cannot be assigned."
+msgstr "关闭后该角色不再授予权限，也不能再分配。"
+
+#: service/models/role.ts:257
 msgctxt "auth.model.Role.fields"
 msgid "Permissions from inherited roles are merged into this role."
 msgstr "继承角色的权限会合并进本角色。"
 
-#: service/models/role.ts:279
+#: service/models/role.ts:288
 msgctxt "auth.model.Role.fields"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: service/models/role.ts:148
+#: service/models/role.ts:276
 msgctxt "auth.model.Role.fields"
-msgid "Stable programmatic id; also used as the display name."
-msgstr "稳定的程序化标识；也用作显示名。"
+msgid "Roles that inherit permissions from this role."
+msgstr "继承本角色权限的角色。"
 
-#: service/models/role.ts:187
+#: service/models/role.ts:151
 msgctxt "auth.model.Role.fields"
-msgid "System roles are seeded and should not be deleted casually."
-msgstr "系统角色由种子数据生成，请勿随意删除。"
+msgid "Stable programmatic identifier, such as auth.admin. Used by permission seeds and code references."
+msgstr "稳定的程序化标识，例如 auth.admin。供权限种子和代码引用。"
 
-#: service/models/role.ts:309
+#: service/models/role.ts:193
+msgctxt "auth.model.Role.fields"
+msgid "System roles are seeded. Code and Built-in cannot be changed, and they should not be deleted."
+msgstr "系统角色由种子数据生成。Code 和 Built-in 不可更改，也不应删除。"
+
+#: service/models/role.ts:318
 msgctxt "auth.model.Role.fields"
 msgid "UI Resources"
 msgstr "界面资源"
 
-#: service/models/role.ts:201
+#: service/models/role.ts:207
 msgctxt "auth.model.Role.fields"
-msgid "UI tree selection; drives menu and action visibility for this role."
-msgstr "UI 树选择；决定该角色的菜单与动作可见性。"
+msgid "UI tree selection for this role. Until a grant exists, the tree does not show menus or actions."
+msgstr "该角色的 UI 树选择。尚未授予时，树本身不会显示菜单或动作。"
 
-#: service/models/role.ts:231
+#: service/models/role.ts:237
 msgctxt "auth.model.Role.fields"
 msgid "User Grants"
 msgstr "用户授予"
 
-#: service/models/role.ts:220
+#: service/models/role.ts:226
 msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr "用户"
@@ -161,17 +176,27 @@ msgctxt "auth.model.RoleFieldRule.fields"
 msgid "Write"
 msgstr "写"
 
-#: service/models/role_inheritance.ts:56
+#: service/models/role_inheritance.ts:59
 msgctxt "auth.model.RoleInheritance.fields"
 msgid "Child Role"
 msgstr "子角色"
+
+#: service/models/role_inheritance.ts:60
+msgctxt "auth.model.RoleInheritance.fields"
+msgid "Child role that inherits permissions from the parent role. A role cannot inherit itself."
+msgstr "从父角色继承权限的子角色。角色不能继承自己。"
 
 #: service/models/role_inheritance.ts:45
 msgctxt "auth.model.RoleInheritance.fields"
 msgid "Parent Role"
 msgstr "父角色"
 
-#: service/models/role_method_access.ts:113
+#: service/models/role_inheritance.ts:46
+msgctxt "auth.model.RoleInheritance.fields"
+msgid "Parent role that contributes permissions to the child role. A role cannot inherit itself."
+msgstr "向子角色提供权限的父角色。角色不能继承自己。"
+
+#: service/models/role_method_access.ts:119
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Allow"
 msgstr "允许"
@@ -181,7 +206,7 @@ msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/role_method_access.ts:114
+#: service/models/role_method_access.ts:120
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Deny hides the method for this role only. Another role can still allow it. Default is deny."
 msgstr "拒绝只对本角色生效。其他角色仍可允许该方法。未设置时默认为拒绝。"
@@ -191,17 +216,17 @@ msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role_method_access.ts:100
+#: service/models/role_method_access.ts:106 service/models/role_method_access.ts:66 service/models/role_method_access.ts:83
 msgctxt "auth.model.RoleMethodAccess.fields"
-msgid "Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one; deny only applies to this role."
-msgstr "全部留空为全局规则。同一角色内更具体的作用域覆盖更宽的作用域；拒绝只约束本角色。"
+msgid "Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one."
+msgstr "全部留空表示全局规则。同一角色内，更具体的作用域覆盖更宽的作用域。"
 
-#: service/models/role_method_access.ts:129
+#: service/models/role_method_access.ts:135
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Manual"
 msgstr "手动"
 
-#: service/models/role_method_access.ts:79
+#: service/models/role_method_access.ts:82
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Model"
 msgstr "模型"
@@ -211,17 +236,22 @@ msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/role_method_access.ts:99
+#: service/models/role_method_access.ts:142
+msgctxt "auth.model.RoleMethodAccess.fields"
+msgid "Runtime access uses manual rows only. A legacy UI source is rewritten to manual on write."
+msgstr "运行时只认 manual 行。遗留的 UI 来源在写入时会改成 manual。"
+
+#: service/models/role_method_access.ts:105
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Service"
 msgstr "服务"
 
-#: service/models/role_method_access.ts:135
+#: service/models/role_method_access.ts:141
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "Source"
 msgstr "来源"
 
-#: service/models/role_method_access.ts:130
+#: service/models/role_method_access.ts:136
 msgctxt "auth.model.RoleMethodAccess.fields"
 msgid "UI (legacy)"
 msgstr "界面（遗留）"
@@ -231,12 +261,12 @@ msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/role_record_rule.ts:167
+#: service/models/role_record_rule.ts:182
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Create"
 msgstr "创建"
 
-#: service/models/role_record_rule.ts:178
+#: service/models/role_record_rule.ts:196
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Delete"
 msgstr "删除"
@@ -246,7 +276,7 @@ msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role_record_rule.ts:134
+#: service/models/role_record_rule.ts:140
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Filter Condition"
 msgstr "过滤条件"
@@ -258,25 +288,35 @@ msgstr "授权"
 
 #: service/models/role_record_rule.ts:87
 msgctxt "auth.model.RoleRecordRule.fields"
-msgid "Grant rules widen access; restrict rules narrow it."
-msgstr "授权规则扩大访问范围；限制规则收窄访问范围。"
+msgid "Grant rules widen access and combine with OR. Restrict rules narrow access and combine with AND. Default is grant."
+msgstr "授权规则扩大访问范围并以 OR 合并；限制规则收窄访问范围并以 AND 合并。默认是授权。"
 
 #: service/models/role_record_rule.ts:86
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Kind"
 msgstr "种类"
 
+#: service/models/role_record_rule.ts:104 service/models/role_record_rule.ts:127
+msgctxt "auth.model.RoleRecordRule.fields"
+msgid "Leave Application and Model empty for global scope. Pick only one level. Empty Role is audience, not scope."
+msgstr "Application 和 Model 都留空表示全局作用域，并且只选一级。Role 留空表示受众，不是作用域。"
+
 #: service/models/role_record_rule.ts:66
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Leave empty to apply this rule to every user."
 msgstr "留空表示该规则适用于所有用户。"
 
-#: service/models/role_record_rule.ts:123
+#: service/models/role_record_rule.ts:126
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/role_record_rule.ts:145
+#: service/models/role_record_rule.ts:141
+msgctxt "auth.model.RoleRecordRule.fields"
+msgid "Query condition that matching records must satisfy. Empty means every record in this scope."
+msgstr "匹配记录必须满足的查询条件。留空表示该作用域下的全部记录。"
+
+#: service/models/role_record_rule.ts:154
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Read"
 msgstr "读"
@@ -291,7 +331,27 @@ msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/role_record_rule.ts:156
+#: service/models/role_record_rule.ts:183
+msgctxt "auth.model.RoleRecordRule.fields"
+msgid "Whether matching records may be created when this rule applies. Unchecked means not allowed."
+msgstr "该规则生效时，匹配记录是否允许新建。未勾选表示不允许。"
+
+#: service/models/role_record_rule.ts:197
+msgctxt "auth.model.RoleRecordRule.fields"
+msgid "Whether matching records may be deleted when this rule applies. Unchecked means not allowed."
+msgstr "该规则生效时，匹配记录是否允许删除。未勾选表示不允许。"
+
+#: service/models/role_record_rule.ts:155
+msgctxt "auth.model.RoleRecordRule.fields"
+msgid "Whether matching records may be read when this rule applies. Unchecked means not allowed."
+msgstr "该规则生效时，匹配记录是否允许读取。未勾选表示不允许。"
+
+#: service/models/role_record_rule.ts:169
+msgctxt "auth.model.RoleRecordRule.fields"
+msgid "Whether matching records may be written when this rule applies. Unchecked means not allowed."
+msgstr "该规则生效时，匹配记录是否允许写入。未勾选表示不允许。"
+
+#: service/models/role_record_rule.ts:168
 msgctxt "auth.model.RoleRecordRule.fields"
 msgid "Write"
 msgstr "写"
@@ -316,12 +376,17 @@ msgctxt "auth.model.RoleUiResource.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
+#: service/models/role_ui_resource.ts:103 service/models/role_ui_resource.ts:80
+msgctxt "auth.model.RoleUiResource.fields"
+msgid "Leave Application and UI Resource empty for a global UI rule on this role. Pick only one of them."
+msgstr "Application 和 UI Resource 都留空表示该角色的全局 UI 规则，并且只能选其中一个。"
+
 #: service/models/role_ui_resource.ts:50
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/role_ui_resource.ts:99
+#: service/models/role_ui_resource.ts:102
 msgctxt "auth.model.RoleUiResource.fields"
 msgid "UI Resource"
 msgstr "界面资源"
@@ -336,20 +401,20 @@ msgctxt "auth.model.Session.fields"
 msgid "Access Token ID"
 msgstr "访问令牌 ID"
 
-#: service/models/session.ts:219
+#: service/models/session.ts:222
 msgctxt "auth.model.Session.fields"
 msgid "Active"
 msgstr "有效"
 
-#: service/models/session.ts:228
+#: service/models/session.ts:231
 msgctxt "auth.model.Session.fields"
-msgid "Active, expired, or revoked. Other values are rejected."
-msgstr "有效、已过期或已撤销；其它值会被拒绝。"
+msgid "Active, expired, or revoked. Expired and revoked sessions are no longer valid."
+msgstr "有效、已过期或已吊销。过期和已吊销的会话不再有效。"
 
 #: service/models/session.ts:184
 msgctxt "auth.model.Session.fields"
-msgid "Client IP recorded by the server at login."
-msgstr "登录时由服务端记录的客户端 IP。"
+msgid "Client IP recorded by the server at login. Clients cannot set this value."
+msgstr "登录时由服务端记录的客户端 IP。客户端不能设置该值。"
 
 #: service/models/session.ts:170
 msgctxt "auth.model.Session.fields"
@@ -366,7 +431,7 @@ msgctxt "auth.model.Session.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/session.ts:220
+#: service/models/session.ts:223
 msgctxt "auth.model.Session.fields"
 msgid "Expired"
 msgstr "已过期"
@@ -381,22 +446,22 @@ msgctxt "auth.model.Session.fields"
 msgid "IP Address"
 msgstr "IP 地址"
 
-#: service/models/session.ts:209
+#: service/models/session.ts:212
 msgctxt "auth.model.Session.fields"
 msgid "Last Activity"
 msgstr "最近活动"
 
-#: service/models/session.ts:240
+#: service/models/session.ts:243
 msgctxt "auth.model.Session.fields"
 msgid "Metadata"
 msgstr "元数据"
 
-#: service/models/session.ts:221
+#: service/models/session.ts:224
 msgctxt "auth.model.Session.fields"
 msgid "Revoked"
 msgstr "已撤销"
 
-#: service/models/session.ts:227
+#: service/models/session.ts:230
 msgctxt "auth.model.Session.fields"
 msgid "Status"
 msgstr "状态"
@@ -416,6 +481,11 @@ msgctxt "auth.model.Session.fields"
 msgid "User"
 msgstr "用户"
 
+#: service/models/session.ts:199
+msgctxt "auth.model.Session.fields"
+msgid "When the session expires. After that the status becomes expired."
+msgstr "会话到期时间。到期后状态变为已过期。"
+
 #: service/models/token.ts:116
 msgctxt "auth.model.Token.fields"
 msgid "Access"
@@ -423,8 +493,8 @@ msgstr "访问令牌"
 
 #: service/models/token.ts:123
 msgctxt "auth.model.Token.fields"
-msgid "Access or refresh. Other values are rejected."
-msgstr "访问令牌或刷新令牌；其它值会被拒绝。"
+msgid "Access tokens authorize requests. Refresh tokens only issue a new token pair."
+msgstr "访问令牌用于授权请求。刷新令牌只用于签发新的令牌对。"
 
 #: service/models/token.ts:36
 msgctxt "auth.model.Token.fields"
@@ -441,27 +511,37 @@ msgctxt "auth.model.Token.fields"
 msgid "Login sessions bound to this token JTI. Refresh does not move the binding."
 msgstr "登录时绑定到此令牌 JTI 的会话。刷新令牌不会改绑。"
 
-#: service/models/token.ts:183
+#: service/models/token.ts:192
 msgctxt "auth.model.Token.fields"
 msgid "Metadata"
 msgstr "元数据"
+
+#: service/models/token.ts:154
+msgctxt "auth.model.Token.fields"
+msgid "On means this token can no longer be used to request or refresh."
+msgstr "开启后，该令牌不能再用于请求或刷新。"
+
+#: service/models/token.ts:180
+msgctxt "auth.model.Token.fields"
+msgid "Reason recorded when the token was revoked."
+msgstr "吊销该令牌时记录的原因。"
 
 #: service/models/token.ts:117
 msgctxt "auth.model.Token.fields"
 msgid "Refresh"
 msgstr "刷新令牌"
 
-#: service/models/token.ts:173
+#: service/models/token.ts:179
 msgctxt "auth.model.Token.fields"
 msgid "Revocation Reason"
 msgstr "撤销原因"
 
-#: service/models/token.ts:150
+#: service/models/token.ts:153
 msgctxt "auth.model.Token.fields"
 msgid "Revoked"
 msgstr "已撤销"
 
-#: service/models/token.ts:161
+#: service/models/token.ts:167
 msgctxt "auth.model.Token.fields"
 msgid "Revoked At"
 msgstr "撤销时间"
@@ -473,8 +553,8 @@ msgstr "登录会话"
 
 #: service/models/token.ts:69
 msgctxt "auth.model.Token.fields"
-msgid "Stable id embedded in the signed token payload."
-msgstr "嵌入已签名令牌载荷中的稳定标识。"
+msgid "Stable id embedded in the signed token payload. This is not the bearer secret."
+msgstr "嵌入已签名令牌载荷中的稳定标识。这不是 bearer 密钥本身。"
 
 #: service/models/token.ts:68
 msgctxt "auth.model.Token.fields"
@@ -491,210 +571,245 @@ msgctxt "auth.model.Token.fields"
 msgid "User"
 msgstr "用户"
 
-#: service/models/user/user.ts:414
+#: service/models/token.ts:138
+msgctxt "auth.model.Token.fields"
+msgid "When this token expires and can no longer be used."
+msgstr "该令牌到期后不能再使用。"
+
+#: service/models/user/user.ts:423
 msgctxt "auth.model.User.fields"
 msgid "Accessible Companies"
 msgstr "可访问公司"
 
-#: service/models/user/user.ts:509
+#: service/models/user/user.ts:518
 msgctxt "auth.model.User.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/user/user.ts:480
+#: service/models/user/user.ts:489
 msgctxt "auth.model.User.fields"
 msgid "Active Company"
 msgstr "当前公司"
 
 #: service/models/user/user.ts:332
 msgctxt "auth.model.User.fields"
-msgid "Active base.Language row used for terminology."
-msgstr "用于术语的有效 base.Language 记录。"
-
-#: service/models/user/user.ts:317
-msgctxt "auth.model.User.fields"
 msgid "Avatar"
 msgstr "头像"
 
-#: service/models/user/user.ts:379
+#: service/models/user/user.ts:391
 msgctxt "auth.model.User.fields"
 msgid "Comfortable"
 msgstr "舒适"
 
-#: service/models/user/user.ts:380
+#: service/models/user/user.ts:392
 msgctxt "auth.model.User.fields"
 msgid "Compact"
 msgstr "紧凑"
 
-#: service/models/user/user.ts:415
+#: service/models/user/user.ts:424
 msgctxt "auth.model.User.fields"
-msgid "Companies granted to this user. Computed from company-specific role grants."
-msgstr "授予该用户的公司。由按公司的角色授予计算得出。"
+msgid "Companies this user can access. Computed from company-specific role grants. Global grants do not add companies."
+msgstr "该用户可访问的公司。由按公司的角色授予计算得出。全局授予不会新增公司。"
 
-#: service/models/user/user.ts:481
+#: service/models/user/user.ts:490
 msgctxt "auth.model.User.fields"
-msgid "Company used for current write operations; switched via SwitchCompanyScope."
-msgstr "当前写入操作使用的公司；通过 SwitchCompanyScope 切换。"
+msgid "Company used for current write operations. Updated when switching company."
+msgstr "当前写入操作使用的公司。切换公司时更新。"
 
-#: service/models/user/user.ts:643
+#: service/models/user/user.ts:661
 msgctxt "auth.model.User.fields"
 msgid "Company-scoped and global role grants for this user."
 msgstr "该用户的按公司与全局角色授予。"
 
-#: service/models/user/user.ts:361
+#: service/models/user/user.ts:376
 msgctxt "auth.model.User.fields"
 msgid "Dark"
 msgstr "深色"
 
-#: service/models/user/user.ts:384
+#: service/models/user/user.ts:396
 msgctxt "auth.model.User.fields"
 msgid "Density"
 msgstr "密度"
 
-#: service/models/user/user.ts:347
+#: service/models/user/user.ts:362
 msgctxt "auth.model.User.fields"
-msgid "Display timezone; empty uses browser timezone on first login."
-msgstr "显示时区；留空则首次登录时使用浏览器时区。"
+msgid "Display timezone. Empty uses the browser timezone on first login."
+msgstr "显示时区。留空则首次登录时使用浏览器时区。"
 
-#: service/models/user/user.ts:212
+#: service/models/user/user.ts:215
 msgctxt "auth.model.User.fields"
 msgid "Email"
 msgstr "邮箱"
 
-#: service/models/user/user.ts:494
+#: service/models/user/user.ts:503
 msgctxt "auth.model.User.fields"
 msgid "Enabled Companies"
 msgstr "启用的公司"
 
-#: service/models/user/user.ts:263
+#: service/models/user/user.ts:275
 msgctxt "auth.model.User.fields"
 msgid "First Name"
 msgstr "名"
 
-#: service/models/user/user.ts:284
+#: service/models/user/user.ts:296
 msgctxt "auth.model.User.fields"
 msgid "Full Name"
 msgstr "全名"
 
-#: service/models/user/user.ts:252
+#: service/models/user/user.ts:297
+msgctxt "auth.model.User.fields"
+msgid "Generated from first name, last name, and the language person-name format."
+msgstr "由名、姓和语言的人名格式自动生成。"
+
+#: service/models/user/user.ts:261
 msgctxt "auth.model.User.fields"
 msgid "Has Usable Password"
 msgstr "已设置可用密码"
 
-#: service/models/user/user.ts:400
+#: service/models/user/user.ts:409
 msgctxt "auth.model.User.fields"
-msgid "Home company for this user. Distinct from additional companies and from the active write company."
-msgstr "该用户的主公司，与其他公司和当前写入公司不同。"
+msgid "Home company for this user. Distinct from additional companies and from the active write company. It must stay in the accessible companies."
+msgstr "该用户的主公司，与其他公司和当前写入公司不同。主公司必须仍在可访问公司内。"
 
-#: service/models/user/user.ts:331
+#: service/models/user/user.ts:346
 msgctxt "auth.model.User.fields"
 msgid "Language"
 msgstr "语言"
 
-#: service/models/user/user.ts:533
+#: service/models/user/user.ts:347
+msgctxt "auth.model.User.fields"
+msgid "Language for the UI and terminology. Empty uses the session default."
+msgstr "界面与术语使用的语言。留空则使用当前会话默认语言。"
+
+#: service/models/user/user.ts:548
 msgctxt "auth.model.User.fields"
 msgid "Last Login"
 msgstr "最近登录"
 
-#: service/models/user/user.ts:274
+#: service/models/user/user.ts:286
 msgctxt "auth.model.User.fields"
 msgid "Last Name"
 msgstr "姓"
 
-#: service/models/user/user.ts:360
+#: service/models/user/user.ts:375
 msgctxt "auth.model.User.fields"
 msgid "Light"
 msgstr "浅色"
 
-#: service/models/user/user.ts:597
+#: service/models/user/user.ts:201
 msgctxt "auth.model.User.fields"
-msgid "Number of access tokens for this user that are not revoked."
-msgstr "该用户未吊销的访问令牌数量。"
+msgid "Login name. Unique even among deleted users."
+msgstr "登录用户名。即使包含已删除用户也必须唯一。"
 
-#: service/models/user/user.ts:569
+#: service/models/user/user.ts:587
 msgctxt "auth.model.User.fields"
-msgid "Number of login sessions for this user."
-msgstr "该用户的登录会话数量。"
+msgid "Number of login session records for this user, including expired and revoked sessions that are not deleted."
+msgstr "该用户未删除的登录会话记录数，包括已过期和已吊销的会话。"
 
-#: service/models/user/user.ts:239
+#: service/models/user/user.ts:615
+msgctxt "auth.model.User.fields"
+msgid "Number of tokens for this user that are not revoked, including refresh tokens."
+msgstr "该用户未吊销的令牌数量，包括刷新令牌。"
+
+#: service/models/user/user.ts:519
+msgctxt "auth.model.User.fields"
+msgid "Off means this user cannot sign in. The record is kept."
+msgstr "关闭后该用户不能登录。记录仍会保留。"
+
+#: service/models/user/user.ts:231
+msgctxt "auth.model.User.fields"
+msgid "Optional contact number. When set, it must be unique and cannot be used to sign in."
+msgstr "可选联系电话。填写后必须唯一，且不能用来登录。"
+
+#: service/models/user/user.ts:216
+msgctxt "auth.model.User.fields"
+msgid "Optional. When set, it can also be used to sign in and must be unique."
+msgstr "可选。填写后也可用来登录，并且必须唯一。"
+
+#: service/models/user/user.ts:248
 msgctxt "auth.model.User.fields"
 msgid "Password Hash"
 msgstr "密码哈希"
 
-#: service/models/user/user.ts:224
+#: service/models/user/user.ts:230
 msgctxt "auth.model.User.fields"
 msgid "Phone"
 msgstr "电话"
 
-#: service/models/user/user.ts:399
+#: service/models/user/user.ts:408
 msgctxt "auth.model.User.fields"
 msgid "Primary Company"
 msgstr "主公司"
 
-#: service/models/user/user.ts:495
+#: service/models/user/user.ts:504
 msgctxt "auth.model.User.fields"
-msgid "Readable company scope for the current session; switched via SwitchCompanyScope."
-msgstr "当前会话可读的公司范围；通过 SwitchCompanyScope 切换。"
+msgid "Readable company scope for the current session. Must be a subset of accessible companies. Updated when switching company."
+msgstr "当前会话可读的公司范围，必须是可访问公司的子集。切换公司时更新。"
 
-#: service/models/user/user.ts:642
+#: service/models/user/user.ts:660
 msgctxt "auth.model.User.fields"
 msgid "Role Grants"
 msgstr "角色授予"
 
-#: service/models/user/user.ts:631
+#: service/models/user/user.ts:649
 msgctxt "auth.model.User.fields"
 msgid "Roles"
 msgstr "角色"
 
-#: service/models/user/user.ts:568
+#: service/models/user/user.ts:586
 msgctxt "auth.model.User.fields"
 msgid "Session Count"
 msgstr "会话数"
 
-#: service/models/user/user.ts:544
+#: service/models/user/user.ts:562
 msgctxt "auth.model.User.fields"
 msgid "Sessions"
 msgstr "会话"
 
-#: service/models/user/user.ts:385
-msgctxt "auth.model.User.fields"
-msgid "Spacing density for lists and the app shell."
-msgstr "列表与应用壳的间距密度。"
-
-#: service/models/user/user.ts:362
+#: service/models/user/user.ts:377
 msgctxt "auth.model.User.fields"
 msgid "System"
 msgstr "跟随系统"
 
-#: service/models/user/user.ts:522
+#: service/models/user/user.ts:534
 msgctxt "auth.model.User.fields"
 msgid "System User"
 msgstr "系统用户"
 
-#: service/models/user/user.ts:366
+#: service/models/user/user.ts:535
+msgctxt "auth.model.User.fields"
+msgid "System users run install, upgrade, and scheduled jobs, and cannot sign in."
+msgstr "系统用户用于安装、升级和定时任务，不能登录。"
+
+#: service/models/user/user.ts:381
 msgctxt "auth.model.User.fields"
 msgid "Theme"
 msgstr "主题"
 
-#: service/models/user/user.ts:346
+#: service/models/user/user.ts:361
 msgctxt "auth.model.User.fields"
 msgid "Time Zone"
 msgstr "时区"
 
-#: service/models/user/user.ts:596
+#: service/models/user/user.ts:549
+msgctxt "auth.model.User.fields"
+msgid "Time of the most recent successful sign-in."
+msgstr "最近一次成功登录的时间。"
+
+#: service/models/user/user.ts:614
 msgctxt "auth.model.User.fields"
 msgid "Token Count"
 msgstr "令牌数"
 
-#: service/models/user/user.ts:557
+#: service/models/user/user.ts:575
 msgctxt "auth.model.User.fields"
 msgid "Tokens"
 msgstr "令牌"
 
-#: service/models/user/user.ts:367
+#: service/models/user/user.ts:262
 msgctxt "auth.model.User.fields"
-msgid "UI color theme (light, dark, or follow the system)."
-msgstr "界面配色主题（浅色、深色或跟随系统）。"
+msgid "True when a login password is provisioned. False after admin create without a password."
+msgstr "已设置可登录密码时为真。管理员新建且未设密码时为假。"
 
 #: service/models/user/user.ts:200
 msgctxt "auth.model.User.fields"
@@ -723,8 +838,8 @@ msgstr "该用户在所选公司已拥有此角色"
 
 #: service/models/user_role.ts:118
 msgctxt "auth.model.UserRole.fields"
-msgid "Company where this role applies. Required unless Grant All Companies is enabled."
-msgstr "此角色生效的公司。未启用“授予全部公司”时必填。"
+msgid "Company where this role applies. Required unless Grant All Companies is enabled. Cannot be set together with Grant All Companies."
+msgstr "此角色生效的公司。未启用“授予全部公司”时必填，且不能与“授予全部公司”同时设置。"
 
 #: service/models/user_role.ts:51
 msgctxt "auth.model.UserRole.fields"
@@ -753,40 +868,40 @@ msgstr "用户"
 
 #: service/models/user_role.ts:99
 msgctxt "auth.model.UserRole.fields"
-msgid "When enabled, this role applies in every company the user can access. Leave off for a company-specific grant."
-msgstr "启用后，此角色在用户可访问的每个公司生效。按公司授予时请关闭。"
+msgid "When enabled, this role applies in every company the user can already access. It does not add companies. Leave off for a company-specific grant."
+msgstr "启用后，此角色在该用户已可访问的每个公司生效，但不会新增公司。按公司授予时请关闭。"
 
-#: service/models/role.ts:711
+#: service/models/role.ts:720
 msgctxt "service/models/role"
 msgid "Built-in system roles cannot be %s"
 msgstr "内置系统角色不能%s"
 
-#: service/models/role.ts:644
+#: service/models/role.ts:653
 msgctxt "service/models/role"
 msgid "Not allowed to save role authorization"
 msgstr "无权保存角色授权"
 
-#: service/models/role.ts:516
+#: service/models/role.ts:525
 msgctxt "service/models/role"
 msgid "Role.Update with AccessUiResourceIds only supports a single record"
 msgstr "带 AccessUiResourceIds 的 Role.Update 仅支持单条记录"
 
-#: service/models/role.ts:499
+#: service/models/role.ts:508
 msgctxt "service/models/role"
 msgid "Role.Update with UserGrants only supports a single record"
 msgstr "带 UserGrants 的 Role.Update 仅支持单条记录"
 
-#: service/models/role.ts:631
+#: service/models/role.ts:640
 msgctxt "service/models/role"
 msgid "SaveAuthz GapAction must be complete or keep"
 msgstr "SaveAuthz 的 GapAction 必须是 complete 或 keep"
 
-#: service/models/role.ts:620
+#: service/models/role.ts:629
 msgctxt "service/models/role"
 msgid "SaveAuthz requires Values"
 msgstr "SaveAuthz 需要 Values"
 
-#: service/models/role.ts:614
+#: service/models/role.ts:623
 msgctxt "service/models/role"
 msgid "SaveAuthz requires a payload"
 msgstr "SaveAuthz 需要请求体"
@@ -821,7 +936,7 @@ msgctxt "service/models/role_method_access"
 msgid "Method Access"
 msgstr "方法访问"
 
-#: service/models/role_method_access.ts:184
+#: service/models/role_method_access.ts:193
 msgctxt "service/models/role_method_access"
 msgid "Role method access Allow must be a boolean"
 msgstr "角色方法访问的 Allow 必须是布尔值"
@@ -836,17 +951,17 @@ msgctxt "service/models/role_ui_resource"
 msgid "UI Resource"
 msgstr "界面资源"
 
-#: service/models/role_ui_resource.ts:117
+#: service/models/role_ui_resource.ts:123
 msgctxt "service/models/role_ui_resource"
 msgid "invalid RoleUiResource Allow: must be a boolean"
 msgstr "无效的 RoleUiResource Allow：必须是布尔值"
 
-#: service/models/session.ts:277
+#: service/models/session.ts:280
 msgctxt "service/models/session"
 msgid "Failed to revoke session"
 msgstr "撤销会话失败"
 
-#: service/models/session.ts:306
+#: service/models/session.ts:309
 msgctxt "service/models/session"
 msgid "Failed to revoke user sessions"
 msgstr "撤销用户会话失败"
@@ -866,32 +981,32 @@ msgctxt "service/models/session"
 msgid "Session status must be active, expired, or revoked"
 msgstr "会话状态必须是 active、expired 或 revoked"
 
-#: service/models/token.ts:214 service/models/token.ts:261 service/models/token.ts:310 service/models/token.ts:332 service/models/token.ts:358 service/models/token.ts:404
+#: service/models/token.ts:223 service/models/token.ts:270 service/models/token.ts:319 service/models/token.ts:341 service/models/token.ts:367 service/models/token.ts:413
 msgctxt "service/models/token"
 msgid "Auth service is disabled"
 msgstr "认证服务已禁用"
 
-#: service/models/token.ts:249
+#: service/models/token.ts:258
 msgctxt "service/models/token"
 msgid "Failed to create token pair"
 msgstr "创建令牌对失败"
 
-#: service/models/token.ts:298
+#: service/models/token.ts:307
 msgctxt "service/models/token"
 msgid "Failed to refresh tokens"
 msgstr "刷新令牌失败"
 
-#: service/models/token.ts:320
+#: service/models/token.ts:329
 msgctxt "service/models/token"
 msgid "Failed to revoke token"
 msgstr "撤销令牌失败"
 
-#: service/models/token.ts:392
+#: service/models/token.ts:401
 msgctxt "service/models/token"
 msgid "Failed to revoke user access tokens"
 msgstr "撤销用户访问令牌失败"
 
-#: service/models/token.ts:342
+#: service/models/token.ts:351
 msgctxt "service/models/token"
 msgid "Failed to revoke user tokens"
 msgstr "撤销用户令牌失败"
@@ -906,12 +1021,12 @@ msgctxt "service/models/token"
 msgid "Token type must be access or refresh"
 msgstr "令牌类型必须是 access 或 refresh"
 
-#: service/models/token.ts:414
+#: service/models/token.ts:423
 msgctxt "service/models/token"
 msgid "Token validation failed"
 msgstr "令牌校验失败"
 
-#: service/models/token.ts:365
+#: service/models/token.ts:374
 msgctxt "service/models/token"
 msgid "userId is required"
 msgstr "userId 不能为空"
@@ -921,32 +1036,32 @@ msgctxt "service/models/user"
 msgid "%s requires a payload"
 msgstr "%s 需要请求体"
 
-#: service/models/user/user.ts:1781
+#: service/models/user/user.ts:1799
 msgctxt "service/models/user"
 msgid "Account is disabled"
 msgstr "账户已禁用"
 
-#: service/models/user/user.ts:1112
+#: service/models/user/user.ts:1130
 msgctxt "service/models/user"
 msgid "Client-hashed password cannot update multiple users"
 msgstr "客户端哈希密码不能用于批量更新多个用户"
 
-#: service/models/user/user.ts:1345
+#: service/models/user/user.ts:1363
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a password string"
 msgstr "CompleteInitialSetup 需要密码字符串"
 
-#: service/models/user/user.ts:1337
+#: service/models/user/user.ts:1355
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a username"
 msgstr "CompleteInitialSetup 需要用户名"
 
-#: service/models/user/user.ts:1325
+#: service/models/user/user.ts:1343
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Admin object"
 msgstr "CompleteInitialSetup 需要 Admin 对象"
 
-#: service/models/user/user.ts:1331
+#: service/models/user/user.ts:1349
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Organization object"
 msgstr "CompleteInitialSetup 需要 Organization 对象"
@@ -961,77 +1076,77 @@ msgctxt "service/models/user"
 msgid "Current password is required"
 msgstr "请输入当前密码"
 
-#: service/models/user/user.ts:1805
+#: service/models/user/user.ts:1823
 msgctxt "service/models/user"
 msgid "Failed to change password"
 msgstr "更改密码失败"
 
-#: service/models/user/user.ts:2156
+#: service/models/user/user.ts:2174
 msgctxt "service/models/user"
 msgid "Failed to compute field rule spec"
 msgstr "计算字段规则规格失败"
 
-#: service/models/user/user.ts:1863
+#: service/models/user/user.ts:1881
 msgctxt "service/models/user"
 msgid "Failed to set password"
 msgstr "设置密码失败"
 
-#: service/models/user/user.ts:663
+#: service/models/user/user.ts:681
 msgctxt "service/models/user"
 msgid "Invalid IANA timezone: %s"
 msgstr "无效的 IANA 时区：%s"
 
-#: service/models/user/user.ts:2137
+#: service/models/user/user.ts:2155
 msgctxt "service/models/user"
 msgid "Invalid model full name; expected \"<app>.<Model>\""
 msgstr "无效的模型全名；期望 \"<app>.<Model>\""
 
-#: service/models/user/user.ts:778
+#: service/models/user/user.ts:796
 msgctxt "service/models/user"
 msgid "Invalid or inactive language: %s"
 msgstr "无效或未启用的语言：%s"
 
-#: service/models/user/user.ts:1459
+#: service/models/user/user.ts:1477
 msgctxt "service/models/user"
 msgid "Login requires a boolean RememberMe"
 msgstr "登录需要布尔型 RememberMe"
 
-#: service/models/user/user.ts:1466
+#: service/models/user/user.ts:1484
 msgctxt "service/models/user"
 msgid "Login requires an object DeviceInfo"
 msgstr "登录需要对象 DeviceInfo"
 
-#: service/models/user/user.ts:1453
+#: service/models/user/user.ts:1471
 msgctxt "service/models/user"
 msgid "Login requires username and password"
 msgstr "登录需要用户名和密码"
 
-#: service/models/user/user.ts:1902
+#: service/models/user/user.ts:1920
 msgctxt "service/models/user"
 msgid "Logout failed"
 msgstr "退出失败"
 
-#: service/models/user/user.ts:1883
+#: service/models/user/user.ts:1901
 msgctxt "service/models/user"
 msgid "Logout requires a boolean AllDevices"
 msgstr "登出需要布尔型 AllDevices"
 
-#: service/models/user/user.ts:1876
+#: service/models/user/user.ts:1894
 msgctxt "service/models/user"
 msgid "Logout requires a token string"
 msgstr "登出需要令牌字符串"
 
-#: service/models/user/user.ts:1891
+#: service/models/user/user.ts:1909
 msgctxt "service/models/user"
 msgid "Logout requires an object DeviceInfo"
 msgstr "登出需要对象 DeviceInfo"
 
-#: service/models/user/user.ts:2121
+#: service/models/user/user.ts:2139
 msgctxt "service/models/user"
 msgid "Missing identity information (userId)"
 msgstr "缺少身份信息（userId）"
 
-#: service/models/user/user.ts:2129
+#: service/models/user/user.ts:2147
 msgctxt "service/models/user"
 msgid "Missing model name (model)"
 msgstr "缺少模型名称（model）"
@@ -1051,7 +1166,7 @@ msgctxt "service/models/user"
 msgid "New password must differ from the current password"
 msgstr "新密码不能与当前密码相同"
 
-#: service/models/user/user.ts:1836
+#: service/models/user/user.ts:1854
 msgctxt "service/models/user"
 msgid "Not allowed to set password for this user"
 msgstr "无权为此用户设置密码"
@@ -1071,52 +1186,52 @@ msgctxt "service/models/user"
 msgid "Password must be at least %s characters"
 msgstr "密码至少 %s 个字符"
 
-#: service/models/user/user.ts:707
+#: service/models/user/user.ts:725
 msgctxt "service/models/user"
 msgid "Primary company is required"
 msgstr "必须指定主公司"
 
-#: service/models/user/user.ts:724
+#: service/models/user/user.ts:742
 msgctxt "service/models/user"
 msgid "Primary company must be included in the user company grants"
 msgstr "主公司必须包含在用户的公司授予中"
 
-#: service/models/user/user.ts:1566
+#: service/models/user/user.ts:1584
 msgctxt "service/models/user"
 msgid "RefreshTokens requires a refresh token"
 msgstr "刷新令牌需要 refresh token"
 
-#: service/models/user/user.ts:1375
+#: service/models/user/user.ts:1393
 msgctxt "service/models/user"
 msgid "Register requires a User object"
 msgstr "注册需要 User 对象"
 
-#: service/models/user/user.ts:1381
+#: service/models/user/user.ts:1399
 msgctxt "service/models/user"
 msgid "Register requires a password string"
 msgstr "注册需要密码字符串"
 
-#: service/models/user/user.ts:1387
+#: service/models/user/user.ts:1405
 msgctxt "service/models/user"
 msgid "Self-registration is disabled"
 msgstr "自助注册已关闭"
 
-#: service/models/user/user.ts:1820
+#: service/models/user/user.ts:1838
 msgctxt "service/models/user"
 msgid "SetPassword requires UserId"
 msgstr "设置密码需要 UserId"
 
-#: service/models/user/user.ts:1748
+#: service/models/user/user.ts:1766
 msgctxt "service/models/user"
 msgid "Switch company scope failed"
 msgstr "切换公司范围失败"
 
-#: service/models/user/user.ts:1597
+#: service/models/user/user.ts:1615
 msgctxt "service/models/user"
 msgid "SwitchCompanyScope requires an ActiveCompanyId"
 msgstr "切换公司范围需要 ActiveCompanyId"
 
-#: service/models/user/user.ts:1578
+#: service/models/user/user.ts:1596
 msgctxt "service/models/user"
 msgid "Token refresh failed"
 msgstr "令牌刷新失败"
@@ -1131,47 +1246,47 @@ msgctxt "service/models/user"
 msgid "User creation failed: missing user id"
 msgstr "用户创建失败：缺少用户 ID"
 
-#: service/models/user/user.ts:1606 service/models/user/user.ts:1763
+#: service/models/user/user.ts:1624 service/models/user/user.ts:1781
 msgctxt "service/models/user"
 msgid "User is not logged in"
 msgstr "用户未登录"
 
-#: service/models/user/user.ts:1775 service/models/user/user.ts:1845
+#: service/models/user/user.ts:1793 service/models/user/user.ts:1863
 msgctxt "service/models/user"
 msgid "User not found"
 msgstr "用户不存在"
 
-#: service/models/user/user.ts:1086
+#: service/models/user/user.ts:1104
 msgctxt "service/models/user"
 msgid "User.Update with Grants only supports a single record"
 msgstr "带 Grants 的 User.Update 仅支持单条记录"
 
-#: service/models/user/user.ts:1623
+#: service/models/user/user.ts:1641
 msgctxt "service/models/user"
 msgid "activeCompanyId cannot be empty"
 msgstr "activeCompanyId 不能为空"
 
-#: service/models/user/user.ts:1673
+#: service/models/user/user.ts:1691
 msgctxt "service/models/user"
 msgid "activeCompanyId is outside the allowed company scope"
 msgstr "activeCompanyId 不在允许的公司范围内"
 
-#: service/models/user/user.ts:1688
+#: service/models/user/user.ts:1706
 msgctxt "service/models/user"
 msgid "activeCompanyId must be included in enabledCompanyIds"
 msgstr "activeCompanyId 必须包含在 enabledCompanyIds 中"
 
-#: service/models/user/user.ts:811
+#: service/models/user/user.ts:829
 msgctxt "service/models/user"
 msgid "company scope violation"
 msgstr "超出当前公司范围"
 
-#: service/models/user/user.ts:1657
+#: service/models/user/user.ts:1675
 msgctxt "service/models/user"
 msgid "enabledCompanyIds contains an unauthorized company"
 msgstr "enabledCompanyIds 包含未授权的公司"
 
-#: service/models/user/user.ts:1641
+#: service/models/user/user.ts:1659
 msgctxt "service/models/user"
 msgid "enabledCompanyIds must be a string[] or omitted"
 msgstr "enabledCompanyIds 必须是 string[] 或省略"
@@ -1376,12 +1491,12 @@ msgctxt "service/models/user/_system_user"
 msgid "System user cannot be modified"
 msgstr "系统用户不能修改"
 
-#: service/models/user/user.ts:1507
+#: service/models/user/user.ts:1525
 msgctxt "service/models/user@Login"
 msgid "Login failed: unable to create token pair"
 msgstr "登录失败：无法创建令牌对"
 
-#: service/models/user/user.ts:1437
+#: service/models/user/user.ts:1455
 msgctxt "service/models/user@Register"
 msgid "User registration failed"
 msgstr "用户注册失败"
@@ -1668,8 +1783,8 @@ msgstr "密度"
 
 #: web/dialogs/preferences/PreferencesDialog.vue:70
 msgctxt "web/dialogs/preferences/PreferencesDialog"
-msgid "Display timezone; empty uses browser timezone on first login."
-msgstr "显示时区；为空时首次登录会使用浏览器时区。"
+msgid "Display timezone. Empty uses the browser timezone on first login."
+msgstr "显示时区。留空则首次登录时使用浏览器时区。"
 
 #: web/dialogs/preferences/PreferencesDialog.vue:101
 msgctxt "web/dialogs/preferences/PreferencesDialog"
@@ -1698,8 +1813,8 @@ msgstr "语言"
 
 #: web/dialogs/preferences/PreferencesDialog.vue:64
 msgctxt "web/dialogs/preferences/PreferencesDialog"
-msgid "Language for the UI and terminology."
-msgstr "界面与术语使用的语言。"
+msgid "Language for the UI and terminology. Empty uses the session default."
+msgstr "界面与术语使用的语言。留空则使用当前会话默认语言。"
 
 #: web/dialogs/preferences/PreferencesDialog.vue:185
 msgctxt "web/dialogs/preferences/PreferencesDialog"
@@ -1746,11 +1861,6 @@ msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Select timezone"
 msgstr "选择时区"
 
-#: web/dialogs/preferences/PreferencesDialog.vue:57
-msgctxt "web/dialogs/preferences/PreferencesDialog"
-msgid "Spacing density for lists and the app shell."
-msgstr "列表与应用壳的间距密度。"
-
 #: web/dialogs/preferences/PreferencesDialog.vue:72
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Suggested from your browser"
@@ -1765,11 +1875,6 @@ msgstr "主题"
 msgctxt "web/dialogs/preferences/PreferencesDialog"
 msgid "Timezone"
 msgstr "时区"
-
-#: web/dialogs/preferences/PreferencesDialog.vue:54
-msgctxt "web/dialogs/preferences/PreferencesDialog"
-msgid "UI color theme (light, dark, or follow the system)."
-msgstr "界面配色主题（浅色、深色或跟随系统）。"
 
 #: web/dialogs/preferences/PreferencesDialog.vue:83
 msgctxt "web/dialogs/preferences/PreferencesDialog"
@@ -2931,17 +3036,17 @@ msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr "内置系统角色；编码与内置标记不可修改。"
 
-#: web/views/RoleFormView.vue:134
+#: web/views/RoleFormView.vue:137
 msgctxt "web/views/RoleFormView"
 msgid "Checked features still depend on the items below."
 msgstr "已勾选的功能还依赖下面这些项。"
 
-#: web/views/RoleFormView.vue:167
+#: web/views/RoleFormView.vue:170
 msgctxt "web/views/RoleFormView"
 msgid "Complete and save"
 msgstr "补全并保存"
 
-#: web/views/RoleFormView.vue:153
+#: web/views/RoleFormView.vue:156
 msgctxt "web/views/RoleFormView"
 msgid "Completing will not change these denies."
 msgstr "补全不会改掉这些拒绝。"
@@ -2966,7 +3071,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr "编辑角色"
 
-#: web/views/RoleFormView.vue:105
+#: web/views/RoleFormView.vue:108
 msgctxt "web/views/RoleFormView"
 msgid "Explicit deny stays on Access Rules → UI Resources."
 msgstr "显式拒绝请在授权规则 → 界面资源中维护。"
@@ -2976,7 +3081,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Inherited Roles"
 msgstr "继承角色"
 
-#: web/views/RoleFormView.vue:151
+#: web/views/RoleFormView.vue:154
 msgctxt "web/views/RoleFormView"
 msgid "Methods already denied"
 msgstr "方法已被拒绝"
@@ -2996,7 +3101,7 @@ msgctxt "web/views/RoleFormView"
 msgid "Missing menus, routes, or actions"
 msgstr "缺失的菜单、路由或动作"
 
-#: web/views/RoleFormView.vue:143
+#: web/views/RoleFormView.vue:146
 msgctxt "web/views/RoleFormView"
 msgid "Missing methods"
 msgstr "缺失的方法"
@@ -3006,42 +3111,47 @@ msgctxt "web/views/RoleFormView"
 msgid "Missing routes"
 msgstr "缺失的路由"
 
-#: web/views/RoleFormView.vue:91
+#: web/views/RoleFormView.vue:94
 msgctxt "web/views/RoleFormView"
 msgid "No UI resource grants in this tree"
 msgstr "此树尚无界面资源授权"
 
-#: web/views/RoleFormView.vue:41
+#: web/views/RoleFormView.vue:44
 msgctxt "web/views/RoleFormView"
 msgid "No UI resource grants; Service permissions may still apply"
 msgstr "尚无界面资源授权；服务权限仍可能生效"
 
-#: web/views/RoleFormView.vue:71
+#: web/views/RoleFormView.vue:74
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; Service permissions or UI resource grants may still apply"
 msgstr "尚未勾选菜单；服务权限或界面资源授权仍可能生效"
 
-#: web/views/RoleFormView.vue:56
+#: web/views/RoleFormView.vue:59
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; UI resource grants may still apply"
 msgstr "尚未勾选菜单；UI 资源授权仍可能生效"
 
-#: web/views/RoleFormView.vue:51 web/views/RoleFormView.vue:82
+#: web/views/RoleFormView.vue:54 web/views/RoleFormView.vue:85
 msgctxt "web/views/RoleFormView"
 msgid "Open Service Permissions"
 msgstr "打开服务权限"
 
-#: web/views/RoleFormView.vue:66 web/views/RoleFormView.vue:85
+#: web/views/RoleFormView.vue:69 web/views/RoleFormView.vue:88
 msgctxt "web/views/RoleFormView"
 msgid "Open UI resource grants"
 msgstr "打开 UI 资源授权"
 
-#: web/views/RoleFormView.vue:130
+#: web/views/RoleFormView.vue:133
 msgctxt "web/views/RoleFormView"
 msgid "Permissions are incomplete"
 msgstr "权限还不完整"
 
-#: web/views/RoleFormView.vue:116
+#: web/views/RoleFormView.vue:34
+msgctxt "web/views/RoleFormView"
+msgid "Permissions from inherited roles are merged into this role."
+msgstr "继承角色的权限会合并进本角色。"
+
+#: web/views/RoleFormView.vue:119
 msgctxt "web/views/RoleFormView"
 msgid "Record, field, and method grants are deny-by-default."
 msgstr "记录、字段与方法按默认拒绝授权。"
@@ -3056,42 +3166,42 @@ msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr "角色"
 
-#: web/views/RoleFormView.vue:164
+#: web/views/RoleFormView.vue:167
 msgctxt "web/views/RoleFormView"
 msgid "Save without completing"
 msgstr "不补全，直接保存"
 
-#: web/views/RoleFormView.vue:95
+#: web/views/RoleFormView.vue:98
 msgctxt "web/views/RoleFormView"
 msgid "Select Global, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
 msgstr "请选择全局、某个应用或某个菜单，并打开该角色应看到的开关。在存在授权之前，界面树不会授予菜单或动作可见性。"
 
-#: web/views/RoleFormView.vue:33
+#: web/views/RoleFormView.vue:36
 msgctxt "web/views/RoleFormView"
 msgid "Select Role"
 msgstr "选择角色"
 
-#: web/views/RoleFormView.vue:112
+#: web/views/RoleFormView.vue:115
 msgctxt "web/views/RoleFormView"
 msgid "Service Permissions"
 msgstr "服务权限"
 
-#: web/views/RoleFormView.vue:60
+#: web/views/RoleFormView.vue:63
 msgctxt "web/views/RoleFormView"
 msgid "This role has UI resource grants editable on this tree. Select a menu to review switches, or open Access Rules → UI Resources for the cross-role ledger."
 msgstr "该角色已有可在此树中编辑的界面资源授权。选择菜单查看开关，或打开 访问规则 → 界面资源 查看跨角色账本。"
 
-#: web/views/RoleFormView.vue:45
+#: web/views/RoleFormView.vue:48
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Service Permissions to review, or select a menu here to turn on UI access switches."
 msgstr "该角色没有界面资源授权，但已有记录、字段或方法规则，仍可能授予访问。请打开服务权限核对，或在此选择菜单打开界面访问开关。"
 
-#: web/views/RoleFormView.vue:75
+#: web/views/RoleFormView.vue:78
 msgctxt "web/views/RoleFormView"
 msgid "This role has service permissions or UI resource grants. Review those grants, or select a menu here to turn on UI access switches."
 msgstr "该角色已有服务权限或界面资源授权。请核对这些授权，或在此选择菜单打开界面访问开关。"
 
-#: web/views/RoleFormView.vue:38
+#: web/views/RoleFormView.vue:41
 msgctxt "web/views/RoleFormView"
 msgid "UI Permissions"
 msgstr "界面权限"
@@ -3143,8 +3253,8 @@ msgstr "用户名"
 
 #: web/views/RoleGrantUsersField.vue:18
 msgctxt "web/views/RoleGrantUsersField"
-msgid "Users with a global grant have this role in every company they can access."
-msgstr "获得全局授予的用户，在其可访问的每个公司都拥有此角色。"
+msgid "Users with a global grant have this role in every company they can already access. A global grant does not add companies."
+msgstr "拥有全局授予的用户，会在其已可访问的每个公司拥有该角色。全局授予不会新增公司。"
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
@@ -3703,8 +3813,8 @@ msgstr "编码"
 
 #: web/views/UserGrantAccessField.vue:18
 msgctxt "web/views/UserGrantAccessField"
-msgid "Global grants apply in every company this user can access."
-msgstr "全局授予在该用户可访问的每个公司生效。"
+msgid "Global grants apply this role in companies the user can already access. They do not add companies."
+msgstr "全局授予会让该角色在用户已可访问的公司生效，但不会新增公司。"
 
 #: web/views/UserGrantAccessField.vue:5
 msgctxt "web/views/UserGrantAccessField"
@@ -3885,6 +3995,18 @@ msgstr "未吊销"
 #~ msgid "Permissions from included roles are merged into this role."
 #~ msgstr "所含角色的权限会合并进本角色。"
 
+#~ msgctxt "auth.model.Role.fields"
+#~ msgid "Stable programmatic id; also used as the display name."
+#~ msgstr "稳定的程序化标识；也用作显示名。"
+
+#~ msgctxt "auth.model.Role.fields"
+#~ msgid "System roles are seeded and should not be deleted casually."
+#~ msgstr "系统角色由种子数据生成，请勿随意删除。"
+
+#~ msgctxt "auth.model.Role.fields"
+#~ msgid "UI tree selection; drives menu and action visibility for this role."
+#~ msgstr "UI 树选择；决定该角色的菜单与动作可见性。"
+
 #~ msgctxt "auth.model.RoleFieldRule.fields"
 #~ msgid "Deny"
 #~ msgstr "拒绝"
@@ -3906,6 +4028,10 @@ msgstr "未吊销"
 #~ msgstr "拒绝"
 
 #~ msgctxt "auth.model.RoleMethodAccess.fields"
+#~ msgid "Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one; deny only applies to this role."
+#~ msgstr "全部留空为全局规则。同一角色内更具体的作用域覆盖更宽的作用域；拒绝只约束本角色。"
+
+#~ msgctxt "auth.model.RoleMethodAccess.fields"
 #~ msgid "Logical Methods"
 #~ msgstr "逻辑方法"
 
@@ -3925,6 +4051,10 @@ msgstr "未吊销"
 #~ msgid "Registered short name covering all installed host applications that inject the same model (e.g. TranslationTerm). Mutually exclusive with Application / Model / Service."
 #~ msgstr "已注册的短名，覆盖所有注入同一模型的已安装宿主应用（例如 TranslationTerm）。与应用 / 模型 / 服务互斥。"
 
+#~ msgctxt "auth.model.RoleRecordRule.fields"
+#~ msgid "Grant rules widen access; restrict rules narrow it."
+#~ msgstr "授权规则扩大访问范围；限制规则收窄访问范围。"
+
 #~ msgctxt "auth.model.RoleUiResource.fields"
 #~ msgid "Deny"
 #~ msgstr "拒绝"
@@ -3933,25 +4063,89 @@ msgstr "未吊销"
 #~ msgid "Mode"
 #~ msgstr "模式"
 
+#~ msgctxt "auth.model.Session.fields"
+#~ msgid "Active, expired, or revoked. Other values are rejected."
+#~ msgstr "有效、已过期或已撤销；其它值会被拒绝。"
+
+#~ msgctxt "auth.model.Session.fields"
+#~ msgid "Client IP recorded by the server at login."
+#~ msgstr "登录时由服务端记录的客户端 IP。"
+
+#~ msgctxt "auth.model.Token.fields"
+#~ msgid "Access or refresh. Other values are rejected."
+#~ msgstr "访问令牌或刷新令牌；其它值会被拒绝。"
+
 #~ msgctxt "auth.model.Token.fields"
 #~ msgid "Shows the token id (JTI), not the bearer secret."
 #~ msgstr "显示令牌 ID（JTI），不是明文密钥。"
+
+#~ msgctxt "auth.model.Token.fields"
+#~ msgid "Stable id embedded in the signed token payload."
+#~ msgstr "嵌入已签名令牌载荷中的稳定标识。"
+
+#~ msgctxt "auth.model.User.fields"
+#~ msgid "Active base.Language row used for terminology."
+#~ msgstr "用于术语的有效 base.Language 记录。"
 
 #~ msgctxt "auth.model.User.fields"
 #~ msgid "Additional Companies"
 #~ msgstr "其他公司"
 
 #~ msgctxt "auth.model.User.fields"
+#~ msgid "Companies granted to this user. Computed from company-specific role grants."
+#~ msgstr "授予该用户的公司。由按公司的角色授予计算得出。"
+
+#~ msgctxt "auth.model.User.fields"
 #~ msgid "Companies the user may access in addition to the primary company. The session working set is Enabled Companies."
 #~ msgstr "除主公司外用户还可访问的公司。会话工作集是已启用公司。"
+
+#~ msgctxt "auth.model.User.fields"
+#~ msgid "Company used for current write operations; switched via SwitchCompanyScope."
+#~ msgstr "当前写入操作使用的公司；通过 SwitchCompanyScope 切换。"
+
+#~ msgctxt "auth.model.User.fields"
+#~ msgid "Display timezone; empty uses browser timezone on first login."
+#~ msgstr "显示时区；留空则首次登录时使用浏览器时区。"
+
+#~ msgctxt "auth.model.User.fields"
+#~ msgid "Home company for this user. Distinct from additional companies and from the active write company."
+#~ msgstr "该用户的主公司，与其他公司和当前写入公司不同。"
+
+#~ msgctxt "auth.model.User.fields"
+#~ msgid "Number of access tokens for this user that are not revoked."
+#~ msgstr "该用户未吊销的访问令牌数量。"
+
+#~ msgctxt "auth.model.User.fields"
+#~ msgid "Number of login sessions for this user."
+#~ msgstr "该用户的登录会话数量。"
 
 #~ msgctxt "auth.model.User.fields"
 #~ msgid "Preferences"
 #~ msgstr "偏好设置"
 
+#~ msgctxt "auth.model.User.fields"
+#~ msgid "Readable company scope for the current session; switched via SwitchCompanyScope."
+#~ msgstr "当前会话可读的公司范围；通过 SwitchCompanyScope 切换。"
+
+#~ msgctxt "auth.model.User.fields"
+#~ msgid "Spacing density for lists and the app shell."
+#~ msgstr "列表与应用壳的间距密度。"
+
+#~ msgctxt "auth.model.User.fields"
+#~ msgid "UI color theme (light, dark, or follow the system)."
+#~ msgstr "界面配色主题（浅色、深色或跟随系统）。"
+
+#~ msgctxt "auth.model.UserRole.fields"
+#~ msgid "Company where this role applies. Required unless Grant All Companies is enabled."
+#~ msgstr "此角色生效的公司。未启用“授予全部公司”时必填。"
+
 #~ msgctxt "auth.model.UserRole.fields"
 #~ msgid "Leave empty to grant the role in every company the user can access."
 #~ msgstr "留空表示在用户可访问的每个公司中授予该角色。"
+
+#~ msgctxt "auth.model.UserRole.fields"
+#~ msgid "When enabled, this role applies in every company the user can access. Leave off for a company-specific grant."
+#~ msgstr "启用后，此角色在用户可访问的每个公司生效。按公司授予时请关闭。"
 
 #~ msgctxt "service/hook/platform_acl_lifecycle"
 #~ msgid "Platform ACL materialize is only available during module install or upgrade"
@@ -4062,6 +4256,10 @@ msgstr "未吊销"
 #~ msgstr "深色"
 
 #~ msgctxt "web/dialogs/preferences/PreferencesDialog"
+#~ msgid "Display timezone; empty uses browser timezone on first login."
+#~ msgstr "显示时区；为空时首次登录会使用浏览器时区。"
+
+#~ msgctxt "web/dialogs/preferences/PreferencesDialog"
 #~ msgid "Edit Profile"
 #~ msgstr "编辑个人资料"
 
@@ -4070,12 +4268,24 @@ msgstr "未吊销"
 #~ msgstr "无效或未启用的语言"
 
 #~ msgctxt "web/dialogs/preferences/PreferencesDialog"
+#~ msgid "Language for the UI and terminology."
+#~ msgstr "界面与术语使用的语言。"
+
+#~ msgctxt "web/dialogs/preferences/PreferencesDialog"
 #~ msgid "Light"
 #~ msgstr "浅色"
 
 #~ msgctxt "web/dialogs/preferences/PreferencesDialog"
+#~ msgid "Spacing density for lists and the app shell."
+#~ msgstr "列表与应用壳的间距密度。"
+
+#~ msgctxt "web/dialogs/preferences/PreferencesDialog"
 #~ msgid "System"
 #~ msgstr "跟随系统"
+
+#~ msgctxt "web/dialogs/preferences/PreferencesDialog"
+#~ msgid "UI color theme (light, dark, or follow the system)."
+#~ msgstr "界面配色主题（浅色、深色或跟随系统）。"
 
 #~ msgctxt "web/dialogs/preferences/PreferencesDialog"
 #~ msgid "Update preferences"
@@ -4901,6 +5111,10 @@ msgstr "未吊销"
 #~ msgid "Without a matching grant, records are invisible or not writable (deny-default)."
 #~ msgstr "没有 matching grant 时，记录不可见或不可写（deny-default）。"
 
+#~ msgctxt "web/views/RoleGrantUsersField"
+#~ msgid "Users with a global grant have this role in every company they can access."
+#~ msgstr "获得全局授予的用户，在其可访问的每个公司都拥有此角色。"
+
 #~ msgctxt "web/views/RoleListView"
 #~ msgid "Copy Role"
 #~ msgstr "复制角色"
@@ -5484,6 +5698,10 @@ msgstr "未吊销"
 #~ msgctxt "web/views/UserFormView"
 #~ msgid "Unable to load picker. Close and reopen to retry."
 #~ msgstr "无法加载选择器，请关闭后重试。"
+
+#~ msgctxt "web/views/UserGrantAccessField"
+#~ msgid "Global grants apply in every company this user can access."
+#~ msgstr "全局授予在该用户可访问的每个公司生效。"
 
 #~ msgctxt "web/views/UserGrantAccessField"
 #~ msgid "Roles granted in the selected company."

@@ -132,6 +132,9 @@ export default class Role extends AuthzMutationModel {
     index: 'trigram',
     tracking: true,
     string: _lt('Name', { scope: 'auth.model.Role.fields' }),
+    help: _lt('Human-readable role name.', {
+      scope: 'auth.model.Role.fields',
+    }),
   })
   Name: string;
 
@@ -145,7 +148,7 @@ export default class Role extends AuthzMutationModel {
     notNull: true,
     tracking: true,
     string: _lt('Code', { scope: 'auth.model.Role.fields' }),
-    help: _lt('Stable programmatic id; also used as the display name.', {
+    help: _lt('Stable programmatic identifier, such as auth.admin. Used by permission seeds and code references.', {
       scope: 'auth.model.Role.fields',
     }),
   })
@@ -172,6 +175,9 @@ export default class Role extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Active', { scope: 'auth.model.Role.fields' }),
+    help: _lt('Off means this role no longer grants permissions and cannot be assigned.', {
+      scope: 'auth.model.Role.fields',
+    }),
   })
   IsActive: boolean;
 
@@ -184,7 +190,7 @@ export default class Role extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Built-in', { scope: 'auth.model.Role.fields' }),
-    help: _lt('System roles are seeded and should not be deleted casually.', {
+    help: _lt('System roles are seeded. Code and Built-in cannot be changed, and they should not be deleted.', {
       scope: 'auth.model.Role.fields',
     }),
   })
@@ -198,7 +204,7 @@ export default class Role extends AuthzMutationModel {
     relation: { targetModel: 'meta.MetaUiResource' },
     tracking: true,
     string: _lt('Accessible UI Resources', { scope: 'auth.model.Role.fields' }),
-    help: _lt('UI tree selection; drives menu and action visibility for this role.', {
+    help: _lt('UI tree selection for this role. Until a grant exists, the tree does not show menus or actions.', {
       scope: 'auth.model.Role.fields',
     }),
   })
@@ -267,6 +273,9 @@ export default class Role extends AuthzMutationModel {
     },
     condition: ['IsActive', '=', true],
     string: _lt('Inherited By Roles', { scope: 'auth.model.Role.fields' }),
+    help: _lt('Roles that inherit permissions from this role.', {
+      scope: 'auth.model.Role.fields',
+    }),
   })
   InheritedByRoles: Role[];
 

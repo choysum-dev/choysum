@@ -63,6 +63,9 @@ export default class RoleMethodAccess extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Application', { scope: 'auth.model.RoleMethodAccess.fields' }),
+    help: _lt('Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one.', {
+      scope: 'auth.model.RoleMethodAccess.fields',
+    }),
   })
   MetaApplicationId: string | null;
 
@@ -77,6 +80,9 @@ export default class RoleMethodAccess extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Model', { scope: 'auth.model.RoleMethodAccess.fields' }),
+    help: _lt('Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one.', {
+      scope: 'auth.model.RoleMethodAccess.fields',
+    }),
   })
   MetaModelId: string | null;
 
@@ -97,7 +103,7 @@ export default class RoleMethodAccess extends AuthzMutationModel {
         OR (meta_service_id IS NULL AND meta_model_id IS NULL AND meta_application_id IS NULL)
       )`,
     string: _lt('Service', { scope: 'auth.model.RoleMethodAccess.fields' }),
-    help: _lt('Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one; deny only applies to this role.', {
+    help: _lt('Leave all scopes empty for a global rule. Within this role, a more specific scope overrides a broader one.', {
       scope: 'auth.model.RoleMethodAccess.fields',
     }),
   })
@@ -133,6 +139,9 @@ export default class RoleMethodAccess extends AuthzMutationModel {
     size: 16,
     index: true,
     string: _lt('Source', { scope: 'auth.model.RoleMethodAccess.fields' }),
+    help: _lt('Runtime access uses manual rows only. A legacy UI source is rewritten to manual on write.', {
+      scope: 'auth.model.RoleMethodAccess.fields',
+    }),
   })
   Source: 'manual' | 'ui';
 

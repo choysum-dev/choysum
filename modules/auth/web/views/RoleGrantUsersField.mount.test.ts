@@ -170,7 +170,7 @@ test('RoleGrantUsersField lists company grants and edits the form draft', async 
     await flushPromises();
     expect(mounted.text()).toContain('All companies');
     expect(mounted.q('[data-testid=role-grant-users-scope]')?.textContent).toBe('All companies');
-    expect(mounted.text()).toContain('Users with a global grant have this role in every company they can access.');
+    expect(mounted.text()).toContain('Users with a global grant have this role in every company they can already access. A global grant does not add companies.');
     expect(mounted.text()).toContain('Main');
     expect(mounted.text()).not.toContain('Branch');
     const state = mounted.setupState();
@@ -190,7 +190,7 @@ test('RoleGrantUsersField lists company grants and edits the form draft', async 
     state.selectedKey = 'c1';
     await flushPromises();
     expect(mounted.q('[data-testid=role-grant-users-scope]')?.textContent).toBe('Main');
-    expect(mounted.text()).not.toContain('Users with a global grant have this role in every company they can access.');
+    expect(mounted.text()).not.toContain('Users with a global grant have this role in every company they can already access. A global grant does not add companies.');
     expect(mounted.text()).toContain('bob');
     expect(mounted.q('[data-stub=GrantRelationList]')?.getAttribute('data-editable')).toBe('1');
     await state.addUsers([{ Id: 'u2', Username: 'cara', FullName: 'Cara' }]);

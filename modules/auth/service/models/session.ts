@@ -181,7 +181,7 @@ export default class Session extends BaseModel {
     size: 45,
     copy: false,
     string: _lt('IP Address', { scope: 'auth.model.Session.fields' }),
-    help: _lt('Client IP recorded by the server at login.', {
+    help: _lt('Client IP recorded by the server at login. Clients cannot set this value.', {
       scope: 'auth.model.Session.fields',
     }),
   })
@@ -196,6 +196,9 @@ export default class Session extends BaseModel {
     index: true,
     copy: false,
     string: _lt('Expires At', { scope: 'auth.model.Session.fields' }),
+    help: _lt('When the session expires. After that the status becomes expired.', {
+      scope: 'auth.model.Session.fields',
+    }),
   })
   ExpiresAt: Date;
 
@@ -225,7 +228,7 @@ export default class Session extends BaseModel {
     index: true,
     copy: false,
     string: _lt('Status', { scope: 'auth.model.Session.fields' }),
-    help: _lt('Active, expired, or revoked. Other values are rejected.', {
+    help: _lt('Active, expired, or revoked. Expired and revoked sessions are no longer valid.', {
       scope: 'auth.model.Session.fields',
     }),
   })

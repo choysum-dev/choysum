@@ -43,6 +43,9 @@ export default class RoleInheritance extends AuthzMutationModel {
     relation: { targetModel: () => Role },
     condition: ['IsActive', '=', true],
     string: _lt('Parent Role', { scope: 'auth.model.RoleInheritance.fields' }),
+    help: _lt('Parent role that contributes permissions to the child role. A role cannot inherit itself.', {
+      scope: 'auth.model.RoleInheritance.fields',
+    }),
   })
   ParentRoleId: Role;
 
@@ -54,6 +57,9 @@ export default class RoleInheritance extends AuthzMutationModel {
     relation: { targetModel: () => Role },
     condition: ['IsActive', '=', true],
     string: _lt('Child Role', { scope: 'auth.model.RoleInheritance.fields' }),
+    help: _lt('Child role that inherits permissions from the parent role. A role cannot inherit itself.', {
+      scope: 'auth.model.RoleInheritance.fields',
+    }),
   })
   ChildRoleId: Role;
 

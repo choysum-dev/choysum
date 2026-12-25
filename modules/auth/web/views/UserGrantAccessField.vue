@@ -47,7 +47,7 @@ SPDX-License-Identifier: Apache-2.0
           data-testid="user-grant-access-scope"
         >{{ selectedLabel }}</div>
         <p v-if="selectedKey === ALL_KEY" class="text-sm text-foreground/70">
-          {{ _t('Global grants apply in every company this user can access.') }}
+          {{ _t('Global grants apply this role in companies the user can already access. They do not add companies.') }}
         </p>
         <p v-if="errorText" class="text-sm text-destructive" data-testid="user-grant-access-error">{{ errorText }}</p>
         <GrantRelationList

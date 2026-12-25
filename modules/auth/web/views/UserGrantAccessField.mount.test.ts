@@ -171,7 +171,7 @@ test('UserGrantAccessField lists only local grants on a company page and edits t
     expect(mounted.q('[data-node=c2]')?.textContent).toBe('Branch');
     expect(mounted.q('[data-testid=user-grant-access-scope]')?.textContent).toBe('All companies');
     expect(mounted.text()).toContain('Global Role');
-    expect(mounted.text()).toContain('Global grants apply in every company this user can access.');
+    expect(mounted.text()).toContain('Global grants apply this role in companies the user can already access. They do not add companies.');
     const state = mounted.setupState();
     const nodes = flattenTree(state.treeNodes);
     expect(nodes.find((node: any) => node.__id === '__all__')?.__leafKnown).toBe(false);
@@ -184,7 +184,7 @@ test('UserGrantAccessField lists only local grants on a company page and edits t
     expect(mounted.text()).toContain('Local Role');
     expect(mounted.text()).not.toContain('Global Role');
     expect(mounted.text()).not.toContain('Roles granted in the selected company.');
-    expect(mounted.text()).not.toContain('Global grants apply in every company this user can access.');
+    expect(mounted.text()).not.toContain('Global grants apply this role in companies the user can already access. They do not add companies.');
     await state.addRoles([{ Id: 'r-global' }]);
     await flushPromises();
     expect(draft.Grants.some((row: any) => row?.GrantCompanyId === 'c1' && row?.GrantAllCompanies === false && String(row?.RoleId?.Id || row?.RoleId) === 'r-global')).toBe(true);
