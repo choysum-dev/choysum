@@ -4,6 +4,6 @@
   "type": "module",
   "dependencies": {
     "@vue/language-core": "3.3.7",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   }
 }
