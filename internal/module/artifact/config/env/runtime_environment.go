@@ -24,16 +24,15 @@ func NewDefaultFrontendEnv(webBaseURL string, production bool) map[string]any {
 	}
 
 	return map[string]any{
-		"BASE_URL":                    baseURL,
-		"MODE":                        mode,
-		"PROD":                        production,
-		"DEV":                         !production,
-		"SSR":                         false,
-		"CHOYSUM_APP_NAME":            "Choysum",
-		"CHOYSUM_APP_VERSION":         "v0.1.0",
-		"CHOYSUM_MAINTENANCE_MODE":    false,
-		"CHOYSUM_CSRF_ENABLED":        true,
-		"CHOYSUM_ENABLE_REGISTRATION": true,
+		"BASE_URL":                 baseURL,
+		"MODE":                     mode,
+		"PROD":                     production,
+		"DEV":                      !production,
+		"SSR":                      false,
+		"CHOYSUM_APP_NAME":         "Choysum",
+		"CHOYSUM_APP_VERSION":      "v0.1.0",
+		"CHOYSUM_MAINTENANCE_MODE": false,
+		"CHOYSUM_CSRF_ENABLED":     true,
 	}
 }
 

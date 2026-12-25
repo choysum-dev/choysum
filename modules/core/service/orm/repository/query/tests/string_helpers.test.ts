@@ -25,6 +25,9 @@ test('repository string helpers route concat/lower to postgres and mssql functio
   expect((pgConcat as any).name).toBe('concat_ws');
   expect(Array.isArray((pgConcat as any).args)).toBe(true);
   expect(pg.calls.some(call => call.name === 'coalesce')).toBe(true);
+  const pgCoalesce = pg.calls.find(call => call.name === 'coalesce');
+  expect(pgCoalesce?.args?.[0]).not.toEqual({ kind: 'expr' });
+  expect(typeof (pgCoalesce?.args?.[0] as any)?.toOperationNode).toBe('function');
 
   const lowered = pgHelpers.lower({ kind: 'expr-lower' } as any);
   expect(lowered).toEqual({ kind: 'fn', name: 'lower', args: [{ kind: 'expr-lower' }] });

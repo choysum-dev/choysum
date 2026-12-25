@@ -13,7 +13,7 @@ test('userFilterRoutes host web list plus create/detail with full CRUD actions',
 
   const list = userFilterRoutes.find(r => r.name === 'UserFilterList_web') as any;
   expect(list.path).toBe('web/user-filters');
-  expect(list.meta?.resource?.defaultRoles).toEqual(['sys.admin']);
+  expect(list.meta?.resource?.defaultRoles).toEqual(['auth.admin']);
   expect(list.component).toBe(userFilterListComponent);
   expect(list.meta?.resource?.actions).toEqual([
     'web.action.user_filter_create',

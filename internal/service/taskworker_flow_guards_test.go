@@ -49,6 +49,8 @@ func TestTaskWorkerUnary_ParseAndMethodAccessFailures(t *testing.T) {
 	})
 
 	t.Run("method access failure is non retryable", func(t *testing.T) {
+		loader.Global().RegisterProto("google/protobuf/struct.proto", googleProtobufStructProto)
+		loader.Global().RegisterProto("auth/check_method_access.proto", guardACLTestProto)
 		cfg := &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()}
 		cfg.Auth.Enabled = true
 		cfg.Auth.GrpcMethodAccess = true
@@ -184,9 +186,9 @@ func TestTaskWorkerUnary_LeaseLostAndCancelAfterStart(t *testing.T) {
 		var armed atomic.Bool
 		cancelHits := make(chan struct{}, 8)
 		_, dialCtx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {
-			payload := map[string]any{"job": map[string]any{}}
+			payload := map[string]any{"result": map[string]any{}}
 			if armed.Load() {
-				payload = map[string]any{"job": map[string]any{"status": "cancelled"}}
+				payload = map[string]any{"result": map[string]any{"Status": "cancelled"}}
 				select {
 				case cancelHits <- struct{}{}:
 				default:

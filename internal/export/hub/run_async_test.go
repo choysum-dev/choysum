@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/export/proto/exportpb"
-	exportpkg "github.com/choysum-dev/choysum/pkg/export"
 	"github.com/choysum-dev/choysum/pkg/auth"
+	exportpkg "github.com/choysum-dev/choysum/pkg/export"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -46,7 +46,7 @@ func TestRunAsync_CreatesDataTransferJob_DirectionExport(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
-	h := New(Deps{
+	h := New(withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor: stubExportEnqueueExecutor{
 			result: map[string]any{
@@ -54,7 +54,7 @@ func TestRunAsync_CreatesDataTransferJob_DirectionExport(t *testing.T) {
 				"taskJobId":         "tj-1",
 			},
 		},
-	})
+	}))
 
 	resp, err := h.RunAsync(ctx, &exportpb.ExportRunAsyncRequest{
 		Run: &exportpb.ExportRunRequest{

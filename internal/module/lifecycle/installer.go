@@ -5,6 +5,7 @@ package lifecycle
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
 	"github.com/choysum-dev/choysum/internal/module/evolution/hooks"
 	"github.com/choysum-dev/choysum/internal/module/evolution/schema"
+	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
 	"github.com/choysum-dev/choysum/internal/module/plan"
 	"github.com/choysum-dev/choysum/internal/module/policy"
 	"github.com/choysum-dev/choysum/internal/persistence/sqliteretry"
@@ -35,7 +37,8 @@ type moduleInstaller struct {
 	moduleManager *ModuleManager
 	ctx           *opContext
 
-	builder module.Builder
+	builder    module.Builder
+	schemaOnly bool
 }
 
 func (m *moduleInstaller) restoreModuleIfSoftDeleted() error {
@@ -95,6 +98,9 @@ func (m *moduleInstaller) validate() error {
 }
 
 func (m *moduleInstaller) assertDependenciesInstalled() error {
+	if m.schemaOnly {
+		return m.assertDependenciesPresent()
+	}
 	// loadInstalledModuleRecord skips ensureMetaTables / migrateBaseModule. Load of
 	// core remigrates base entities and can deadlock with live Postgres traffic.
 	deps, err := policy.ResolveInstalledDependencies(m.moduleManager.loadInstalledModuleRecord, m.module)
@@ -102,6 +108,30 @@ func (m *moduleInstaller) assertDependenciesInstalled() error {
 		return err
 	}
 	m.module.Dependencies = deps
+	return nil
+}
+
+func (m *moduleInstaller) assertDependenciesPresent() error {
+	if m.module == nil || strings.TrimSpace(string(m.module.DependsStr)) == "" {
+		return nil
+	}
+	var dependsArr []string
+	if err := json.Unmarshal(m.module.DependsStr, &dependsArr); err != nil {
+		return xfmt.Errorf("error unmarshal depends: %w", err)
+	}
+	for _, dep := range dependsArr {
+		dep = strings.TrimSpace(dep)
+		if dep == "" {
+			continue
+		}
+		loaded, err := m.moduleManager.loadModuleRecord(dep)
+		if err != nil {
+			return err
+		}
+		if loaded == nil {
+			return xfmt.Errorf("dependency %s is not present; expected schema-first to persist dependencies before %s", dep, m.module.Name)
+		}
+	}
 	return nil
 }
 
@@ -139,6 +169,30 @@ func (m *moduleInstaller) install() (didInstall bool, err error) {
 	return true, nil
 }
 
+// installSchemaOnly persists IR and migrates schema without applying data or marking Installed.
+func (m *moduleInstaller) installSchemaOnly() error {
+	if m.checkModuleInstalled() {
+		return nil
+	}
+	m.schemaOnly = true
+	if err := m.validate(); err != nil {
+		return xfmt.Errorf("error validating schema-only module: %w", err)
+	}
+	var buildResult *module.BuildResult
+	persistLater := false
+	if m.builder != nil {
+		if split, ok := m.builder.(module.SplitBuilder); ok {
+			result, err := split.BuildWithoutPersist()
+			if err != nil {
+				return xfmt.Errorf("error building module: %w", err)
+			}
+			buildResult = result
+			persistLater = true
+		}
+	}
+	return m.installAfterPrepare(buildResult, persistLater)
+}
+
 // installAfterPrepare runs the install commit TX, then TX-external pre_init, then finalize.
 // Commit holds only Persist/schema/data/save; pre_init sees already-persisted IR and must not
 // extend the Required TX. If post-commit hooks fail, status is reverted to ToInstall so a
@@ -150,25 +204,30 @@ func (m *moduleInstaller) installAfterPrepare(buildResult *module.BuildResult, p
 	if m.runtimeScope == nil {
 		return xfmt.Errorf("scope is nil")
 	}
-	// Load module build script onto the executor before the commit TX so ORM
-	// initdata can resolve services without extending TX hold for Reload.
-	runtimeStarted := time.Now()
 	name := ""
 	if m.module != nil {
 		name = m.module.Name
 	}
-	if m.ctx != nil && name != "" {
-		m.ctx.reportStepStart(name, moduleStepInitdataRuntime)
+	if !m.schemaOnly {
+		// Load module build script onto the executor before the commit TX so ORM
+		// initdata can resolve services without extending TX hold for Reload.
+		runtimeStarted := time.Now()
+		if m.ctx != nil && name != "" {
+			m.ctx.reportStepStart(name, moduleStepInitdataRuntime)
+		}
+		if err := ensureInitdataRuntime(installerCompilerExecutor(m), m.runtimeScope, buildResult); err != nil {
+			return xfmt.Errorf("error preparing initdata runtime for module %s: %w", name, err)
+		}
+		logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, name, moduleStepInitdataRuntime, runtimeStarted)
 	}
-	if err := ensureInitdataRuntime(installerCompilerExecutor(m), m.runtimeScope, buildResult); err != nil {
-		return xfmt.Errorf("error preparing initdata runtime for module %s: %w", name, err)
-	}
-	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, name, moduleStepInitdataRuntime, runtimeStarted)
 	txHoldStarted := time.Now()
 	err := m.runInstallCommitTX(m.runtimeScope, m.runtimeScope.Context(), &buildResult, persistLater)
 	LogInstallOuterTxHold(m.runtimeScope.Context(), m.runtimeScope.Logger(), "module_commit", txHoldStarted, err)
 	if err != nil {
 		return err
+	}
+	if m.schemaOnly {
+		return nil
 	}
 	// Commit already marked Installed. On panic before finalize succeeds, revert so retry
 	// is not skipped as already_installed. Normal hook errors use wrapPostCommitHookError.
@@ -368,6 +427,27 @@ func (m *moduleInstaller) commitInstall(buildResult *module.BuildResult, persist
 	}
 	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, m.module.Name, moduleStepSchema, schemaStarted)
 
+	if _, err := systemidentity.EnsureSystemUser(m.runtimeScope.Context(), m.runtimeScope); err != nil {
+		return nil, xfmt.Errorf("error ensuring system user after schema for module %s: %w", m.module.Name, err)
+	}
+
+	if m.schemaOnly {
+		m.module.Status = meta.ToInstall
+		if err := sqliteretry.WithLockRetry(func() error {
+			return replaceModuleDependenciesFn(m.runtimeScope.Session(), m.module)
+		}); err != nil {
+			return nil, xfmt.Errorf("error saving schema-only module dependencies %s: %w", m.module.Name, err)
+		}
+		if err := sqliteretry.WithLockRetry(func() error {
+			return m.runtimeScope.Session().
+				Omit("Dependencies", "Dependents", "Models", "Components", "UiResources").
+				Save(m.module).Error
+		}); err != nil {
+			return nil, xfmt.Errorf("error saving schema-only module %s: %w", m.module.Name, err)
+		}
+		return buildResult, nil
+	}
+
 	applyCtx := m.runtimeScope.Context()
 	if applyCtx == nil {
 		applyCtx = context.Background()
@@ -378,6 +458,12 @@ func (m *moduleInstaller) commitInstall(buildResult *module.BuildResult, persist
 	}
 	if err := applyInitdata(applyCtx, m.runtimeScope, m.module, importpkg.CallerLifecycle, m.ctx != nil && m.ctx.withDemo, installerCompilerExecutor(m)); err != nil {
 		return nil, xfmt.Errorf("error applying data for module %s: %w", m.module.Name, err)
+	}
+	if err := expandPlatformAclFn(m.runtimeScope, installerCompilerExecutor(m), m.module); err != nil {
+		return nil, xfmt.Errorf("error expanding platform ACL for module %s: %w", m.module.Name, err)
+	}
+	if _, err := systemidentity.EnsureSystemUser(applyCtx, m.runtimeScope); err != nil {
+		return nil, xfmt.Errorf("error ensuring system user after data for module %s: %w", m.module.Name, err)
 	}
 	logModuleOperationStep(m.runtimeScope, m.ctx, plan.OpInstall, m.module.Name, moduleStepData, dataStarted)
 

@@ -1891,9 +1891,9 @@ const userActions = defineModelActions('auth.User', {
 		title    string
 	}{
 		"auth.action.user_create":  {requires: []string{"rpc:/auth.User/Create"}, title: "Create User"},
-		"auth.action.user_edit":    {requires: []string{"rpc:/auth.User/Update"}, title: "Edit User"},
-		"auth.action.user_delete":  {requires: []string{"rpc:/auth.User/Delete"}, title: "Deactivate User"},
-		"auth.action.user_restore": {requires: []string{"rpc:/auth.User/Restore"}, title: "Restore User"},
+		"auth.action.user_edit":    {requires: []string{"rpc:/auth.User/UpdateById"}, title: "Edit User"},
+		"auth.action.user_delete":  {requires: []string{"rpc:/auth.User/Delete", "rpc:/auth.User/DeleteById"}, title: "Deactivate User"},
+		"auth.action.user_restore": {requires: []string{"rpc:/auth.User/Restore", "rpc:/auth.User/RestoreById"}, title: "Restore User"},
 	}
 	for id, expectedDecl := range expected {
 		decl, ok := declByID[id]
@@ -2554,7 +2554,86 @@ func TestExtractUiResourceRelations_InfersMenuRouteAndRouteActions(t *testing.T)
 	}
 }
 
-func TestExtractUiResourceRelations_RejectsTwoMenusMappingToSameRoute(t *testing.T) {
+func TestExtractUiResourceRelations_InfersPrefixMenuRoutes(t *testing.T) {
+	module := &meta.Module{Name: "auth"}
+	pr := &parser.ParserResult{UiResourceDecls: []*parser.UiResourceDecl{
+		{ID: "auth.menu.root", Type: parser.UiResourceTypeMenu},
+		{ID: "auth.menu.user_list", Type: parser.UiResourceTypeMenu, Path: "/auth/users"},
+		{ID: "auth.menu.user_admin", Type: parser.UiResourceTypeMenu, Path: "/auth/users/admin"},
+		{ID: "auth.route.user_list", Type: parser.UiResourceTypeRoute, Path: "/auth/users"},
+		{ID: "auth.route.user_create", Type: parser.UiResourceTypeRoute, Path: "/auth/users/new"},
+		{ID: "auth.route.user_detail", Type: parser.UiResourceTypeRoute, Path: "/auth/users/:id"},
+		{ID: "auth.route.user_admin", Type: parser.UiResourceTypeRoute, Path: "/auth/users/admin"},
+		{ID: "auth.route.login", Type: parser.UiResourceTypeRoute, Path: "/login"},
+	}}
+
+	resources, warnings, err := extractUiResources(module, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resources failed: %v", err)
+	}
+	if len(warnings) != 0 {
+		t.Fatalf("expected no warnings, got %d", len(warnings))
+	}
+
+	menuRoutes, _, err := extractUiResourceRelations(resources, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resource relations failed: %v", err)
+	}
+
+	got := map[string][]string{}
+	for _, rel := range menuRoutes {
+		got[rel.RouteName] = append(got[rel.RouteName], rel.MenuName)
+	}
+	for route, menus := range got {
+		sort.Strings(menus)
+		got[route] = menus
+	}
+	if !slices.Equal(got["auth.route.user_list"], []string{"auth.menu.user_list"}) {
+		t.Fatalf("exact list route menus = %#v", got["auth.route.user_list"])
+	}
+	if !slices.Equal(got["auth.route.user_create"], []string{"auth.menu.user_list"}) {
+		t.Fatalf("create route menus = %#v", got["auth.route.user_create"])
+	}
+	if !slices.Equal(got["auth.route.user_detail"], []string{"auth.menu.user_list"}) {
+		t.Fatalf("detail route menus = %#v", got["auth.route.user_detail"])
+	}
+	if !slices.Equal(got["auth.route.user_admin"], []string{"auth.menu.user_admin", "auth.menu.user_list"}) {
+		t.Fatalf("admin route should belong to both prefix menus, got %#v", got["auth.route.user_admin"])
+	}
+	if _, ok := got["auth.route.login"]; ok {
+		t.Fatalf("login route should stay ungrouped, got %#v", got)
+	}
+}
+
+func TestExtractUiResourceRelations_LinksSharedPrefixRouteToEveryMatchingMenu(t *testing.T) {
+	module := &meta.Module{Name: "web"}
+	pr := &parser.ParserResult{UiResourceDecls: []*parser.UiResourceDecl{
+		{ID: "web.menu.props_a", Type: parser.UiResourceTypeMenu, Path: "/web/property-definitions/auth"},
+		{ID: "web.menu.props_b", Type: parser.UiResourceTypeMenu, Path: "/web/property-definitions/base"},
+		{ID: "web.route.props_a", Type: parser.UiResourceTypeRoute, Path: "/web/property-definitions/auth"},
+		{ID: "web.route.props_b", Type: parser.UiResourceTypeRoute, Path: "/web/property-definitions/base"},
+		{ID: "web.route.props_shared", Type: parser.UiResourceTypeRoute, Path: "/web/property-definitions/:app/new"},
+	}}
+
+	resources, _, err := extractUiResources(module, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resources failed: %v", err)
+	}
+	menuRoutes, _, err := extractUiResourceRelations(resources, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resource relations failed: %v", err)
+	}
+	got := map[string][]string{}
+	for _, rel := range menuRoutes {
+		got[rel.RouteName] = append(got[rel.RouteName], rel.MenuName)
+	}
+	sort.Strings(got["web.route.props_shared"])
+	if !slices.Equal(got["web.route.props_shared"], []string{"web.menu.props_a", "web.menu.props_b"}) {
+		t.Fatalf("shared create route menus = %#v", got["web.route.props_shared"])
+	}
+}
+
+func TestExtractUiResourceRelations_AllowsTwoMenusMappingToSameRoute(t *testing.T) {
 	module := &meta.Module{Name: "web"}
 	pr := &parser.ParserResult{UiResourceDecls: []*parser.UiResourceDecl{
 		{ID: "base.menu.terminology_core", Type: parser.UiResourceTypeMenu, Path: "/web/terminology/core"},
@@ -2566,12 +2645,61 @@ func TestExtractUiResourceRelations_RejectsTwoMenusMappingToSameRoute(t *testing
 	if err != nil {
 		t.Fatalf("extract ui resources failed: %v", err)
 	}
-	_, _, err = extractUiResourceRelations(resources, []*parser.ParserResult{pr})
-	if err == nil {
-		t.Fatal("expected UI_VAL_009 when two menus share one route path")
+	menuRoutes, _, err := extractUiResourceRelations(resources, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resource relations failed: %v", err)
 	}
-	if !strings.Contains(err.Error(), "[UI_VAL_009]") {
-		t.Fatalf("expected UI_VAL_009 in error, got: %v", err)
+	got := make([]string, 0, len(menuRoutes))
+	for _, rel := range menuRoutes {
+		if rel.RouteName != "core.route.terminology_list" {
+			t.Fatalf("unexpected relation: %#v", rel)
+		}
+		got = append(got, rel.MenuName)
+	}
+	sort.Strings(got)
+	if !slices.Equal(got, []string{"base.menu.terminology_core", "web.menu.terminology_core"}) {
+		t.Fatalf("shared path menus = %#v", got)
+	}
+}
+
+func TestPersistModuleUiResources_UpdatesTitleTextOnConflict(t *testing.T) {
+	testRuntimeScope := newTestScopeWithDB(t)
+	tenv, ok := testRuntimeScope.(*testScope)
+	if !ok {
+		t.Fatalf("unexpected env type")
+	}
+	if err := tenv.db.AutoMigrate(&meta.UiResource{}, &meta.UiResourceMenuRoute{}, &meta.UiResourceRouteAction{}); err != nil {
+		t.Fatalf("automigrate failed: %v", err)
+	}
+
+	b := &WebModuleBuilder{runtimeScope: tenv}
+	moduleID := "m_sandbox"
+	first := []*meta.UiResource{{
+		Name:  "sandbox.menu.root",
+		Type:  meta.UiResourceTypeMenu,
+		Title: "Sandbox",
+	}}
+	if err := b.persistModuleUiResources(moduleID, first, nil, nil); err != nil {
+		t.Fatalf("first persist failed: %v", err)
+	}
+
+	titleText := []byte(`{"src":"Sandbox","module":"sandbox","scope":"web/menu/menus","kind":"literal"}`)
+	second := []*meta.UiResource{{
+		Name:      "sandbox.menu.root",
+		Type:      meta.UiResourceTypeMenu,
+		Title:     "Sandbox",
+		TitleText: titleText,
+	}}
+	if err := b.persistModuleUiResources(moduleID, second, nil, nil); err != nil {
+		t.Fatalf("second persist failed: %v", err)
+	}
+
+	var row meta.UiResource
+	if err := tenv.db.Where("name = ?", "sandbox.menu.root").First(&row).Error; err != nil {
+		t.Fatalf("load persisted menu failed: %v", err)
+	}
+	if string(row.TitleText) != string(titleText) {
+		t.Fatalf("title_text = %s, want %s", row.TitleText, titleText)
 	}
 }
 
@@ -2862,7 +2990,7 @@ func TestPersist_IntegratesUiResourcesComponentsAndWarnings(t *testing.T) {
 	}).Error; err != nil {
 		t.Fatalf("seed service failed: %v", err)
 	}
-	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "base.user").Error; err != nil {
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "auth.user").Error; err != nil {
 		t.Fatalf("seed auth_role failed: %v", err)
 	}
 
@@ -2882,7 +3010,7 @@ func TestPersist_IntegratesUiResourcesComponentsAndWarnings(t *testing.T) {
 				Path: insidePath,
 			},
 			UiResourceDecls: []*parser.UiResourceDecl{
-				{ID: "auth.menu.dashboard", Type: parser.UiResourceTypeMenu, Path: "/auth/dashboard", DefaultRoles: []string{"base.user"}},
+				{ID: "auth.menu.dashboard", Type: parser.UiResourceTypeMenu, Path: "/auth/dashboard", DefaultRoles: []string{"auth.user"}},
 				{ID: "auth.route.dashboard", Type: parser.UiResourceTypeRoute, Path: "/auth/dashboard", Actions: []string{"auth.action.dashboard_read"}},
 				{ID: "auth.action.dashboard_read", Type: parser.UiResourceTypeAction, Requires: []string{"rpc:/crm.Lead/read"}},
 			},
@@ -2961,7 +3089,7 @@ func TestPersist_IntegratesUiResourcesComponentsAndWarnings(t *testing.T) {
 		t.Fatalf("query default role grants failed: %v", err)
 	}
 	if len(grants) != 1 || grants[0].RoleId.String != "role_user" {
-		t.Fatalf("expected one default role grant for base.user, got %#v", grants)
+		t.Fatalf("expected one default role grant for auth.user, got %#v", grants)
 	}
 
 	logOutput := logs.String()
@@ -3523,6 +3651,37 @@ func TestExtractUiResources_DanglingParentWarnsAndFallsBack(t *testing.T) {
 	}
 }
 
+func TestExtractUiResources_RouteMissingRequiresWarns(t *testing.T) {
+	module := &meta.Module{Name: "base"}
+
+	pr := &parser.ParserResult{UiResourceDecls: []*parser.UiResourceDecl{
+		{
+			ID:       "base.route.company_list",
+			Type:     parser.UiResourceTypeRoute,
+			Path:     "/base/companies",
+			PageKind: "collection",
+			Model:    "base.Company",
+		},
+	}}
+
+	resources, warnings, err := extractUiResources(module, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("extract ui resources failed: %v", err)
+	}
+	if len(resources) != 1 {
+		t.Fatalf("expected 1 resource, got %d", len(resources))
+	}
+	if len(warnings) == 0 {
+		t.Fatalf("expected UI_VAL_010 warning")
+	}
+	if warnings[0].code != "UI_VAL_010" {
+		t.Fatalf("expected UI_VAL_010, got %s", warnings[0].code)
+	}
+	if !strings.Contains(warnings[0].message, "[UI_VAL_010]") {
+		t.Fatalf("expected UI_VAL_010 in message, got: %s", warnings[0].message)
+	}
+}
+
 func TestExtractUiResources_ParserWarningCarriesCodeAndHint(t *testing.T) {
 	module := &meta.Module{Name: "auth"}
 
@@ -3601,7 +3760,7 @@ func TestExtractUiResources_ExternalLeafMenuDoesNotRequireRouteMatch(t *testing.
 	}
 }
 
-func TestExtractUiResources_ActionWithRequiresCannotDeclareDefaultRoles(t *testing.T) {
+func TestExtractUiResources_ActionWithRequiresCanDeclareDefaultRoles(t *testing.T) {
 	module := &meta.Module{Name: "auth"}
 
 	pr := &parser.ParserResult{UiResourceDecls: []*parser.UiResourceDecl{
@@ -3609,13 +3768,16 @@ func TestExtractUiResources_ActionWithRequiresCannotDeclareDefaultRoles(t *testi
 			ID:           "auth.action.user_export",
 			Type:         parser.UiResourceTypeAction,
 			Requires:     []string{"rpc:/auth.User/Export"},
-			DefaultRoles: []string{"base.user"},
+			DefaultRoles: []string{"auth.user"},
 		},
 	}}
 
-	_, _, err := extractUiResources(module, []*parser.ParserResult{pr})
-	if err == nil {
-		t.Fatalf("expected action defaultRoles validation error")
+	resources, _, err := extractUiResources(module, []*parser.ParserResult{pr})
+	if err != nil {
+		t.Fatalf("expected action with requires and defaultRoles to pass, got %v", err)
+	}
+	if len(resources) != 1 {
+		t.Fatalf("expected 1 resource, got %d", len(resources))
 	}
 }
 
@@ -3627,7 +3789,7 @@ func TestExtractUiResources_ActionWithoutRequiresCanDeclareDefaultRoles(t *testi
 			ID:           "auth.action.user_tour",
 			Type:         parser.UiResourceTypeAction,
 			Requires:     []string{},
-			DefaultRoles: []string{"base.user"},
+			DefaultRoles: []string{"auth.user"},
 		},
 	}}
 
@@ -3651,13 +3813,13 @@ func TestExtractUiResources_MenuAndRoutePreserveBaselineDefaultRoles(t *testing.
 			ID:           "web.menu.sample",
 			Type:         parser.UiResourceTypeMenu,
 			Path:         "/sample",
-			DefaultRoles: []string{"base.user"},
+			DefaultRoles: []string{"auth.user"},
 		},
 		{
 			ID:           "web.route.sample",
 			Type:         parser.UiResourceTypeRoute,
 			Path:         "sample",
-			DefaultRoles: []string{"base.user"},
+			DefaultRoles: []string{"auth.user"},
 		},
 	}}
 
@@ -3680,10 +3842,10 @@ func TestExtractUiResources_MenuAndRoutePreserveBaselineDefaultRoles(t *testing.
 		defaultRolesByName[resource.Name] = parseJSONStrings(resource.DefaultRoles)
 	}
 
-	if !slices.Equal(defaultRolesByName["web.menu.sample"], []string{"base.user"}) {
+	if !slices.Equal(defaultRolesByName["web.menu.sample"], []string{"auth.user"}) {
 		t.Fatalf("unexpected menu defaultRoles: %v", defaultRolesByName["web.menu.sample"])
 	}
-	if !slices.Equal(defaultRolesByName["web.route.sample"], []string{"base.user"}) {
+	if !slices.Equal(defaultRolesByName["web.route.sample"], []string{"auth.user"}) {
 		t.Fatalf("unexpected route defaultRoles: %v", defaultRolesByName["web.route.sample"])
 	}
 
@@ -3767,21 +3929,21 @@ func TestCollectUiResourceDefaultRoleRows_BuildsDistinctRows(t *testing.T) {
 			BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}},
 			Name:      "auth.menu.root",
 			DefaultRoles: []byte(`[
-"base.user",
-"base.user",
-"sys.admin"
+"auth.user",
+"auth.user",
+"auth.admin"
 ]`),
 		},
 		{
 			BaseModel:    meta.BaseModel{Id: sql.NullString{String: "ui_2", Valid: true}},
 			Name:         "auth.route.home",
-			DefaultRoles: []byte(`["base.user"]`),
+			DefaultRoles: []byte(`["auth.user"]`),
 		},
 	}
 
 	rows, err := collectUiResourceDefaultRoleRows(uiResources, map[string]string{
-		"base.user": "role_base_user",
-		"sys.admin": "role_sys_admin",
+		"auth.user": "role_user",
+		"auth.admin": "role_admin",
 	}, nil)
 	if err != nil {
 		t.Fatalf("collectUiResourceDefaultRoleRows returned error: %v", err)
@@ -3793,40 +3955,40 @@ func TestCollectUiResourceDefaultRoleRows_BuildsDistinctRows(t *testing.T) {
 	pairSet := map[string]bool{}
 	for _, row := range rows {
 		pairSet[row.RoleId.String+"/"+row.MetaUiResourceId.String] = true
-		if strings.TrimSpace(row.Mode) != "allow" {
-			t.Fatalf("expected defaultRoles seed mode allow, got %q", row.Mode)
+		if !row.Allow {
+			t.Fatalf("expected defaultRoles seed allow, got %#v", row.Allow)
 		}
 	}
 
-	if !pairSet["role_base_user/ui_1"] {
-		t.Fatalf("expected base.user grant for ui_1")
+	if !pairSet["role_user/ui_1"] {
+		t.Fatalf("expected auth.user grant for ui_1")
 	}
-	if !pairSet["role_sys_admin/ui_1"] {
-		t.Fatalf("expected sys.admin grant for ui_1")
+	if !pairSet["role_admin/ui_1"] {
+		t.Fatalf("expected auth.admin grant for ui_1")
 	}
-	if !pairSet["role_base_user/ui_2"] {
-		t.Fatalf("expected base.user grant for ui_2")
+	if !pairSet["role_user/ui_2"] {
+		t.Fatalf("expected auth.user grant for ui_2")
 	}
 
 	skipped, err := collectUiResourceDefaultRoleRows(uiResources, map[string]string{
-		"base.user": "role_base_user",
-		"sys.admin": "role_sys_admin",
-	}, map[string]bool{"role_sys_admin": true})
+		"auth.user": "role_user",
+		"auth.admin": "role_admin",
+	}, map[string]bool{"role_admin": true})
 	if err != nil {
 		t.Fatalf("collectUiResourceDefaultRoleRows with skip returned error: %v", err)
 	}
 	if len(skipped) != 2 {
-		t.Fatalf("expected 2 rows after skipping sys.admin, got %d", len(skipped))
+		t.Fatalf("expected 2 rows after skipping auth.admin, got %d", len(skipped))
 	}
 	skippedPairs := map[string]bool{}
 	for _, row := range skipped {
-		if row.RoleId.String == "role_sys_admin" {
-			t.Fatalf("sys.admin grant should have been skipped, got %#v", row)
+		if row.RoleId.String == "role_admin" {
+			t.Fatalf("auth.admin grant should have been skipped, got %#v", row)
 		}
 		skippedPairs[row.RoleId.String+"/"+row.MetaUiResourceId.String] = true
 	}
-	if !skippedPairs["role_base_user/ui_1"] || !skippedPairs["role_base_user/ui_2"] {
-		t.Fatalf("expected only base.user grants after skip, got %#v", skippedPairs)
+	if !skippedPairs["role_user/ui_1"] || !skippedPairs["role_user/ui_2"] {
+		t.Fatalf("expected only auth.user grants after skip, got %#v", skippedPairs)
 	}
 }
 
@@ -3835,7 +3997,7 @@ func TestCollectUiResourceDefaultRoleRows_MissingRoleFails(t *testing.T) {
 		{
 			BaseModel:    meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}},
 			Name:         "auth.menu.root",
-			DefaultRoles: []byte(`["base.user"]`),
+			DefaultRoles: []byte(`["auth.user"]`),
 		},
 	}
 
@@ -3843,7 +4005,7 @@ func TestCollectUiResourceDefaultRoleRows_MissingRoleFails(t *testing.T) {
 	if err == nil {
 		t.Fatalf("expected missing role error")
 	}
-	if !strings.Contains(err.Error(), `defaultRoles role "base.user" not found`) {
+	if !strings.Contains(err.Error(), `defaultRoles role "auth.user" not found`) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -4286,8 +4448,8 @@ func TestReplaceUiResourceRelationsReplacesAndDedupesRows(t *testing.T) {
 	}).Error; err != nil {
 		t.Fatalf("seed menu route relation: %v", err)
 	}
-	// Leftover link from a menu outside the module id set onto route_1 — must be
-	// cleared before insert (unique route_ui_resource_id).
+	// Leftover link from a menu outside the module id set onto route_1 is cleared
+	// because this module owns route_1.
 	if err := testRuntimeScope.db.Create(&meta.UiResource{
 		BaseModel: meta.BaseModel{Id: sql.NullString{String: "menu_foreign", Valid: true}},
 		Name:      "foreign.menu.home",
@@ -4321,7 +4483,7 @@ func TestReplaceUiResourceRelationsReplacesAndDedupesRows(t *testing.T) {
 		[]uiResourceMenuRouteRef{
 			{MenuName: "menu.root", RouteName: "route.home"},
 			{MenuName: "menu.root", RouteName: "route.home"},
-			{MenuName: "menu.other", RouteName: "route.home"}, // same route → skipped by seenRouteIDs
+			{MenuName: "menu.other", RouteName: "route.home"},
 			{MenuName: "route.home", RouteName: "menu.root"},
 		},
 		[]uiResourceRouteActionRef{{RouteName: "route.home", ActionName: "action.save"}, {RouteName: "route.home", ActionName: "action.save"}, {RouteName: "menu.root", ActionName: "action.save"}},
@@ -4334,7 +4496,9 @@ func TestReplaceUiResourceRelationsReplacesAndDedupesRows(t *testing.T) {
 	if err := testRuntimeScope.db.Order("menu_ui_resource_id, route_ui_resource_id").Find(&menuRoutes).Error; err != nil {
 		t.Fatalf("query menu route rows: %v", err)
 	}
-	if len(menuRoutes) != 1 || menuRoutes[0].MenuUiResourceId.String != "menu_1" || menuRoutes[0].RouteUiResourceId.String != "route_1" {
+	if len(menuRoutes) != 2 ||
+		menuRoutes[0].MenuUiResourceId.String != "menu_1" || menuRoutes[0].RouteUiResourceId.String != "route_1" ||
+		menuRoutes[1].MenuUiResourceId.String != "menu_2" || menuRoutes[1].RouteUiResourceId.String != "route_1" {
 		t.Fatalf("unexpected menu route rows: %#v", menuRoutes)
 	}
 
@@ -4389,7 +4553,7 @@ func TestDeleteMenuRoutesForRouteIDs(t *testing.T) {
 	}
 }
 
-func TestReplaceUiResourceRelationsPropagatesRouteDeleteError(t *testing.T) {
+func TestReplaceUiResourceRelationsPropagatesRelationDeleteError(t *testing.T) {
 	testRuntimeScope := newTestScopeWithDB(t).(*testScope)
 	if err := testRuntimeScope.db.AutoMigrate(&meta.UiResource{}, &meta.UiResourceMenuRoute{}, &meta.UiResourceRouteAction{}); err != nil {
 		t.Fatalf("auto migrate failed: %v", err)
@@ -4403,22 +4567,20 @@ func TestReplaceUiResourceRelationsPropagatesRouteDeleteError(t *testing.T) {
 			t.Fatalf("create resource %s: %v", resource.Name, err)
 		}
 	}
-	orig := deleteMenuRoutesForRouteIDsFn
-	deleteMenuRoutesForRouteIDsFn = func(_ *scope.Session, _ []string) error {
-		return errors.New("forced route delete failure")
+	if err := testRuntimeScope.db.Migrator().DropTable(&meta.UiResourceMenuRoute{}); err != nil {
+		t.Fatalf("drop menu route table: %v", err)
 	}
-	t.Cleanup(func() { deleteMenuRoutesForRouteIDsFn = orig })
 	err := b.replaceUiResourceRelations(
 		[]string{"menu_1", "route_1"},
 		[]uiResourceMenuRouteRef{{MenuName: "menu.root", RouteName: "route.home"}},
 		nil,
 	)
-	if err == nil || !strings.Contains(err.Error(), "forced route delete failure") {
-		t.Fatalf("expected forced route delete failure, got %v", err)
+	if err == nil {
+		t.Fatal("expected relation delete error when menu_route table is missing")
 	}
 }
 
-func TestReplaceUiResourceRelationsSkipsDuplicateRouteIDs(t *testing.T) {
+func TestReplaceUiResourceRelationsPersistsMultipleMenusPerRoute(t *testing.T) {
 	testRuntimeScope := newTestScopeWithDB(t).(*testScope)
 	if err := testRuntimeScope.db.AutoMigrate(&meta.UiResource{}, &meta.UiResourceMenuRoute{}, &meta.UiResourceRouteAction{}); err != nil {
 		t.Fatalf("auto migrate failed: %v", err)
@@ -4437,18 +4599,20 @@ func TestReplaceUiResourceRelationsSkipsDuplicateRouteIDs(t *testing.T) {
 		[]string{"menu_1", "menu_2", "route_1"},
 		[]uiResourceMenuRouteRef{
 			{MenuName: "menu.root", RouteName: "route.home"},
-			{MenuName: "menu.other", RouteName: "route.home"}, // same route_id → seenRouteIDs skip
+			{MenuName: "menu.other", RouteName: "route.home"},
 		},
 		nil,
 	); err != nil {
 		t.Fatalf("replaceUiResourceRelations: %v", err)
 	}
 	var menuRoutes []meta.UiResourceMenuRoute
-	if err := testRuntimeScope.db.Find(&menuRoutes).Error; err != nil {
+	if err := testRuntimeScope.db.Order("menu_ui_resource_id").Find(&menuRoutes).Error; err != nil {
 		t.Fatalf("query menu routes: %v", err)
 	}
-	if len(menuRoutes) != 1 || menuRoutes[0].MenuUiResourceId.String != "menu_1" {
-		t.Fatalf("expected only first MENU→ROUTE winner, got %#v", menuRoutes)
+	if len(menuRoutes) != 2 ||
+		menuRoutes[0].MenuUiResourceId.String != "menu_1" ||
+		menuRoutes[1].MenuUiResourceId.String != "menu_2" {
+		t.Fatalf("expected both MENU→ROUTE rows, got %#v", menuRoutes)
 	}
 }
 
@@ -4493,12 +4657,12 @@ func TestPersistUiResourceDefaultRolesInsertsAndDedupes(t *testing.T) {
 	}
 	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
 
-	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?), (?, ?)`, "role_user", "base.user", "role_admin", "sys.admin").Error; err != nil {
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?), (?, ?)`, "role_user", "auth.user", "role_admin", "auth.admin").Error; err != nil {
 		t.Fatalf("seed auth_role failed: %v", err)
 	}
 	resources := []*meta.UiResource{
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["base.user","base.user","sys.admin"]`)},
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_2", Valid: true}}, Name: "route.home", DefaultRoles: []byte(`["base.user"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["auth.user","auth.user","auth.admin"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_2", Valid: true}}, Name: "route.home", DefaultRoles: []byte(`["auth.user"]`)},
 	}
 
 	if err := b.persistUiResourceDefaultRoles(resources); err != nil {
@@ -4518,8 +4682,8 @@ func TestPersistUiResourceDefaultRolesInsertsAndDedupes(t *testing.T) {
 	seen := map[string]bool{}
 	for _, row := range rows {
 		seen[row.RoleId.String+"/"+row.MetaUiResourceId.String] = true
-		if row.Mode != "allow" {
-			t.Fatalf("expected allow mode, got %#v", row)
+		if !row.Allow {
+			t.Fatalf("expected allow grant, got %#v", row)
 		}
 	}
 	for _, key := range []string{"role_admin/ui_1", "role_user/ui_1", "role_user/ui_2"} {
@@ -4541,19 +4705,19 @@ func TestPersistUiResourceDefaultRolesSkipsRolesWithGlobalAllow(t *testing.T) {
 	}
 	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
 
-	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?), (?, ?)`, "role_user", "base.user", "role_admin", "sys.admin").Error; err != nil {
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?), (?, ?)`, "role_user", "auth.user", "role_admin", "auth.admin").Error; err != nil {
 		t.Fatalf("seed auth_role failed: %v", err)
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 		RoleId: sql.NullString{String: "role_admin", Valid: true},
-		Mode:   "allow",
+		Allow:  true,
 	}).Error; err != nil {
 		t.Fatalf("seed global allow failed: %v", err)
 	}
 
 	resources := []*meta.UiResource{
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["base.user","sys.admin"]`)},
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_2", Valid: true}}, Name: "route.home", DefaultRoles: []byte(`["sys.admin"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["auth.user","auth.admin"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_2", Valid: true}}, Name: "route.home", DefaultRoles: []byte(`["auth.admin"]`)},
 	}
 	if err := b.persistUiResourceDefaultRoles(resources); err != nil {
 		t.Fatalf("persistUiResourceDefaultRoles returned error: %v", err)
@@ -4564,7 +4728,7 @@ func TestPersistUiResourceDefaultRolesSkipsRolesWithGlobalAllow(t *testing.T) {
 		t.Fatalf("query auth_role_ui_resource failed: %v", err)
 	}
 	if len(rows) != 2 {
-		t.Fatalf("expected global allow + one base.user grant, got %d (%#v)", len(rows), rows)
+		t.Fatalf("expected global allow + one auth.user grant, got %d (%#v)", len(rows), rows)
 	}
 	seen := map[string]bool{}
 	for _, row := range rows {
@@ -4575,13 +4739,74 @@ func TestPersistUiResourceDefaultRolesSkipsRolesWithGlobalAllow(t *testing.T) {
 		seen[key] = true
 	}
 	if !seen["role_admin/"] {
-		t.Fatalf("expected sys.admin global allow to remain, got %#v", rows)
+		t.Fatalf("expected auth.admin global allow to remain, got %#v", rows)
 	}
 	if !seen["role_user/ui_1"] {
-		t.Fatalf("expected base.user resource grant, got %#v", rows)
+		t.Fatalf("expected auth.user resource grant, got %#v", rows)
 	}
 	if seen["role_admin/ui_1"] || seen["role_admin/ui_2"] {
-		t.Fatalf("sys.admin with global allow must not receive per-resource defaultRoles, got %#v", rows)
+		t.Fatalf("auth.admin with global allow must not receive per-resource defaultRoles, got %#v", rows)
+	}
+}
+
+func TestPersistUiResourceDefaultRolesSeedsMethodFromRequires(t *testing.T) {
+	testRuntimeScope := newTestScopeWithDB(t).(*testScope)
+	mustExec(t, testRuntimeScope.db, `CREATE TABLE auth_role (id TEXT PRIMARY KEY, code TEXT)`)
+	mustExec(t, testRuntimeScope.db, `CREATE TABLE meta_application (id TEXT PRIMARY KEY, name TEXT, deleted_at DATETIME)`)
+	mustExec(t, testRuntimeScope.db, `CREATE TABLE meta_model (id TEXT PRIMARY KEY, name TEXT, application TEXT, deleted_at DATETIME)`)
+	mustExec(t, testRuntimeScope.db, `CREATE TABLE meta_service (id TEXT PRIMARY KEY, name TEXT, model_id TEXT, deleted_at DATETIME)`)
+	if err := testRuntimeScope.db.AutoMigrate(&roleUiResourceGrantRow{}, &roleMethodAccessGrantRow{}); err != nil {
+		t.Fatalf("automigrate grant tables failed: %v", err)
+	}
+	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
+
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?), (?, ?)`, "role_user", "auth.user", "role_admin", "auth.admin").Error; err != nil {
+		t.Fatalf("seed auth_role failed: %v", err)
+	}
+	if err := testRuntimeScope.db.Exec(`INSERT INTO meta_model (id, name, application) VALUES (?, ?, ?)`, "model_user", "User", "auth").Error; err != nil {
+		t.Fatalf("seed meta_model failed: %v", err)
+	}
+	if err := testRuntimeScope.db.Exec(`INSERT INTO meta_service (id, name, model_id) VALUES (?, ?, ?)`, "svc_search", "Search", "model_user").Error; err != nil {
+		t.Fatalf("seed meta_service failed: %v", err)
+	}
+	if err := testRuntimeScope.db.Table("auth_role_method_access").Create(&roleMethodAccessGrantRow{
+		RoleId: sql.NullString{String: "role_admin", Valid: true},
+		Allow:  true,
+		Source: "manual",
+	}).Error; err != nil {
+		t.Fatalf("seed auth.admin global Method allow failed: %v", err)
+	}
+
+	resources := []*meta.UiResource{
+		{
+			BaseModel:    meta.BaseModel{Id: sql.NullString{String: "ui_route", Valid: true}},
+			Name:         "auth.route.user_list",
+			Requires:     []byte(`["rpc:/auth.User/Search"]`),
+			DefaultRoles: []byte(`["auth.user","auth.admin"]`),
+		},
+	}
+	if err := b.persistUiResourceDefaultRoles(resources); err != nil {
+		t.Fatalf("persistUiResourceDefaultRoles returned error: %v", err)
+	}
+
+	var methodRows []roleMethodAccessGrantRow
+	if err := testRuntimeScope.db.Table("auth_role_method_access").Order("role_id").Find(&methodRows).Error; err != nil {
+		t.Fatalf("query auth_role_method_access failed: %v", err)
+	}
+	if len(methodRows) != 2 {
+		t.Fatalf("expected auth.admin global allow + auth.user Search allow, got %d (%#v)", len(methodRows), methodRows)
+	}
+	foundUserSearch := false
+	for _, row := range methodRows {
+		if row.RoleId.String == "role_user" && row.MetaServiceId.String == "svc_search" && row.Allow {
+			foundUserSearch = true
+		}
+		if row.RoleId.String == "role_admin" && row.MetaServiceId.Valid {
+			t.Fatalf("auth.admin with global Method allow must not receive per-service defaultRoles, got %#v", methodRows)
+		}
+	}
+	if !foundUserSearch {
+		t.Fatalf("expected auth.user Search Method allow, got %#v", methodRows)
 	}
 }
 
@@ -4589,7 +4814,7 @@ func TestPersistUiResourceDefaultRolesSkipsWhenAuthTablesMissing(t *testing.T) {
 	testRuntimeScope := newTestScopeWithDB(t).(*testScope)
 	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
 	resources := []*meta.UiResource{
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["base.user"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["auth.user"]`)},
 	}
 
 	if err := b.persistUiResourceDefaultRoles(resources); err != nil {
@@ -4609,8 +4834,8 @@ func TestDeleteUiResourceGrantsByIDsRemovesMatchingRows(t *testing.T) {
 	}
 
 	seed := []roleUiResourceGrantRow{
-		{RoleId: sql.NullString{String: "role_a", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_drop", Valid: true}},
-		{RoleId: sql.NullString{String: "role_b", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_keep", Valid: true}},
+		{RoleId: sql.NullString{String: "role_a", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_drop", Valid: true}},
+		{RoleId: sql.NullString{String: "role_b", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_keep", Valid: true}},
 	}
 	for i := range seed {
 		if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&seed[i]).Error; err != nil {
@@ -4657,8 +4882,8 @@ func TestPersistModuleUiResourcesRemovesGrantsOnEmptyAndPrune(t *testing.T) {
 		}
 	}
 	for _, grant := range []roleUiResourceGrantRow{
-		{RoleId: sql.NullString{String: "role_keep", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_keep", Valid: true}},
-		{RoleId: sql.NullString{String: "role_drop", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_drop", Valid: true}},
+		{RoleId: sql.NullString{String: "role_keep", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_keep", Valid: true}},
+		{RoleId: sql.NullString{String: "role_drop", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_drop", Valid: true}},
 	} {
 		row := grant
 		if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&row).Error; err != nil {
@@ -4697,7 +4922,7 @@ func TestPersistUiResourceDefaultRolesPurgesSoftDeletedPairsInBatches(t *testing
 		t.Fatalf("automigrate auth_role_ui_resource failed: %v", err)
 	}
 	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
-	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "base.user").Error; err != nil {
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "auth.user").Error; err != nil {
 		t.Fatalf("seed auth_role failed: %v", err)
 	}
 
@@ -4708,11 +4933,11 @@ func TestPersistUiResourceDefaultRolesPurgesSoftDeletedPairsInBatches(t *testing
 		resources = append(resources, &meta.UiResource{
 			BaseModel:    meta.BaseModel{Id: sql.NullString{String: uiID, Valid: true}},
 			Name:         "menu." + uiID,
-			DefaultRoles: []byte(`["base.user"]`),
+			DefaultRoles: []byte(`["auth.user"]`),
 		})
 		if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 			RoleId:           sql.NullString{String: "role_user", Valid: true},
-			Mode:             "allow",
+			Allow:            true,
 			MetaUiResourceId: sql.NullString{String: uiID, Valid: true},
 		}).Error; err != nil {
 			t.Fatalf("seed grant %s: %v", uiID, err)
@@ -4742,12 +4967,12 @@ func TestPersistUiResourceDefaultRolesPurgesSoftDeletedPairs(t *testing.T) {
 	}
 	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
 
-	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "base.user").Error; err != nil {
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "auth.user").Error; err != nil {
 		t.Fatalf("seed auth_role failed: %v", err)
 	}
 	tombstone := roleUiResourceGrantRow{
 		RoleId:           sql.NullString{String: "role_user", Valid: true},
-		Mode:             "allow",
+		Allow:            true,
 		MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true},
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&tombstone).Error; err != nil {
@@ -4761,7 +4986,7 @@ func TestPersistUiResourceDefaultRolesPurgesSoftDeletedPairs(t *testing.T) {
 	}
 	unrelated := roleUiResourceGrantRow{
 		RoleId:           sql.NullString{String: "role_user", Valid: true},
-		Mode:             "allow",
+		Allow:            true,
 		MetaUiResourceId: sql.NullString{String: "ui_other", Valid: true},
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&unrelated).Error; err != nil {
@@ -4775,7 +5000,7 @@ func TestPersistUiResourceDefaultRolesPurgesSoftDeletedPairs(t *testing.T) {
 	}
 
 	resources := []*meta.UiResource{
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["base.user"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["auth.user"]`)},
 	}
 	if err := b.persistUiResourceDefaultRoles(resources); err != nil {
 		t.Fatalf("persistUiResourceDefaultRoles: %v", err)
@@ -4804,15 +5029,15 @@ func TestFilterNewUiResourceDefaultRoleRowsEdgeCases(t *testing.T) {
 	mustExec(t, testRuntimeScope.db, `CREATE TABLE auth_role_ui_resource (
 		id TEXT PRIMARY KEY,
 		role_id TEXT NOT NULL,
-		mode TEXT NOT NULL DEFAULT 'allow',
+		allow INTEGER NOT NULL DEFAULT 1,
 		meta_ui_resource_id TEXT,
 		deleted_at DATETIME
 	)`)
 	session := testRuntimeScope.Session()
 
 	empty, err := filterNewUiResourceDefaultRoleRows(session, []roleUiResourceGrantRow{
-		{RoleId: sql.NullString{String: "role_a", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "   ", Valid: true}},
-		{RoleId: sql.NullString{String: "role_b", Valid: true}, Mode: "allow"},
+		{RoleId: sql.NullString{String: "role_a", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "   ", Valid: true}},
+		{RoleId: sql.NullString{String: "role_b", Valid: true}, Allow: true},
 	})
 	if err != nil {
 		t.Fatalf("empty resource ids: %v", err)
@@ -4822,16 +5047,16 @@ func TestFilterNewUiResourceDefaultRoleRowsEdgeCases(t *testing.T) {
 	}
 
 	if err := testRuntimeScope.db.Exec(
-		`INSERT INTO auth_role_ui_resource (id, role_id, mode, meta_ui_resource_id) VALUES (?, ?, 'allow', ?)`,
+		`INSERT INTO auth_role_ui_resource (id, role_id, allow, meta_ui_resource_id) VALUES (?, ?, 1, ?)`,
 		"g1", "role_user", "ui_1",
 	).Error; err != nil {
 		t.Fatalf("seed live grant: %v", err)
 	}
 	filtered, err := filterNewUiResourceDefaultRoleRows(session, []roleUiResourceGrantRow{
-		{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
-		{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
-		{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_2", Valid: true}},
-		{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "", Valid: true}},
+		{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
+		{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
+		{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_2", Valid: true}},
+		{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "", Valid: true}},
 	})
 	if err != nil {
 		t.Fatalf("filter live pairs: %v", err)
@@ -4842,7 +5067,7 @@ func TestFilterNewUiResourceDefaultRoleRowsEdgeCases(t *testing.T) {
 
 	mustExec(t, testRuntimeScope.db, `DROP TABLE auth_role_ui_resource`)
 	if _, err := filterNewUiResourceDefaultRoleRows(session, []roleUiResourceGrantRow{
-		{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
+		{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
 	}); err == nil || !strings.Contains(err.Error(), "query existing defaultRoles grants failed") {
 		t.Fatalf("expected query failure after drop, got %v", err)
 	}
@@ -4854,13 +5079,13 @@ func TestPersistUiResourceDefaultRolesFilterErrorWithoutUniqueIndex(t *testing.T
 	mustExec(t, testRuntimeScope.db, `CREATE TABLE auth_role_ui_resource (
 		id TEXT PRIMARY KEY,
 		role_id TEXT,
-		mode TEXT NOT NULL DEFAULT 'allow',
+		allow INTEGER NOT NULL DEFAULT 1,
 		meta_application_id TEXT,
 		meta_ui_resource_id TEXT,
 		deleted_at DATETIME
 	)`)
 	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
-	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "base.user").Error; err != nil {
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "auth.user").Error; err != nil {
 		t.Fatalf("seed auth_role: %v", err)
 	}
 	prev := filterNewUiResourceDefaultRoleRowsFn
@@ -4869,7 +5094,7 @@ func TestPersistUiResourceDefaultRolesFilterErrorWithoutUniqueIndex(t *testing.T
 	}
 	t.Cleanup(func() { filterNewUiResourceDefaultRoleRowsFn = prev })
 	err := b.persistUiResourceDefaultRoles([]*meta.UiResource{
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["base.user"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["auth.user"]`)},
 	})
 	if err == nil || !strings.Contains(err.Error(), "forced filter failure") {
 		t.Fatalf("expected forced filter error, got %v", err)
@@ -4888,17 +5113,17 @@ func TestPersistUiResourceDefaultRolesInsertsWithoutUniqueIndex(t *testing.T) {
 		updated_uid TEXT,
 		deleted_uid TEXT,
 		role_id TEXT NOT NULL,
-		mode TEXT NOT NULL DEFAULT 'allow',
+		allow INTEGER NOT NULL DEFAULT 1,
 		meta_application_id TEXT,
 		meta_ui_resource_id TEXT
 	)`)
 	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
 
-	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "base.user").Error; err != nil {
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "auth.user").Error; err != nil {
 		t.Fatalf("seed auth_role failed: %v", err)
 	}
 	resources := []*meta.UiResource{
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["base.user"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["auth.user"]`)},
 	}
 	if err := b.persistUiResourceDefaultRoles(resources); err != nil {
 		t.Fatalf("persist without unique index: %v", err)
@@ -4913,7 +5138,7 @@ func TestPersistUiResourceDefaultRolesInsertsWithoutUniqueIndex(t *testing.T) {
 
 	// Re-seed with an existing live grant (deny) must not duplicate or overwrite.
 	if err := testRuntimeScope.db.Exec(
-		`UPDATE auth_role_ui_resource SET mode = 'deny' WHERE role_id = ? AND meta_ui_resource_id = ?`,
+		`UPDATE auth_role_ui_resource SET allow = 0 WHERE role_id = ? AND meta_ui_resource_id = ?`,
 		"role_user", "ui_1",
 	).Error; err != nil {
 		t.Fatalf("flip live grant to deny: %v", err)
@@ -4925,7 +5150,7 @@ func TestPersistUiResourceDefaultRolesInsertsWithoutUniqueIndex(t *testing.T) {
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Find(&rows).Error; err != nil {
 		t.Fatalf("query grants after re-persist: %v", err)
 	}
-	if len(rows) != 1 || rows[0].Mode != "deny" {
+	if len(rows) != 1 || rows[0].Allow {
 		t.Fatalf("expected existing live deny grant kept (no duplicate), got %#v", rows)
 	}
 }
@@ -4947,7 +5172,7 @@ func TestDeleteUiResourceGrantsByIDsPropagatesDeleteError(t *testing.T) {
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 		RoleId:           sql.NullString{String: "role_a", Valid: true},
-		Mode:             "allow",
+		Allow:            true,
 		MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true},
 	}).Error; err != nil {
 		t.Fatalf("seed grant: %v", err)
@@ -4978,7 +5203,7 @@ func TestDeleteUiResourceGrantsByIDsPropagatesDeleteError(t *testing.T) {
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 		RoleId:           sql.NullString{String: "role_b", Valid: true},
-		Mode:             "allow",
+		Allow:            true,
 		MetaUiResourceId: sql.NullString{String: "ui_2", Valid: true},
 	}).Error; err != nil {
 		t.Fatalf("seed second grant: %v", err)
@@ -5025,10 +5250,10 @@ func TestCollectUiResourceDefaultRoleRowsSkipsNilResourcesAndDedupes(t *testing.
 	rows, err := collectUiResourceDefaultRoleRows(
 		[]*meta.UiResource{
 			nil,
-			{Name: "no-id", DefaultRoles: []byte(`["base.user"]`)},
-			{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["base.user","","  ", "base.user"]`)},
+			{Name: "no-id", DefaultRoles: []byte(`["auth.user"]`)},
+			{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["auth.user","","  ", "auth.user"]`)},
 		},
-		map[string]string{"base.user": "role_user"},
+		map[string]string{"auth.user": "role_user"},
 		map[string]bool{"role_skip": true},
 	)
 	if err != nil {
@@ -5049,31 +5274,31 @@ func TestPersistUiResourceDefaultRolesSkipsBlankRoleRowsAndEmptyGrants(t *testin
 
 	if err := testRuntimeScope.db.Exec(
 		`INSERT INTO auth_role (id, code) VALUES (?, ?), (?, ?), (?, ?), (?, ?)`,
-		"role_user", "base.user",
+		"role_user", "auth.user",
 		"", "ghost.role",
 		"role_blank", "   ",
-		"role_admin", "sys.admin",
+		"role_admin", "auth.admin",
 	).Error; err != nil {
 		t.Fatalf("seed auth_role failed: %v", err)
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 		RoleId: sql.NullString{String: "role_admin", Valid: true},
-		Mode:   "allow",
+		Allow:  true,
 	}).Error; err != nil {
 		t.Fatalf("seed global allow: %v", err)
 	}
 
 	// Empty role id is skipped; missing mapped code then fails collect.
 	err := b.persistUiResourceDefaultRoles([]*meta.UiResource{
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["base.user","ghost.role"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["auth.user","ghost.role"]`)},
 	})
 	if err == nil || !strings.Contains(err.Error(), "ghost.role") {
 		t.Fatalf("expected ghost.role mapping failure after skipping blank id, got %v", err)
 	}
 
-	// sys.admin alone is covered by global allow, so grantRows stay empty.
+	// auth.admin alone is covered by global allow, so grantRows stay empty.
 	if err := b.persistUiResourceDefaultRoles([]*meta.UiResource{
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_2", Valid: true}}, Name: "menu.other", DefaultRoles: []byte(`["sys.admin"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_2", Valid: true}}, Name: "menu.other", DefaultRoles: []byte(`["auth.admin"]`)},
 	}); err != nil {
 		t.Fatalf("expected empty grantRows fast path, got %v", err)
 	}
@@ -5081,7 +5306,7 @@ func TestPersistUiResourceDefaultRolesSkipsBlankRoleRowsAndEmptyGrants(t *testin
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").
 		Where("role_id = ? AND meta_ui_resource_id = ?", "role_admin", "ui_2").
 		Count(&adminResourceGrants).Error; err != nil {
-		t.Fatalf("count sys.admin resource grant: %v", err)
+		t.Fatalf("count auth.admin resource grant: %v", err)
 	}
 	if adminResourceGrants != 0 {
 		t.Fatalf("expected no per-resource grant for global-allow role, got %d", adminResourceGrants)
@@ -5093,11 +5318,11 @@ func TestPersistUiResourceDefaultRolesGlobalAllowQueryError(t *testing.T) {
 	mustExec(t, testRuntimeScope.db, `CREATE TABLE auth_role (id TEXT PRIMARY KEY, code TEXT)`)
 	mustExec(t, testRuntimeScope.db, `CREATE TABLE auth_role_ui_resource (id TEXT PRIMARY KEY)`)
 	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
-	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "base.user").Error; err != nil {
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "auth.user").Error; err != nil {
 		t.Fatalf("seed auth_role failed: %v", err)
 	}
 	err := b.persistUiResourceDefaultRoles([]*meta.UiResource{
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["base.user"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["auth.user"]`)},
 	})
 	if err == nil || !strings.Contains(err.Error(), "query global UI allows failed") {
 		t.Fatalf("expected global allow query error, got %v", err)
@@ -5111,7 +5336,7 @@ func TestPersistUiResourceDefaultRolesSkipsEmptyPairClauses(t *testing.T) {
 		t.Fatalf("automigrate auth_role_ui_resource failed: %v", err)
 	}
 	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
-	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "base.user").Error; err != nil {
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "auth.user").Error; err != nil {
 		t.Fatalf("seed auth_role failed: %v", err)
 	}
 
@@ -5122,15 +5347,15 @@ func TestPersistUiResourceDefaultRolesSkipsEmptyPairClauses(t *testing.T) {
 		skipRoleIDs map[string]bool,
 	) ([]roleUiResourceGrantRow, error) {
 		return []roleUiResourceGrantRow{
-			{RoleId: sql.NullString{String: "   ", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
-			{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "", Valid: true}},
-			{RoleId: sql.NullString{String: "role_user", Valid: true}, Mode: "allow", MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
+			{RoleId: sql.NullString{String: "   ", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
+			{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "", Valid: true}},
+			{RoleId: sql.NullString{String: "role_user", Valid: true}, Allow: true, MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true}},
 		}, nil
 	}
 	t.Cleanup(func() { collectUiResourceDefaultRoleRowsFn = prev })
 
 	if err := b.persistUiResourceDefaultRoles([]*meta.UiResource{
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["base.user"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["auth.user"]`)},
 	}); err != nil {
 		t.Fatalf("persistUiResourceDefaultRoles: %v", err)
 	}
@@ -5156,12 +5381,12 @@ func TestPersistUiResourceDefaultRolesPurgeSoftDeletedError(t *testing.T) {
 		t.Fatalf("automigrate auth_role_ui_resource failed: %v", err)
 	}
 	b := &WebModuleBuilder{runtimeScope: testRuntimeScope}
-	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "base.user").Error; err != nil {
+	if err := testRuntimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role_user", "auth.user").Error; err != nil {
 		t.Fatalf("seed auth_role failed: %v", err)
 	}
 	if err := testRuntimeScope.db.Table("auth_role_ui_resource").Create(&roleUiResourceGrantRow{
 		RoleId:           sql.NullString{String: "role_user", Valid: true},
-		Mode:             "allow",
+		Allow:            true,
 		MetaUiResourceId: sql.NullString{String: "ui_1", Valid: true},
 	}).Error; err != nil {
 		t.Fatalf("seed grant: %v", err)
@@ -5183,7 +5408,7 @@ func TestPersistUiResourceDefaultRolesPurgeSoftDeletedError(t *testing.T) {
 		_ = testRuntimeScope.db.Exec(`DROP TRIGGER IF EXISTS block_auth_role_ui_resource_purge`)
 	})
 	err := b.persistUiResourceDefaultRoles([]*meta.UiResource{
-		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["base.user"]`)},
+		{BaseModel: meta.BaseModel{Id: sql.NullString{String: "ui_1", Valid: true}}, Name: "menu.root", DefaultRoles: []byte(`["auth.user"]`)},
 	})
 	if err == nil || !strings.Contains(err.Error(), "purge soft-deleted defaultRoles grants failed") {
 		t.Fatalf("expected purge error, got %v", err)
@@ -6890,7 +7115,7 @@ func TestHintForParserIssueCode(t *testing.T) {
 	want := map[parser.UiResourceIssueCode]string{
 		parser.UiResourceIssueCodeDeclIDNotLiteral:           "use a string literal id in defineRoute/defineMenu/defineAction",
 		parser.UiResourceIssueCodeDeclRequiresNotLiteral:     "use a static object array for requires, for example [{ model: 'auth.User' }] or [{ model: 'auth.User', method: 'Browse' }]",
-		parser.UiResourceIssueCodeDeclDefaultRolesNotLiteral: "use a static string array for defaultRoles, for example ['base.user']",
+		parser.UiResourceIssueCodeDeclDefaultRolesNotLiteral: "use a static string array for defaultRoles, for example ['auth.user']",
 		parser.UiResourceIssueCodeDeclIDNamingSuggested:      "prefer [application].[type].[name] with lowercase snake_case segments, for example auth.route.user_list",
 		parser.UiResourceIssueCodeModelIDNotLiteral:          "use a literal model id like auth.User in defineModelActions",
 		parser.UiResourceIssueCodeModelIDInvalidFormat:       "model id must follow [application].[ModelName], for example auth.User",

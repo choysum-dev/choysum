@@ -103,6 +103,7 @@ func copyModelTreeToRaw(db *gorm.DB, src *pkgmeta.Model) error {
 		RawExtends:   src.RawExtends,
 		Extends:      src.Extends,
 		CompanyField: src.CompanyField,
+		SoftDelete:   src.SoftDelete,
 		OrderBy:      src.OrderBy,
 		ModuleId:     src.ModuleId,
 	}
@@ -302,6 +303,7 @@ func persistEffectiveProjection(db *gorm.DB, merged *pkgmeta.Model, effectiveID 
 		RawExtends:   merged.RawExtends,
 		Extends:      merged.Extends,
 		CompanyField: merged.CompanyField,
+		SoftDelete:   merged.SoftDelete,
 		OrderBy:      merged.OrderBy,
 		// No single ModuleId on effective projection.
 	}

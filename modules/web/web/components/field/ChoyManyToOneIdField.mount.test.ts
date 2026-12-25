@@ -112,6 +112,31 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     restoreSfc(RelationCombobox as any);
   });
 
+  test('bare currency id stays blank until Browse fills DisplayName', async () => {
+    let resolveBrowse: ((row: { Id: string; DisplayName: string }) => void) | undefined;
+    const Browse = fnRecorder(
+      (id: string) =>
+        new Promise<{ Id: string; DisplayName: string }>((resolve) => {
+          resolveBrowse = resolve;
+        }),
+    );
+    const { binding } = makeBinding({
+      value: 'cur-cny-1',
+      relationStore: { Browse, fullModelName: 'base.Currency', storeId: 'base.Currency:1' },
+    });
+
+    const m = mountRef(binding);
+    await nextTick();
+    expect(Browse.calls.length).toBe(1);
+    expect(m.text()).not.toContain('cur-cny-1');
+
+    resolveBrowse?.({ Id: 'cur-cny-1', DisplayName: '人民币' });
+    await flushPromises();
+    await nextTick();
+    expect(m.text()).toContain('人民币');
+    m.unmount();
+  });
+
   test('bare currency id Browses relation store and shows DisplayName', async () => {
     const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: '人民币', Code: 'CNY' }));
     const { binding } = makeBinding({
@@ -126,6 +151,33 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     expect(Browse.calls.length).toBe(1);
     expect(Browse.calls[0]?.[0]).toBe('cur-cny-1');
     expect(Browse.calls[0]?.[1]).toEqual(['Id', 'DisplayName']);
+    expect(m.text()).toContain('人民币');
+    m.unmount();
+  });
+
+  test('Browse retries when the relation store appears after mount', async () => {
+    const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: '人民币', Code: 'CNY' }));
+    const storeRef = ref<any>(undefined);
+    const { binding } = makeBinding({
+      value: 'cur-cny-1',
+      meta: { type: 'ManyToOneId' },
+    });
+    Object.defineProperty(binding, 'relationStore', {
+      configurable: true,
+      enumerable: true,
+      get: () => storeRef.value,
+    });
+
+    const m = mountRef(binding);
+    await flushPromises();
+    expect(Browse.calls.length).toBe(0);
+
+    storeRef.value = { Browse, fullModelName: 'base.Currency', storeId: 'base.Currency:1' };
+    await flushPromises();
+    await nextTick();
+
+    expect(Browse.calls.length).toBe(1);
+    expect(Browse.calls[0]?.[0]).toBe('cur-cny-1');
     expect(m.text()).toContain('人民币');
     m.unmount();
   });
@@ -301,6 +353,44 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     m.unmount();
   });
 
+  test('table cell hydrates DisplayName from fieldRefOf when form fieldRef is empty', async () => {
+    const Browse = fnRecorder(async (id: string) => ({ Id: id, DisplayName: 'Role' }));
+    const formValue = ref<any>(null);
+    const rowValue = ref<any>('model-role');
+    const { binding } = makeBinding({
+      value: null,
+      prop: 'RecordRules.MetaModelId',
+      relationStore: { Browse, fullModelName: 'meta.MetaModel', storeId: 'meta.MetaModel:1' },
+    });
+    binding.fieldRef = () => formValue as any;
+    binding.fieldRefOf = () => rowValue as any;
+    binding.env = { ...binding.env, isForm: false, fieldPresentation: 'cell' };
+
+    restoreSfc(ChoyFieldBase as any);
+    stubSfc(ChoyFieldBase as any, {
+      name: 'ChoyFieldBase',
+      inheritAttrs: false,
+      props: { binding: { type: Object, required: true } },
+      setup(p: any, { slots }: any) {
+        const fieldValue = () => (p.binding as UseField).fieldRefOf({ Id: 'row' } as any);
+        return () =>
+          h('div', { class: 'ob' }, [
+            slots.display?.({ fieldValue, record: { Id: 'row' } }),
+          ]);
+      },
+    });
+
+    const m = mountApp(ChoyManyToOneIdField as any, {
+      props: { binding, renderMode: 'table' },
+    });
+    await flushPromises();
+    await nextTick();
+    expect(Browse.calls.length).toBe(1);
+    expect(Browse.calls[0]?.[0]).toBe('model-role');
+    expect(m.text()).toContain('Role');
+    m.unmount();
+  });
+
   test('emptyDisplay shows when the relation id is unset', async () => {
     const Browse = fnRecorder(async () => ({ Id: 'x', DisplayName: 'X' }));
     const { binding } = makeBinding({
@@ -317,6 +407,9 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     const display = m.q('.choy-field-display-text') as HTMLElement;
     expect(display.className).toContain('text-muted-foreground');
     expect(display.getAttribute('role')).toBeNull();
+    const ss = m.setupState() as any;
+    expect(typeof ss.unresolvedIdLabel).toBe('function');
+    expect(ss.unresolvedIdLabel('cur-pending')).toBe('');
     m.unmount();
   });
 });

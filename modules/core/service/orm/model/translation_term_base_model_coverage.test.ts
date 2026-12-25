@@ -474,3 +474,27 @@ test('parseModuleNames ignores non-array module_names', async () => {
     __resetTranslationTermUniqueIndexTablesForTest();
   }
 });
+
+test('TranslationTerm FieldsGet returns help for editable and identity fields', async () => {
+  const meta = await (TtCovTerm as any).FieldsGet(
+    ['Lang', 'Scope', 'Value', 'Kind', 'Source', 'Module', 'Src', 'Comments'],
+    ['help', 'helpText', 'string'],
+  );
+  expect(String(meta.Lang?.help || '')).toMatch(/zh_CN/);
+  expect(String(meta.Scope?.help || '')).toMatch(/two terms/i);
+  expect(String(meta.Value?.help || '')).toMatch(/PO import will not replace/i);
+  expect(String(meta.Kind?.help || '')).toMatch(/literal/i);
+  expect(String(meta.Source?.help || '')).toMatch(/override/i);
+  expect(meta.Module?.help).toBeFalsy();
+  expect(meta.Src?.help).toBeFalsy();
+  expect(meta.Comments?.help).toBeFalsy();
+  expect(meta.Value?.helpText?.src).toBeTruthy();
+});
+
+test('TranslationTerm DisplayName SqlCompute uses Src', () => {
+  const meta = MetadataStorage.instance.getModelMetadata(TtCovTerm as any);
+  expect(meta.sqlComputeHandlers?.get('DisplayName')?.method).toBe('sqlDisplayName');
+  const row = Object.create(TtCovTerm.prototype) as any;
+  Object.defineProperty(row, '$sql', { value: { field: (name: string) => name } });
+  expect(row.sqlDisplayName()).toBe('Src');
+});

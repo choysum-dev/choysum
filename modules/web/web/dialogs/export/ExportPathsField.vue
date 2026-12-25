@@ -62,12 +62,12 @@ SPDX-License-Identifier: Apache-2.0
             class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
             data-testid="export-paths-tree-scroll"
           >
-            <RelationTree
+            <ChoyTree
               class="export-paths-field__tree"
               :data="filteredNodes"
               node-key="path"
               :props="treeProps"
-              :show-checkbox="false"
+              mode="select"
               :default-expand-all="false"
               :expand-on-click-node="true"
               :lazy="!!loadChildren"
@@ -92,7 +92,7 @@ SPDX-License-Identifier: Apache-2.0
                   </button>
                 </div>
               </template>
-            </RelationTree>
+            </ChoyTree>
           </div>
         </div>
 
@@ -180,7 +180,7 @@ import ChoyFieldBase, {
   type FieldStateExpr,
   type FormItemProps,
 } from '@/web/web/components/field/ChoyFieldBase.vue';
-import RelationTree from '@/web/web/components/internal/RelationTree.vue';
+import ChoyTree from '@/web/web/components/layout/ChoyTree.vue';
 import Input from '@/web/web/components/vendor/ui/input/Input.vue';
 import {
   setListHandleDragImage,
@@ -241,7 +241,7 @@ const props = withDefaults(
     selectedTitle?: string;
     selectedEmptyText?: string;
     searchPlaceholder?: string;
-    /** When set, expandable nodes load children via RelationTree lazy expand. */
+    /** When set, expandable nodes load children via ChoyTree lazy expand. */
     loadChildren?: ExportPathsLoadChildren;
   }>(),
   {

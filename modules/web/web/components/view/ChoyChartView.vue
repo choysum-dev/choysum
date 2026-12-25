@@ -80,6 +80,10 @@ SPDX-License-Identifier: Apache-2.0
       <slot name="trailing" />
     </template>
 
+    <template v-if="$slots.nav" #nav>
+      <slot name="nav" />
+    </template>
+
     <template v-if="showChartControls" #header-extra>
       <div
         class="flex min-h-control flex-nowrap items-center justify-between gap-3"

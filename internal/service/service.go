@@ -134,6 +134,7 @@ func (s *ApplicationService) unaryHandler(packageName protoreflect.Name, service
 			txCtx := tx.Context()
 			fullMethod := fmt.Sprintf("/%s.%s/%s", packageName, serviceName, methodName)
 			jsCtx := runtime.buildJsContext(txCtx)
+			injectAnonymousSetupIdentity(txCtx, txScope, jsCtx, fullMethod)
 
 			routing, err := s.guard().authorizeUnary(txCtx, txScope, jsCtx, fullMethod)
 			if err != nil {

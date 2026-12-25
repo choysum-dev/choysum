@@ -40,4 +40,30 @@ describe('AdminSetPasswordDialog form-dialog shell', () => {
     expect(props.modelValue).toBe(false);
     m.unmount();
   });
+
+  test('uses Change password copy when the user already has a usable password', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const m = mountApp(AdminSetPasswordDialog as any, {
+      props: { modelValue: true, recordId: 'u1', username: 'ada', hasUsablePassword: true },
+      plugins: [pinia],
+    });
+    await flushPromises();
+    await nextTick();
+    const ss = m.setupState() as {
+      dialogTitle: string | { value: string };
+      dialogDescription: string | { value: string };
+    };
+    const title =
+      typeof ss.dialogTitle === 'object' && ss.dialogTitle != null && 'value' in ss.dialogTitle
+        ? ss.dialogTitle.value
+        : ss.dialogTitle;
+    const description =
+      typeof ss.dialogDescription === 'object' && ss.dialogDescription != null && 'value' in ss.dialogDescription
+        ? ss.dialogDescription.value
+        : ss.dialogDescription;
+    expect(String(title)).toBe('Change password');
+    expect(String(description)).toContain('Change the login password');
+    m.unmount();
+  });
 });

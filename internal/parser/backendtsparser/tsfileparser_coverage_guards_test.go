@@ -72,7 +72,7 @@ func TestTsFileParserParseModelFailure(t *testing.T) {
 }
 
 func TestScanModelDecoratorOptionsSkipsInvalidObjectLiteral(t *testing.T) {
-	parent, company, order := scanModelDecoratorOptions(&parser.Class{
+	parent, company, order, softDelete := scanModelDecoratorOptions(&parser.Class{
 		Decorators: []*parser.Decorator{{
 			Name: "Model",
 			Arguments: []*parser.Argument{{
@@ -81,8 +81,8 @@ func TestScanModelDecoratorOptionsSkipsInvalidObjectLiteral(t *testing.T) {
 			}},
 		}},
 	})
-	if parent != "" || company != nil || order != "" {
-		t.Fatalf("invalid json should be ignored: parent=%q company=%v order=%q", parent, company, order)
+	if parent != "" || company != nil || order != "" || softDelete != nil {
+		t.Fatalf("invalid json should be ignored: parent=%q company=%v order=%q softDelete=%v", parent, company, order, softDelete)
 	}
 }
 

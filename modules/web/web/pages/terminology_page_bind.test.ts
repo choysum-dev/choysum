@@ -32,8 +32,18 @@ test('resolveTerminologyListApplication prefers meta then params then path', () 
   expect(resolveTerminologyListApplication({ meta: { terminologyApplication: '  ' }, params: {}, path: '' })).toBe('');
 });
 
-test('resolveTerminologyDetailApplication trims params.application', () => {
+test('resolveTerminologyDetailApplication prefers meta then param then path', () => {
+  expect(
+    resolveTerminologyDetailApplication({
+      meta: { terminologyApplication: 'auth' },
+      params: {},
+      path: '/web/terminology/web/x',
+    })
+  ).toBe('auth');
   expect(resolveTerminologyDetailApplication({ params: { application: 'web' } })).toBe('web');
+  expect(resolveTerminologyDetailApplication({ params: {}, path: '/web/terminology/core/x' })).toBe(
+    'core'
+  );
   expect(resolveTerminologyDetailApplication({ params: { application: '  ' } })).toBe('');
   expect(resolveTerminologyDetailApplication({ params: {} })).toBe('');
   expect(resolveTerminologyDetailApplication({})).toBe('');

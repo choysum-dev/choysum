@@ -6,22 +6,32 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, initialValues, viewMode }"
-    :action-ids="{
-      create: fieldDefaultActions.create,
-      edit: fieldDefaultActions.edit,
-      copy: fieldDefaultActions.copy,
-      delete: fieldDefaultActions.delete,
-    }"
+    title-prop="DisplayName"
+    :action-ids="actionIds"
     v-on="$attrs"
   >
-    <div data-anchor="choy.form.sheet" class="flex min-h-full flex-col gap-8">
-      <ChoySection :title="_t('Target')">
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div data-testid="field-default-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="DisplayName"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              readonly
+              data-testid="field-default-form-display-name"
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
         <ChoyGrid :cols="12">
           <ChoyCol :span="6">
             <ChoyVarcharField
               :store="store"
               prop="Model"
-              :label="_t('Model')"
               :rules="requiredRules"
             />
           </ChoyCol>
@@ -29,34 +39,30 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyVarcharField
               :store="store"
               prop="Field"
-              :label="_t('Field')"
               :rules="requiredRules"
             />
           </ChoyCol>
-        </ChoyGrid>
-      </ChoySection>
-
-      <ChoySection :title="_t('Scope')">
-        <ChoyGrid :cols="12">
           <ChoyCol :span="6">
             <ChoyVarcharField
               :store="store"
               prop="UserId"
-              :label="_t('User Id')"
             />
           </ChoyCol>
           <ChoyCol :span="6">
             <ChoyVarcharField
               :store="store"
               prop="CompanyId"
-              :label="_t('Company Id')"
             />
+          </ChoyCol>
+          <ChoyCol :span="12">
+            <ChoyJsonField :store="store" prop="Value" :rules="requiredRules" />
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>
-
-      <ChoySection :title="_t('Value')">
-        <ChoyJsonField :store="store" prop="Value" hide-label :rules="requiredRules" />
+      <ChoySection>
+        <ChoyTabs default-value="audit">
+          <ChoyFormAuditTab :store="store" data-testid="field-default-form-audit-tab" />
+        </ChoyTabs>
       </ChoySection>
     </div>
   </ChoyFormView>
@@ -69,14 +75,17 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyCol,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyJsonField,
   ChoySection,
+  ChoyTabs,
   ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';
-import { fieldDefaultActions } from './field_default_actions';
+import { deriveModelOpActionId } from '@/web/web/components/view/resolveViewActionIds';
 
 defineOptions({ name: 'FieldDefaultFormView', inheritAttrs: true });
 const { _t } = createTranslate('web', { scope: 'web/views/FieldDefaultFormView' });
@@ -92,4 +101,13 @@ const props = defineProps<{
 
 const store = resolvePageStore(props.store, 'FieldDefaultFormView');
 const { recordId, initialValues, viewMode } = props;
+const actionIds = computed(() => {
+  const model = `${String(props.application || '').trim()}.FieldDefault`;
+  return {
+    create: deriveModelOpActionId(model, 'create'),
+    edit: deriveModelOpActionId(model, 'edit'),
+    copy: deriveModelOpActionId(model, 'copy'),
+    delete: deriveModelOpActionId(model, 'delete'),
+  };
+});
 </script>

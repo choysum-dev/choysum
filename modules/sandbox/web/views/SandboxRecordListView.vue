@@ -11,8 +11,25 @@ SPDX-License-Identifier: Apache-2.0
     :store="store"
     :searchView="ChoySearchView"
     :show-header="showHeader"
+    :forced-condition="forcedCondition"
     :action-ids="{ create: sandboxRecordActions.create, delete: sandboxRecordActions.delete }"
   >
+    <template #nav>
+      <ChoyModelTree
+        ref="categoryTreeRef"
+        model="sandbox.SandboxCategory"
+        parent-field="ParentId"
+        label-field="Name"
+        :lazy="false"
+        :default-expand-all="true"
+        show-all
+        :all-label="_t('All categories')"
+        :aria-label="_t('Categories')"
+        v-model:selected-key="selectedKey"
+        @select="onSelect"
+      />
+    </template>
+
     <template v-if="showHeader" #trailing>
       <ChoyViewSwitcher
         :aria-label="_t('View switcher')"
@@ -81,7 +98,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { ChevronRight, CircleCheck, RotateCcw } from 'lucide-vue-next';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
@@ -97,6 +114,7 @@ import {
   ChoyIntField,
   ChoyListView,
   ChoyManyToOneField,
+  ChoyModelTree,
   ChoySearchView,
   ChoySelectionField,
   ChoyTableColumn,
@@ -109,6 +127,7 @@ import {
 } from '@/web';
 import { createTranslate } from '@/web/web/i18n';
 import SandboxRecordDemoDialog from '../dialogs/SandboxRecordDemoDialog.vue';
+import { useSandboxRecordCategoryNav } from '../composables/useSandboxRecordCategoryNav';
 import { sandboxRecordActions } from './sandbox_record_actions';
 import {
   sandboxWorkflowSourceState,
@@ -134,6 +153,11 @@ const props = withDefaults(
 );
 
 const store = resolvePageStore(props.store, 'SandboxRecordListView');
+const categoryTreeRef = ref<{
+  collectSubtreeIds?: (id: string) => Promise<string[]>;
+  hasKey?: (id: string) => Promise<boolean>;
+} | null>(null);
+const { selectedKey, forcedCondition, onSelect } = useSandboxRecordCategoryNav(categoryTreeRef);
 const { active: activeView, selectView: onViewSelect } = useChoyViewRouteSwitch({ store });
 const { canAction } = usePermission();
 const canWriteRecord = computed(() => canAction(sandboxRecordActions.edit));

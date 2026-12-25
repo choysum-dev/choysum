@@ -3,7 +3,7 @@
 
 import type { PermissionState } from '@/auth/web/permission';
 import { asyncFnRecorder } from '@/web/web/__tests__/mountApp';
-import { authGuard, permissionGuard, setupGuard, type AuthGuardDeps } from './guard';
+import { authGuard, permissionGuard, registerGuard, setupGuard, type AuthGuardDeps } from './guard';
 
 function depsFor(store: any): AuthGuardDeps {
   return { getAuthStore: () => store };
@@ -100,6 +100,106 @@ test('setupGuard sends Ready guests away from setup', async () => {
     query: { redirect: '/auth/users' },
     replace: true,
   });
+});
+
+test('registerGuard allows setup-pending guests to stay on register', async () => {
+  const result = await registerGuard(
+    {
+      path: '/register',
+      fullPath: '/register',
+      name: 'register',
+      query: {},
+      meta: { requiresAuth: false, resourceId: 'auth.route.register' },
+    } as any,
+    {} as any,
+    depsFor({ ensureSetupStateReady: async () => false }),
+  );
+  expect(result).toBe(true);
+});
+
+test('registerGuard sends Ready guests to login when self-registration is off', async () => {
+  const ensureSetupStateReady = asyncFnRecorder(() => true);
+  const loadPublicAuthPolicy = asyncFnRecorder(() => ({
+    AllowSelfRegistration: false,
+    PasswordMinLength: 6,
+    UsernameMinLength: 3,
+  }));
+  const result = await registerGuard(
+    {
+      path: '/register',
+      fullPath: '/register',
+      name: 'register',
+      query: {},
+      meta: { requiresAuth: false, resourceId: 'auth.route.register' },
+    } as any,
+    {} as any,
+    depsFor({ ensureSetupStateReady, loadPublicAuthPolicy })
+  );
+  expect(result).toEqual({ name: 'login', query: {}, replace: true });
+});
+
+test('registerGuard treats /web/register and setup-pending probes as register routes', async () => {
+  expect(
+    await registerGuard(
+      { path: '/web/register/', fullPath: '/web/register', name: 'other', query: {}, meta: {} } as any,
+      {} as any,
+      depsFor({}),
+    ),
+  ).toBe(true);
+  expect(
+    await registerGuard(
+      { path: '/register', fullPath: '/register', name: 'register', query: {}, meta: {} } as any,
+      {} as any,
+      depsFor({
+        ensureSetupStateReady: async () => {
+          throw new Error('setup probe failed');
+        },
+      }),
+    ),
+  ).toBe(true);
+  expect(
+    await registerGuard(
+      { path: '/login', fullPath: '/login', name: 'login', query: {}, meta: {} } as any,
+      {} as any,
+      depsFor({}),
+    ),
+  ).toBe(true);
+});
+
+test('registerGuard allows register when the public policy probe throws', async () => {
+  expect(
+    await registerGuard(
+      { path: '/register', fullPath: '/register', name: 'register', query: {}, meta: {} } as any,
+      {} as any,
+      depsFor({
+        ensureSetupStateReady: async () => true,
+        loadPublicAuthPolicy: async () => {
+          throw new Error('policy down');
+        },
+      }),
+    ),
+  ).toBe(true);
+});
+
+test('registerGuard allows register when self-registration is on', async () => {
+  const ensureSetupStateReady = asyncFnRecorder(() => true);
+  const loadPublicAuthPolicy = asyncFnRecorder(() => ({
+    AllowSelfRegistration: true,
+    PasswordMinLength: 6,
+    UsernameMinLength: 3,
+  }));
+  const result = await registerGuard(
+    {
+      path: '/register',
+      fullPath: '/register',
+      name: 'register',
+      query: {},
+      meta: { requiresAuth: false, resourceId: 'auth.route.register' },
+    } as any,
+    {} as any,
+    depsFor({ ensureSetupStateReady, loadPublicAuthPolicy })
+  );
+  expect(result).toBe(true);
 });
 
 test('setupGuard allows Ready guests on login', async () => {

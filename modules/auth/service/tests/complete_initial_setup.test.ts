@@ -275,6 +275,63 @@ test('GetInitialSetupState: reports Complete from setup.completed_at', async () 
   await clearSetupCompletedAt();
 });
 
+test('GetPublicAuthPolicy: returns defaults and stored overrides', async () => {
+  resetRequestContext();
+  setReq({
+    depth: 0,
+    recordRuleMode: 'allowlist',
+    recordRuleAllow: ['auth.AppSetting:read', 'AppSetting:read'],
+  });
+
+  const defaults = await withModelContext(
+    {} as any,
+    async () => User.GetPublicAuthPolicy({}),
+    { merge: false }
+  );
+  expect(defaults).toEqual({
+    AllowSelfRegistration: true,
+    PasswordMinLength: 6,
+    UsernameMinLength: 3,
+  });
+
+  await withModelContext(
+    {} as any,
+    async () => {
+      await withPermissionGraphBypass(async () => {
+        const store = pool<AppSettingModelCtor>('auth', 'AppSetting');
+        await store.Set('allow_self_registration', '0');
+        await store.Set('password.min_length', '8');
+        await store.Set('username.min_length', 'nope');
+      });
+    },
+    { merge: false }
+  );
+
+  const overridden = await withModelContext(
+    {} as any,
+    async () => User.GetPublicAuthPolicy({}),
+    { merge: false }
+  );
+  expect(overridden).toEqual({
+    AllowSelfRegistration: false,
+    PasswordMinLength: 8,
+    UsernameMinLength: 3,
+  });
+
+  await withModelContext(
+    {} as any,
+    async () => {
+      await withPermissionGraphBypass(async () => {
+        const store = pool<AppSettingModelCtor>('auth', 'AppSetting');
+        await store.Set('allow_self_registration', null);
+        await store.Set('password.min_length', null);
+        await store.Set('username.min_length', null);
+      });
+    },
+    { merge: false }
+  );
+});
+
 test('CompleteInitialSetup: rejects invalid envelope fields', async () => {
   resetRequestContext();
   setupAllowlistForCompleteInitialSetup();

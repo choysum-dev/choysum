@@ -127,8 +127,8 @@ type InstallModeCaller struct {
 }
 
 // Call implements Caller with install_mode RPC context.
-// When auth.user_admin exists, stamps it into identity.userId so seed writes carry
-// CreatedUid / UpdatedUid / RecordEvent.ActorId (SUPERUSER attribution).
+// When identity.userId is missing, stamps auth.user_choybot so seed writes have an actor.
+// install_mode remains the authorization bypass.
 func (c InstallModeCaller) Call(ctx context.Context, req CallRequest) (any, error) {
 	if c.Inner == nil {
 		return nil, fmt.Errorf("caller: install mode inner caller is required")

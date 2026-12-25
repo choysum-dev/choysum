@@ -1,166 +1,110 @@
 {
   "records": [
     {
-      "name": "rma_base_user_web_user_filter_search",
+      "name": "rma_user_web_user_filter_search",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/Search"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_web_user_filter_browse",
+      "name": "rma_user_web_user_filter_create",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.UserFilter/Browse"
-        },
-        "LogicalModelName": null,
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rma_base_user_web_user_filter_count",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.UserFilter/Count"
-        },
-        "LogicalModelName": null,
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rma_base_user_web_user_filter_create",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/Create"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_web_user_filter_update",
+      "name": "rma_user_web_user_filter_update_by_id",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.UserFilter/Update"
-        },
-        "LogicalModelName": null,
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rma_base_user_web_user_filter_update_by_id",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/UpdateById"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_web_user_filter_delete",
+      "name": "rma_user_web_user_filter_delete_by_id",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.UserFilter/Delete"
-        },
-        "LogicalModelName": null,
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rma_base_user_web_user_filter_delete_by_id",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "web.UserFilter/DeleteById"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_web_user_filter_rw",
+      "name": "rfr_user_web_user_filter_rw__read",
       "application": "auth",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
           "modelRef": "web.UserFilter"
         },
         "MetaFieldId": null,
-        "PermRead": "allow",
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "read",
+        "Allow": true
       }
     },
     {
-      "name": "rrr_base_user_web_user_filter_rc",
+      "name": "rfr_user_web_user_filter_rw__write",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "web.UserFilter"
+        },
+        "MetaFieldId": null,
+        "Op": "write",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rrr_user_web_user_filter_rc",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -188,12 +132,12 @@
       }
     },
     {
-      "name": "rrr_base_user_web_user_filter_wd_private",
+      "name": "rrr_user_web_user_filter_wd_private",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -216,12 +160,12 @@
       }
     },
     {
-      "name": "rrr_base_user_web_user_filter_wd_shared",
+      "name": "rrr_user_web_user_filter_wd_shared",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -249,166 +193,110 @@
       }
     },
     {
-      "name": "rma_base_user_web_export_template_search",
+      "name": "rma_user_web_export_template_search",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/Search"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_web_export_template_browse",
+      "name": "rma_user_web_export_template_create",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.ExportTemplate/Browse"
-        },
-        "LogicalModelName": null,
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rma_base_user_web_export_template_count",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.ExportTemplate/Count"
-        },
-        "LogicalModelName": null,
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rma_base_user_web_export_template_create",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/Create"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_web_export_template_update",
+      "name": "rma_user_web_export_template_update_by_id",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.ExportTemplate/Update"
-        },
-        "LogicalModelName": null,
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rma_base_user_web_export_template_update_by_id",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/UpdateById"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_web_export_template_delete",
+      "name": "rma_user_web_export_template_delete_by_id",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": {
-          "serviceRef": "web.ExportTemplate/Delete"
-        },
-        "LogicalModelName": null,
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rma_base_user_web_export_template_delete_by_id",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "web.ExportTemplate/DeleteById"
         },
-        "LogicalModelName": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_web_export_template_rw",
+      "name": "rfr_user_web_export_template_rw__read",
       "application": "auth",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
           "modelRef": "web.ExportTemplate"
         },
         "MetaFieldId": null,
-        "PermRead": "allow",
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "read",
+        "Allow": true
       }
     },
     {
-      "name": "rrr_base_user_web_export_template_rc",
+      "name": "rfr_user_web_export_template_rw__write",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "web.ExportTemplate"
+        },
+        "MetaFieldId": null,
+        "Op": "write",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rrr_user_web_export_template_rc",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -436,12 +324,12 @@
       }
     },
     {
-      "name": "rrr_base_user_web_export_template_wd_private",
+      "name": "rrr_user_web_export_template_wd_private",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -464,12 +352,12 @@
       }
     },
     {
-      "name": "rrr_base_user_web_export_template_wd_shared",
+      "name": "rrr_user_web_export_template_wd_shared",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,

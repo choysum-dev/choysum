@@ -3,7 +3,10 @@
 
 import type { MenuItem } from '@/core/web/menu';
 
-/** Module Board fallback when no navigable menu leaf exists. */
+/** Authenticated fallback when no navigable menu leaf exists. */
+export const NO_LAND_PATH = '/error/403';
+
+/** Module catalog path; land fallback uses NO_LAND_PATH. */
 export const MODULE_BOARD_PATH = '/meta/modules';
 
 export type ResolveDefaultLandPathOptions = {
@@ -16,8 +19,8 @@ export type ResolveDefaultLandPathOptions = {
   menuLeafPaths?: readonly string[];
   /** Optional path filter (permission / reachability). */
   canNavigate?: (path: string) => boolean;
-  /** Override Module Board path (tests). */
-  moduleBoardPath?: string;
+  /** Override the no-leaf fallback path (tests). */
+  fallbackPath?: string;
 };
 
 function normalizeAppPath(raw: unknown): string | null {
@@ -89,15 +92,13 @@ function firstAllowedLeafPath(
 }
 
 /**
- * Default land path: first navigable menu leaf, else Module Board.
- * Callers that need permission filtering pass `canNavigate`. When the board
- * itself is not navigable, still return it so the permission guard can send
- * the user to the Error page (contract §6).
+ * Default land path: first navigable menu leaf, else the Error page.
+ * Callers that need permission filtering pass `canNavigate`.
  */
 export function resolveDefaultLandPath(opts?: ResolveDefaultLandPathOptions): string {
-  const board = normalizeAppPath(opts?.moduleBoardPath) || MODULE_BOARD_PATH;
+  const fallback = normalizeAppPath(opts?.fallbackPath) || NO_LAND_PATH;
   const leaf = opts?.menus
     ? findFirstNavigableMenuPath(opts.menus, opts?.canNavigate)
     : firstAllowedLeafPath(opts?.menuLeafPaths ?? [], opts?.canNavigate);
-  return leaf || board;
+  return leaf || fallback;
 }

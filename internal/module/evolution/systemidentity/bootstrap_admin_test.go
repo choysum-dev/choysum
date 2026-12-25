@@ -182,8 +182,40 @@ func TestResolvePrincipalUserIDUnavailableWhenAuthInstalledWithoutSeed(t *testin
 		t.Fatalf("seed auth module: %v", err)
 	}
 	_, _, err := ResolvePrincipalUserID(context.Background(), newScope(t, db), "")
-	if !errors.Is(err, ErrBootstrapAdminUnavailable) {
-		t.Fatalf("err=%v, want ErrBootstrapAdminUnavailable", err)
+	if !errors.Is(err, ErrSystemUserUnavailable) {
+		t.Fatalf("err=%v, want ErrSystemUserUnavailable", err)
+	}
+}
+
+func seedSystemUser(t *testing.T, db *gorm.DB, userID, companyID string) {
+	t.Helper()
+	if err := db.AutoMigrate(&meta.Module{}, &modmeta.ModelData{}, &meta.Model{}); err != nil {
+		t.Fatalf("AutoMigrate: %v", err)
+	}
+	if err := db.Create(&meta.Module{Name: "auth", Status: meta.Installed, Version: "1.0.0"}).Error; err != nil {
+		t.Fatalf("auth module: %v", err)
+	}
+	if err := db.Create(&modmeta.ModelData{
+		Module: "auth", Name: "user_choybot", Application: "auth",
+		ModelName: "User", ModelId: xid.New().String(), ResID: userID,
+	}).Error; err != nil {
+		t.Fatalf("user_choybot mapping: %v", err)
+	}
+	table := "auth_user_sysid_choybot"
+	if err := db.Create(&meta.Model{
+		BaseModel:   meta.BaseModel{Id: sql.NullString{String: xid.New().String(), Valid: true}},
+		Name:        "User",
+		Application: "auth",
+		ModelTable:  table,
+		Path:        "@/auth/service/models/user.ts",
+	}).Error; err != nil {
+		t.Fatalf("auth.User model: %v", err)
+	}
+	if err := db.Exec(`CREATE TABLE "` + table + `" (id TEXT PRIMARY KEY, company_id TEXT)`).Error; err != nil {
+		t.Fatalf("user table: %v", err)
+	}
+	if err := db.Exec(`INSERT INTO "`+table+`" (id, company_id) VALUES (?, ?)`, userID, companyID).Error; err != nil {
+		t.Fatalf("insert user: %v", err)
 	}
 }
 
@@ -192,7 +224,7 @@ func TestResolvePrincipalUserIDFromBootstrap(t *testing.T) {
 	db := openDB(t)
 	userID := xid.New().String()
 	companyID := xid.New().String()
-	seedBootstrapAdmin(t, db, userID, companyID)
+	seedSystemUser(t, db, userID, companyID)
 
 	gotUser, gotCompany, err := ResolvePrincipalUserID(context.Background(), newScope(t, db), "")
 	if err != nil {
@@ -432,8 +464,8 @@ func TestResolveBootstrapAdminPartialSeedStates(t *testing.T) {
 			t.Fatalf("ok=%v err=%v", ok, err)
 		}
 		_, _, perr := ResolvePrincipalUserID(context.Background(), newScope(t, db), "")
-		if !errors.Is(perr, ErrBootstrapAdminUnavailable) {
-			t.Fatalf("principal err=%v, want ErrBootstrapAdminUnavailable", perr)
+		if !errors.Is(perr, ErrSystemUserUnavailable) {
+			t.Fatalf("principal err=%v, want ErrSystemUserUnavailable", perr)
 		}
 	})
 
@@ -716,8 +748,8 @@ func TestResolveBootstrapAdminOperationalErrors(t *testing.T) {
 		}
 		table := "auth_user_row_err"
 		if err := db.Create(&meta.Model{
-			BaseModel:   meta.BaseModel{Id: sql.NullString{String: xid.New().String(), Valid: true}},
-			Name: "User", Application: "auth", ModelTable: table,
+			BaseModel: meta.BaseModel{Id: sql.NullString{String: xid.New().String(), Valid: true}},
+			Name:      "User", Application: "auth", ModelTable: table,
 		}).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -750,8 +782,8 @@ func TestResolveBootstrapAdminOperationalErrors(t *testing.T) {
 		}
 		table := "auth_user_co_err"
 		if err := db.Create(&meta.Model{
-			BaseModel:   meta.BaseModel{Id: sql.NullString{String: xid.New().String(), Valid: true}},
-			Name: "User", Application: "auth", ModelTable: table,
+			BaseModel: meta.BaseModel{Id: sql.NullString{String: xid.New().String(), Valid: true}},
+			Name:      "User", Application: "auth", ModelTable: table,
 		}).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -802,8 +834,8 @@ func TestResolveBootstrapAdminOperationalErrors(t *testing.T) {
 		}
 		table := "auth_user_empty_co_main"
 		if err := db.Create(&meta.Model{
-			BaseModel:   meta.BaseModel{Id: sql.NullString{String: xid.New().String(), Valid: true}},
-			Name: "User", Application: "auth", ModelTable: table,
+			BaseModel: meta.BaseModel{Id: sql.NullString{String: xid.New().String(), Valid: true}},
+			Name:      "User", Application: "auth", ModelTable: table,
 		}).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -818,6 +850,42 @@ func TestResolveBootstrapAdminOperationalErrors(t *testing.T) {
 			t.Fatalf("ok=%v err=%v", ok, err)
 		}
 	})
+}
+
+func TestApplySystemExecutionPolicy(t *testing.T) {
+	t.Parallel()
+	ApplySystemExecutionPolicy(nil)
+
+	jsCtx := map[string]any{
+		"ctx": map[string]any{"install_mode": true, "lang": "en"},
+		"req": map[string]any{"depth": 0, "recordRuleMode": "default"},
+	}
+	ApplySystemExecutionPolicy(jsCtx)
+	ctxMap, _ := jsCtx["ctx"].(map[string]any)
+	if ctxMap["sudo"] != true {
+		t.Fatalf("expected ctx.sudo, got %#v", ctxMap)
+	}
+	if _, ok := ctxMap["install_mode"]; ok {
+		t.Fatalf("did not expect install_mode, got %#v", ctxMap)
+	}
+	if ctxMap["lang"] != "en" {
+		t.Fatalf("expected existing ctx keys to stay, got %#v", ctxMap)
+	}
+	reqMeta, _ := jsCtx["req"].(map[string]any)
+	if reqMeta["companyMode"] != "skip" || reqMeta["fieldRuleMode"] != "skip" {
+		t.Fatalf("expected company/field skip, got %#v", reqMeta)
+	}
+	if reqMeta["recordRuleMode"] != "default" {
+		t.Fatalf("did not expect recordRuleMode rewrite, got %#v", reqMeta)
+	}
+
+	empty := map[string]any{}
+	ApplySystemExecutionPolicy(empty)
+	emptyCtx, _ := empty["ctx"].(map[string]any)
+	emptyReq, _ := empty["req"].(map[string]any)
+	if emptyCtx["sudo"] != true || emptyReq["companyMode"] != "skip" || emptyReq["fieldRuleMode"] != "skip" {
+		t.Fatalf("expected policy maps to be created, got %#v", empty)
+	}
 }
 
 func TestResolvePrincipalUserIDReturnsResolveError(t *testing.T) {

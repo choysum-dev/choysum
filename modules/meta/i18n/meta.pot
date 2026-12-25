@@ -422,37 +422,42 @@ msgctxt "meta.model.MetaModel.fields"
 msgid "Table Name"
 msgstr ""
 
-#: service/models/model_data.ts:51
+#: service/models/model_data.ts:66
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/model_data.ts:61
+#: service/models/model_data.ts:57
+msgctxt "meta.model.MetaModelData.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/model_data.ts:76
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/model_data.ts:64
+#: service/models/model_data.ts:79
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Model Name"
 msgstr ""
 
-#: service/models/model_data.ts:54
+#: service/models/model_data.ts:69
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Module"
 msgstr ""
 
-#: service/models/model_data.ts:57
+#: service/models/model_data.ts:72
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/model_data.ts:70
+#: service/models/model_data.ts:85
 msgctxt "meta.model.MetaModelData.fields"
 msgid "No Update"
 msgstr ""
 
-#: service/models/model_data.ts:67
+#: service/models/model_data.ts:82
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Resource Id"
 msgstr ""
@@ -643,137 +648,142 @@ msgctxt "meta.model.MetaModule.fields"
 msgid "Web Entry Point"
 msgstr ""
 
-#: service/models/module_catalog.ts:139
+#: service/models/module_catalog.ts:154
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Active Operation"
 msgstr ""
 
-#: service/models/module_catalog.ts:53
+#: service/models/module_catalog.ts:68
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/module_catalog.ts:56
+#: service/models/module_catalog.ts:71
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Author"
 msgstr ""
 
-#: service/models/module_catalog.ts:83
+#: service/models/module_catalog.ts:98
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Available"
 msgstr ""
 
-#: service/models/module_catalog.ts:50
+#: service/models/module_catalog.ts:65
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Category"
 msgstr ""
 
-#: service/models/module_catalog.ts:133
+#: service/models/module_catalog.ts:148
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Demo Loaded"
 msgstr ""
 
-#: service/models/module_catalog.ts:126
+#: service/models/module_catalog.ts:141
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Dependents"
 msgstr ""
 
-#: service/models/module_catalog.ts:101
+#: service/models/module_catalog.ts:116
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Dependents JSON"
 msgstr ""
 
-#: service/models/module_catalog.ts:113
+#: service/models/module_catalog.ts:128
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Depends"
 msgstr ""
 
-#: service/models/module_catalog.ts:98
+#: service/models/module_catalog.ts:113
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Depends JSON"
 msgstr ""
 
-#: service/models/module_catalog.ts:47
+#: service/models/module_catalog.ts:62
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Description"
 msgstr ""
 
-#: service/models/module_catalog.ts:130
+#: service/models/module_catalog.ts:47
+msgctxt "meta.model.MetaModuleCatalog.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/module_catalog.ts:145
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Has Demo"
 msgstr ""
 
-#: service/models/module_catalog.ts:68
+#: service/models/module_catalog.ts:83
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed"
 msgstr ""
 
-#: service/models/module_catalog.ts:74
+#: service/models/module_catalog.ts:89
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed / Upgraded At"
 msgstr ""
 
-#: service/models/module_catalog.ts:71
+#: service/models/module_catalog.ts:86
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed Version"
 msgstr ""
 
-#: service/models/module_catalog.ts:136
+#: service/models/module_catalog.ts:151
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Last Sync At"
 msgstr ""
 
-#: service/models/module_catalog.ts:59
+#: service/models/module_catalog.ts:74
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "License"
 msgstr ""
 
-#: service/models/module_catalog.ts:89
+#: service/models/module_catalog.ts:104
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Local Path"
 msgstr ""
 
-#: service/models/module_catalog.ts:62
+#: service/models/module_catalog.ts:77
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Local Version"
 msgstr ""
 
-#: service/models/module_catalog.ts:41
+#: service/models/module_catalog.ts:56
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Module Name"
 msgstr ""
 
-#: service/models/module_catalog.ts:80
+#: service/models/module_catalog.ts:95
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Newer Than Local"
 msgstr ""
 
-#: service/models/module_catalog.ts:92
+#: service/models/module_catalog.ts:107
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Package"
 msgstr ""
 
-#: service/models/module_catalog.ts:95
+#: service/models/module_catalog.ts:110
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Tarball"
 msgstr ""
 
-#: service/models/module_catalog.ts:65
+#: service/models/module_catalog.ts:80
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Version"
 msgstr ""
 
-#: service/models/module_catalog.ts:44
+#: service/models/module_catalog.ts:59
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Summary"
 msgstr ""
 
-#: service/models/module_catalog.ts:86
+#: service/models/module_catalog.ts:101
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Unavailable Reason"
 msgstr ""
 
-#: service/models/module_catalog.ts:77
+#: service/models/module_catalog.ts:92
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Update Available"
 msgstr ""
@@ -1063,23 +1073,28 @@ msgctxt "meta.model.MetaTypeParameterRaw.fields"
 msgid "Service"
 msgstr ""
 
-#: service/models/ui_resource.ts:129
+#: service/models/ui_resource.ts:146
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/ui_resource.ts:145
+#: service/models/ui_resource.ts:162
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Children"
 msgstr ""
 
-#: service/models/ui_resource.ts:121
+#: service/models/ui_resource.ts:138
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Default Roles"
 msgstr ""
 
-#: service/models/ui_resource.ts:138
-#: service/models/ui_resource.ts:76
+#: service/models/ui_resource.ts:67
+msgctxt "meta.model.MetaUiResource.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/ui_resource.ts:155
+#: service/models/ui_resource.ts:93
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Module"
 msgstr ""
@@ -1089,47 +1104,47 @@ msgctxt "meta.model.MetaUiResource.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/ui_resource.ts:87
+#: service/models/ui_resource.ts:104
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Parent"
 msgstr ""
 
-#: service/models/ui_resource.ts:95
+#: service/models/ui_resource.ts:112
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Parent Path"
 msgstr ""
 
-#: service/models/ui_resource.ts:79
+#: service/models/ui_resource.ts:96
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Path"
 msgstr ""
 
-#: service/models/ui_resource.ts:73
+#: service/models/ui_resource.ts:90
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Requires"
 msgstr ""
 
-#: service/models/ui_resource.ts:70
+#: service/models/ui_resource.ts:87
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Sequence"
 msgstr ""
 
-#: service/models/ui_resource.ts:64
+#: service/models/ui_resource.ts:81
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Title"
 msgstr ""
 
-#: service/models/ui_resource.ts:67
+#: service/models/ui_resource.ts:84
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Title Text"
 msgstr ""
 
-#: service/models/ui_resource.ts:61
+#: service/models/ui_resource.ts:78
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Type"
 msgstr ""
 
-#: service/models/ui_resource.ts:118
+#: service/models/ui_resource.ts:135
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "UI Path"
 msgstr ""
@@ -1139,7 +1154,7 @@ msgctxt "meta.model.MetaUiResourceMenuRoute.fields"
 msgid "Menu"
 msgstr ""
 
-#: service/models/ui_resource_menu_route.ts:28
+#: service/models/ui_resource_menu_route.ts:27
 msgctxt "meta.model.MetaUiResourceMenuRoute.fields"
 msgid "Route"
 msgstr ""
@@ -1154,7 +1169,7 @@ msgctxt "meta.model.MetaUiResourceRouteAction.fields"
 msgid "Route"
 msgstr ""
 
-#: service/models/model_data.ts:81
+#: service/models/model_data.ts:96
 msgctxt "service/models/model_data"
 msgid "external id %s not found"
 msgstr ""
@@ -1174,43 +1189,43 @@ msgctxt "service/models/model_data"
 msgid "external id key must not have empty module or name"
 msgstr ""
 
-#: service/models/model_data.ts:162
+#: service/models/model_data.ts:179
 msgctxt "service/models/model_data"
 msgid "model %s is not registered"
 msgstr ""
 
-#: service/models/model_data.ts:111
-#: service/models/model_data.ts:121
+#: service/models/model_data.ts:128
+#: service/models/model_data.ts:138
 msgctxt "service/models/model_data"
 msgid "model must be application.Model"
 msgstr ""
 
-#: service/models/model_data.ts:104
+#: service/models/model_data.ts:121
 msgctxt "service/models/model_data"
 msgid "res id is required"
 msgstr ""
 
-#: service/models/module_catalog.ts:233
+#: service/models/module_catalog.ts:248
 msgctxt "service/models/module_catalog"
 msgid "enqueue returned empty job id"
 msgstr ""
 
-#: service/models/module_catalog.ts:205
+#: service/models/module_catalog.ts:220
 msgctxt "service/models/module_catalog"
 msgid "sync apply failed"
 msgstr ""
 
-#: service/models/module_catalog.ts:169
+#: service/models/module_catalog.ts:184
 msgctxt "service/models/module_catalog"
 msgid "sync operation timed out"
 msgstr ""
 
-#: service/models/module_catalog.ts:183
+#: service/models/module_catalog.ts:198
 msgctxt "service/models/module_catalog"
 msgid "sync plan failed"
 msgstr ""
 
-#: service/models/module_catalog.ts:187
+#: service/models/module_catalog.ts:202
 msgctxt "service/models/module_catalog"
 msgid "sync plan returned empty id"
 msgstr ""
@@ -1266,7 +1281,7 @@ msgctxt "service/models/module_operation"
 msgid "run failed"
 msgstr ""
 
-#: service/models/ui_resource.ts:110
+#: service/models/ui_resource.ts:127
 msgctxt "service/models/ui_resource"
 msgid "Cycle detected: %s cannot be assigned under one of its descendants"
 msgstr ""
@@ -1552,104 +1567,129 @@ msgctxt "web/pages/ModuleCatalog"
 msgid "Module not found."
 msgstr ""
 
-#: web/route/routes.ts:23
+#: web/route/routes.ts:28
 msgctxt "web/route/routes"
 msgid "Catalog"
 msgstr ""
 
-#: web/route/routes.ts:167
+#: web/route/routes.ts:196
 msgctxt "web/route/routes"
 msgid "External ID"
 msgstr ""
 
-#: web/route/routes.ts:157
+#: web/route/routes.ts:185
 msgctxt "web/route/routes"
 msgid "External IDs"
 msgstr ""
 
-#: web/route/routes.ts:138
+#: web/route/routes.ts:254
+msgctxt "web/route/routes"
+msgid "Field Default"
+msgstr ""
+
+#: web/route/routes.ts:152
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/routes.ts:96
+#: web/route/routes.ts:101
 msgctxt "web/route/routes"
 msgid "Module"
 msgstr ""
 
-#: web/route/routes.ts:49
+#: web/route/routes.ts:54
 msgctxt "web/route/routes"
 msgid "Module List"
 msgstr ""
 
-#: web/route/routes.ts:73
+#: web/route/routes.ts:78
 msgctxt "web/route/routes"
 msgid "Module Operation"
 msgstr ""
 
-#: web/route/routes.ts:147
+#: web/route/routes.ts:239
+msgctxt "web/route/routes"
+msgid "New Field Default"
+msgstr ""
+
+#: web/route/routes.ts:271
+msgctxt "web/route/routes"
+msgid "New Parameter"
+msgstr ""
+
+#: web/route/routes.ts:207
+msgctxt "web/route/routes"
+msgid "New Property Definition"
+msgstr ""
+
+#: web/route/routes.ts:286
+msgctxt "web/route/routes"
+msgid "Parameter"
+msgstr ""
+
+#: web/route/routes.ts:168
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:129
+#: web/route/routes.ts:222
+msgctxt "web/route/routes"
+msgid "Property Definition"
+msgstr ""
+
+#: web/route/routes.ts:136
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/route/routes.ts:120
+#: web/route/routes.ts:303
+msgctxt "web/route/routes"
+msgid "Translation Details"
+msgstr ""
+
+#: web/route/routes.ts:125
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/views/MetaModelDataFormView.vue:23
+#: web/views/MetaModelDataFormView.vue:25
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Application"
 msgstr ""
 
-#: web/views/MetaModelDataFormView.vue:9
-msgctxt "web/views/MetaModelDataFormView"
-msgid "External ID"
-msgstr ""
-
-#: web/views/MetaModelDataFormView.vue:12
+#: web/views/MetaModelDataFormView.vue:19
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Full key is Module.Name (first dot splits module vs name)."
 msgstr ""
 
-#: web/views/MetaModelDataFormView.vue:29
+#: web/views/MetaModelDataFormView.vue:31
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Model"
 msgstr ""
 
-#: web/views/MetaModelDataFormView.vue:26
+#: web/views/MetaModelDataFormView.vue:28
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Model Name"
 msgstr ""
 
-#: web/views/MetaModelDataFormView.vue:12
+#: web/views/MetaModelDataFormView.vue:19
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Module"
 msgstr ""
 
-#: web/views/MetaModelDataFormView.vue:15
+#: web/views/MetaModelDataFormView.vue:22
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Name"
 msgstr ""
 
-#: web/views/MetaModelDataFormView.vue:35
+#: web/views/MetaModelDataFormView.vue:37
 msgctxt "web/views/MetaModelDataFormView"
 msgid "No Update"
 msgstr ""
 
-#: web/views/MetaModelDataFormView.vue:32
+#: web/views/MetaModelDataFormView.vue:34
 msgctxt "web/views/MetaModelDataFormView"
 msgid "Resource Id"
-msgstr ""
-
-#: web/views/MetaModelDataFormView.vue:20
-msgctxt "web/views/MetaModelDataFormView"
-msgid "Target"
 msgstr ""
 
 #: web/views/MetaModelDataListView.vue:10
@@ -1682,121 +1722,116 @@ msgctxt "web/views/MetaModelDataListView"
 msgid "Resource Id"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:161
+#: web/views/ModuleCatalogFormView.vue:163
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Almost done, refreshing…"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:114
-#: web/views/ModuleCatalogFormView.vue:162
+#: web/views/ModuleCatalogFormView.vue:118
+#: web/views/ModuleCatalogFormView.vue:166
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Application"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:80
+#: web/views/ModuleCatalogFormView.vue:84
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Dependencies"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:157
+#: web/views/ModuleCatalogFormView.vue:159
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Failed to get status"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:163
+#: web/views/ModuleCatalogFormView.vue:165
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Getting ready…"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:104
+#: web/views/ModuleCatalogFormView.vue:106
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Install"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:239
+#: web/views/ModuleCatalogFormView.vue:241
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Installed"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:168
+#: web/views/ModuleCatalogFormView.vue:170
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Installing %s"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:168
+#: web/views/ModuleCatalogFormView.vue:170
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Installing…"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:155
+#: web/views/ModuleCatalogFormView.vue:157
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Job is still running in the background; refresh later"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:121
-#: web/views/ModuleCatalogFormView.vue:169
+#: web/views/ModuleCatalogFormView.vue:125
+#: web/views/ModuleCatalogFormView.vue:173
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "License"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:61
+#: web/views/ModuleCatalogFormView.vue:65
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Local"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:143
-#: web/views/ModuleCatalogFormView.vue:95
+#: web/views/ModuleCatalogFormView.vue:147
+#: web/views/ModuleCatalogFormView.vue:99
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Module Name"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:159
+#: web/views/ModuleCatalogFormView.vue:161
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Module list updated with warnings"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:241
+#: web/views/ModuleCatalogFormView.vue:243
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Not Installed"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:160
+#: web/views/ModuleCatalogFormView.vue:162
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Operation Failed: %s"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:158
+#: web/views/ModuleCatalogFormView.vue:160
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Operation Succeeded"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:28
-msgctxt "web/views/ModuleCatalogFormView"
-msgid "Overview"
-msgstr ""
-
-#: web/views/ModuleCatalogFormView.vue:165
+#: web/views/ModuleCatalogFormView.vue:167
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Please wait…"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:67
+#: web/views/ModuleCatalogFormView.vue:71
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Registry"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:156
+#: web/views/ModuleCatalogFormView.vue:158
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Service is restarting; status will retry automatically"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:107
-#: web/views/ModuleCatalogFormView.vue:155
+#: web/views/ModuleCatalogFormView.vue:111
+#: web/views/ModuleCatalogFormView.vue:159
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Status"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:235
+#: web/views/ModuleCatalogFormView.vue:237
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Unavailable"
 msgstr ""
@@ -1806,80 +1841,80 @@ msgctxt "web/views/ModuleCatalogFormView"
 msgid "Uninstall"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:170
+#: web/views/ModuleCatalogFormView.vue:172
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Uninstalling %s"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:170
+#: web/views/ModuleCatalogFormView.vue:172
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Uninstalling…"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:242
+#: web/views/ModuleCatalogFormView.vue:244
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Unknown"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:238
+#: web/views/ModuleCatalogFormView.vue:240
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Update available"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:171
+#: web/views/ModuleCatalogFormView.vue:173
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Updating module list…"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:105
+#: web/views/ModuleCatalogFormView.vue:107
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Upgrade"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:169
+#: web/views/ModuleCatalogFormView.vue:171
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Upgrading %s"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:169
+#: web/views/ModuleCatalogFormView.vue:171
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Upgrading…"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:102
-#: web/views/ModuleCatalogFormView.vue:150
+#: web/views/ModuleCatalogFormView.vue:106
+#: web/views/ModuleCatalogFormView.vue:154
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Version"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:58
+#: web/views/ModuleCatalogFormView.vue:62
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Versions & Source"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:106
+#: web/views/ModuleCatalogFormView.vue:108
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "View Progress"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:172
-#: web/views/ModuleCatalogFormView.vue:173
+#: web/views/ModuleCatalogFormView.vue:174
+#: web/views/ModuleCatalogFormView.vue:175
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Working on %s"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:162
+#: web/views/ModuleCatalogFormView.vue:164
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Working on it, please wait…"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:172
-#: web/views/ModuleCatalogFormView.vue:173
+#: web/views/ModuleCatalogFormView.vue:174
+#: web/views/ModuleCatalogFormView.vue:175
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Working…"
 msgstr ""
 
-#: web/views/ModuleCatalogFormView.vue:164
+#: web/views/ModuleCatalogFormView.vue:166
 msgctxt "web/views/ModuleCatalogFormView"
 msgid "Wrapping up…"
 msgstr ""
@@ -2362,5 +2397,85 @@ msgstr ""
 #: web/views/module_catalog_actions.ts:20
 msgctxt "web/views/module_catalog_actions"
 msgid "Upgrade Module"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Copy Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Copy Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Copy Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Create Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Create Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Delete Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Delete Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Delete Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Edit Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Edit Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:22
+msgctxt "web/views/settings_actions"
+msgid "Edit Translation Term"
+msgstr ""
+
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:18
+msgctxt "web/views/settings_actions"
+msgid "Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Property Definition"
 msgstr ""
 

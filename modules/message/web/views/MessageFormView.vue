@@ -15,38 +15,54 @@ SPDX-License-Identifier: Apache-2.0
     }"
     v-on="$attrs"
   >
-    <ChoySection :title="_t('Message')">
-      <ChoyGrid>
-        <ChoyCol>
-          <ChoySelectionField :store="store" prop="Type" :rules="requiredRules" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="AuthorUid" readonly />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="CompanyId" readonly />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyDatetimeField :store="store" prop="CreatedAt" mode="datetime" readonly />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
-
-    <ChoySection :title="_t('Related Record')">
-      <ChoyGrid>
-        <ChoyCol :span="12">
-          <ChoyReferenceField :store="store" prop="ResId" model-prop="Model" :rules="requiredRules" />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
-
-    <ChoySection :title="_t('Body')">
-      <ChoyGrid>
-        <ChoyCol :span="12">
-          <ChoyTextField :store="store" prop="Body" :rules="requiredRules" />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div data-testid="message-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="DisplayName"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              readonly
+              data-testid="message-form-display-name"
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
+        <ChoyGrid>
+          <ChoyCol>
+            <ChoySelectionField :store="store" prop="Type" :rules="requiredRules" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyManyToOneIdField :store="store" prop="AuthorUid" readonly />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyManyToOneIdField :store="store" prop="CompanyId" readonly />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyDatetimeField :store="store" prop="CreatedAt" mode="datetime" readonly />
+          </ChoyCol>
+          <ChoyCol :span="12">
+            <ChoyTextField :store="store" prop="Body" :rules="requiredRules" />
+          </ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
+      <ChoySection>
+        <ChoyTabs default-value="related">
+          <ChoyTab :label="_t('Related Record')" value="related">
+            <ChoyGrid>
+              <ChoyCol :span="12">
+                <ChoyReferenceField :store="store" prop="ResId" model-prop="Model" :rules="requiredRules" />
+              </ChoyCol>
+            </ChoyGrid>
+          </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="message-form-audit-tab" />
+        </ChoyTabs>
+      </ChoySection>
+    </div>
   </ChoyFormView>
 </template>
 
@@ -59,13 +75,18 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyManyToOneIdField,
   ChoyReferenceField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
   ChoyTextField,
+  ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';
 import { messageActions } from './message_actions';

@@ -19,7 +19,6 @@ import { assertValidPropertyDefinitionItems, filterReadablePropertyDefinitionIte
 import { validateModelPropertiesDefinitionFields } from '../metadata/properties_definition';
 import { MetadataStorage } from '../metadata/storage';
 import { ValidationPipelineError } from '../metadata';
-import { isRegisteredLogicalModelName } from './logical_model_registry';
 
 @Model('Pp1Project', { application: 'pp1test' })
 class Pp1Project extends BaseModel {
@@ -344,9 +343,4 @@ test('changing parent relation alone does not mutate properties map (PP4 B1)', (
   row.ProjectId = 'proj-2';
   expect(row.TaskProperties).toBe(map);
   expect(row.TaskProperties).toEqual({ acceptance: 'keep-me' });
-});
-
-test('PropertyDefinitionBaseModel registers logical model name', () => {
-  expect(isRegisteredLogicalModelName('PropertyDefinition')).toBe(true);
-  expect(Pp1PropertyDefinition).toBeTruthy();
 });

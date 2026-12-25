@@ -177,6 +177,39 @@ describe('RelationCombobox mount', () => {
     m.unmount();
   });
 
+  test('closed input shows DisplayName after selectedOption label hydrates', async () => {
+    const m = mountApp(RelationCombobox as any, {
+      reactiveProps: true,
+      props: {
+        modelValue: 'm1',
+        selectedOption: { id: 'm1', label: 'm1', raw: { Id: 'm1' } },
+        search: async () => [],
+        searchKey: 'meta.MetaModel',
+        debounce: 0,
+      },
+    });
+    await nextTick();
+    const input = m.q('input') as HTMLInputElement | null;
+    expect(input).toBeTruthy();
+    // Combobox can keep the raw id as the closed display until the label arrives.
+    input!.value = 'm1';
+    const state = m.setupState() as { query?: string } | undefined;
+    state!.query = 'm1';
+
+    m.props.selectedOption = {
+      id: 'm1',
+      label: 'Role',
+      raw: { Id: 'm1', DisplayName: 'Role' },
+    };
+    await nextTick();
+    await flushPromises();
+
+    const shown = String((m.q('input') as HTMLInputElement | null)?.value || input!.placeholder || '');
+    expect(shown).toContain('Role');
+    expect(String(state?.query ?? '')).toBe('Role');
+    m.unmount();
+  });
+
   test('focus with a selected value NameSearches empty string (full page)', async () => {
     const calls: string[] = [];
     const m = mountApp(RelationCombobox as any, {
@@ -296,6 +329,27 @@ describe('RelationCombobox mount', () => {
     state.focusInput?.();
     await nextTick();
     expect(state.open).toBe(true);
+    m.unmount();
+  });
+
+  test('focus restores the saved label when the input still shows the raw id', async () => {
+    const m = mountApp(RelationCombobox as any, {
+      props: {
+        modelValue: 'p1',
+        selectedOption: { id: 'p1', label: 'Pinned', raw: { Id: 'p1', DisplayName: 'Pinned' } },
+        search: async () => [],
+        searchKey: 'partner.Partner',
+        debounce: 0,
+      },
+    });
+    await nextTick();
+    const input = m.q('input') as HTMLInputElement | null;
+    expect(input).toBeTruthy();
+    input!.value = 'p1';
+    input!.dispatchEvent(new Event('focus', { bubbles: true }));
+    await nextTick();
+    expect(input!.value).toBe('Pinned');
+    expect(String((m.setupState() as any).query || '')).toBe('Pinned');
     m.unmount();
   });
 });

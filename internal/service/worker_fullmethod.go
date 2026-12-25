@@ -21,6 +21,7 @@ import (
 // Extensible for later hardcuts (FanOut / Execute* / CleanExpired*).
 var workerOnlyFullMethods = map[string]struct{}{
 	"document.AttachmentContent/RunGarbageCollection": {},
+	"auth.Session/CleanExpiredSessions":               {},
 }
 
 func isWorkerOnlyFullMethod(fullMethod string) bool {
@@ -41,8 +42,9 @@ func workerPayloadArgs(fullMethod string, payload map[string]interface{}) []inte
 	if len(payload) == 0 {
 		return nil
 	}
-	// GC contract only: pass a single nowISO string when present.
-	if strings.TrimSpace(fullMethod) == "document.AttachmentContent/RunGarbageCollection" {
+	// Worker helpers accept a single nowISO string when present.
+	switch strings.TrimSpace(fullMethod) {
+	case "document.AttachmentContent/RunGarbageCollection", "auth.Session/CleanExpiredSessions":
 		if raw, ok := payload["nowISO"]; ok {
 			if s, ok := raw.(string); ok {
 				return []interface{}{s}

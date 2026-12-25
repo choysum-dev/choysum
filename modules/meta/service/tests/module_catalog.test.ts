@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createServiceByModel } from '@/core/service/rpc';
+import { MetadataStorage } from '@/core/service/orm/metadata/storage';
 import MetaModuleCatalog from '@/meta/service/models/module_catalog';
 import MetaModuleOperation from '@/meta/service/models/module_operation';
 import { __setMetaPublishTipForTest } from '@/meta/service/tips';
@@ -238,4 +239,12 @@ test('meta.MetaModuleCatalog RequestSync rejects plan ok:false', async () => {
   } finally {
     root.moduleManagement = saved;
   }
+});
+
+test('MetaModuleCatalog DisplayName SqlCompute uses ModuleName', () => {
+  const meta = MetadataStorage.instance.getModelMetadata(MetaModuleCatalog as any);
+  expect(meta.sqlComputeHandlers?.get('DisplayName')?.method).toBe('sqlDisplayName');
+  const row = Object.create(MetaModuleCatalog.prototype) as any;
+  Object.defineProperty(row, '$sql', { value: { field: (name: string) => name } });
+  expect(row.sqlDisplayName()).toBe('ModuleName');
 });

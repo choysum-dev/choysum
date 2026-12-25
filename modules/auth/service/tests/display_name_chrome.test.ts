@@ -9,7 +9,9 @@ import RoleUiResource from '@/auth/service/models/role_ui_resource';
 import Session from '@/auth/service/models/session';
 import Token from '@/auth/service/models/token';
 import User from '@/auth/service/models/user/user';
+import UserRole from '@/auth/service/models/user_role';
 import { createServiceByModel } from '@/core/service/rpc';
+import { withContext } from '@/core/service/api/context';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { clientTransportPasswordHash } from '@/auth/service/models/user/_authz_shared';
 import type MetaServiceModel from '@/meta/service/models/service';
@@ -53,7 +55,7 @@ async function mainCompanyId(): Promise<string> {
   return String(companies?.[0]?.Id || '').trim();
 }
 
-test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles', async () => {
+test('auth chrome DisplayName: Role uses Name; ACL rule rows prefix the record id', async () => {
   const root: any = (globalThis as any).$choysum;
   if (!root?.request?.context) {
     throw new Error('display name tests require QuickJS request context');
@@ -68,7 +70,7 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
       Code: roleCode,
       Description: 'display name fixture',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id', 'Name'] as any,
   )) as { Id?: string; Name?: string };
@@ -91,15 +93,25 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
       MetaServiceId: browseId,
       MetaModelId: null,
       MetaApplicationId: null,
-      Mode: 'allow',
+      Allow: true,
     } as any,
     ['Id'] as any,
   );
   const methodId = String((method as any)?.Id || '').trim();
-  const methodRow = (await RoleMethodAccess.Browse(methodId, ['DisplayName', 'RoleId'] as any)) as {
+  const methodRow = (await withContext({ lang: 'en_US' }, () =>
+    RoleMethodAccess.Browse(methodId, ['DisplayName', 'RoleId'] as any),
+  )) as {
     DisplayName?: string;
   };
-  expect(String(methodRow.DisplayName || '')).toContain(roleCode);
+  expect(String(methodRow.DisplayName || '')).toBe(`Method Access · ${methodId}`);
+  expect(String(methodRow.DisplayName || '')).not.toContain(roleCode);
+  const methodZh = (await withContext({ lang: 'zh_CN' }, () =>
+    RoleMethodAccess.Browse(methodId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  const methodZhHit = String(
+    (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/role_method_access', 'Method Access', 'literal') || '',
+  );
+  expect(String(methodZh.DisplayName || '')).toBe(`${methodZhHit || 'Method Access'} · ${methodId}`);
 
   const record = await RoleRecordRule.Create(
     {
@@ -112,45 +124,111 @@ test('auth chrome DisplayName: Role and ACL rule rows expose SqlCompute titles',
     ['Id'] as any,
   );
   const recordId = String((record as any)?.Id || '').trim();
-  const recordRow = (await RoleRecordRule.Browse(recordId, ['DisplayName'] as any)) as { DisplayName?: string };
-  expect(String(recordRow.DisplayName || '')).toContain(roleCode);
+  const recordRow = (await withContext({ lang: 'en_US' }, () =>
+    RoleRecordRule.Browse(recordId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  expect(String(recordRow.DisplayName || '')).toBe(`Record Rule · ${recordId}`);
+  expect(String(recordRow.DisplayName || '')).not.toContain(roleCode);
+  const recordZh = (await withContext({ lang: 'zh_CN' }, () =>
+    RoleRecordRule.Browse(recordId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  const recordZhHit = String(
+    (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/role_record_rule', 'Record Rule', 'literal') || '',
+  );
+  expect(String(recordZh.DisplayName || '')).toBe(`${recordZhHit || 'Record Rule'} · ${recordId}`);
 
+  await RoleFieldRule.Create(
+    {
+      RoleId: { Id: roleId } as any,
+      MetaModelId: null,
+      MetaFieldId: null,
+      MetaApplicationId: null,
+      Op: 'read',
+      Allow: true,
+    } as any,
+    ['Id'] as any,
+  );
   const fieldRule = await RoleFieldRule.Create(
     {
       RoleId: { Id: roleId } as any,
       MetaModelId: null,
       MetaFieldId: null,
       MetaApplicationId: null,
-      LogicalModelName: 'TranslationTerm',
-      PermRead: 'allow',
-      PermWrite: 'deny',
+      Op: 'write',
+      Allow: false,
     } as any,
     ['Id'] as any,
   );
   const fieldRuleId = String((fieldRule as any)?.Id || '').trim();
-  const fieldRuleRow = (await RoleFieldRule.Browse(fieldRuleId, ['DisplayName'] as any)) as { DisplayName?: string };
-  expect(String(fieldRuleRow.DisplayName || '')).toContain(roleCode);
-  expect(String(fieldRuleRow.DisplayName || '')).toContain('TranslationTerm');
+  const fieldRuleRow = (await withContext({ lang: 'en_US' }, () =>
+    RoleFieldRule.Browse(fieldRuleId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  expect(String(fieldRuleRow.DisplayName || '')).toBe(`Field Rule · ${fieldRuleId}`);
+  expect(String(fieldRuleRow.DisplayName || '')).not.toContain(roleCode);
+  expect(String(fieldRuleRow.DisplayName || '')).not.toContain('write');
+  const fieldZh = (await withContext({ lang: 'zh_CN' }, () =>
+    RoleFieldRule.Browse(fieldRuleId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  const fieldZhHit = String(
+    (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/role_field_rule', 'Field Rule', 'literal') || '',
+  );
+  expect(String(fieldZh.DisplayName || '')).toBe(`${fieldZhHit || 'Field Rule'} · ${fieldRuleId}`);
 
   const ui = await RoleUiResource.Create(
     {
       RoleId: { Id: roleId } as any,
       MetaUiResourceId: null,
       MetaApplicationId: null,
-      Mode: 'deny',
+      Allow: false,
     } as any,
     ['Id'] as any,
   );
   const uiId = String((ui as any)?.Id || '').trim();
-  const uiRow = (await RoleUiResource.Browse(uiId, ['DisplayName', 'Mode'] as any)) as {
+  const uiRow = (await RoleUiResource.Browse(uiId, ['DisplayName', 'Allow'] as any)) as {
     DisplayName?: string;
-    Mode?: string;
+    Allow?: boolean;
   };
-  expect(String(uiRow.DisplayName || '')).toContain(roleCode);
-  expect(String(uiRow.DisplayName || '')).toContain('deny');
+  expect(uiRow.Allow).toBe(false);
+  const uiEn = (await withContext({ lang: 'en_US' }, () =>
+    RoleUiResource.Browse(uiId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  expect(String(uiEn.DisplayName || '')).toBe(`UI Resource · ${uiId}`);
+  expect(String(uiEn.DisplayName || '')).not.toContain(roleCode);
+  const uiZh = (await withContext({ lang: 'zh_CN' }, () =>
+    RoleUiResource.Browse(uiId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  const uiZhHit = String(
+    (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/role_ui_resource', 'UI Resource', 'literal') || '',
+  );
+  expect(String(uiZh.DisplayName || '')).toBe(`${uiZhHit || 'UI Resource'} · ${uiId}`);
+
+  const adminUsers = await User.Search(['Username', '=', 'admin'] as any, { fields: ['Id'], limit: 1 } as any);
+  const adminUserId = String((adminUsers as any)?.[0]?.Id || '').trim();
+  expect(adminUserId).toBeTruthy();
+  const grant = await UserRole.Create(
+    {
+      UserId: { Id: adminUserId } as any,
+      RoleId: { Id: roleId } as any,
+      GrantAllCompanies: true,
+    } as any,
+    ['Id'] as any,
+  );
+  const grantId = String((grant as any)?.Id || '').trim();
+  expect(grantId).toBeTruthy();
+  const grantEn = (await withContext({ lang: 'en_US' }, () =>
+    UserRole.Browse(grantId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  expect(String(grantEn.DisplayName || '')).toBe(`Role Grant · ${grantId}`);
+  const grantZh = (await withContext({ lang: 'zh_CN' }, () =>
+    UserRole.Browse(grantId, ['DisplayName'] as any),
+  )) as { DisplayName?: string };
+  const grantZhHit = String(
+    (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/user_role', 'Role Grant', 'literal') || '',
+  );
+  expect(String(grantZh.DisplayName || '')).toBe(`${grantZhHit || 'Role Grant'} · ${grantId}`);
 });
 
-test('auth chrome DisplayName: Session and Token titles include username segment', async () => {
+test('auth chrome DisplayName: Session and Token titles prefix the record id', async () => {
   const root: any = (globalThis as any).$choysum;
   if (!root?.request?.context) {
     throw new Error('display name tests require QuickJS request context');
@@ -184,8 +262,7 @@ test('auth chrome DisplayName: Session and Token titles include username segment
         UserId: { Id: userId } as any,
         AccessTokenId: uid('jti'),
         Status: 'active',
-        DeviceInfo: 'display-name-test',
-        IpAddress: '127.0.0.1',
+        DeviceInfo: { label: 'display-name-test' },
         ExpiresAt: expiresAt,
       } as any,
       ['Id'] as any,
@@ -193,28 +270,54 @@ test('auth chrome DisplayName: Session and Token titles include username segment
     const sessionId = String((sessionRow as any)?.Id || '').trim();
     expect(sessionId).toBeTruthy();
 
-    const session = (await Session.Browse(sessionId, ['DisplayName', 'Status'] as any)) as {
+    const session = (await withContext({ lang: 'en_US' }, () =>
+      Session.Browse(sessionId, ['DisplayName', 'Status'] as any),
+    )) as {
       DisplayName?: string;
       Status?: string;
     };
-    expect(String(session.DisplayName || '')).toContain(username);
-    expect(String(session.DisplayName || '')).toContain('active');
+    expect(String(session.DisplayName || '')).toBe(`Session · ${sessionId}`);
+    expect(String(session.DisplayName || '')).not.toContain(username);
+    expect(String(session.DisplayName || '')).not.toContain('active');
 
-    const tokenRow = await Token.Create(
-      {
-        UserId: { Id: userId } as any,
-        TokenId: uid('tok'),
-        TokenType: 'access',
-        ExpiresAt: expiresAt,
-      } as any,
-      ['Id', 'DisplayName', 'TokenType'] as any,
+    const sessionZh = (await withContext({ lang: 'zh_CN' }, () =>
+      Session.Browse(sessionId, ['DisplayName'] as any),
+    )) as { DisplayName?: string };
+    const sessionZhHit = String(
+      (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/session', 'Session', 'literal') || '',
     );
-    expect(String((tokenRow as any).DisplayName || '')).toContain(username);
-    expect(String((tokenRow as any).DisplayName || '')).toContain('access');
+    expect(String(sessionZh.DisplayName || '')).toBe(`${sessionZhHit || 'Session'} · ${sessionId}`);
+
+    const tokenJti = uid('tok');
+    const tokenRow = await withContext({ lang: 'en_US' }, () =>
+      Token.Create(
+        {
+          UserId: { Id: userId } as any,
+          TokenId: tokenJti,
+          TokenType: 'access',
+          ExpiresAt: expiresAt,
+        } as any,
+        ['Id', 'DisplayName', 'TokenType', 'TokenId'] as any,
+      ),
+    );
+    const createdTokenId = String((tokenRow as any)?.Id || '').trim();
+    expect(createdTokenId).toBeTruthy();
+    expect(String((tokenRow as any).DisplayName || '')).toBe(`Token · ${createdTokenId}`);
+    expect(String((tokenRow as any).DisplayName || '')).not.toContain(username);
+    expect(String((tokenRow as any).DisplayName || '')).not.toContain('access');
+    expect(String((tokenRow as any).DisplayName || '')).not.toContain(tokenJti);
+
+    const tokenZh = (await withContext({ lang: 'zh_CN' }, () =>
+      Token.Browse(createdTokenId, ['DisplayName'] as any),
+    )) as { DisplayName?: string };
+    const tokenZhHit = String(
+      (globalThis as any).$choysum?.i18n?.t?.('auth', 'zh_CN', 'service/models/token', 'Token', 'literal') || '',
+    );
+    expect(String(tokenZh.DisplayName || '')).toBe(`${tokenZhHit || 'Token'} · ${createdTokenId}`);
   });
 });
 
-test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () => {
+test('RoleMethodAccess and RoleUiResource reject invalid Allow values', async () => {
   const root: any = (globalThis as any).$choysum;
   if (!root?.request?.context) {
     throw new Error('mode validation tests require QuickJS request context');
@@ -223,11 +326,11 @@ test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () 
 
   const role = (await Role.Create(
     {
-      Name: uid('ModeRole'),
-      Code: uid('mode_role').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 50),
-      Description: 'mode validation',
+      Name: uid('AllowRole'),
+      Code: uid('allow_role').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 50),
+      Description: 'allow validation',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any,
   )) as { Id?: string };
@@ -241,7 +344,7 @@ test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () 
         MetaServiceId: null,
         MetaModelId: null,
         MetaApplicationId: null,
-        Mode: 'maybe',
+        Allow: 'maybe',
       } as any,
       ['Id'] as any,
     );
@@ -249,7 +352,7 @@ test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () 
     methodErr = e;
   }
   expect(methodErr).toBeTruthy();
-  expect(String((methodErr as { message?: string }).message || '')).toMatch(/allow or deny/i);
+  expect(String((methodErr as { message?: string }).message || '')).toMatch(/must be a boolean/i);
 
   let uiErr: unknown;
   try {
@@ -258,7 +361,7 @@ test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () 
         RoleId: { Id: roleId } as any,
         MetaUiResourceId: null,
         MetaApplicationId: null,
-        Mode: 'maybe',
+        Allow: 'maybe',
       } as any,
       ['Id'] as any,
     );
@@ -266,5 +369,5 @@ test('RoleMethodAccess and RoleUiResource reject invalid Mode values', async () 
     uiErr = e;
   }
   expect(uiErr).toBeTruthy();
-  expect(String((uiErr as { message?: string }).message || '')).toMatch(/allow' or 'deny'/i);
+  expect(String((uiErr as { message?: string }).message || '')).toMatch(/must be a boolean/i);
 });

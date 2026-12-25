@@ -4,11 +4,9 @@
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { newAuthError, AuthErrCode, GrpcCode } from '../error';
 import { _t } from '../i18n';
-import { assertLogicalModelName } from './_logical_model_registry';
 
 /**
  * Scope profile for the four Role* rule models (method / record / field / ui).
- * LogicalModel scope is allowed for method and field profiles.
  */
 export type RuleScopeProfile = 'method' | 'record' | 'field' | 'ui';
 
@@ -24,8 +22,7 @@ function validationFailed(message: string): never {
  */
 export type AssertExclusiveScopeMode = 'create' | 'update';
 
-type MetaScopeFieldKey = 'MetaServiceId' | 'MetaModelId' | 'MetaApplicationId' | 'MetaFieldId' | 'MetaUiResourceId';
-type ScopeFieldKey = MetaScopeFieldKey | 'LogicalModelName';
+type ScopeFieldKey = 'MetaServiceId' | 'MetaModelId' | 'MetaApplicationId' | 'MetaFieldId' | 'MetaUiResourceId';
 
 type ProfileSpec = {
   modelName: string;
@@ -39,22 +36,15 @@ type ProfileSpec = {
 const PROFILE_SPECS: Record<RuleScopeProfile, ProfileSpec> = {
   method: {
     modelName: 'RoleMethodAccess',
-    fields: ['MetaServiceId', 'MetaModelId', 'MetaApplicationId', 'LogicalModelName'],
-    shapesLabel: 'service/model/application/logical_model/global',
+    fields: ['MetaServiceId', 'MetaModelId', 'MetaApplicationId'],
+    shapesLabel: 'service/model/application/global',
     alwaysValidateOnCreate: false,
     isValidShape: ids => {
-      const logical = ids.LogicalModelName;
-      const isService =
-        ids.MetaServiceId != null && ids.MetaModelId == null && ids.MetaApplicationId == null && logical == null;
-      const isModel =
-        ids.MetaServiceId == null && ids.MetaModelId != null && ids.MetaApplicationId == null && logical == null;
-      const isApplication =
-        ids.MetaServiceId == null && ids.MetaModelId == null && ids.MetaApplicationId != null && logical == null;
-      const isLogical =
-        logical != null && ids.MetaServiceId == null && ids.MetaModelId == null && ids.MetaApplicationId == null;
-      const isGlobal =
-        ids.MetaServiceId == null && ids.MetaModelId == null && ids.MetaApplicationId == null && logical == null;
-      return isService || isModel || isApplication || isLogical || isGlobal;
+      const isService = ids.MetaServiceId != null && ids.MetaModelId == null && ids.MetaApplicationId == null;
+      const isModel = ids.MetaServiceId == null && ids.MetaModelId != null && ids.MetaApplicationId == null;
+      const isApplication = ids.MetaServiceId == null && ids.MetaModelId == null && ids.MetaApplicationId != null;
+      const isGlobal = ids.MetaServiceId == null && ids.MetaModelId == null && ids.MetaApplicationId == null;
+      return isService || isModel || isApplication || isGlobal;
     },
   },
   record: {
@@ -71,22 +61,15 @@ const PROFILE_SPECS: Record<RuleScopeProfile, ProfileSpec> = {
   },
   field: {
     modelName: 'RoleFieldRule',
-    fields: ['MetaFieldId', 'MetaModelId', 'MetaApplicationId', 'LogicalModelName'],
-    shapesLabel: 'field/model/application/logical_model/global',
+    fields: ['MetaFieldId', 'MetaModelId', 'MetaApplicationId'],
+    shapesLabel: 'field/model/application/global',
     alwaysValidateOnCreate: true,
     isValidShape: ids => {
-      const logical = ids.LogicalModelName;
-      const isField =
-        ids.MetaFieldId != null && ids.MetaModelId != null && ids.MetaApplicationId == null && logical == null;
-      const isModel =
-        ids.MetaFieldId == null && ids.MetaModelId != null && ids.MetaApplicationId == null && logical == null;
-      const isApplication =
-        ids.MetaFieldId == null && ids.MetaModelId == null && ids.MetaApplicationId != null && logical == null;
-      const isLogical =
-        logical != null && ids.MetaFieldId == null && ids.MetaModelId == null && ids.MetaApplicationId == null;
-      const isGlobal =
-        ids.MetaFieldId == null && ids.MetaModelId == null && ids.MetaApplicationId == null && logical == null;
-      return isField || isModel || isApplication || isLogical || isGlobal;
+      const isField = ids.MetaFieldId != null && ids.MetaModelId != null && ids.MetaApplicationId == null;
+      const isModel = ids.MetaFieldId == null && ids.MetaModelId != null && ids.MetaApplicationId == null;
+      const isApplication = ids.MetaFieldId == null && ids.MetaModelId == null && ids.MetaApplicationId != null;
+      const isGlobal = ids.MetaFieldId == null && ids.MetaModelId == null && ids.MetaApplicationId == null;
+      return isField || isModel || isApplication || isGlobal;
     },
   },
   ui: {
@@ -140,11 +123,7 @@ export function assertExclusiveScope(values: Record<string, unknown>, mode: Asse
 
   const ids = {} as Record<ScopeFieldKey, string | null>;
   for (const f of spec.fields) {
-    if (f === 'LogicalModelName') {
-      ids[f] = assertLogicalModelName(values[f]);
-    } else {
-      ids[f] = normalizeRefId(values[f]);
-    }
+    ids[f] = normalizeRefId(values[f]);
   }
 
   if (!spec.isValidShape(ids)) {

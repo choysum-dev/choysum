@@ -24,7 +24,6 @@ export default class MetaUiResourceMenuRoute extends BaseModel {
     relation: { targetModel: () => MetaUiResource },
     notNull: true,
     index: true,
-    unique: true,
     string: _lt('Route', { scope: 'meta.model.MetaUiResourceMenuRoute.fields' }),
   })
   RouteUiResourceId!: MetaUiResource;

@@ -104,6 +104,10 @@ func TestNewDefaultAuthConfig(t *testing.T) {
 	if getSetupState == nil || !getSetupState.SkipAuthentication || !getSetupState.SkipMethodAccess || !getSetupState.SkipCompanyFilter || !getSetupState.SkipFieldRule || !getSetupState.SkipRecordRule {
 		t.Fatalf("unexpected GetInitialSetupState policy: %#v", getSetupState)
 	}
+	getPublicPolicy := cfg.GrpcEntryPolicy["auth.User/GetPublicAuthPolicy"]
+	if getPublicPolicy == nil || !getPublicPolicy.SkipAuthentication || !getPublicPolicy.SkipMethodAccess || !getPublicPolicy.SkipCompanyFilter || !getPublicPolicy.SkipFieldRule || !getPublicPolicy.SkipRecordRule {
+		t.Fatalf("unexpected GetPublicAuthPolicy policy: %#v", getPublicPolicy)
+	}
 	login := cfg.GrpcEntryPolicy["auth.User/Login"]
 	if login == nil || !login.SkipAuthentication || !login.SkipMethodAccess || !login.SkipCompanyFilter || !login.SkipFieldRule {
 		t.Fatalf("unexpected login policy: %#v", login)
@@ -111,12 +115,28 @@ func TestNewDefaultAuthConfig(t *testing.T) {
 	if !entryAllowsModelOp(login.RecordRuleAllow, "base.Language", "read") {
 		t.Fatalf("expected Login recordRuleAllow to include base.Language:read, got %#v", login.RecordRuleAllow)
 	}
+	if !entryAllowsModelOp(login.RecordRuleAllow, "auth.Token", "write") {
+		t.Fatalf("expected Login recordRuleAllow to include auth.Token:write, got %#v", login.RecordRuleAllow)
+	}
 	refresh := cfg.GrpcEntryPolicy["auth.User/RefreshTokens"]
 	if refresh == nil || !refresh.SkipAuthentication || !refresh.SkipMethodAccess || !refresh.SkipCompanyFilter || !refresh.SkipFieldRule {
 		t.Fatalf("unexpected refresh policy: %#v", refresh)
 	}
 	if !entryAllowsModelOp(refresh.RecordRuleAllow, "base.Language", "read") {
 		t.Fatalf("expected RefreshTokens recordRuleAllow to include base.Language:read, got %#v", refresh.RecordRuleAllow)
+	}
+	if !entryAllowsModelOp(refresh.RecordRuleAllow, "auth.Token", "write") {
+		t.Fatalf("expected RefreshTokens recordRuleAllow to include auth.Token:write, got %#v", refresh.RecordRuleAllow)
+	}
+	if !entryAllowsModelOp(refresh.RecordRuleAllow, "auth.Session", "write") {
+		t.Fatalf("expected RefreshTokens recordRuleAllow to include auth.Session:write, got %#v", refresh.RecordRuleAllow)
+	}
+	logout := cfg.GrpcEntryPolicy["auth.User/Logout"]
+	if logout == nil || logout.SkipAuthentication || !logout.SkipMethodAccess || !logout.SkipCompanyFilter {
+		t.Fatalf("unexpected logout policy: %#v", logout)
+	}
+	if logout.SkipRecordRule || logout.SkipFieldRule {
+		t.Fatalf("logout must keep record and field rules: %#v", logout)
 	}
 	checkAccess := cfg.GrpcEntryPolicy["auth.User/CheckMethodAccess"]
 	if checkAccess == nil || !checkAccess.SkipMethodAccess || !checkAccess.SkipCompanyFilter || !checkAccess.SkipFieldRule {

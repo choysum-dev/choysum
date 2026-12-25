@@ -461,10 +461,7 @@ async function syncAllowedCompaniesFromUser(): Promise<void> {
     if (gen !== allowlistBrowseGeneration) return;
     if (String((authStore.identity as any)?.userId || '').trim() !== userId) return;
     const companyIdsList = Array.isArray(user?.CompanyIds) ? user.CompanyIds : [];
-    liveAllowedCompanyIds.value = uniqCompanyIds([
-      companyRefId(user?.CompanyId),
-      ...companyIdsList.map((x: any) => companyRefId(x)),
-    ]);
+    liveAllowedCompanyIds.value = uniqCompanyIds(companyIdsList.map((x: any) => companyRefId(x)));
     liveAllowlistReady.value = true;
 
     // Prefer dial-expanded company maps from Browse; skip a follow-up Company.Search.

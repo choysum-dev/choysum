@@ -327,6 +327,80 @@ test('field rule helper returns early allow specs for disabled/field-control-pla
   }
 });
 
+test('field rule helper merges secret columns except when entry field rules are skipped', async () => {
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          req: {
+            depth: 0,
+            method: 'Search',
+            fieldRuleMode: 'default',
+          },
+        },
+      },
+    },
+    async () => {
+      const original = AuthUserService.GetFieldRuleSpec;
+      (AuthUserService as any).GetFieldRuleSpec = async () => ({
+        denyReadFields: [],
+        denyWriteFields: [],
+        reason: 'ok',
+      });
+      try {
+        const { deps } = createDeps({
+          meta: {
+            fullModelName: 'demo.Model',
+            modelName: 'Model',
+            name: 'Model',
+            fields: new Map([
+              ['Id', {}],
+              ['Name', {}],
+              ['TokenHash', { secret: true }],
+            ]),
+          },
+        });
+        const spec = await getRepositoryFieldRuleSpec(deps);
+        expect(spec.denyReadFields).toEqual(['TokenHash']);
+        expect(spec.denyWriteFields).toEqual(['TokenHash']);
+      } finally {
+        (AuthUserService as any).GetFieldRuleSpec = original;
+      }
+    }
+  );
+
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          req: {
+            depth: 0,
+            fieldRuleMode: 'skip',
+          },
+        },
+      },
+    },
+    async () => {
+      const { deps } = createDeps({
+        meta: {
+          fullModelName: 'demo.Model',
+          modelName: 'Model',
+          name: 'Model',
+          fields: new Map([
+            ['Id', {}],
+            ['TokenHash', { secret: true }],
+          ]),
+        },
+      });
+      expect(await getRepositoryFieldRuleSpec(deps)).toEqual({
+        denyReadFields: [],
+        denyWriteFields: [],
+        reason: 'entry_field_rule_skip',
+      });
+    }
+  );
+});
+
 test('field rule helper wraps non-unavailable fetch errors with permissionDenied', async () => {
   await withPatchedChoysum(
     {

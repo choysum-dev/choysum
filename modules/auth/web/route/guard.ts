@@ -94,6 +94,53 @@ export async function setupGuard(
   return true;
 }
 
+function isRegisterRoute(to: RouteLocationNormalized): boolean {
+  if (to.name === 'register') return true;
+  const resourceId = String((to.meta as { resourceId?: unknown } | null | undefined)?.resourceId ?? '').trim();
+  if (resourceId === 'auth.route.register') return true;
+  const path = String(to.path || '').replace(/\/+$/, '') || '/';
+  return path === '/register' || path === '/web/register';
+}
+
+/**
+ * After setup is Ready, send guests away from /register when self-registration is off.
+ * Probe failures keep the register page reachable; the backend still rejects Register.
+ */
+export async function registerGuard(
+  to: RouteLocationNormalized,
+  _from: RouteLocationNormalized,
+  deps: AuthGuardDeps = {}
+) {
+  if (!isRegisterRoute(to)) {
+    return true;
+  }
+
+  const authStore = resolveAuthStore(deps);
+  if (typeof authStore.ensureSetupStateReady === 'function') {
+    try {
+      const complete = await authStore.ensureSetupStateReady();
+      if (!complete) {
+        return true;
+      }
+    } catch {
+      return true;
+    }
+  }
+
+  if (typeof authStore.loadPublicAuthPolicy !== 'function') {
+    return true;
+  }
+  try {
+    const policy = await authStore.loadPublicAuthPolicy({ force: true });
+    if (policy && policy.AllowSelfRegistration === false) {
+      return { name: 'login', query: to.query, replace: true };
+    }
+  } catch {
+    return true;
+  }
+  return true;
+}
+
 /**
  * Redirect unauthenticated users to the login page.
  */
@@ -164,8 +211,7 @@ export async function permissionGuard(
 
   const ok = canRoute(resourceId, authStore.permissionState, ctx);
   if (!ok) {
-    // Default land uses resolveDefaultLandPath (menu DFS → Module Board). Denied
-    // board / business routes go to Error — no /home soft-land special case.
+    // Denied routes go to Error; default land is the first accessible menu leaf.
     return {
       path: '/error/403',
       query: {

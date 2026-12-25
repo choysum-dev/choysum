@@ -1,0 +1,191 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * Base catalog Forms: sheet identity header and audit chrome.
+ */
+
+import { h } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
+import * as VueRouter from 'vue-router';
+import {
+  ChoyBigintField,
+  ChoyBooleanField,
+  ChoyCol,
+  ChoyDateField,
+  ChoyDatetimeField,
+  ChoyDecimalField,
+  ChoyFormSheetHeader,
+  ChoyFormView,
+  ChoyGrid,
+  ChoyIntField,
+  ChoyJsonField,
+  ChoyManyToOneField,
+  ChoySection,
+  ChoyTab,
+  ChoyTabs,
+  ChoyTextField,
+  ChoyVarcharField,
+} from '@/web';
+import {
+  flushPromises,
+  mountApp,
+  restoreSfc,
+  stubSfc,
+  type MountAppResult,
+} from '@/web/web/__tests__/mountApp';
+import AddressFormView from './AddressFormView.vue';
+import BankFormView from './BankFormView.vue';
+import CityFormView from './CityFormView.vue';
+import CountryFormView from './CountryFormView.vue';
+import CurrencyFormView from './CurrencyFormView.vue';
+import ExchangeRateFormView from './ExchangeRateFormView.vue';
+import SequenceFormView from './SequenceFormView.vue';
+import SequenceIdempotencyFormView from './SequenceIdempotencyFormView.vue';
+import StateFormView from './StateFormView.vue';
+import UoMFormView from './UoMFormView.vue';
+import UoMCategoryFormView from './UoMCategoryFormView.vue';
+
+const createFeStubRouter = (VueRouter as any).createFeStubRouter;
+
+const stubTargets = [
+  ChoyGrid,
+  ChoyCol,
+  ChoySection,
+  ChoyBooleanField,
+  ChoyManyToOneField,
+  ChoyIntField,
+  ChoyBigintField,
+  ChoyDateField,
+  ChoyDatetimeField,
+  ChoyDecimalField,
+  ChoyJsonField,
+  ChoyTextField,
+  ChoyTabs,
+  ChoyTab,
+] as any[];
+
+function stubPassthrough(Comp: any) {
+  stubSfc(Comp, {
+    name: Comp.name || 'Stub',
+    setup(_: unknown, { slots, attrs }: any) {
+      return () =>
+        h(
+          'div',
+          { 'data-stub': Comp.name || 'Stub', 'data-prop': attrs.prop, ...attrs },
+          slots.default?.(),
+        );
+    },
+  });
+}
+
+function stubFormSheetHeader() {
+  stubSfc(ChoyFormSheetHeader as any, {
+    name: 'ChoyFormSheetHeader',
+    props: ['emphasizeTitle', 'class'],
+    setup(_: unknown, { slots }: any) {
+      return () =>
+        h('div', { 'data-stub': 'ChoyFormSheetHeader', 'data-testid': 'choy-form-sheet-header' }, [
+          slots.title
+            ? h('div', { 'data-testid': 'choy-form-sheet-title' }, slots.title())
+            : null,
+        ]);
+    },
+  });
+}
+
+function stubField(Comp: any) {
+  stubSfc(Comp, {
+    name: Comp.name || 'Stub',
+    props: ['store', 'prop', 'readonly', 'hideLabel'],
+    setup(props: any, { attrs }: any) {
+      return () =>
+        h('div', {
+          'data-stub': Comp.name || 'Stub',
+          'data-prop': props.prop,
+          ...attrs,
+        });
+    },
+  });
+}
+
+const cases = [
+  { Comp: AddressFormView, identity: 'address-form-identity', headerProp: 'Label', titleProp: 'DisplayName', auditTabTestId: 'address-form-audit-tab' },
+  { Comp: BankFormView, identity: 'bank-form-identity', headerProp: 'Name', titleProp: 'Name', auditTabTestId: 'bank-form-audit-tab' },
+  { Comp: CityFormView, identity: 'city-form-identity', headerProp: 'Name', titleProp: 'Name', auditTabTestId: 'city-form-audit-tab' },
+  { Comp: CountryFormView, identity: 'country-form-identity', headerProp: 'Name', titleProp: 'Name', auditTabTestId: 'country-form-audit-tab' },
+  { Comp: CurrencyFormView, identity: 'currency-form-identity', headerProp: 'Name', titleProp: 'Name', auditTabTestId: 'currency-form-audit-tab' },
+  { Comp: ExchangeRateFormView, identity: 'exchange-rate-form-identity', headerProp: 'DisplayName', titleProp: 'DisplayName', auditTabTestId: 'exchange-rate-form-audit-tab' },
+  { Comp: SequenceFormView, identity: 'sequence-form-identity', headerProp: 'Name', titleProp: 'Name', auditTabTestId: 'sequence-form-audit-tab' },
+  {
+    Comp: SequenceIdempotencyFormView,
+    identity: 'sequence-idempotency-form-identity',
+    headerProp: 'DisplayName',
+    titleProp: 'DisplayName',
+    auditTabTestId: 'sequence-idempotency-form-audit-tab',
+  },
+  { Comp: StateFormView, identity: 'state-form-identity', headerProp: 'Name', titleProp: 'Name', auditTabTestId: 'state-form-audit-tab' },
+  { Comp: UoMFormView, identity: 'uom-form-identity', headerProp: 'Name', titleProp: 'Name', auditTabTestId: 'uom-form-audit-tab' },
+  { Comp: UoMCategoryFormView, identity: 'uom-category-form-identity', headerProp: 'Name', titleProp: 'Name', auditTabTestId: 'uom-category-form-audit-tab' },
+] as const;
+
+for (const item of cases) {
+  test(`${(item.Comp as any).name || 'CatalogForm'} uses sheet identity and audit chrome`, async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const { router } = createFeStubRouter({
+      route: {
+        path: '/base/records/r1',
+        fullPath: '/base/records/r1',
+        params: { id: 'r1' },
+        meta: { pageKind: 'record' },
+      },
+    });
+    const store = {
+      modelName: 'base.Record',
+      storeId: 'catalog-form-sheet',
+      state: { queryState: {}, result: { rows: [], total: 0 } },
+      metadata: { fields: {} },
+    };
+
+    let mounted: MountAppResult | null = null;
+    try {
+      for (const Comp of stubTargets) stubPassthrough(Comp);
+      stubField(ChoyVarcharField);
+      stubFormSheetHeader();
+      stubSfc(ChoyFormView as any, {
+        name: 'ChoyFormView',
+        props: ['store', 'recordId', 'viewMode', 'actionIds', 'titleProp'],
+        setup(props: any, { slots }: any) {
+          return () =>
+            h('div', { 'data-stub': 'ChoyFormView', 'data-title-prop': props.titleProp }, slots.default?.({ viewMode: 'display' }));
+        },
+      });
+
+      mounted = mountApp(item.Comp as any, {
+        props: { store, recordId: 'r1' },
+        plugins: [pinia, router as any],
+      });
+      await flushPromises();
+
+      expect(mounted.q(`[data-testid=${item.identity}]`)).not.toBeNull();
+      expect(mounted.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
+      expect(mounted.q('[data-stub=ChoyFormView]')?.getAttribute('data-title-prop')).toBe(item.titleProp);
+      expect(
+        mounted.qa('[data-stub=ChoyVarcharField]').some(el => el.getAttribute('data-prop') === item.headerProp),
+      ).toBe(true);
+      expect(mounted.q('[data-anchor="choy.form.sheet"]')).not.toBeNull();
+      expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+      expect(mounted.q(`[data-testid=${item.auditTabTestId}]`)).not.toBeNull();
+
+      mounted.unmount();
+      mounted = null;
+    } finally {
+      mounted?.unmount();
+      for (const Comp of stubTargets) restoreSfc(Comp);
+      restoreSfc(ChoyVarcharField as any);
+      restoreSfc(ChoyFormSheetHeader as any);
+      restoreSfc(ChoyFormView as any);
+    }
+  });
+}

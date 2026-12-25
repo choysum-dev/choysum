@@ -27,6 +27,8 @@ type rawModel struct {
 	Extends    string `gorm:"type:varchar(255);" json:"extends"`
 
 	CompanyField *string `gorm:"type:varchar(255);" json:"company_field"`
+	// SoftDelete mirrors pkg/meta.Model.SoftDelete (nil = undeclared / default on).
+	SoftDelete *bool `gorm:"type:boolean;" json:"soft_delete"`
 	// OrderBy mirrors pkg/meta.Model.OrderBy (JSON array of {field,order}).
 	OrderBy string `gorm:"type:text;" json:"order_by"`
 

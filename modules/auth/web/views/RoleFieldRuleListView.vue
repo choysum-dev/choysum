@@ -14,12 +14,11 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField prop="RoleId.Name" :store="store" />
-    <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" />
-    <ChoyManyToOneIdField prop="MetaModelId" :store="store" />
-    <ChoyManyToOneIdField prop="MetaFieldId" :store="store" />
-    <ChoySelectionField prop="LogicalModelName" :store="store" />
-    <ChoySelectionField prop="PermRead" :store="store" />
-    <ChoySelectionField prop="PermWrite" :store="store" />
+    <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" :empty-display="_t('Global')" />
+    <ChoyManyToOneIdField prop="MetaModelId" :store="store" :empty-display="_t('Global')" />
+    <ChoyManyToOneIdField prop="MetaFieldId" :store="store" :empty-display="_t('Global')" />
+    <ChoySelectionField prop="Op" :store="store" />
+    <ChoyBooleanField prop="Allow" :store="store" />
   </ChoyListView>
 </template>
 
@@ -29,6 +28,7 @@ import type RoleFieldRule from '@/auth/service/models/role_field_rule';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
+  ChoyBooleanField,
   ChoyListView,
   ChoyManyToOneIdField,
   ChoySearchView,
@@ -36,9 +36,11 @@ import {
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';
+import { createTranslate } from '@/web/web/i18n';
 import { fieldRuleActions } from './role_field_rule_actions';
 
 defineOptions({ name: 'RoleFieldRuleListView', inheritAttrs: true });
+const { _t } = createTranslate('auth', { scope: 'web/views/RoleFieldRuleListView' });
 
 
 const props = defineProps<{ store?: ModelStore<RoleFieldRule> }>();

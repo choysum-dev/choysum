@@ -3,10 +3,17 @@
 
 import { isClient } from '@vueuse/core';
 import { createTranslate } from '@/web/web/i18n';
-import { hashPasswordClient, getCsrfTokenFromCookie, getDeviceInfo, withLoading } from './utils';
+import {
+  hashPasswordClient,
+  getCsrfTokenFromCookie,
+  getDeviceInfo,
+  withLoading,
+  type ClientDeviceInfo,
+} from './utils';
 import { newAuthError, wrapAuthError, AuthErrCode, isAuthError, ChoysumError } from '../../error';
 import type { AuthState } from './state';
-import type { CompleteInitialSetupInput, InitialSetupOptions } from './setup_types';
+import type { CompleteInitialSetupInput, InitialSetupOptions, PublicAuthPolicy } from './setup_types';
+import { DEFAULT_PUBLIC_AUTH_POLICY } from './setup_types';
 import type { AuthHelpers } from './helpers';
 import type { AuthOptions } from './options';
 import { authStorage } from './storage';
@@ -46,6 +53,9 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
   let initInFlight: Promise<void> | null = null;
   // Cached GetInitialSetupState result for route guards (null = not probed yet).
   let setupCompleteCache: boolean | null = null;
+  // Last successful public policy snapshot; callers force-refresh on page open.
+  let publicAuthPolicyCache: PublicAuthPolicy | null = null;
+  let publicAuthPolicyInFlight: Promise<PublicAuthPolicy> | null = null;
   // Deduplicate concurrent loadPermissionState(false) (login watcher + route guard).
   let permissionInFlight: Promise<boolean> | null = null;
   let permissionInFlightForced = false;
@@ -64,10 +74,25 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
 
   /**
    * Resolve the device info payload that should be sent with auth RPCs.
+   * Omitted / empty values fall back to the live client fingerprint when enabled.
    */
-  function getDefaultDeviceInfo(providedInfo?: string): string {
-    if (providedInfo) return providedInfo;
-    return state.authOptions.attachDeviceInfo ? getDeviceInfo() : '';
+  function getDefaultDeviceInfo(
+    providedInfo?: ClientDeviceInfo | Record<string, unknown> | string
+  ): Record<string, unknown> | undefined {
+    if (providedInfo && typeof providedInfo === 'object' && !Array.isArray(providedInfo)) {
+      return providedInfo;
+    }
+    if (typeof providedInfo === 'string' && providedInfo.trim()) {
+      try {
+        const parsed = JSON.parse(providedInfo);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return parsed as Record<string, unknown>;
+        }
+      } catch {
+        // Keep going: a non-JSON override is ignored in favor of the default fingerprint.
+      }
+    }
+    return state.authOptions.attachDeviceInfo ? getDeviceInfo() : undefined;
   }
 
   /**
@@ -247,6 +272,51 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
     }
   }
 
+  function normalizePublicAuthPolicy(resp: unknown): PublicAuthPolicy {
+    const row = resp && typeof resp === 'object' ? (resp as Record<string, unknown>) : {};
+    const allow = row.AllowSelfRegistration ?? row.allowSelfRegistration;
+    const passwordMin = Number(row.PasswordMinLength ?? row.passwordMinLength);
+    const usernameMin = Number(row.UsernameMinLength ?? row.usernameMinLength);
+    return {
+      AllowSelfRegistration: allow !== false && allow !== 0 && allow !== '0',
+      PasswordMinLength:
+        Number.isInteger(passwordMin) && passwordMin > 0
+          ? passwordMin
+          : DEFAULT_PUBLIC_AUTH_POLICY.PasswordMinLength,
+      UsernameMinLength:
+        Number.isInteger(usernameMin) && usernameMin > 0
+          ? usernameMin
+          : DEFAULT_PUBLIC_AUTH_POLICY.UsernameMinLength,
+    };
+  }
+
+  /**
+   * Load the anonymous public auth policy.
+   * Probe failures fall back to product defaults so guest shells stay usable.
+   */
+  async function loadPublicAuthPolicy(opts?: { force?: boolean }): Promise<PublicAuthPolicy> {
+    if (!opts?.force && publicAuthPolicyCache) {
+      return publicAuthPolicyCache;
+    }
+    if (publicAuthPolicyInFlight) {
+      return publicAuthPolicyInFlight;
+    }
+    publicAuthPolicyInFlight = (async () => {
+      try {
+        const resp = await state.userStore.GetPublicAuthPolicy({});
+        const policy = normalizePublicAuthPolicy(resp);
+        publicAuthPolicyCache = policy;
+        return policy;
+      } catch {
+        publicAuthPolicyCache = { ...DEFAULT_PUBLIC_AUTH_POLICY };
+        return publicAuthPolicyCache;
+      } finally {
+        publicAuthPolicyInFlight = null;
+      }
+    })();
+    return publicAuthPolicyInFlight;
+  }
+
   async function getCompanyStore() {
     if (deps?.createCompanyStore) return deps.createCompanyStore();
     const { createModelStore } = await import('@/web/web/stores/registry');
@@ -360,7 +430,12 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
   /**
    * Authenticate a user and initialize local auth state.
    */
-  async function loginImpl(username: string, password: string, ipAddress = '', deviceInfo = '', shouldRemember = false): Promise<any> {
+  async function loginImpl(
+    username: string,
+    password: string,
+    shouldRemember = false,
+    deviceInfo: ClientDeviceInfo | Record<string, unknown> | string = ''
+  ): Promise<any> {
     try {
       // If a previous mount (e.g. Login.vue onMounted) has already started
       // initialization, wait for it to finish so it does not race with the
@@ -391,8 +466,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
       const response = await state.userStore.Login({
         UsernameOrEmail: normalizedUsername,
         Password: hashedPassword,
-        IpAddress: ipAddress,
-        DeviceInfo: actualDeviceInfo,
+        ...(actualDeviceInfo ? { DeviceInfo: actualDeviceInfo } : {}),
         RememberMe: shouldRemember,
       });
 
@@ -414,6 +488,14 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
 
       if (state.identity.value?.userId) {
         await loadUser(true);
+        // Land DFS needs a grant snapshot; without it the first declared leaf is
+        // used and a registered user is sent to a route they cannot open.
+        // Join an in-flight watcher load instead of forcing a second fetch.
+        try {
+          await loadPermissionState(false);
+        } catch {
+          // Guard reloads the snapshot; keep the session even if this fetch fails.
+        }
       }
 
       // Arm automatic token refresh after a successful login.
@@ -436,7 +518,11 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
   /**
    * Log out locally and, when possible, invalidate server-side auth state.
    */
-  async function logoutImpl(token = '', allDevices = false, deviceInfo = ''): Promise<boolean> {
+  async function logoutImpl(
+    token = '',
+    allDevices = false,
+    deviceInfo: ClientDeviceInfo | Record<string, unknown> | string = ''
+  ): Promise<boolean> {
     try {
       // Prefer the explicit token argument, then fall back to the in-memory access token.
       const actualToken = token || state.tokens.value?.accessToken || '';
@@ -448,7 +534,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
           await state.userStore.Logout({
             Token: actualToken,
             AllDevices: allDevices,
-            DeviceInfo: actualDeviceInfo,
+            ...(actualDeviceInfo ? { DeviceInfo: actualDeviceInfo } : {}),
           });
         } catch (error) {
           clearAuth();
@@ -714,6 +800,12 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
           const msg = err instanceof Error ? err.message : String(err);
           console.warn('[auth] Failed to load user profile during auth initialization:', msg);
         }
+        try {
+          await loadPermissionState(false);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn('[auth] Failed to load permission state during auth initialization:', msg);
+        }
       }
 
       // Re-arm automatic refresh scheduling when enabled.
@@ -869,6 +961,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
     initAuth,
     ensureAuthReady,
     ensureSetupStateReady,
+    loadPublicAuthPolicy,
     loadUser,
     loadPermissionState,
     switchCompanyScope,

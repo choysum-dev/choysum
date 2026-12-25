@@ -30,7 +30,17 @@ test('resolveAppSettingListApplication prefers meta then path', () => {
   ).toBe('sandbox');
 });
 
-test('resolveAppSettingDetailApplication reads params.application', () => {
+test('resolveAppSettingDetailApplication prefers meta then param then path', () => {
+  expect(
+    resolveAppSettingDetailApplication({
+      meta: { appSettingApplication: 'auth' },
+      params: {},
+      path: '/web/app-settings/web/new',
+    })
+  ).toBe('auth');
   expect(resolveAppSettingDetailApplication({ params: { application: 'base' } })).toBe('base');
+  expect(resolveAppSettingDetailApplication({ params: {}, path: '/web/app-settings/audit/x' })).toBe(
+    'audit'
+  );
   expect(resolveAppSettingDetailApplication({ params: {} })).toBe('');
 });

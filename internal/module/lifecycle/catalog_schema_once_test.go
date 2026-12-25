@@ -4,6 +4,7 @@
 package lifecycle
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -11,6 +12,22 @@ import (
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"gorm.io/gorm"
 )
+
+type catalogMenuRouteFailDialector struct {
+	gorm.Dialector
+}
+
+func (d catalogMenuRouteFailDialector) Migrator(db *gorm.DB) gorm.Migrator {
+	return catalogMenuRouteFailMigrator{Migrator: d.Dialector.Migrator(db)}
+}
+
+type catalogMenuRouteFailMigrator struct {
+	gorm.Migrator
+}
+
+func (m catalogMenuRouteFailMigrator) GetIndexes(dst any) ([]gorm.Index, error) {
+	return nil, errors.New("menu_route indexes boom")
+}
 
 func TestEnsureCatalogSchemaMigratedOncePerSQLDB(t *testing.T) {
 	// Package-level migrateCatalogEntities / memo map; not safe with t.Parallel.
@@ -152,5 +169,28 @@ func TestCatalogSchemaKeyAndEnsureNilDB(t *testing.T) {
 	key2 := catalogSchemaKey(gdb2)
 	if !strings.HasPrefix(key2, "gorm:") {
 		t.Fatalf("catalogSchemaKey(config-only)=%q, want gorm: prefix", key2)
+	}
+}
+
+func TestEnsureMenuRouteManyToManyIfTableExists_wrapsError(t *testing.T) {
+	db := newModuleSourceSnapshotSyncDB(t)
+	if err := db.AutoMigrate(&meta.UiResourceMenuRoute{}); err != nil {
+		t.Fatalf("migrate menu_route: %v", err)
+	}
+	db.Dialector = catalogMenuRouteFailDialector{Dialector: db.Dialector}
+	err := ensureMenuRouteManyToManyIfTableExists(db)
+	if err == nil || !strings.Contains(err.Error(), "ensure menu_route many-to-many") {
+		t.Fatalf("wrap: %v", err)
+	}
+}
+
+func TestEnsureCatalogSchemaMigrated_menuRouteError(t *testing.T) {
+	db := newModuleSourceSnapshotSyncDB(t)
+	resetCatalogSchemaMigrateForTest()
+	t.Cleanup(resetCatalogSchemaMigrateForTest)
+	db.Dialector = catalogMenuRouteFailDialector{Dialector: db.Dialector}
+	err := ensureCatalogSchemaMigrated(db)
+	if err == nil || !strings.Contains(err.Error(), "ensure menu_route many-to-many") {
+		t.Fatalf("catalog menu_route: %v", err)
 	}
 }

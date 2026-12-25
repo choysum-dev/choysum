@@ -1060,6 +1060,60 @@ test('Field decorator accepts renameFrom/dropAfter and rejects empty values', ()
   }).toThrow('dropAfter must be a version like 2.0.0');
 });
 
+test('Field decorator accepts secret:true, defaults copy false, and rejects tracking combo', () => {
+  class SecretFlagModel extends BaseModel {
+    @Field({ type: 'varchar', size: 32, secret: true } as any)
+    TokenHash!: string;
+
+    @Field({ type: 'varchar', size: 32, secret: false } as any)
+    Name!: string;
+
+    @Field({ type: 'varchar', size: 32 } as any)
+    Note!: string;
+  }
+  const fields = MetadataStorage.instance.getModelMetadata(SecretFlagModel as any).fields;
+  expect(fields.get('TokenHash')?.secret).toBe(true);
+  expect(fields.get('TokenHash')?.copy).toBe(false);
+  expect(fields.get('Name')?.secret).toBeUndefined();
+  expect(fields.get('Note')?.secret).toBeUndefined();
+
+  expect(() => {
+    class BadSecret extends BaseModel {
+      @Field({ type: 'varchar', secret: 'yes' as any } as any)
+      Name!: string;
+    }
+    return BadSecret;
+  }).toThrow('secret must be a boolean');
+
+  expect(() => {
+    class BadSecretTracking extends BaseModel {
+      @Field({ type: 'varchar', secret: true, tracking: true } as any)
+      TokenHash!: string;
+    }
+    return BadSecretTracking;
+  }).toThrow('cannot combine secret and tracking');
+
+  expect(() => {
+    class BadSecretCopy extends BaseModel {
+      @Field({ type: 'varchar', secret: true, copy: true } as any)
+      TokenHash!: string;
+    }
+    return BadSecretCopy;
+  }).toThrow('secret cannot combine with copy: true');
+
+  expect(() => {
+    class BadSecretRelation extends BaseModel {
+      @Field({
+        type: 'OneToMany',
+        secret: true,
+        relation: { targetModel: () => FieldTargetModel, inverseField: 'ParentId' },
+      } as any)
+      Children!: FieldTargetModel[];
+    }
+    return BadSecretRelation;
+  }).toThrow('secret is not supported on OneToMany fields');
+});
+
 test('Field decorator accepts tracking:true and rejects non-boolean tracking', () => {
   class TrackingFlagModel extends BaseModel {
     @Field({ type: 'varchar', size: 32, tracking: true } as any)
@@ -1136,6 +1190,39 @@ test('Field decorator accepts checkCompany on ManyToOne and rejects elsewhere', 
     }
     return BadCheckCompanyValue;
   }).toThrow('checkCompany must be a boolean');
+});
+
+test('Field decorator accepts checkEnabledCompany false on Company relations', () => {
+  class EnabledCompanyOptOutModel extends BaseModel {
+    @Field({
+      type: 'ManyToOneId',
+      checkEnabledCompany: false,
+      relation: { targetModel: 'base.Company' },
+    } as any)
+    GrantCompanyId!: string;
+  }
+  const fields = MetadataStorage.instance.getModelMetadata(EnabledCompanyOptOutModel as any).fields;
+  expect(fields.get('GrantCompanyId')?.checkEnabledCompany).toBe(false);
+
+  expect(() => {
+    class BadEnabledCompanyType extends BaseModel {
+      @Field({ type: 'varchar', checkEnabledCompany: false } as any)
+      Name!: string;
+    }
+    return BadEnabledCompanyType;
+  }).toThrow('checkEnabledCompany is only supported on ManyToOne / ManyToOneId fields');
+
+  expect(() => {
+    class BadEnabledCompanyValue extends BaseModel {
+      @Field({
+        type: 'ManyToOneId',
+        checkEnabledCompany: 'no' as any,
+        relation: { targetModel: 'base.Company' },
+      } as any)
+      GrantCompanyId!: string;
+    }
+    return BadEnabledCompanyValue;
+  }).toThrow('checkEnabledCompany must be a boolean');
 });
 
 test('Field decorator stores monetary currencyField and rejects scale options', () => {

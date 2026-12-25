@@ -16,71 +16,72 @@ SPDX-License-Identifier: Apache-2.0
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="min-h-full" data-testid="field-rule-form-sheet">
-      <!-- Sheet chrome: Role identity (cross-role catalog). -->
+      <!-- Sheet chrome (outside ChoySection); action-bar title stays DisplayName. -->
       <div data-testid="field-rule-form-identity">
-        <ChoyFormSheetHeader :emphasize-title="false">
+        <ChoyFormSheetHeader>
           <template #title>
-            <div class="min-w-0 w-full">
-              <ChoyGrid>
-                <ChoyCol>
-                  <ChoyManyToOneField
-                    :store="store"
-                    prop="RoleId"
-                    :search-view="RoleListView"
-                    :search-view-title="_t('Select Role')"
-                  />
-                </ChoyCol>
-                <ChoyCol>
-                  <ChoySelectionField :store="store" prop="PermRead" />
-                </ChoyCol>
-                <ChoyCol>
-                  <ChoySelectionField :store="store" prop="PermWrite" />
-                </ChoyCol>
-              </ChoyGrid>
-            </div>
+            <ChoyVarcharField
+              :store="store"
+              prop="DisplayName"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              readonly
+              data-testid="field-rule-form-display-name"
+            />
           </template>
         </ChoyFormSheetHeader>
       </div>
 
-      <ChoySection :title="_t('Details')">
-        <div
-          class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
-          role="alert"
-        >
-          <p class="font-medium text-foreground">{{ _t('Cross-role field rule editor') }}</p>
-          <p class="mt-1 text-foreground/80">
-            {{
-              _t(
-                'Role is required. Pick exactly one scope: Field (+ Model), Model, Application, Logical Model (all host apps / all business fields on that short name), or leave all empty for Global.'
-              )
-            }}
-          </p>
-        </div>
+      <ChoySection>
         <ChoyGrid>
           <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
+            <ChoyManyToOneField
+              :store="store"
+              prop="RoleId"
+              :search-view="RoleListView"
+              :search-view-title="_t('Select Role')"
+            />
           </ChoyCol>
           <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
+            <ChoySelectionField :store="store" prop="Op" />
           </ChoyCol>
           <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaFieldId" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoySelectionField :store="store" prop="LogicalModelName" />
+            <ChoyBooleanField :store="store" prop="Allow" />
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>
 
-      <ChoySection :title="_t('System')">
-        <ChoyGrid>
-          <ChoyCol>
-            <ChoyDatetimeField :store="store" prop="CreatedAt" :readonly="true" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyDatetimeField :store="store" prop="UpdatedAt" :readonly="true" />
-          </ChoyCol>
-        </ChoyGrid>
+      <ChoySection>
+        <ChoyTabs default-value="details">
+          <ChoyTab :label="_t('Details')" value="details">
+            <div
+              class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+              role="alert"
+            >
+              <p class="font-medium text-foreground">{{ _t('Cross-role field rule editor') }}</p>
+              <p class="mt-1 text-foreground/80">
+                {{
+                  _t(
+                    'Role is required. Pick exactly one scope: Field (+ Model), Model, Application, or leave all empty for Global.'
+                  )
+                }}
+              </p>
+            </div>
+            <ChoyGrid>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" hide-help />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaModelId" hide-help />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaFieldId" hide-help />
+              </ChoyCol>
+            </ChoyGrid>
+          </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="field-rule-form-audit-tab" />
+        </ChoyTabs>
       </ChoySection>
     </div>
   </ChoyFormView>
@@ -93,8 +94,9 @@ import type RoleFieldRule from '@/auth/service/models/role_field_rule';
 import RoleListView from '@/auth/web/views/RoleListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
+  ChoyBooleanField,
   ChoyCol,
-  ChoyDatetimeField,
+  ChoyFormAuditTab,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
@@ -102,6 +104,9 @@ import {
   ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
+  ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { fieldRuleActions } from './role_field_rule_actions';

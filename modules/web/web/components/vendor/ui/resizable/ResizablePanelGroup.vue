@@ -4,26 +4,34 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <script setup lang="ts">
-import type { SplitterGroupEmits, SplitterGroupProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
-import { reactiveOmit } from "@vueuse/core"
-import { SplitterGroup, useForwardPropsEmits } from "reka-ui"
+import { SplitterGroup } from "reka-ui"
 import { cn } from "../../../../lib/utils"
 
-const props = defineProps<SplitterGroupProps & { class?: HTMLAttributes["class"] }>()
-const emits = defineEmits<SplitterGroupEmits>()
+// Local props — avoid `defineProps<SplitterGroupProps>()` (reka type import breaks QuickJS FE SFC).
+const props = withDefaults(defineProps<{
+  class?: HTMLAttributes["class"]
+  direction?: "horizontal" | "vertical"
+  autoSaveId?: string
+  keyboardResizeBy?: number
+}>(), {
+  direction: "horizontal",
+})
 
-const delegatedProps = reactiveOmit(props, "class")
-
-const forwarded = useForwardPropsEmits(delegatedProps, emits)
+const emits = defineEmits<{
+  layout: [sizes: number[]]
+}>()
 </script>
 
 <template>
   <SplitterGroup
     v-slot="slotProps"
     data-slot="resizable-panel-group"
-    v-bind="forwarded"
+    :direction="props.direction"
+    :auto-save-id="props.autoSaveId"
+    :keyboard-resize-by="props.keyboardResizeBy"
     :class="cn('flex h-full w-full data-[orientation=vertical]:flex-col', props.class)"
+    @layout="emits('layout', $event)"
   >
     <slot v-bind="slotProps" />
   </SplitterGroup>

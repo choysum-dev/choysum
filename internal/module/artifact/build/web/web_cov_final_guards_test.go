@@ -16,7 +16,6 @@ import (
 	"github.com/choysum-dev/choysum/internal/parser"
 	defaultparser "github.com/choysum-dev/choysum/internal/parser/vueparser"
 	"github.com/choysum-dev/choysum/pkg/meta"
-	"github.com/choysum-dev/choysum/pkg/scope"
 	"golang.org/x/net/html"
 )
 
@@ -387,18 +386,16 @@ func TestPersistModuleUiResourcesResidualBranches(t *testing.T) {
 		}
 	})
 
-	t.Run("replace relations error via hook", func(t *testing.T) {
+	t.Run("replace relations error via missing table", func(t *testing.T) {
 		ts := newTestScopeWithDB(t).(*testScope)
 		if err := ts.db.AutoMigrate(&meta.UiResource{}, &meta.UiResourceMenuRoute{}); err != nil {
 			t.Fatal(err)
 		}
 		b := &WebModuleBuilder{runtimeScope: ts}
 		moduleID := "mod_rel_hook"
-		prev := deleteMenuRoutesForRouteIDsFn
-		deleteMenuRoutesForRouteIDsFn = func(*scope.Session, []string) error {
-			return errors.New("menu route hook")
+		if err := ts.db.Migrator().DropTable(&meta.UiResourceMenuRoute{}); err != nil {
+			t.Fatal(err)
 		}
-		t.Cleanup(func() { deleteMenuRoutesForRouteIDsFn = prev })
 		if err := b.persistModuleUiResources(moduleID, []*meta.UiResource{
 			{Name: "auth.menu.one", Type: meta.UiResourceTypeMenu, UiPath: "/x"},
 			{Name: "auth.route.one", Type: meta.UiResourceTypeRoute, UiPath: "/x"},

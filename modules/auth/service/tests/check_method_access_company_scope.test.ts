@@ -10,6 +10,7 @@ import RoleMethodAccess from '@/auth/service/models/role_method_access';
 import RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { evaluateUiDerivedMethodDecision } from '@/auth/service/models/user/_method_access';
 import { metaApplicationId, metaModelId } from './_meta_ids';
+import { dropBootstrapUserGrant } from './_request_context_fixtures';
 import {
   META_FIXTURE_RECORD_RULE_ALLOW,
   META_FIXTURE_RECORD_RULE_ALLOW_UI_MUTATE,
@@ -212,7 +213,7 @@ async function createRole(codePrefix: string): Promise<{ id: string; code: strin
       Code: code,
       Description: 'test',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any
   );
@@ -243,8 +244,8 @@ test('P3-2: CheckMethodAccess respects company-scoped roles', async () => {
         ['Id'] as any
       );
 
-      const userModelId = await resolveModelId('auth', 'User');
-      const browse = await resolveService(userModelId, 'browse');
+      const roleModelId = await resolveModelId('auth', 'Role');
+      const browse = await resolveService(roleModelId, 'browse');
 
       await RoleMethodAccess.Create(
         {
@@ -252,13 +253,13 @@ test('P3-2: CheckMethodAccess respects company-scoped roles', async () => {
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
 
       disableAllowlist();
-      const fullMethod = `/auth.User/${browse.name}`;
+      const fullMethod = `/auth.Role/${browse.name}`;
       const allowC1 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
       const allowC2 = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: fullMethod });
       const allowEmpty = await User.CheckMethodAccess({ CompanyId: '', ServiceFullName: fullMethod });
@@ -292,18 +293,27 @@ test('P3-2: CheckMethodAccess global role applies to any company', async () => {
 
       const r = await createRole('ROLE_ACL_G');
 
-      // global role
+      // Admit c2 first; global roles only apply in companies already in CompanyIds.
       await UserRole.Create(
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: false,
+          GrantCompanyId: c2.Id,
+        } as any,
+        ['Id'] as any
+      );
+      await UserRole.Create(
+        {
+          UserId: { Id: userId } as any,
+          RoleId: { Id: r.id } as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
 
-      const userModelId = await resolveModelId('auth', 'User');
-      const browse = await resolveService(userModelId, 'browse');
+      const roleModelId = await resolveModelId('auth', 'Role');
+      const browse = await resolveService(roleModelId, 'browse');
 
       await RoleMethodAccess.Create(
         {
@@ -311,13 +321,13 @@ test('P3-2: CheckMethodAccess global role applies to any company', async () => {
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
 
       disableAllowlist();
-      const fullMethod = `/auth.User/${browse.name}`;
+      const fullMethod = `/auth.Role/${browse.name}`;
       const allowC1 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
       const allowC2 = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: fullMethod });
       return { allowC1, allowC2 };
@@ -346,7 +356,7 @@ test('P3-2: CheckMethodAccess application wildcard allow applies to any method w
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: r.id } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -359,7 +369,7 @@ test('P3-2: CheckMethodAccess application wildcard allow applies to any method w
           MetaServiceId: null,
           MetaModelId: null,
           MetaApplicationId: authAppId,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -390,11 +400,11 @@ test('P3-2: CheckMethodAccess deny wins across scopes (app allow + service deny)
       setIdentity(userId);
 
       const r = await createRole('ROLE_ACL_DW');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       const authAppId = await resolveApplicationId('auth');
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: authAppId, Mode: 'allow' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: authAppId, Allow: true } as any,
         ['Id'] as any
       );
 
@@ -404,7 +414,7 @@ test('P3-2: CheckMethodAccess deny wins across scopes (app allow + service deny)
 
       // more specific deny overrides broader allow
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: logout.id, MetaModelId: null, MetaApplicationId: null, Mode: 'deny' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: logout.id, MetaModelId: null, MetaApplicationId: null, Allow: false } as any,
         ['Id'] as any
       );
 
@@ -432,10 +442,10 @@ test('P3-2: CheckMethodAccess global wildcard allow grants access across apps', 
       setIdentity(userId);
 
       const r = await createRole('ROLE_ACL_GLOBAL');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, Mode: 'allow' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, Allow: true } as any,
         ['Id'] as any
       );
 
@@ -461,10 +471,12 @@ test('P3-2: CheckMethodAccess ui deny overrides ui allow on same runtime method'
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
       setIdentity(userId);
 
       const r = await createRole('ROLE_UI_DENY');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: c1.Id } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       const authAppId = await resolveApplicationId('auth');
       const deniedResourceId = await createUiResource({
@@ -474,8 +486,8 @@ test('P3-2: CheckMethodAccess ui deny overrides ui allow on same runtime method'
         MetaApplicationId: authAppId,
       });
 
-      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: authAppId, MetaUiResourceId: null, Mode: 'allow' } as any, ['Id'] as any);
-      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: deniedResourceId, Mode: 'deny' } as any, ['Id'] as any);
+      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: authAppId, MetaUiResourceId: null, Allow: true } as any, ['Id'] as any);
+      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: deniedResourceId, Allow: false } as any, ['Id'] as any);
 
       const userModelId = await resolveModelId('auth', 'User');
       const browse = await resolveService(userModelId, 'browse');
@@ -496,8 +508,8 @@ test('P3-2: evaluateUiDerivedMethodDecision marks denied when allow and deny bot
   const originalIrUiSearch = (MetaUiResource as any).Search;
 
   (RoleUiResource as any).Search = async () => [
-    { MetaApplicationId: 'APP-1', MetaUiResourceId: null, Mode: 'allow' },
-    { MetaApplicationId: null, MetaUiResourceId: 'RES-DENY', Mode: 'deny' },
+    { RoleId: 'ROLE-1', MetaApplicationId: 'APP-1', MetaUiResourceId: null, Allow: true },
+    { RoleId: 'ROLE-1', MetaApplicationId: null, MetaUiResourceId: 'RES-DENY', Allow: false },
   ];
 
   (MetaUiResource as any).Search = async () => [
@@ -533,7 +545,7 @@ test('P3-2: CheckMethodAccess manual allow remains authoritative over ui deny', 
       setIdentity(userId);
 
       const r = await createRole('ROLE_UI_DENY_M');
-      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: null as any } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
 
       const userModelId = await resolveModelId('auth', 'User');
       const browse = await resolveService(userModelId, 'browse');
@@ -546,10 +558,10 @@ test('P3-2: CheckMethodAccess manual allow remains authoritative over ui deny', 
       });
 
       await RoleMethodAccess.Create(
-        { RoleId: { Id: r.id } as any, MetaServiceId: browse.id, MetaModelId: null, MetaApplicationId: null, Mode: 'allow' } as any,
+        { RoleId: { Id: r.id } as any, MetaServiceId: browse.id, MetaModelId: null, MetaApplicationId: null, Allow: true } as any,
         ['Id'] as any
       );
-      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: deniedResourceId, Mode: 'deny' } as any, ['Id'] as any);
+      await RoleUiResource.Create({ RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: deniedResourceId, Allow: false } as any, ['Id'] as any);
 
       disableAllowlist();
       const ok = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
@@ -577,7 +589,7 @@ test('RoleMethodAccess db check: deleted rows bypass scope xor', async () => {
         MetaServiceId: browse.id,
         MetaModelId: null,
         MetaApplicationId: null,
-        Mode: 'allow',
+        Allow: true,
       } as any,
       ['Id'] as any
     );
@@ -631,7 +643,7 @@ test('RoleMethodAccess: permission-only update must not rewrite scoped fields to
         MetaServiceId: browse.id,
         MetaModelId: null,
         MetaApplicationId: null,
-        Mode: 'allow',
+        Allow: true,
       } as any,
       ['Id'] as any
     );
@@ -642,14 +654,14 @@ test('RoleMethodAccess: permission-only update must not rewrite scoped fields to
     await RoleMethodAccess.UpdateById(
       id,
       {
-        Mode: 'deny',
+        Allow: false,
       } as any,
       ['Id'] as any
     );
 
     const rows = await RoleMethodAccess.Search(
       ['Id', '=', id] as any,
-      { fields: ['Id', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId', 'Mode'], limit: 1 } as any
+      { fields: ['Id', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId', 'Allow'], limit: 1 } as any
     );
 
     expect(rows.length).toBe(1);
@@ -657,8 +669,8 @@ test('RoleMethodAccess: permission-only update must not rewrite scoped fields to
     expect(String((rows[0] as any)?.MetaServiceId || '').trim()).toBe(browse.id);
     expect(String((rows[0] as any)?.MetaModelId || '').trim()).toBe('');
     expect(String((rows[0] as any)?.MetaApplicationId || '').trim()).toBe('');
-    // Mode must reflect the update.
-    expect(String((rows[0] as any)?.Mode || '').trim()).toBe('deny');
+    // Allow must reflect the update.
+    expect((rows[0] as any)?.Allow).toBe(false);
   });
 });
 
@@ -683,24 +695,24 @@ test('RoleMethodAccess coverage: CreateMany and condition Update hit assertExclu
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
       ],
-      ['Id', 'Mode'] as any
+      ['Id', 'Allow'] as any
     );
     expect(many.length).toBe(1);
     const id = String((many[0] as any)?.Id || '').trim();
     expect(id.length > 0).toBe(true);
 
-    await RoleMethodAccess.Update(['Id', '=', id] as any, { Mode: 'deny' } as any, ['Id'] as any);
+    await RoleMethodAccess.Update(['Id', '=', id] as any, { Allow: false } as any, ['Id'] as any);
 
     const rows = await RoleMethodAccess.Search(
       ['Id', '=', id] as any,
-      { fields: ['Id', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId', 'Mode'], limit: 1 } as any
+      { fields: ['Id', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId', 'Allow'], limit: 1 } as any
     );
     expect(rows.length).toBe(1);
     expect(String((rows[0] as any)?.MetaServiceId || '').trim()).toBe(browse.id);
-    expect(String((rows[0] as any)?.Mode || '').trim()).toBe('deny');
+    expect((rows[0] as any)?.Allow).toBe(false);
   });
 });
 
@@ -720,7 +732,7 @@ test('RoleMethodAccess: Create/Update coerce Source=ui to manual (UI-Option-A)',
         MetaServiceId: browse.id,
         MetaModelId: null,
         MetaApplicationId: null,
-        Mode: 'allow',
+        Allow: true,
         Source: 'ui',
       } as any,
       ['Id', 'Source'] as any
@@ -733,6 +745,257 @@ test('RoleMethodAccess: Create/Update coerce Source=ui to manual (UI-Option-A)',
     expect(rows.length).toBe(1);
     expect(String((rows[0] as any)?.Source || '').trim()).toBe('manual');
   });
+});
+
+test('P3-2: same-role global Method deny yields to app allow', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+
+  setupAllowlistForFixtures();
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      setIdentity(userId);
+      const r = await createRole('ROLE_ACL_GLOBAL_DENY_APP_ALLOW');
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
+
+      await RoleMethodAccess.Create(
+        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: null, Allow: false } as any,
+        ['Id'] as any
+      );
+      const authAppId = await resolveApplicationId('auth');
+      await RoleMethodAccess.Create(
+        { RoleId: { Id: r.id } as any, MetaServiceId: null, MetaModelId: null, MetaApplicationId: authAppId, Allow: true } as any,
+        ['Id'] as any
+      );
+
+      const userModelId = await resolveModelId('auth', 'User');
+      const browse = await resolveService(userModelId, 'browse');
+      disableAllowlist();
+      return await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
+    },
+    { merge: false }
+  );
+
+  expect(out?.allowed).toBe(true);
+  expect(out?.reason).toBe('method_access_allow');
+});
+
+test('P3-2: stacked roles union Method allow over another role deny', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+
+  setupAllowlistForFixtures();
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      setIdentity(userId);
+      const allowRole = await createRole('ROLE_ACL_STACK_ALLOW');
+      const denyRole = await createRole('ROLE_ACL_STACK_DENY');
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: allowRole.id } as any, GrantAllCompanies: true } as any,
+        ['Id'] as any
+      );
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: denyRole.id } as any, GrantAllCompanies: true } as any,
+        ['Id'] as any
+      );
+
+      const userModelId = await resolveModelId('auth', 'User');
+      const browse = await resolveService(userModelId, 'browse');
+      await RoleMethodAccess.Create(
+        { RoleId: { Id: allowRole.id } as any, MetaServiceId: browse.id, MetaModelId: null, MetaApplicationId: null, Allow: true } as any,
+        ['Id'] as any
+      );
+      await RoleMethodAccess.Create(
+        { RoleId: { Id: denyRole.id } as any, MetaServiceId: browse.id, MetaModelId: null, MetaApplicationId: null, Allow: false } as any,
+        ['Id'] as any
+      );
+
+      disableAllowlist();
+      return await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
+    },
+    { merge: false }
+  );
+
+  expect(out?.allowed).toBe(true);
+  expect(out?.reason).toBe('method_access_allow');
+});
+
+test('P3-2: mixed pack deny + UI allow still denies without a Method allow', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+
+  setupAllowlistForFixtures();
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
+      setIdentity(userId);
+      const denyRole = await createRole('ROLE_ACL_MIX_DENY');
+      const uiRole = await createRole('ROLE_ACL_MIX_UI');
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: denyRole.id } as any, GrantCompanyId: c1.Id } as any,
+        ['Id'] as any
+      );
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: denyRole.id } as any, GrantAllCompanies: true } as any,
+        ['Id'] as any
+      );
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: uiRole.id } as any, GrantAllCompanies: true } as any,
+        ['Id'] as any
+      );
+
+      const userModelId = await resolveModelId('auth', 'User');
+      const browse = await resolveService(userModelId, 'browse');
+      await RoleMethodAccess.Create(
+        { RoleId: { Id: denyRole.id } as any, MetaServiceId: browse.id, MetaModelId: null, MetaApplicationId: null, Allow: false } as any,
+        ['Id'] as any
+      );
+      const resourceId = await createUiResource({
+        resourceId: uid('auth.route.mix_ui_allow'),
+        type: 'ROUTE',
+        requires: [`rpc:/auth.User/${browse.name}`],
+      });
+      await RoleUiResource.Create(
+        { RoleId: { Id: uiRole.id } as any, MetaApplicationId: null, MetaUiResourceId: resourceId, Allow: true } as any,
+        ['Id'] as any
+      );
+
+      disableAllowlist();
+      return await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
+    },
+    { merge: false }
+  );
+
+  expect(out?.allowed).toBe(false);
+  expect(out?.reason).toBe('method_access_deny');
+});
+
+test('P3-2: same-role global UI deny yields to resource UI allow', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+
+  setupAllowlistForFixtures();
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
+      setIdentity(userId);
+      const r = await createRole('ROLE_UI_GLOBAL_DENY_RES');
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: c1.Id } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
+
+      const userModelId = await resolveModelId('auth', 'User');
+      const browse = await resolveService(userModelId, 'browse');
+      const resourceId = await createUiResource({
+        resourceId: uid('auth.route.ui_global_deny_res_allow'),
+        type: 'ROUTE',
+        requires: [`rpc:/auth.User/${browse.name}`],
+      });
+      await RoleUiResource.Create(
+        { RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: null, Allow: false } as any,
+        ['Id'] as any
+      );
+      await RoleUiResource.Create(
+        { RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: resourceId, Allow: true } as any,
+        ['Id'] as any
+      );
+
+      disableAllowlist();
+      return await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
+    },
+    { merge: false }
+  );
+
+  expect(out?.allowed).toBe(false);
+  expect(out?.reason).toBe('method_access_no_manual_rule');
+});
+
+test('P3-2: same-role global UI deny + resource allow still allows when a sibling resource requires the method', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+
+  setupAllowlistForFixtures();
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
+      setIdentity(userId);
+      const r = await createRole('ROLE_UI_GLOBAL_DENY_SIBLING');
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: c1.Id } as any, ['Id'] as any);
+      await UserRole.Create({ UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantAllCompanies: true } as any, ['Id'] as any);
+
+      const userModelId = await resolveModelId('auth', 'User');
+      const browse = await resolveService(userModelId, 'browse');
+      const requireKey = `rpc:/auth.User/${browse.name}`;
+      const allowedResourceId = await createUiResource({
+        resourceId: uid('auth.route.ui_global_deny_allowed'),
+        type: 'ROUTE',
+        requires: [requireKey],
+      });
+      await createUiResource({
+        resourceId: uid('auth.route.ui_global_deny_sibling'),
+        type: 'ROUTE',
+        requires: [requireKey],
+      });
+      await RoleUiResource.Create(
+        { RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: null, Allow: false } as any,
+        ['Id'] as any
+      );
+      await RoleUiResource.Create(
+        { RoleId: { Id: r.id } as any, MetaApplicationId: null, MetaUiResourceId: allowedResourceId, Allow: true } as any,
+        ['Id'] as any
+      );
+
+      disableAllowlist();
+      return await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
+    },
+    { merge: false }
+  );
+
+  expect(out?.allowed).toBe(false);
+  expect(out?.reason).toBe('method_access_no_manual_rule');
+});
+
+test('P3-2: company-scoped allow does not leak to another company', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+  const c2 = { Id: uid('C2') };
+
+  setupAllowlistForFixtures();
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id, c2.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      setIdentity(userId);
+      const r = await createRole('ROLE_ACL_C1_ONLY');
+      await UserRole.Create(
+        { UserId: { Id: userId } as any, RoleId: { Id: r.id } as any, GrantCompanyId: c1.Id } as any,
+        ['Id'] as any
+      );
+      const userModelId = await resolveModelId('auth', 'User');
+      const browse = await resolveService(userModelId, 'browse');
+      await RoleMethodAccess.Create(
+        { RoleId: { Id: r.id } as any, MetaServiceId: browse.id, MetaModelId: null, MetaApplicationId: null, Allow: true } as any,
+        ['Id'] as any
+      );
+      disableAllowlist();
+      const allowC1 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: `/auth.User/${browse.name}` });
+      const denyC2 = await User.CheckMethodAccess({ CompanyId: c2.Id, ServiceFullName: `/auth.User/${browse.name}` });
+      return { allowC1, denyC2 };
+    },
+    { merge: false }
+  );
+
+  expect(out.allowC1?.allowed).toBe(true);
+  expect(out.denyC2?.allowed).toBe(false);
 });
 
 test('RoleMethodAccess: _coerceSourceManual no-ops on nullish values', () => {

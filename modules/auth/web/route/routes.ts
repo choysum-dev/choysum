@@ -3,8 +3,13 @@
 
 import { RouteRecordRaw } from 'vue-router';
 import { defineRoute } from '@/core/web/resource';
+import '../views/settings_actions';
 import { createTranslate } from '@/web/web/i18n';
 import {
+  terminologyDetailComponent,
+  appSettingFormComponent,
+  fieldDefaultFormComponent,
+  propertyDefinitionFormComponent,
   appSettingListComponent,
   fieldDefaultListComponent,
   propertyDefinitionListComponent,
@@ -52,7 +57,20 @@ export const authRoutes: RouteRecordRaw[] = [
       navLoading: 'route',
     },
   }),
+
+  // Registration stays registered; runtime AllowSelfRegistration hides the entry.
+  defineRoute('auth.route.register', {
+    title: _lt('Register'),
+    path: 'register',
+    name: 'register',
+    component: () => import('../pages/Register.vue'),
+    meta: {
+      requiresAuth: false,
+      navLoading: 'route',
+    },
+  }),
 ];
+
 
 /**
  * Auth application routes mounted under the authenticated layout.
@@ -65,6 +83,8 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'UserList',
     component: () => import('../pages/UserList.vue'),
     actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore', 'auth.action.user_set_password'],
+    requires: [{ model: 'auth.User', method: 'Search' }, { model: 'auth.User', method: 'Count' }],
+    defaultRoles: ['auth.admin', 'auth.user'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.User', viewKind: 'list',},
   }),
   defineRoute('auth.route.user_detail', {
@@ -74,6 +94,8 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'UserDetail',
     component: () => import('../pages/User.vue'),
     actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore', 'auth.action.user_set_password'],
+    requires: [{ model: 'auth.User', method: 'Browse' }],
+    defaultRoles: ['auth.admin', 'auth.user'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.User',},
   }),
   defineRoute('auth.route.user_create', {
@@ -83,6 +105,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'UserCreate',
     component: () => import('../pages/User.vue'),
     actions: ['auth.action.user_create', 'auth.action.user_edit', 'auth.action.user_delete', 'auth.action.user_copy', 'auth.action.user_restore', 'auth.action.user_set_password'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.User',},
   }),
 
@@ -94,6 +117,8 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'RoleList',
     component: () => import('../pages/RoleList.vue'),
     actions: ['auth.action.role_create', 'auth.action.role_edit', 'auth.action.role_delete', 'auth.action.role_restore', 'auth.action.role_copy'],
+    requires: [{ model: 'auth.Role', method: 'Search' }, { model: 'auth.Role', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.Role', viewKind: 'list',},
   }),
   defineRoute('auth.route.role_detail', {
@@ -103,6 +128,8 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'RoleDetail',
     component: () => import('../pages/Role.vue'),
     actions: ['auth.action.role_create', 'auth.action.role_edit', 'auth.action.role_delete', 'auth.action.role_restore', 'auth.action.role_copy'],
+    requires: [{ model: 'auth.Role', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.Role',},
   }),
   defineRoute('auth.route.role_create', {
@@ -112,7 +139,58 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'RoleCreate',
     component: () => import('../pages/Role.vue'),
     actions: ['auth.action.role_create', 'auth.action.role_edit', 'auth.action.role_delete', 'auth.action.role_restore', 'auth.action.role_copy'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.Role',},
+  }),
+  defineRoute('auth.route.user_role_list', {
+    sequence: 10,
+    title: _lt('Role Grants'),
+    path: 'auth/user-roles',
+    name: 'UserRoleList',
+    component: () => import('../pages/UserRoleList.vue'),
+    actions: [
+      'auth.action.user_role_create',
+      'auth.action.user_role_edit',
+      'auth.action.user_role_delete',
+      'auth.action.user_role_restore',
+      'auth.action.user_role_copy',
+    ],
+    requires: [{ model: 'auth.UserRole', method: 'Search' }, { model: 'auth.UserRole', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.UserRole', viewKind: 'list',},
+  }),
+  defineRoute('auth.route.user_role_detail', {
+    sequence: 20,
+    title: _lt('Role Grant'),
+    path: 'auth/user-roles/:id',
+    name: 'UserRoleDetail',
+    component: () => import('../pages/UserRole.vue'),
+    actions: [
+      'auth.action.user_role_create',
+      'auth.action.user_role_edit',
+      'auth.action.user_role_delete',
+      'auth.action.user_role_restore',
+      'auth.action.user_role_copy',
+    ],
+    requires: [{ model: 'auth.UserRole', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'record', model: 'auth.UserRole',},
+  }),
+  defineRoute('auth.route.user_role_create', {
+    sequence: 30,
+    title: _lt('Create Role Grant'),
+    path: 'auth/user-roles/new',
+    name: 'UserRoleCreate',
+    component: () => import('../pages/UserRole.vue'),
+    actions: [
+      'auth.action.user_role_create',
+      'auth.action.user_role_edit',
+      'auth.action.user_role_delete',
+      'auth.action.user_role_restore',
+      'auth.action.user_role_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'create', model: 'auth.UserRole',},
   }),
   defineRoute('auth.route.session_list', {
     sequence: 10,
@@ -121,6 +199,8 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'SessionList',
     component: () => import('../pages/SessionList.vue'),
     actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore'],
+    requires: [{ model: 'auth.Session', method: 'Search' }, { model: 'auth.Session', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.Session', viewKind: 'list',},
   }),
   defineRoute('auth.route.session_detail', {
@@ -130,6 +210,8 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'SessionDetail',
     component: () => import('../pages/Session.vue'),
     actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore'],
+    requires: [{ model: 'auth.Session', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.Session',},
   }),
   defineRoute('auth.route.session_create', {
@@ -139,6 +221,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'SessionCreate',
     component: () => import('../pages/Session.vue'),
     actions: ['auth.action.session_create', 'auth.action.session_edit', 'auth.action.session_delete', 'auth.action.session_restore'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.Session',},
   }),
 
@@ -150,6 +233,8 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenList',
     component: () => import('../pages/TokenList.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
+    requires: [{ model: 'auth.Token', method: 'Search' }, { model: 'auth.Token', method: 'Count' }, { model: 'auth.Token', method: 'ReadGroup' }, { model: 'auth.Token', method: 'ReadGroupCount' }],
+    defaultRoles: ['auth.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'list',
@@ -165,6 +250,8 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenDetail',
     component: () => import('../pages/Token.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
+    requires: [{ model: 'auth.Token', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.Token',},
   }),
   defineRoute('auth.route.token_create', {
@@ -174,6 +261,7 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenCreate',
     component: () => import('../pages/Token.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.Token',},
   }),
   defineRoute('auth.route.token_kanban', {
@@ -183,6 +271,8 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenKanban',
     component: () => import('../pages/TokenKanban.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
+    requires: [{ model: 'auth.Token', method: 'Search' }, { model: 'auth.Token', method: 'Count' }, { model: 'auth.Token', method: 'ReadGroup' }, { model: 'auth.Token', method: 'ReadGroupCount' }, { model: 'auth.Token', method: 'UpdateById' }],
+    defaultRoles: ['auth.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'kanban',
@@ -198,6 +288,8 @@ export const appRoutes: RouteRecordRaw[] = [
     name: 'TokenChart',
     component: () => import('../pages/TokenChart.vue'),
     actions: ['auth.action.token_create', 'auth.action.token_edit', 'auth.action.token_delete', 'auth.action.token_restore'],
+    requires: [{ model: 'auth.Token', method: 'Search' }, { model: 'auth.Token', method: 'Count' }, { model: 'auth.Token', method: 'ReadGroup' }, { model: 'auth.Token', method: 'ReadGroupCount' }],
+    defaultRoles: ['auth.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'chart',
@@ -221,6 +313,8 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_record_rule_restore',
       'auth.action.role_record_rule_copy',
     ],
+    requires: [{ model: 'auth.RoleRecordRule', method: 'Search' }, { model: 'auth.RoleRecordRule', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleRecordRule', viewKind: 'list',},
   }),
   defineRoute('auth.route.record_rule_detail', {
@@ -236,6 +330,8 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_record_rule_restore',
       'auth.action.role_record_rule_copy',
     ],
+    requires: [{ model: 'auth.RoleRecordRule', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleRecordRule',},
   }),
   defineRoute('auth.route.record_rule_create', {
@@ -251,6 +347,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_record_rule_restore',
       'auth.action.role_record_rule_copy',
     ],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleRecordRule',},
   }),
 
@@ -267,6 +364,8 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_field_rule_restore',
       'auth.action.role_field_rule_copy',
     ],
+    requires: [{ model: 'auth.RoleFieldRule', method: 'Search' }, { model: 'auth.RoleFieldRule', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleFieldRule', viewKind: 'list',},
   }),
   defineRoute('auth.route.field_rule_detail', {
@@ -282,6 +381,8 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_field_rule_restore',
       'auth.action.role_field_rule_copy',
     ],
+    requires: [{ model: 'auth.RoleFieldRule', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleFieldRule',},
   }),
   defineRoute('auth.route.field_rule_create', {
@@ -297,6 +398,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_field_rule_restore',
       'auth.action.role_field_rule_copy',
     ],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleFieldRule',},
   }),
 
@@ -313,6 +415,8 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_method_access_restore',
       'auth.action.role_method_access_copy',
     ],
+    requires: [{ model: 'auth.RoleMethodAccess', method: 'Search' }, { model: 'auth.RoleMethodAccess', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleMethodAccess', viewKind: 'list',},
   }),
   defineRoute('auth.route.method_access_detail', {
@@ -328,6 +432,8 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_method_access_restore',
       'auth.action.role_method_access_copy',
     ],
+    requires: [{ model: 'auth.RoleMethodAccess', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleMethodAccess',},
   }),
   defineRoute('auth.route.method_access_create', {
@@ -343,6 +449,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_method_access_restore',
       'auth.action.role_method_access_copy',
     ],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleMethodAccess',},
   }),
 
@@ -359,6 +466,8 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_ui_resource_restore',
       'auth.action.role_ui_resource_copy',
     ],
+    requires: [{ model: 'auth.RoleUiResource', method: 'Search' }, { model: 'auth.RoleUiResource', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'auth.RoleUiResource', viewKind: 'list',},
   }),
   defineRoute('auth.route.ui_resource_grant_detail', {
@@ -374,6 +483,8 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_ui_resource_restore',
       'auth.action.role_ui_resource_copy',
     ],
+    requires: [{ model: 'auth.RoleUiResource', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'auth.RoleUiResource',},
   }),
   defineRoute('auth.route.ui_resource_grant_create', {
@@ -389,6 +500,7 @@ export const appRoutes: RouteRecordRaw[] = [
       'auth.action.role_ui_resource_restore',
       'auth.action.role_ui_resource_copy',
     ],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'auth.RoleUiResource',},
   }),
 
@@ -398,7 +510,9 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'web/terminology/auth',
     name: 'TranslationTermList_auth',
     component: terminologyListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: ['auth.action.translation_term_edit'],
+    requires: [{ model: 'auth.TranslationTerm', method: 'Search' }, { model: 'auth.TranslationTerm', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'auth', pageKind: 'collection', model: 'auth.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'auth' },},
   }),
   defineRoute('auth.route.property_definition_list', {
@@ -407,7 +521,14 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'web/property-definitions/auth',
     name: 'PropertyDefinitionList_auth',
     component: propertyDefinitionListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'auth.action.property_definition_create',
+      'auth.action.property_definition_edit',
+      'auth.action.property_definition_delete',
+      'auth.action.property_definition_copy',
+    ],
+    requires: [{ model: 'auth.PropertyDefinition', method: 'Search' }, { model: 'auth.PropertyDefinition', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'auth', pageKind: 'collection', model: 'auth.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'auth' },},
   }),
   defineRoute('auth.route.field_default_list', {
@@ -416,7 +537,14 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'web/field-defaults/auth',
     name: 'FieldDefaultList_auth',
     component: fieldDefaultListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'auth.action.field_default_create',
+      'auth.action.field_default_edit',
+      'auth.action.field_default_delete',
+      'auth.action.field_default_copy',
+    ],
+    requires: [{ model: 'auth.FieldDefault', method: 'Search' }, { model: 'auth.FieldDefault', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'auth', pageKind: 'collection', model: 'auth.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'auth' },},
   }),
   defineRoute('auth.route.app_setting_list', {
@@ -425,28 +553,126 @@ export const appRoutes: RouteRecordRaw[] = [
     path: 'web/app-settings/auth',
     name: 'AppSettingList_auth',
     component: appSettingListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'auth.action.app_setting_create',
+      'auth.action.app_setting_edit',
+      'auth.action.app_setting_delete',
+      'auth.action.app_setting_copy',
+    ],
+    requires: [{ model: 'auth.AppSetting', method: 'Search' }, { model: 'auth.AppSetting', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: {
       requiresAuth: true,
       appSettingApplication: 'auth',
       viewKind: 'list', pageKind: 'collection', model: 'auth.AppSetting', modelRouteScope: { application: 'auth' },},
   }),
-];
+  defineRoute('auth.route.property_definition_create', {
+    sequence: 51,
+    title: _lt('New Property Definition'),
+    path: 'web/property-definitions/auth/new',
+    name: 'PropertyDefinitionCreate_auth',
+    component: propertyDefinitionFormComponent,
+    actions: [
+      'auth.action.property_definition_create',
+      'auth.action.property_definition_edit',
+      'auth.action.property_definition_delete',
+      'auth.action.property_definition_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'auth', pageKind: 'create', model: 'auth.PropertyDefinition', modelRouteScope: { application: 'auth' } },
+  }),
+  defineRoute('auth.route.property_definition_detail', {
+    sequence: 52,
+    title: _lt('Property Definition'),
+    path: 'web/property-definitions/auth/:id',
+    name: 'PropertyDefinitionDetail_auth',
+    component: propertyDefinitionFormComponent,
+    actions: [
+      'auth.action.property_definition_create',
+      'auth.action.property_definition_edit',
+      'auth.action.property_definition_delete',
+      'auth.action.property_definition_copy',
+    ],
+    requires: [{ model: 'auth.PropertyDefinition', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'auth', pageKind: 'record', model: 'auth.PropertyDefinition', modelRouteScope: { application: 'auth' } },
+  }),
 
-// Add the registration route when self-service registration is enabled.
-if (import.meta.env.CHOYSUM_ENABLE_REGISTRATION !== false) {
-  authRoutes.push(
-    defineRoute('auth.route.register', {
-      title: _lt('Register'),
-      path: 'register',
-      name: 'register',
-      component: () => import('../pages/Register.vue'),
-      meta: {
-        requiresAuth: false,
-        navLoading: 'route',
-      },
-    })
-  );
-}
+  defineRoute('auth.route.field_default_create', {
+    sequence: 61,
+    title: _lt('New Field Default'),
+    path: 'web/field-defaults/auth/new',
+    name: 'FieldDefaultCreate_auth',
+    component: fieldDefaultFormComponent,
+    actions: [
+      'auth.action.field_default_create',
+      'auth.action.field_default_edit',
+      'auth.action.field_default_delete',
+      'auth.action.field_default_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, fieldDefaultApplication: 'auth', pageKind: 'create', model: 'auth.FieldDefault', modelRouteScope: { application: 'auth' } },
+  }),
+  defineRoute('auth.route.field_default_detail', {
+    sequence: 62,
+    title: _lt('Field Default'),
+    path: 'web/field-defaults/auth/:id',
+    name: 'FieldDefaultDetail_auth',
+    component: fieldDefaultFormComponent,
+    actions: [
+      'auth.action.field_default_create',
+      'auth.action.field_default_edit',
+      'auth.action.field_default_delete',
+      'auth.action.field_default_copy',
+    ],
+    requires: [{ model: 'auth.FieldDefault', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, fieldDefaultApplication: 'auth', pageKind: 'record', model: 'auth.FieldDefault', modelRouteScope: { application: 'auth' } },
+  }),
+
+  defineRoute('auth.route.app_setting_create', {
+    sequence: 71,
+    title: _lt('New Parameter'),
+    path: 'web/app-settings/auth/new',
+    name: 'AppSettingCreate_auth',
+    component: appSettingFormComponent,
+    actions: [
+      'auth.action.app_setting_create',
+      'auth.action.app_setting_edit',
+      'auth.action.app_setting_delete',
+      'auth.action.app_setting_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, appSettingApplication: 'auth', pageKind: 'create', model: 'auth.AppSetting', modelRouteScope: { application: 'auth' } },
+  }),
+  defineRoute('auth.route.app_setting_detail', {
+    sequence: 72,
+    title: _lt('Parameter'),
+    path: 'web/app-settings/auth/:id',
+    name: 'AppSettingDetail_auth',
+    component: appSettingFormComponent,
+    actions: [
+      'auth.action.app_setting_create',
+      'auth.action.app_setting_edit',
+      'auth.action.app_setting_delete',
+      'auth.action.app_setting_copy',
+    ],
+    requires: [{ model: 'auth.AppSetting', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, appSettingApplication: 'auth', pageKind: 'record', model: 'auth.AppSetting', modelRouteScope: { application: 'auth' } },
+  }),
+
+  defineRoute('auth.route.terminology_detail', {
+    sequence: 60,
+    title: _lt('Translation Details'),
+    path: 'web/terminology/auth/:id',
+    name: 'TranslationTermDetail_auth',
+    component: terminologyDetailComponent,
+    actions: ['auth.action.translation_term_edit'],
+    requires: [{ model: 'auth.TranslationTerm', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, terminologyApplication: 'auth', pageKind: 'record', model: 'auth.TranslationTerm', modelRouteScope: { application: 'auth' } },
+  }),
+];
 
 export default authRoutes;

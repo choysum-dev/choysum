@@ -3,8 +3,6 @@
 
 import { createTranslate } from '@/web/web/i18n';
 
-const MIN_PASSWORD_LENGTH = 6;
-
 // Literal `_t` anchors keep RuleItem msgids in the auth catalog.
 const { _t: _tChangePasswordRule } = createTranslate('auth', {
   scope: 'web/dialogs/change-password/ChangePasswordDialog',
@@ -13,7 +11,7 @@ void [
   _tChangePasswordRule('Current password is required'),
   _tChangePasswordRule('New password is required'),
   _tChangePasswordRule('Confirm new password is required'),
-  _tChangePasswordRule('Password must be at least 6 characters'),
+  _tChangePasswordRule('Password must be at least %s characters'),
   _tChangePasswordRule('Passwords do not match'),
   _tChangePasswordRule('New password must differ from the current password'),
 ];
@@ -43,7 +41,9 @@ function ruleFromError(check: (value: unknown) => string): ChangePasswordClientR
   };
 }
 
-export function changePasswordCurrentError(value: unknown, t: (msg: string) => string): string {
+export type ChangePasswordRuleTranslate = (msg: string, ...args: unknown[]) => string;
+
+export function changePasswordCurrentError(value: unknown, t: ChangePasswordRuleTranslate): string {
   if (value == null || value === '') return t('Current password is required');
   return '';
 }
@@ -51,11 +51,13 @@ export function changePasswordCurrentError(value: unknown, t: (msg: string) => s
 export function changePasswordNewError(
   value: unknown,
   currentPassword: unknown,
-  t: (msg: string) => string,
+  t: ChangePasswordRuleTranslate,
+  minLength = 6
 ): string {
   const raw = String(value ?? '');
   if (!raw) return t('New password is required');
-  if (raw.length < MIN_PASSWORD_LENGTH) return t('Password must be at least 6 characters');
+  const min = Number.isInteger(minLength) && minLength > 0 ? minLength : 6;
+  if (raw.length < min) return t('Password must be at least %s characters', min);
   if (raw === String(currentPassword ?? '')) {
     return t('New password must differ from the current password');
   }
@@ -65,7 +67,7 @@ export function changePasswordNewError(
 export function changePasswordConfirmError(
   value: unknown,
   newPassword: unknown,
-  t: (msg: string) => string,
+  t: ChangePasswordRuleTranslate,
 ): string {
   const raw = String(value ?? '');
   if (!raw) return t('Confirm new password is required');
@@ -73,19 +75,20 @@ export function changePasswordConfirmError(
   return '';
 }
 
-export function changePasswordCurrentRules(t: (msg: string) => string): ChangePasswordClientRule[] {
+export function changePasswordCurrentRules(t: ChangePasswordRuleTranslate): ChangePasswordClientRule[] {
   return [ruleFromError(value => changePasswordCurrentError(value, t))];
 }
 
 export function changePasswordNewRules(
-  t: (msg: string) => string,
+  t: ChangePasswordRuleTranslate,
   getCurrentPassword: () => unknown,
+  minLength = 6
 ): ChangePasswordClientRule[] {
-  return [ruleFromError(value => changePasswordNewError(value, getCurrentPassword(), t))];
+  return [ruleFromError(value => changePasswordNewError(value, getCurrentPassword(), t, minLength))];
 }
 
 export function changePasswordConfirmRules(
-  t: (msg: string) => string,
+  t: ChangePasswordRuleTranslate,
   getNewPassword: () => unknown,
 ): ChangePasswordClientRule[] {
   return [ruleFromError(value => changePasswordConfirmError(value, getNewPassword(), t))];
@@ -110,11 +113,12 @@ export function validateChangePasswordForm(
     'Current password is required': messages.currentRequired,
     'New password is required': messages.newRequired,
     'Confirm new password is required': messages.confirmRequired,
-    'Password must be at least 6 characters': messages.tooShort,
+    'Password must be at least %s characters': messages.tooShort,
     'Passwords do not match': messages.mismatch,
     'New password must differ from the current password': messages.sameAsCurrent,
   };
-  const t = (key: string) => mapped[key]!;
+  const t = (key: string) =>
+    key === 'Password must be at least %s characters' ? messages.tooShort : mapped[key] ?? key;
   return (
     changePasswordCurrentError(form.currentPassword, t) ||
     changePasswordNewError(form.newPassword, form.currentPassword, t) ||

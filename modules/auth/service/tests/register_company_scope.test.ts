@@ -8,6 +8,8 @@ import UserRole from '@/auth/service/models/user_role';
 import { createServiceByModel } from '@/core/service/rpc';
 import type Company from '@/base/service/models/company';
 import { META_FIXTURE_RECORD_RULE_ALLOW } from './_meta_fixture_allow';
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
+import { pool, type AppSettingModelCtor } from '@/core/service';
 
 const CompanyService = createServiceByModel<typeof Company>('base.Company');
 
@@ -88,7 +90,7 @@ function uid(prefix: string): string {
   return `${prefix}_${value}`;
 }
 
-test('Register: anonymous signup assigns base.user inside main company scope', async () => {
+test('Register: anonymous signup assigns auth.user inside main company scope', async () => {
   resetRequestContext();
   setupAllowlistForRegister();
 
@@ -126,7 +128,7 @@ test('Register: anonymous signup assigns base.user inside main company scope', a
   const baseUserRoleId = await withModelContext(
     {} as any,
     async () => {
-      const rows = await Role.Search(['Code', '=', 'base.user'] as any, { fields: ['Id'], limit: 1 } as any);
+      const rows = await Role.Search(['Code', '=', 'auth.user'] as any, { fields: ['Id'], limit: 1 } as any);
       return String((rows as any)?.[0]?.Id || '').trim();
     },
     { merge: false }
@@ -246,6 +248,73 @@ test('Register: strips server-managed fields from User payload', async () => {
   expect(String((user as any).PasswordHash || '')).not.toBe('over-posted-hash');
   expect(String((user as any).PasswordHash || '') === '').toBe(false);
   expect((user as any).LanguageId).not.toEqual({ spoof: true });
+});
+
+test('Register: rejects when self-registration is disabled', async () => {
+  resetRequestContext();
+  setupAllowlistForRegister();
+  await withModelContext(
+    {} as any,
+    async () => {
+      await withPermissionGraphBypass(async () => {
+        await pool<AppSettingModelCtor>('auth', 'AppSetting').Set('allow_self_registration', '0');
+      });
+    },
+    { merge: false }
+  );
+
+  let caught: any;
+  try {
+    await User.Register({
+      User: { Username: uid('register_off'), Email: `${uid('register_off_mail')}@example.com` },
+      Password: 'password-123',
+    } as any);
+  } catch (err) {
+    caught = err;
+  }
+  expect(String(caught?.code || '')).toBe('REGISTRATION_DISABLED');
+
+  await withModelContext(
+    {} as any,
+    async () => {
+      await withPermissionGraphBypass(async () => {
+        await pool<AppSettingModelCtor>('auth', 'AppSetting').Set('allow_self_registration', null);
+      });
+    },
+    { merge: false }
+  );
+});
+
+test('Register: rejects a username shorter than username.min_length', async () => {
+  resetRequestContext();
+  setupAllowlistForRegister();
+
+  let caught: any;
+  try {
+    await User.Register({
+      User: { Username: 'ab', Email: `${uid('register_short')}@example.com` },
+      Password: 'password-123',
+    } as any);
+  } catch (err) {
+    caught = err;
+  }
+  expect(String(caught?.code || '')).toBe('VALIDATION_FAILED');
+});
+
+test('Register: rejects a plaintext password shorter than password.min_length', async () => {
+  resetRequestContext();
+  setupAllowlistForRegister();
+
+  let caught: any;
+  try {
+    await User.Register({
+      User: { Username: uid('register_short_pw'), Email: `${uid('register_short_pw_mail')}@example.com` },
+      Password: '12345',
+    } as any);
+  } catch (err) {
+    caught = err;
+  }
+  expect(String(caught?.code || '')).toBe('VALIDATION_FAILED');
 });
 
 test('Register: ignores prototype-inherited allowlisted fields', async () => {

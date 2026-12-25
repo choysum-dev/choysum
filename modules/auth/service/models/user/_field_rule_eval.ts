@@ -13,23 +13,30 @@ import type MetaFieldModel from '@/meta/service/models/field';
 import type MetaModelModel from '@/meta/service/models/model';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { withPermissionGraphBypass } from './_authz_shared';
+import { groupRowsByRoleId } from './_pack_eval';
+import { MetadataStorage } from '@/core/service/api/metadata';
 
 const MetaApplication = createServiceByModel<typeof MetaApplicationModel>('meta.MetaApplication');
 const MetaField = createServiceByModel<typeof MetaFieldModel>('meta.MetaField');
 const MetaModel = createServiceByModel<typeof MetaModelModel>('meta.MetaModel');
 
-function assertFieldPerm(v: unknown): 'allow' | 'deny' | null {
-  if (v == null) return null;
-  // RoleFieldRule.Search returns plain selection scalars ('allow' | 'deny'), not bags.
-  if (typeof v === 'object') {
-    throw new Error(`invalid field rule permission: expected 'allow'|'deny', got ${JSON.stringify(v)}`);
-  }
-  const s = String(v)
+function assertFieldOp(v: unknown): 'read' | 'write' {
+  const s = String(v ?? '')
     .trim()
     .toLowerCase();
-  if (!s) return null;
-  if (s === 'allow' || s === 'deny') return s;
-  throw new Error(`invalid field rule permission: expected 'allow'|'deny', got ${JSON.stringify(v)}`);
+  if (s === 'read' || s === 'write') return s;
+  throw new Error(`invalid field rule Op: expected 'read'|'write', got ${JSON.stringify(v)}`);
+}
+
+function assertFieldAllow(v: unknown): boolean {
+  if (v === true || v === false) return v;
+  if (v === 1 || v === 0) return Boolean(v);
+  const s = String(v ?? '')
+    .trim()
+    .toLowerCase();
+  if (s === 'true' || s === '1') return true;
+  if (s === 'false' || s === '0') return false;
+  throw new Error(`invalid field rule Allow: expected boolean, got ${JSON.stringify(v)}`);
 }
 
 const SYSTEM_FIELDS = new Set(['Id', 'CreatedAt', 'UpdatedAt', 'DeletedAt', 'DisplayName']);
@@ -53,29 +60,28 @@ type FieldRuleDecision = {
   irApp: string | null;
   irModel: string | null;
   irField: string | null;
-  logicalName: string | null;
-  permRead: 'allow' | 'deny' | null;
-  permWrite: 'allow' | 'deny' | null;
+  op: 'read' | 'write';
+  allow: boolean;
 };
 
 /** Projected RoleFieldRule.Search row used by field-rule evaluation. */
 type RoleFieldRuleEvalRow = {
   Id?: unknown;
+  RoleId?: unknown;
   MetaApplicationId?: unknown;
   MetaModelId?: unknown;
   MetaFieldId?: unknown;
-  LogicalModelName?: unknown;
-  PermRead?: unknown;
-  PermWrite?: unknown;
+  Op?: unknown;
+  Allow?: unknown;
 };
 
 type FieldRuleEvalMaterial = {
   applicationId: string;
   modelId: string;
-  modelNameWant: string;
   fieldNames: string[];
   fieldNameById: Map<string, string>;
   fieldIdSet: Set<string>;
+  roleIds: string[];
   rules: RoleFieldRuleEvalRow[];
 };
 
@@ -124,10 +130,48 @@ function denyAllNonSystemFields(fieldNames: string[], reason: string, hitRuleIds
 }
 
 /**
- * Core FieldRule evaluation: resolve meta, load rules, partition by scope, and decide per-field.
+ * Secret columns declared on the live model (`@Field({ secret: true })`).
+ * Missing isolate metadata yields an empty list; repository merge still denies
+ * secrets for interactive ORM on the owning app.
+ */
+function secretFieldNamesForModel(modelFullName: string, knownFieldNames: string[]): string[] {
+  const meta = MetadataStorage.instance.findModelMetadataByFullName(modelFullName);
+  if (!meta?.fields) return [];
+  const known = new Set(knownFieldNames);
+  const names: string[] = [];
+  for (const [rawName, field] of meta.fields.entries()) {
+    const name = String(rawName || '').trim();
+    if (!name || SYSTEM_FIELDS.has(name) || !known.has(name)) continue;
+    if (field?.secret === true) names.push(name);
+  }
+  names.sort();
+  return names;
+}
+
+function withSecretFieldDenials(result: FieldRuleEvalResult, modelFullName: string, fieldNames: string[]): FieldRuleEvalResult {
+  const secrets = secretFieldNamesForModel(modelFullName, fieldNames);
+  if (!secrets.length) return result;
+  const denyRead = new Set(result.denyReadFields || []);
+  const denyWrite = new Set(result.denyWriteFields || []);
+  for (const name of secrets) {
+    denyRead.add(name);
+    denyWrite.add(name);
+  }
+  return {
+    ...result,
+    denyReadFields: Array.from(denyRead).sort(),
+    denyWriteFields: Array.from(denyWrite).sort(),
+  };
+}
+
+/**
+ * Core FieldRule evaluation: resolve meta, load rules, decide per role, then union.
  *
  * Deny-by-default: no matching allow ⇒ field enters deny lists.
- * More-specific scope wins; same-scope deny-wins; read-deny ⇒ write-deny.
+ * Pack-internal: more-specific scope wins; same-scope deny-wins; read-deny ⇒ write-deny.
+ * Person-level: any role allow on a field/dimension opens that field.
+ * If person read stays denied, write is forced deny.
+ * `@Field({ secret: true })` columns stay denied for every role after the union.
  *
  * Permission-graph reads (meta + RoleFieldRule) run under bypass — same need as
  * evaluateRecordRuleCondition wrapping RoleRecordRule.Search. In-memory partition
@@ -135,14 +179,18 @@ function denyAllNonSystemFields(fieldNames: string[], reason: string, hitRuleIds
  */
 export async function evaluateFieldRules(input: FieldRuleEvalInput): Promise<FieldRuleEvalResult> {
   const loaded = await withPermissionGraphBypass(async () => loadFieldRuleEvalMaterial(input));
-  if (loaded.kind === 'early') return loaded.result;
-  return decideFieldRulesFromMaterial(loaded.material);
+  if (loaded.kind === 'early') {
+    return withSecretFieldDenials(loaded.result, input.modelFullName, loaded.fieldNames || []);
+  }
+  return withSecretFieldDenials(decideFieldRulesFromMaterial(loaded.material), input.modelFullName, loaded.material.fieldNames);
 }
 
 async function loadFieldRuleEvalMaterial(
   input: FieldRuleEvalInput
-): Promise<{ kind: 'early'; result: FieldRuleEvalResult } | { kind: 'decide'; material: FieldRuleEvalMaterial }> {
-  const modelNameWant = String(input.modelName || '').trim();
+): Promise<
+  | { kind: 'early'; result: FieldRuleEvalResult; fieldNames: string[] }
+  | { kind: 'decide'; material: FieldRuleEvalMaterial }
+> {
   const [applicationId, modelId] = await Promise.all([
     resolveApplicationId(input.appName),
     resolveModelId(input.appName, input.modelName),
@@ -177,11 +225,15 @@ async function loadFieldRuleEvalMaterial(
 
   if (fieldIdsByName.size === 0) {
     // Nothing to deny (system fields are never listed).
-    return { kind: 'early', result: { denyReadFields: [], denyWriteFields: [], reason: 'no_fields_deny_by_default' } };
+    return {
+      kind: 'early',
+      result: { denyReadFields: [], denyWriteFields: [], reason: 'no_fields_deny_by_default' },
+      fieldNames,
+    };
   }
 
   if (input.roleIds.length === 0) {
-    return { kind: 'early', result: denyAllNonSystemFields(fieldNames, 'no_roles_deny_by_default') };
+    return { kind: 'early', result: denyAllNonSystemFields(fieldNames, 'no_roles_deny_by_default'), fieldNames };
   }
 
   // Load rules
@@ -191,7 +243,6 @@ async function loadFieldRuleEvalMaterial(
         ['MetaModelId', '=', modelId],
         ['MetaFieldId', 'in', Array.from(fieldIdSet)],
         ['MetaApplicationId', 'is', null],
-        ['LogicalModelName', 'is', null],
       ],
     },
     {
@@ -199,7 +250,6 @@ async function loadFieldRuleEvalMaterial(
         ['MetaModelId', '=', modelId],
         ['MetaFieldId', 'is', null],
         ['MetaApplicationId', 'is', null],
-        ['LogicalModelName', 'is', null],
       ],
     },
   ];
@@ -209,41 +259,29 @@ async function loadFieldRuleEvalMaterial(
         ['MetaApplicationId', '=', applicationId],
         ['MetaModelId', 'is', null],
         ['MetaFieldId', 'is', null],
-        ['LogicalModelName', 'is', null],
       ],
     });
   }
-  scopeOr.push(
-    {
-      And: [
-        ['MetaApplicationId', 'is', null],
-        ['MetaModelId', 'is', null],
-        ['MetaFieldId', 'is', null],
-        ['LogicalModelName', '=', modelNameWant],
-      ],
-    },
-    {
-      And: [
-        ['MetaApplicationId', 'is', null],
-        ['MetaModelId', 'is', null],
-        ['MetaFieldId', 'is', null],
-        ['LogicalModelName', 'is', null],
-      ],
-    }
-  );
+  scopeOr.push({
+    And: [
+      ['MetaApplicationId', 'is', null],
+      ['MetaModelId', 'is', null],
+      ['MetaFieldId', 'is', null],
+    ],
+  });
 
   const rules = (await RoleFieldRule.Search(
     condition({
       And: [['RoleId', 'in', input.roleIds], { Or: scopeOr }],
     }),
     {
-      fields: ['Id', 'MetaApplicationId', 'MetaModelId', 'MetaFieldId', 'LogicalModelName', 'PermRead', 'PermWrite'],
+      fields: ['Id', 'RoleId', 'MetaApplicationId', 'MetaModelId', 'MetaFieldId', 'Op', 'Allow'],
       limit: 5000,
     }
   )) as RoleFieldRuleEvalRow[] | null | undefined;
 
   if (!rules || rules.length === 0) {
-    return { kind: 'early', result: denyAllNonSystemFields(fieldNames, 'no_field_rules_deny_by_default') };
+    return { kind: 'early', result: denyAllNonSystemFields(fieldNames, 'no_field_rules_deny_by_default'), fieldNames };
   }
 
   return {
@@ -251,23 +289,25 @@ async function loadFieldRuleEvalMaterial(
     material: {
       applicationId,
       modelId,
-      modelNameWant,
       fieldNames,
       fieldNameById,
       fieldIdSet,
+      roleIds: input.roleIds,
       rules,
     },
   };
 }
 
-function decideFieldRulesFromMaterial(material: FieldRuleEvalMaterial): FieldRuleEvalResult {
-  const { applicationId, modelId, modelNameWant, fieldNames, fieldNameById, fieldIdSet, rules } = material;
+function decidePackFieldRules(
+  material: FieldRuleEvalMaterial,
+  rules: RoleFieldRuleEvalRow[]
+): { readAllow: Set<string>; writeAllow: Set<string>; hitRuleIds: string[] } {
+  const { applicationId, modelId, fieldNames, fieldNameById, fieldIdSet } = material;
 
   // Partition by scope
   const fieldRulesByFieldName = new Map<string, FieldRuleDecision[]>();
   const modelRules: FieldRuleDecision[] = [];
   const appRules: FieldRuleDecision[] = [];
-  const logicalRules: FieldRuleDecision[] = [];
   const globalRules: FieldRuleDecision[] = [];
 
   for (const r of rules || []) {
@@ -276,18 +316,16 @@ function decideFieldRulesFromMaterial(material: FieldRuleEvalMaterial): FieldRul
     const irApp = normalizeRefId(r.MetaApplicationId);
     const irModel = normalizeRefId(r.MetaModelId);
     const irField = normalizeRefId(r.MetaFieldId);
-    const logicalName = String(r.LogicalModelName ?? '').trim() || null;
-    const permRead = assertFieldPerm(r.PermRead);
-    const permWrite = assertFieldPerm(r.PermWrite);
+    const op = assertFieldOp(r.Op);
+    const allow = assertFieldAllow(r.Allow);
 
-    const rule: FieldRuleDecision = { irApp, irModel, irField, logicalName, permRead, permWrite };
+    const rule: FieldRuleDecision = { irApp, irModel, irField, op, allow };
     if (rid) rule.__rid = rid;
 
-    const isField = irField != null && irModel != null && irApp == null && logicalName == null;
-    const isModel = irField == null && irModel != null && irApp == null && logicalName == null;
-    const isApp = irField == null && irModel == null && irApp != null && logicalName == null;
-    const isLogical = irField == null && irModel == null && irApp == null && logicalName != null;
-    const isGlobal = irField == null && irModel == null && irApp == null && logicalName == null;
+    const isField = irField != null && irModel != null && irApp == null;
+    const isModel = irField == null && irModel != null && irApp == null;
+    const isApp = irField == null && irModel == null && irApp != null;
+    const isGlobal = irField == null && irModel == null && irApp == null;
 
     if (isField) {
       if (!fieldIdSet.has(irField)) continue;
@@ -303,9 +341,6 @@ function decideFieldRulesFromMaterial(material: FieldRuleEvalMaterial): FieldRul
     } else if (isApp) {
       if (!applicationId || irApp !== applicationId) continue;
       appRules.push(rule);
-    } else if (isLogical) {
-      if (logicalName !== modelNameWant) continue;
-      logicalRules.push(rule);
     } else if (isGlobal) {
       globalRules.push(rule);
     }
@@ -314,20 +349,19 @@ function decideFieldRulesFromMaterial(material: FieldRuleEvalMaterial): FieldRul
   function decideInScope(xs: FieldRuleDecision[], dim: 'read' | 'write'): 'allow' | 'deny' | undefined {
     let hasAllow = false;
     for (const r of xs || []) {
-      const v = dim === 'read' ? r.permRead : r.permWrite;
-      if (v === 'deny') return 'deny';
-      if (v === 'allow') hasAllow = true;
+      if (r.op !== dim) continue;
+      if (!r.allow) return 'deny';
+      hasAllow = true;
     }
     return hasAllow ? 'allow' : undefined;
   }
 
   function decideEffective(fieldName: string, dim: 'read' | 'write'): 'allow' | 'deny' {
-    // Field > MetaModel > Application > LogicalModel > Global
+    // Field > MetaModel > Application > Global
     const buckets: FieldRuleDecision[][] = [
       fieldRulesByFieldName.get(fieldName) || [],
       modelRules,
       appRules,
-      logicalRules,
       globalRules,
     ];
     for (const b of buckets) {
@@ -337,33 +371,51 @@ function decideFieldRulesFromMaterial(material: FieldRuleEvalMaterial): FieldRul
     return 'deny';
   }
 
-  const denyReadFields: string[] = [];
-  const denyWriteFields: string[] = [];
+  const readAllow = new Set<string>();
+  const writeAllow = new Set<string>();
   for (const name of fieldNames) {
     const readDecision = decideEffective(name, 'read');
     let writeDecision = decideEffective(name, 'write');
     // read-deny ⇒ write-deny (cannot write what you cannot read).
     if (readDecision === 'deny') writeDecision = 'deny';
-    if (readDecision === 'deny') denyReadFields.push(name);
-    if (writeDecision === 'deny') denyWriteFields.push(name);
+    if (readDecision === 'allow') readAllow.add(name);
+    if (writeDecision === 'allow') writeAllow.add(name);
   }
-
-  denyReadFields.sort();
-  denyWriteFields.sort();
 
   const hitRuleIds = Array.from(
     new Set(
-      [
-        ...Array.from(fieldRulesByFieldName.values()).flat(),
-        ...modelRules,
-        ...appRules,
-        ...logicalRules,
-        ...globalRules,
-      ]
+      [...Array.from(fieldRulesByFieldName.values()).flat(), ...modelRules, ...appRules, ...globalRules]
         .map(r => String(r.__rid ?? '').trim())
         .filter(Boolean)
     )
   ).sort();
 
-  return { denyReadFields, denyWriteFields, reason: 'ok', hitRuleIds };
+  return { readAllow, writeAllow, hitRuleIds };
+}
+
+function decideFieldRulesFromMaterial(material: FieldRuleEvalMaterial): FieldRuleEvalResult {
+  const byRole = groupRowsByRoleId(material.rules, material.roleIds);
+  const readAllow = new Set<string>();
+  const writeAllow = new Set<string>();
+  const hit = new Set<string>();
+  for (const roleId of material.roleIds) {
+    const pack = decidePackFieldRules(material, byRole.get(roleId) || []);
+    for (const name of pack.readAllow) readAllow.add(name);
+    for (const name of pack.writeAllow) writeAllow.add(name);
+    for (const id of pack.hitRuleIds) hit.add(id);
+  }
+
+  const denyReadFields: string[] = [];
+  const denyWriteFields: string[] = [];
+  for (const name of material.fieldNames) {
+    const readDenied = !readAllow.has(name);
+    // Person read-deny ⇒ write-deny after the allow union.
+    const writeDenied = readDenied || !writeAllow.has(name);
+    if (readDenied) denyReadFields.push(name);
+    if (writeDenied) denyWriteFields.push(name);
+  }
+  denyReadFields.sort();
+  denyWriteFields.sort();
+
+  return { denyReadFields, denyWriteFields, reason: 'ok', hitRuleIds: Array.from(hit).sort() };
 }

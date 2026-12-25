@@ -8,6 +8,7 @@ import SandboxRecordList from './SandboxRecordList.vue';
 import SandboxRecordKanban from './SandboxRecordKanban.vue';
 import SandboxRecordChart from './SandboxRecordChart.vue';
 import SandboxTag from './SandboxTag.vue';
+import SandboxTagList from './SandboxTagList.vue';
 import { sandboxMenus, sandboxSettingsAppMenu } from '../menu/menus';
 
 const pages: Array<[string, any, string]> = [
@@ -15,6 +16,7 @@ const pages: Array<[string, any, string]> = [
   ['SandboxRecordKanban', SandboxRecordKanban, '/sandbox/records/kanban'],
   ['SandboxRecordChart', SandboxRecordChart, '/sandbox/records/chart'],
   ['SandboxRecord', SandboxRecord, '/sandbox/records/1'],
+  ['SandboxTagList', SandboxTagList, '/sandbox/tags'],
   ['SandboxTag', SandboxTag, '/sandbox/tags/new'],
 ];
 
@@ -47,6 +49,9 @@ test('sandbox menus: root declares an icon and leaves stay text-only', () => {
   expect(sandboxMenus[0]!.children?.every(child => child.icon == null)).toBe(true);
   expect(sandboxMenus[0]!.children?.some(child => child.id === 'sandbox.menu.configuration')).toBe(
     false
+  );
+  expect(sandboxMenus[0]!.children?.some(child => child.id === 'sandbox.menu.tags' && child.path === '/sandbox/tags')).toBe(
+    true
   );
 });
 

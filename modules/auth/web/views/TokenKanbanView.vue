@@ -124,7 +124,7 @@ const props = withDefaults(
   { showHeader: true },
 );
 const store = resolvePageStore(props.store, 'TokenKanbanView');
-const { searchRemountKey } = useTokenCollectionSearchDefaults(store, _t);
+const { searchRemountKey } = useTokenCollectionSearchDefaults(store);
 const showHeader = props.showHeader;
 
 const { active: activeView, defaultGroups: routeGroups, selectView: onViewSelect } =

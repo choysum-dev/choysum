@@ -25,7 +25,7 @@ async function createRole(codePrefix: string): Promise<string> {
       Code: uid(codePrefix),
       Description: 'inheritance self-guard',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any,
   );
@@ -51,11 +51,11 @@ test('RoleInheritance: Create rejects parent and child pointing to the same role
     }
     expect(isAuthError(err)).toBe(true);
     expect((err as { code?: string }).code).toBe(AuthErrCode.VALIDATION_FAILED);
-    expect(String((err as { message?: string }).message || '')).toMatch(/cannot include itself/i);
+    expect(String((err as { message?: string }).message || '')).toMatch(/cannot inherit itself/i);
   });
 });
 
-test('RoleInheritance: UpdateById rejects self-inclusion when both sides are set', async () => {
+test('RoleInheritance: UpdateById rejects self-inheritance when both sides are set', async () => {
   resetRequestContext();
   await withPermissionGraphBypass(async () => {
     allowAuthzWrites();
@@ -89,7 +89,7 @@ test('RoleInheritance: UpdateById rejects self-inclusion when both sides are set
   });
 });
 
-test('RoleInheritance: CreateMany rejects self-inclusion in any row', async () => {
+test('RoleInheritance: CreateMany rejects self-inheritance in any row', async () => {
   resetRequestContext();
   await withPermissionGraphBypass(async () => {
     allowAuthzWrites();

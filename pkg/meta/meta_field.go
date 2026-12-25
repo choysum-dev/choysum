@@ -102,6 +102,8 @@ type FieldStructuralSpec struct {
 	Copy *bool `json:"copy,omitempty"`
 	// Readonly is true when @Field({ readonly: true }); omit/false means writable (PR-P2-F2).
 	Readonly *bool `json:"readonly,omitempty"`
+	// Secret is true when @Field({ secret: true }); interactive ORM denies read/write for every role.
+	Secret *bool `json:"secret,omitempty"`
 	// MaxUploadBytes is the per-field upload byte cap (image/binary; PR-P2-F3).
 	MaxUploadBytes *int `json:"maxUploadBytes,omitempty"`
 	// MaxWidth is the pixel width cap (image only; PR-P2-F3).
@@ -215,13 +217,13 @@ type Field struct {
 	MaxHeight      int `gorm:"type:int" json:"maxHeight,omitempty"`
 
 	// ColumnOptions
-	Indexed       bool    `json:"indexed"`
-	NotNull       bool    `json:"not_null"`
-	Size          int     `gorm:"type:int" json:"size"`
-	Precision     int     `json:"precision,omitempty"`
-	Scale         int     `json:"scale,omitempty"`
-	ScaleField    string  `gorm:"type:varchar(255);" json:"scale_field,omitempty"`
-	CurrencyField string  `gorm:"type:varchar(255);" json:"currency_field,omitempty"`
+	Indexed       bool   `json:"indexed"`
+	NotNull       bool   `json:"not_null"`
+	Size          int    `gorm:"type:int" json:"size"`
+	Precision     int    `json:"precision,omitempty"`
+	Scale         int    `json:"scale,omitempty"`
+	ScaleField    string `gorm:"type:varchar(255);" json:"scale_field,omitempty"`
+	CurrencyField string `gorm:"type:varchar(255);" json:"currency_field,omitempty"`
 	// ModelField is the sibling model-name column for Reference fields.
 	ModelField string `gorm:"type:varchar(255);" json:"model_field,omitempty"`
 	// SelectionModels is a JSON array of allowed fullModelName values for Reference.
@@ -254,6 +256,18 @@ func (field *Field) SetResolvedSpec(spec *FieldResolvedSpec) error {
 	}
 	field.ResolvedSpec = string(b)
 	return nil
+}
+
+// IsSecret reports whether the resolved field spec marks the column as secret.
+func (field *Field) IsSecret() bool {
+	if field == nil {
+		return false
+	}
+	spec, err := field.GetResolvedSpec()
+	if err != nil || spec == nil || spec.Structural.Secret == nil {
+		return false
+	}
+	return *spec.Structural.Secret
 }
 
 func (field *Field) GetResolvedSpec() (*FieldResolvedSpec, error) {

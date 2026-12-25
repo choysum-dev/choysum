@@ -7,9 +7,8 @@ import { createTranslate } from '@/web/web/i18n';
 const { _lt } = createTranslate('web', { scope: 'web/views/PropertyDefinitionFormView' });
 
 /**
- * Shared CRUD action ids for the Settings PropertyDefinition UI.
- * Model ACL remains per-app via PropertyDefinition logical packs; these ids are
- * the UI resource grants checked by canAction.
+ * CRUD action ids for the web PropertyDefinition settings UI.
+ * Other applications declare their own defineModelActions in that application.
  */
 export const propertyDefinitionActions = defineModelActions('web.PropertyDefinition', {
   entityTitle: _lt('Property Definition'),

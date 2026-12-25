@@ -16,65 +16,69 @@ SPDX-License-Identifier: Apache-2.0
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="min-h-full" data-testid="record-rule-form-sheet">
-      <!-- Sheet chrome: Role + Kind identity (cross-role catalog). -->
+      <!-- Sheet chrome (outside ChoySection); action-bar title stays DisplayName. -->
       <div data-testid="record-rule-form-identity">
-        <ChoyFormSheetHeader :emphasize-title="false">
+        <ChoyFormSheetHeader>
           <template #title>
-            <div class="min-w-0 w-full">
-              <ChoyGrid>
-                <ChoyCol>
-                  <ChoyManyToOneField
-                    :store="store"
-                    prop="RoleId"
-                    :search-view="RoleListView"
-                    :search-view-title="_t('Select Role')"
-                  />
-                </ChoyCol>
-                <ChoyCol>
-                  <ChoySelectionField :store="store" prop="Kind" />
-                </ChoyCol>
-              </ChoyGrid>
-            </div>
+            <ChoyVarcharField
+              :store="store"
+              prop="DisplayName"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              readonly
+              data-testid="record-rule-form-display-name"
+            />
           </template>
         </ChoyFormSheetHeader>
       </div>
 
-      <ChoySection :title="_t('Details')">
-        <RoleRecordRuleAudienceHints />
+      <ChoySection>
         <ChoyGrid>
           <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
+            <ChoyManyToOneField
+              :store="store"
+              prop="RoleId"
+              :search-view="RoleListView"
+              :search-view-title="_t('Select Role')"
+            />
           </ChoyCol>
           <ChoyCol>
-            <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyBooleanField :store="store" prop="PermRead" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyBooleanField :store="store" prop="PermWrite" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyBooleanField :store="store" prop="PermCreate" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyBooleanField :store="store" prop="PermDelete" />
-          </ChoyCol>
-          <ChoyCol :span="12">
-            <ChoyJsonField :store="store" prop="Condition" :allow-array="true" />
+            <ChoySelectionField :store="store" prop="Kind" />
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>
 
-      <ChoySection :title="_t('System')">
-        <ChoyGrid>
-          <ChoyCol>
-            <ChoyDatetimeField :store="store" prop="CreatedAt" :readonly="true" />
-          </ChoyCol>
-          <ChoyCol>
-            <ChoyDatetimeField :store="store" prop="UpdatedAt" :readonly="true" />
-          </ChoyCol>
-        </ChoyGrid>
+      <ChoySection>
+        <ChoyTabs default-value="details">
+          <ChoyTab :label="_t('Details')" value="details">
+            <RoleRecordRuleAudienceHints />
+            <ChoyGrid>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaApplicationId" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="MetaModelId" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyBooleanField :store="store" prop="PermRead" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyBooleanField :store="store" prop="PermWrite" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyBooleanField :store="store" prop="PermCreate" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyBooleanField :store="store" prop="PermDelete" />
+              </ChoyCol>
+              <ChoyCol :span="12">
+                <ChoyJsonField :store="store" prop="Condition" :allow-array="true" />
+              </ChoyCol>
+            </ChoyGrid>
+          </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="record-rule-form-audit-tab" />
+        </ChoyTabs>
       </ChoySection>
     </div>
   </ChoyFormView>
@@ -92,7 +96,7 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyBooleanField,
   ChoyCol,
-  ChoyDatetimeField,
+  ChoyFormAuditTab,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
@@ -101,6 +105,9 @@ import {
   ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
+  ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 

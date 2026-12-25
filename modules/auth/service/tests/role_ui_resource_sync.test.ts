@@ -140,7 +140,7 @@ async function createRole(code: string): Promise<{ id: string }> {
       Code: code,
       Description: 'role ui sync fixture',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any
   );
@@ -149,18 +149,18 @@ async function createRole(code: string): Promise<{ id: string }> {
   return { id };
 }
 
-async function listRoleUiGrants(roleId: string): Promise<Array<{ MetaApplicationId: string; MetaUiResourceId: string; Mode: string }>> {
+async function listRoleUiGrants(roleId: string): Promise<Array<{ MetaApplicationId: string; MetaUiResourceId: string; Allow: boolean }>> {
   const rows = await RoleUiResource.Search(
     {
       And: [['RoleId', '=', roleId]],
     } as any,
-    { fields: ['MetaApplicationId', 'MetaUiResourceId', 'Mode'], limit: 100 } as any
+    { fields: ['MetaApplicationId', 'MetaUiResourceId', 'Allow'], limit: 100 } as any
   );
 
   return (rows || []).map((row: any) => ({
     MetaApplicationId: String(row?.MetaApplicationId || '').trim(),
     MetaUiResourceId: String(row?.MetaUiResourceId || '').trim(),
-    Mode: String(row?.Mode || '').trim(),
+    Allow: row?.Allow !== false,
   }));
 }
 
@@ -218,7 +218,7 @@ test('RoleUiResource delete grant: keeps manual ACL untouched', async () => {
         MetaServiceId: browseService.id,
         MetaModelId: null,
         MetaApplicationId: null,
-        Mode: 'allow',
+        Allow: true,
         Source: 'manual',
       } as any,
       ['Id'] as any
@@ -259,7 +259,7 @@ test('RoleUiResource create: resource scope grant persists with mode', async () 
         RoleId: { Id: role.id } as any,
         MetaApplicationId: null,
         MetaUiResourceId: resourceId,
-        Mode: 'deny',
+        Allow: false,
       } as any,
       ['Id'] as any
     );
@@ -269,7 +269,7 @@ test('RoleUiResource create: resource scope grant persists with mode', async () 
     expect(grants[0]).toEqual({
       MetaApplicationId: '',
       MetaUiResourceId: resourceId,
-      Mode: 'deny',
+      Allow: false,
     });
   });
 });
@@ -288,7 +288,7 @@ test('RoleUiResource create: application scope grant persists', async () => {
         RoleId: { Id: role.id } as any,
         MetaApplicationId: appId,
         MetaUiResourceId: null,
-        Mode: 'allow',
+        Allow: true,
       } as any,
       ['Id'] as any
     );
@@ -298,7 +298,7 @@ test('RoleUiResource create: application scope grant persists', async () => {
     expect(grants[0]).toEqual({
       MetaApplicationId: appId,
       MetaUiResourceId: '',
-      Mode: 'allow',
+      Allow: true,
     });
   });
 });
@@ -316,7 +316,7 @@ test('RoleUiResource create: global scope grant persists', async () => {
         RoleId: { Id: role.id } as any,
         MetaApplicationId: null,
         MetaUiResourceId: null,
-        Mode: 'allow',
+        Allow: true,
       } as any,
       ['Id'] as any
     );
@@ -326,7 +326,7 @@ test('RoleUiResource create: global scope grant persists', async () => {
     expect(grants[0]).toEqual({
       MetaApplicationId: '',
       MetaUiResourceId: '',
-      Mode: 'allow',
+      Allow: true,
     });
   });
 });
@@ -350,7 +350,7 @@ test('RoleUiResource db check: deleted rows bypass scope xor', async () => {
         RoleId: { Id: role.id } as any,
         MetaApplicationId: null,
         MetaUiResourceId: resourceId,
-        Mode: 'allow',
+        Allow: true,
       } as any,
       ['Id'] as any
     );
@@ -404,7 +404,7 @@ test('RoleUiResource: permission-only update must not rewrite scoped fields to g
         RoleId: { Id: role.id } as any,
         MetaApplicationId: null,
         MetaUiResourceId: resourceId,
-        Mode: 'allow',
+        Allow: true,
       } as any,
       ['Id'] as any
     );
@@ -415,22 +415,22 @@ test('RoleUiResource: permission-only update must not rewrite scoped fields to g
     await RoleUiResource.UpdateById(
       id,
       {
-        Mode: 'deny',
+        Allow: false,
       } as any,
       ['Id'] as any
     );
 
     const rows = await RoleUiResource.Search(
       ['Id', '=', id] as any,
-      { fields: ['Id', 'MetaApplicationId', 'MetaUiResourceId', 'Mode'], limit: 1 } as any
+      { fields: ['Id', 'MetaApplicationId', 'MetaUiResourceId', 'Allow'], limit: 1 } as any
     );
 
     expect(rows.length).toBe(1);
     // Scope must stay scoped to the UI resource, not become global.
     expect(String((rows[0] as any)?.MetaUiResourceId || '').trim()).toBe(resourceId);
     expect(String((rows[0] as any)?.MetaApplicationId || '').trim()).toBe('');
-    // Mode must reflect the update.
-    expect(String((rows[0] as any)?.Mode || '').trim()).toBe('deny');
+    // Allow must reflect the update.
+    expect((rows[0] as any)?.Allow).toBe(false);
   });
 });
 
@@ -458,23 +458,66 @@ test('RoleUiResource coverage: condition Update hits assertExclusiveScope', asyn
           RoleId: { Id: role.id } as any,
           MetaApplicationId: null,
           MetaUiResourceId: resourceId,
-          Mode: 'allow',
+          Allow: true,
         } as any,
       ],
-      ['Id', 'Mode'] as any
+      ['Id', 'Allow'] as any
     );
     expect(many.length).toBe(1);
     const id = String((many[0] as any)?.Id || '').trim();
     expect(id.length > 0).toBe(true);
 
-    await RoleUiResource.Update(['Id', '=', id] as any, { Mode: 'deny' } as any, ['Id'] as any);
+    await RoleUiResource.Update(['Id', '=', id] as any, { Allow: false } as any, ['Id'] as any);
 
     const rows = await RoleUiResource.Search(
       ['Id', '=', id] as any,
-      { fields: ['Id', 'MetaApplicationId', 'MetaUiResourceId', 'Mode'], limit: 1 } as any
+      { fields: ['Id', 'MetaApplicationId', 'MetaUiResourceId', 'Allow'], limit: 1 } as any
     );
     expect(rows.length).toBe(1);
     expect(String((rows[0] as any)?.MetaUiResourceId || '').trim()).toBe(resourceId);
-    expect(String((rows[0] as any)?.Mode || '').trim()).toBe('deny');
+    expect((rows[0] as any)?.Allow).toBe(false);
+  });
+});
+
+test('RoleUiResource.Create revives a soft-deleted role and resource pair', async () => {
+  resetRequestContext();
+  setupAllowlistForFixtures();
+
+  const companyId = uid('C');
+  await withModelContext({ activeCompanyId: companyId, enabledCompanyIds: [companyId] } as any, async () => {
+    const role = await createRole(`ROLE_UI_REVIVE_${uid('R')}`);
+    const resourceId = await createUiResource({
+      resourceId: `auth.route.revive_${uid('X')}`,
+      type: 'ROUTE',
+      requires: [],
+    });
+
+    const created = await RoleUiResource.Create(
+      {
+        RoleId: { Id: role.id } as any,
+        MetaApplicationId: null,
+        MetaUiResourceId: resourceId,
+        Allow: true,
+      } as any,
+      ['Id'] as any
+    );
+    const grantId = String((created as any)?.Id || '').trim();
+    expect(grantId.length > 0).toBe(true);
+
+    await RoleUiResource.DeleteById(grantId);
+
+    const revived = await RoleUiResource.Create(
+      {
+        RoleId: { Id: role.id } as any,
+        MetaApplicationId: null,
+        MetaUiResourceId: resourceId,
+        Allow: true,
+      } as any,
+      ['Id', 'Allow', 'MetaUiResourceId', 'DeletedAt'] as any
+    );
+    expect(String((revived as any)?.Id || '').trim()).toBe(grantId);
+    expect(String((revived as any)?.MetaUiResourceId || '').trim()).toBe(resourceId);
+    expect((revived as any)?.Allow).toBe(true);
+    expect((revived as any)?.DeletedAt == null).toBe(true);
   });
 });

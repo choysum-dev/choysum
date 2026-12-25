@@ -139,11 +139,22 @@ type FlatCommonOptions = {
    */
   tracking?: boolean;
   /**
+   * When true, interactive ORM denies read and write for every role.
+   * Login / install / explicit field-rule skip or bypass still see the column.
+   * Mutually exclusive with `tracking`. Default `copy: false` when omitted.
+   */
+  secret?: boolean;
+  /**
    * Odoo-style check_company: when true on ManyToOne / ManyToOneId, related-row
    * ownership must match the parent row. Each side uses its model `companyField`
    * (falls back to `CompanyId` only for non-isolated parents). Related shared/NULL passes.
    */
   checkCompany?: boolean;
+  /**
+   * When false, a Company relation may point outside ctx.enabledCompanyIds.
+   * Omit / true keeps the default membership check.
+   */
+  checkEnabledCompany?: boolean;
   /**
    * Prior TS field name when renaming the physical column (schema sync Auto rename).
    * Value is the previous Field property name; storage uses snake_case.
@@ -803,11 +814,21 @@ export interface FieldMetadata {
    */
   tracking?: boolean;
   /**
+   * When true, interactive ORM denies read and write for every role.
+   * Mutually exclusive with `tracking`.
+   */
+  secret?: boolean;
+  /**
    * When true on ManyToOne / ManyToOneId, enforce parent↔related ownership
    * compatibility via each side's `companyField` (Odoo check_company).
    * Related shared rows (NULL) pass.
    */
   checkCompany?: boolean;
+  /**
+   * When false, a Company relation may point outside ctx.enabledCompanyIds.
+   * Omit keeps the default membership check.
+   */
+  checkEnabledCompany?: boolean;
   /** Prior TS field name for physical column rename (schema sync). */
   renameFrom?: string;
   /** Version hint for scripted leftover column drop (never auto-DROP). */

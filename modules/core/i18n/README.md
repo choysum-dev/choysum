@@ -24,10 +24,10 @@
   free of module-owned `_t('…')` / `_lt('…')` literals so catalogs stay cross-cutting only.
 - Terminology UI: Settings → {app} → Translations (folders, pages, and routes in `web`;
   each installed app registers its Settings folder; `core` / `web` hosted by `web`).
-  Route `/web/terminology/core` (sys.admin by default). `sys.admin` reaches
+  Route `/web/terminology/core` (auth.admin by default). `auth.admin` reaches
   `*.TranslationTerm` via bootstrap global RMA/RR/FR
-  (`rma_sys_admin_global_allow`, `rrr_sys_admin_global_grant_all`,
-  `rfr_sys_admin_global_allow_rw`) — not per-model TranslationTerm gift packs.
+  (`rma_admin_global_allow`, `rrr_admin_global_grant_all`,
+  `rfr_admin_global_allow_rw`) — not per-model TranslationTerm gift packs.
 - Only literal `_t` / `_lt` calls are extracted. Selection labels stay plain English
   until a request-scoped options API exists (do not use `_lt` for selection labels).
 - `"application": "core"` in `package.json` is the framework application name and

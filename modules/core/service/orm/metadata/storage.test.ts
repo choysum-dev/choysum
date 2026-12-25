@@ -940,6 +940,19 @@ test('metadata storage finalize restores column options when stored Compute drop
   expect(merged.fields.get('Amount')?.column).toEqual({ precision: 12, scale: 2 });
 });
 
+test('metadata storage findModelMetadataByFullName returns merged metadata', () => {
+  const storage = MetadataStorage.instance as any;
+
+  class StorageLookupModel extends BaseModel {}
+  resetModelMetadata(StorageLookupModel as any);
+
+  storage.setModelMetadata(StorageLookupModel as any, { fullModelName: 'core.lookup' } as any);
+  const hit = storage.findModelMetadataByFullName('core.lookup');
+  expect(hit?.fullModelName).toBe('core.lookup');
+  expect(storage.findModelMetadataByFullName('core.missing')).toBeUndefined();
+  expect(storage.findModelMetadataByFullName('')).toBeUndefined();
+});
+
 test('metadata storage getEffectiveConstraints/getEffectiveOnchange use instance method when available', () => {
   const storage = MetadataStorage.instance as any;
 

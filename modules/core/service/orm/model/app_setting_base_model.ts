@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Field } from '../decorator/field';
+import { SqlCompute } from '../decorator/sqlcompute';
 import { MetadataStorage } from '../metadata/storage';
 import { raiseDomainError } from '@/core/service/error';
+import { _lt } from '@/core/service/i18n_binder';
 import { memoizeInReqState } from '../../runtime/context';
 import {
   getOrInitRepositoryReqServiceState,
@@ -11,7 +13,6 @@ import {
 } from '../repository/authz';
 import BaseModel from './model';
 import type { ModelCtor } from './types';
-import { registerLogicalModelName } from './logical_model_registry';
 import type { ModelConstructor } from '../../../rpc/types';
 
 /** Minimal surface for `pool<AppSettingModelCtor>('AppSetting')` typing. */
@@ -104,10 +105,44 @@ async function findByKey(
  * Access via `SomeModel.pool<AppSettingModelCtor>('AppSetting').Get/Set` — do not import C2 thin classes.
  */
 export default class AppSettingBaseModel extends BaseModel {
-  @Field({ type: 'varchar', size: 255, notNull: true, unique: true, index: true })
+  /**
+   * Chrome title: setting key (no Name column).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'core.model.AppSetting.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<AppSettingBaseModel>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.field('Key');
+  }
+
+  @Field({
+    type: 'varchar',
+    size: 255,
+    notNull: true,
+    unique: true,
+    index: true,
+    string: _lt('Key', { scope: 'core.model.AppSetting.fields' }),
+    help: _lt(
+      'Parameter name inside this application. Do not prefix it with the application name. Each key can appear only once.',
+      { scope: 'core.model.AppSetting.fields' },
+    ),
+  })
   Key!: string;
 
-  @Field({ type: 'text', notNull: true })
+  @Field({
+    type: 'text',
+    notNull: true,
+    string: _lt('Value', { scope: 'core.model.AppSetting.fields' }),
+    help: _lt(
+      'Always stored as text. Delete the row to clear the parameter; later reads then use the default for that parameter.',
+      { scope: 'core.model.AppSetting.fields' },
+    ),
+  })
   Value!: string;
 
   /**
@@ -206,6 +241,3 @@ export function __invalidateAppSettingMemoForTest(application: string, key: stri
 export function __isUniqueConstraintErrorForTest(err: unknown): boolean {
   return isUniqueConstraintError(err);
 }
-
-// LogicalModel ACL eligibility (auth RoleMethodAccess / RoleFieldRule).
-registerLogicalModelName('AppSetting');

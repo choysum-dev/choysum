@@ -25,6 +25,77 @@ import {
   hydrateAccessUiResourceIds,
   wantsAccessField,
 } from './_role_ui_projection';
+import { getCompanyScopeFromRequestContext } from './user/_authz_shared';
+import { isInstallModeContext } from '@/core/service/api/authz';
+import type { FieldSelection as RoleFieldSelection } from '@/core/service/api/selection';
+import { rewriteUnchangedRoleChildren } from './_role_child_delta';
+import { applyRoleGrants, rethrowGrantWriteError, takeGrantWrite, wantsGrantField } from './user/_grant_write';
+import {
+  assertHomeCompanyStillGrantedForUsers,
+  withDeferredHomeCompanyGrantCheck,
+} from './user/_grant_acl';
+import {
+  analysisNeedsPrompt,
+  analyzeGrantSnapshot,
+  allowResourceAccessIds,
+  applyRoleAuthzSaveSuggestions,
+  persistableMethodGrantRows,
+  persistableUiGrantRows,
+  projectCreateGrants,
+  projectUpdateGrants,
+  type RoleAuthzSaveAnalysis,
+} from './_role_save_authz';
+
+/** Create or update a role after SaveAuthz checks UI parent grants and Method allows. */
+export type SaveRoleAuthzReq = {
+  Id?: string;
+  Values: Partial<Insertable<Role>> | Partial<Updateable<Role>>;
+  GapAction?: 'complete' | 'keep' | '';
+  Fields?: RoleFieldSelection<Role>;
+};
+
+export type SaveRoleAuthzMissingUi = {
+  ResourceId: string;
+  Name: string;
+  Type: string;
+};
+
+export type SaveRoleAuthzMissingMethod = {
+  RequireKey: string;
+  ModelKey: string;
+  Method: string;
+  ServiceId: string;
+  ModelId: string;
+  ApplicationId: string;
+};
+
+export type SaveRoleAuthzMethodConflict = {
+  RequireKey: string;
+};
+
+export type SaveRoleAuthzResp = {
+  Status: 'saved' | 'incomplete';
+  Role?: Record<string, unknown>;
+  MissingUi?: SaveRoleAuthzMissingUi[];
+  MissingMethods?: SaveRoleAuthzMissingMethod[];
+  MethodConflicts?: SaveRoleAuthzMethodConflict[];
+};
+
+const SAVE_AUTHZ_DEFAULT_FIELDS = [
+  'Id',
+  'Name',
+  'Code',
+  'Description',
+  'IsActive',
+  'IsBuiltIn',
+  'DisplayName',
+  'AccessUiResourceIds',
+  {
+    UiResources: ['Id', 'Allow', 'MetaApplicationId', 'MetaUiResourceId'],
+    MethodAccesses: ['Id', 'Allow', 'MetaServiceId', 'MetaModelId', 'MetaApplicationId'],
+    UserGrants: ['Id', 'UserId', 'RoleId', 'GrantCompanyId', 'GrantAllCompanies'],
+  },
+] as const;
 
 /**
  * Role defines one reusable permission bundle and its derived UI/resource mappings.
@@ -61,6 +132,9 @@ export default class Role extends AuthzMutationModel {
     index: 'trigram',
     tracking: true,
     string: _lt('Name', { scope: 'auth.model.Role.fields' }),
+    help: _lt('Human-readable role name.', {
+      scope: 'auth.model.Role.fields',
+    }),
   })
   Name: string;
 
@@ -74,7 +148,7 @@ export default class Role extends AuthzMutationModel {
     notNull: true,
     tracking: true,
     string: _lt('Code', { scope: 'auth.model.Role.fields' }),
-    help: _lt('Stable programmatic id; also used as the display name.', {
+    help: _lt('Stable programmatic identifier, such as auth.admin. Used by permission seeds and code references.', {
       scope: 'auth.model.Role.fields',
     }),
   })
@@ -101,6 +175,9 @@ export default class Role extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Active', { scope: 'auth.model.Role.fields' }),
+    help: _lt('Off means this role no longer grants permissions and cannot be assigned.', {
+      scope: 'auth.model.Role.fields',
+    }),
   })
   IsActive: boolean;
 
@@ -113,11 +190,12 @@ export default class Role extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Built-in', { scope: 'auth.model.Role.fields' }),
-    help: _lt('System roles are seeded and should not be deleted casually.', {
+    renameFrom: 'IsSystem',
+    help: _lt('Built-in roles are seeded. Code and Built-in cannot be changed, and they should not be deleted.', {
       scope: 'auth.model.Role.fields',
     }),
   })
-  IsSystem: boolean;
+  IsBuiltIn: boolean;
 
   /**
    * UI-tree editor projection that only carries allow/resource-level UI resource Ids.
@@ -127,7 +205,7 @@ export default class Role extends AuthzMutationModel {
     relation: { targetModel: 'meta.MetaUiResource' },
     tracking: true,
     string: _lt('Accessible UI Resources', { scope: 'auth.model.Role.fields' }),
-    help: _lt('UI tree selection; drives menu and action visibility for this role.', {
+    help: _lt('UI tree selection for this role. Until a grant exists, the tree does not show menus or actions.', {
       scope: 'auth.model.Role.fields',
     }),
   })
@@ -145,12 +223,27 @@ export default class Role extends AuthzMutationModel {
       inverseJoinField: 'UserId',
     },
     condition: ['IsActive', '=', true],
+    readonly: true,
     string: _lt('Users', { scope: 'auth.model.Role.fields' }),
   })
   Users: User[];
 
   /**
-   * Roles included by this role through inheritance.
+   * User grants for this role. Each row is a company-scoped or global UserRole.
+   */
+  @Field({
+    type: 'OneToMany',
+    relation: { targetModel: () => UserRole, inverseField: 'RoleId' },
+    copy: false,
+    string: _lt('User Grants', { scope: 'auth.model.Role.fields' }),
+    help: _lt('Company-scoped and global user grants for this role.', {
+      scope: 'auth.model.Role.fields',
+    }),
+  })
+  UserGrants: UserRole[];
+
+  /**
+   * Roles whose permissions this role inherits.
    */
   @Field({
     type: 'ManyToMany',
@@ -161,15 +254,15 @@ export default class Role extends AuthzMutationModel {
       inverseJoinField: 'ChildRoleId',
     },
     condition: ['IsActive', '=', true],
-    string: _lt('Included Roles', { scope: 'auth.model.Role.fields' }),
-    help: _lt('Permissions from included roles are merged into this role.', {
+    string: _lt('Inherited Roles', { scope: 'auth.model.Role.fields' }),
+    help: _lt('Permissions from inherited roles are merged into this role.', {
       scope: 'auth.model.Role.fields',
     }),
   })
-  IncludedRoles: Role[];
+  InheritedRoles: Role[];
 
   /**
-   * Roles that imply the current role through inheritance.
+   * Roles that inherit permissions from this role.
    */
   @Field({
     type: 'ManyToMany',
@@ -180,9 +273,12 @@ export default class Role extends AuthzMutationModel {
       inverseJoinField: 'ParentRoleId',
     },
     condition: ['IsActive', '=', true],
-    string: _lt('Implied By Roles', { scope: 'auth.model.Role.fields' }),
+    string: _lt('Inherited By Roles', { scope: 'auth.model.Role.fields' }),
+    help: _lt('Roles that inherit permissions from this role.', {
+      scope: 'auth.model.Role.fields',
+    }),
   })
-  ImpliedByRoles: Role[];
+  InheritedByRoles: Role[];
 
   /**
    * Record-rule entries attached to the role.
@@ -225,7 +321,7 @@ export default class Role extends AuthzMutationModel {
   UiResources: RoleUiResource[];
 
   /**
-   * Soft-delete matching roles; built-in (`IsSystem`) rows are rejected.
+   * Soft-delete matching roles; built-in (`IsBuiltIn`) rows are rejected.
    */
   static override async Delete<C extends ModelCtor>(
     this: C,
@@ -237,7 +333,7 @@ export default class Role extends AuthzMutationModel {
   }
 
   /**
-   * Soft-delete one role by Id; built-in (`IsSystem`) rows are rejected.
+   * Soft-delete one role by Id; built-in (`IsBuiltIn`) rows are rejected.
    */
   static override async DeleteById<C extends ModelCtor>(
     this: C,
@@ -304,9 +400,17 @@ export default class Role extends AuthzMutationModel {
     returnFields?: F
   ): Promise<RowOrProjected<RowOf<C>, F>> {
     const payload = { ...value };
+    const grantWrite = takeGrantWrite(payload as Record<string, unknown>, 'UserGrants');
     const accessIds = await applyAccessWriteTransformOnCreate(payload as Record<string, unknown>);
     // Create/Browse always include Id on the returned row even when returnFields omits it.
     const row = await super.Create<C, F>(payload, returnFields);
+    const createdId = normalizeRefId((row as { Id?: unknown }).Id);
+    if (grantWrite.present && createdId) {
+      await withDeferredHomeCompanyGrantCheck(async () => {
+        const affected = await applyRoleGrants(createdId, grantWrite.operations);
+        await assertHomeCompanyStillGrantedForUsers(affected);
+      });
+    }
     const roleId = normalizeRefId((row as { Id?: unknown }).Id);
     if (!roleId && accessIds != null && accessIds.length > 0) {
       throw new Error('Role.Create: created row without Id; UI resource grants were not synced');
@@ -319,6 +423,9 @@ export default class Role extends AuthzMutationModel {
     } else if (wantsAccessField(returnFields)) {
       await hydrateAccessUiResourceIds([row]);
     }
+    if (grantWrite.present && createdId && wantsGrantField(returnFields, 'UserGrants')) {
+      return (await withRecordRuleBypass(() => this.Browse(createdId, returnFields as never))) as RowOrProjected<RowOf<C>, F>;
+    }
     return row;
   }
 
@@ -330,7 +437,12 @@ export default class Role extends AuthzMutationModel {
     values: Partial<Insertable<RowOf<C>>>[],
     returnFields?: F
   ): Promise<Array<RowOrProjected<RowOf<C>, F>>> {
-    const payloads = [...(values || [])].map(v => ({ ...v }));
+    const grantWrites = [...(values || [])].map(v => takeGrantWrite({ ...(v as Record<string, unknown>) }, 'UserGrants'));
+    const payloads = [...(values || [])].map(v => {
+      const payload = { ...(v as Record<string, unknown>) };
+      takeGrantWrite(payload, 'UserGrants');
+      return payload as Partial<Insertable<RowOf<C>>>;
+    });
     const accessList: Array<string[] | null> = [];
     for (const payload of payloads) {
       accessList.push(await applyAccessWriteTransformOnCreate(payload as Record<string, unknown>));
@@ -359,12 +471,24 @@ export default class Role extends AuthzMutationModel {
         await hydrateAccessUiResourceIds(rowsToHydrate);
       }
     }
+    for (let i = 0; i < rows.length; i++) {
+      const grantWrite = grantWrites[i];
+      const roleId = roleIds[i];
+      if (!grantWrite?.present || !roleId) continue;
+      await withDeferredHomeCompanyGrantCheck(async () => {
+        const affected = await applyRoleGrants(roleId, grantWrite.operations);
+        await assertHomeCompanyStillGrantedForUsers(affected);
+      });
+      if (wantsGrantField(returnFields, 'UserGrants')) {
+        rows[i] = (await withRecordRuleBypass(() => this.Browse(roleId, returnFields as never))) as (typeof rows)[number];
+      }
+    }
     return rows;
   }
 
   /**
    * Update matching roles while keeping the UI access projection synchronized.
-   * Built-in roles reject Code / IsSystem identity changes.
+   * Built-in roles reject Code / IsBuiltIn identity changes.
    */
   static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -374,7 +498,21 @@ export default class Role extends AuthzMutationModel {
     options?: SoftDeleteOptions
   ): Promise<Array<PartialOrProjected<RowOf<C>, F>>> {
     await assertSystemRoleIdentityMutable(this, condition, values as Record<string, unknown>, options);
-    const payload = { ...values };
+    const payload = { ...values } as Record<string, unknown>;
+    const grantWrite = takeGrantWrite(payload, 'UserGrants');
+    if (grantWrite.present) {
+      const targetRows = await this.Search(condition, { fields: ['Id'] as never, ...options });
+      const roleIds = (targetRows || []).map(row => normalizeRefId((row as { Id?: unknown }).Id)).filter(Boolean) as string[];
+      if (roleIds.length !== 1) {
+        throw newAuthError({
+          code: AuthErrCode.VALIDATION_FAILED,
+          message: _t('Role.Update with UserGrants only supports a single record', {
+            scope: 'service/models/role',
+          }),
+        }).withGrpcCode(GrpcCode.InvalidArgument);
+      }
+      return [await this.UpdateById(roleIds[0], { ...payload, UserGrants: grantWrite.operations } as never, returnFields, options)];
+    }
     const shouldHydrateAccess = wantsAccessField(returnFields);
     let roleIdForSync: string | null = null;
     let accessIdsForSync: string[] | null = null;
@@ -396,7 +534,17 @@ export default class Role extends AuthzMutationModel {
       }
     }
 
-    const updated = await super.Update<C, F>(condition, payload, returnFields, options);
+    if (roleIdForSync) {
+      await rewriteUnchangedRoleChildren(roleIdForSync, payload as Record<string, unknown>);
+    } else {
+      const updateTargets = await this.Search(condition, { fields: ['Id'] as never, ...options });
+      if ((updateTargets || []).length === 1) {
+        const roleId = normalizeRefId((updateTargets[0] as { Id?: unknown }).Id);
+        if (roleId) await rewriteUnchangedRoleChildren(roleId, payload as Record<string, unknown>);
+      }
+    }
+
+    const updated = await super.Update<C, F>(condition, payload as Partial<Updateable<RowOf<C>>>, returnFields, options);
     if (roleIdForSync && accessIdsForSync) {
       await syncAllowResourceGrants(roleIdForSync, accessIdsForSync);
       if (updated.length && returnFields != null) {
@@ -413,7 +561,7 @@ export default class Role extends AuthzMutationModel {
 
   /**
    * Update one role by Id while keeping the UI access projection synchronized.
-   * Built-in roles reject Code / IsSystem identity changes.
+   * Built-in roles reject Code / IsBuiltIn identity changes.
    */
   static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -428,22 +576,143 @@ export default class Role extends AuthzMutationModel {
       values as Record<string, unknown>,
       options
     );
-    const payload = { ...values };
-    const accessIds = await applyAccessWriteTransformOnUpdate(payload as Record<string, unknown>, id);
-    let row = await super.UpdateById<C, F>(id, payload, returnFields, options);
-    if (accessIds) {
-      await syncAllowResourceGrants(id, accessIds);
-      if (returnFields != null) {
-        row = (await this.Browse(id, returnFields, options)) as typeof row;
+    const payload = { ...values } as Record<string, unknown>;
+    const grantWrite = takeGrantWrite(payload, 'UserGrants');
+    const writeRole = async () => {
+      const accessIds = await applyAccessWriteTransformOnUpdate(payload, id);
+      await rewriteUnchangedRoleChildren(id, payload);
+      let row = await super.UpdateById<C, F>(id, payload as Partial<Updateable<RowOf<C>>>, returnFields, options);
+      if (accessIds) {
+        await syncAllowResourceGrants(id, accessIds);
+        if (returnFields != null) {
+          row = (await this.Browse(id, returnFields, options)) as typeof row;
+        }
+        if (wantsAccessField(returnFields)) {
+          (row as { AccessUiResourceIds?: string[] }).AccessUiResourceIds = [...accessIds];
+        }
+      } else if (wantsAccessField(returnFields)) {
+        await hydrateAccessUiResourceIds([row]);
       }
-      if (wantsAccessField(returnFields)) {
-        (row as { AccessUiResourceIds?: string[] }).AccessUiResourceIds = [...accessIds];
+      if (grantWrite.present) {
+        await withDeferredHomeCompanyGrantCheck(async () => {
+          const affected = await applyRoleGrants(id, grantWrite.operations);
+          await assertHomeCompanyStillGrantedForUsers(affected);
+        });
+        if (wantsGrantField(returnFields, 'UserGrants') || returnFields != null) {
+          // Grant writes can drop the operator out of the active company; this save was already authorized.
+          row = (await withRecordRuleBypass(() => this.Browse(id, returnFields, options))) as typeof row;
+        }
       }
-    } else if (wantsAccessField(returnFields)) {
-      await hydrateAccessUiResourceIds([row]);
+      return row;
+    };
+    if (!grantWrite.present) return await writeRole();
+    try {
+      return await this.withSavepoint(writeRole);
+    } catch (err) {
+      rethrowGrantWriteError(err);
     }
-    return row;
   }
+
+  /**
+   * Save a role after checking UI parent grants and Requires Method allows.
+   * Empty GapAction returns incomplete gaps without writing; complete fills allows; keep writes as-is.
+   */
+  static async SaveAuthz(req: SaveRoleAuthzReq): Promise<SaveRoleAuthzResp> {
+    if (!req || typeof req !== 'object' || Array.isArray(req)) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('SaveAuthz requires a payload', { scope: 'service/models/role' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    if (!req.Values || typeof req.Values !== 'object' || Array.isArray(req.Values)) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('SaveAuthz requires Values', { scope: 'service/models/role' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    const values = { ...((req.Values || {}) as Record<string, unknown>) };
+    const roleId = String(req.Id || values.Id || '').trim();
+    const gapAction = String(req.GapAction || '')
+      .trim()
+      .toLowerCase();
+    if (gapAction && gapAction !== 'complete' && gapAction !== 'keep') {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('SaveAuthz GapAction must be complete or keep', { scope: 'service/models/role' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+
+    if (!isInstallModeContext()) {
+      const { activeCompanyId } = getCompanyScopeFromRequestContext();
+      const methodAccess = await User.CheckMethodAccess({
+        CompanyId: activeCompanyId,
+        ServiceFullName: '/auth.Role/SaveAuthz',
+      });
+      if (!methodAccess.allowed) {
+        throw newAuthError({
+          code: AuthErrCode.VALIDATION_FAILED,
+          message: _t('Not allowed to save role authorization', { scope: 'service/models/role' }),
+        }).withGrpcCode(GrpcCode.PermissionDenied);
+      }
+    }
+
+    const analyzeValues = { ...values };
+    if (roleId) {
+      await applyAccessWriteTransformOnUpdate(analyzeValues, roleId);
+    } else {
+      await applyAccessWriteTransformOnCreate(analyzeValues);
+    }
+
+    const snapshot = roleId
+      ? await projectUpdateGrants(roleId, analyzeValues)
+      : await projectCreateGrants(analyzeValues);
+    const analysis = await analyzeGrantSnapshot(snapshot);
+    if (analysisNeedsPrompt(analysis) && !gapAction) {
+      return incompleteSaveAuthzResp(analysis);
+    }
+
+    if (gapAction === 'complete') {
+      applyRoleAuthzSaveSuggestions(snapshot, analysis);
+      values.UiResources = persistableUiGrantRows(snapshot.UiResources);
+      values.MethodAccesses = persistableMethodGrantRows(snapshot.MethodAccesses);
+      values.AccessUiResourceIds = allowResourceAccessIds(snapshot.UiResources);
+    }
+
+    const returnFields = (req.Fields || SAVE_AUTHZ_DEFAULT_FIELDS) as never;
+    const write = async () => {
+      if (roleId) {
+        return await Role.UpdateById(roleId, values as Partial<Updateable<Role>>, returnFields);
+      }
+      return await Role.Create(values as Partial<Insertable<Role>>, returnFields);
+    };
+    const saved = await write();
+    return {
+      Status: 'saved',
+      Role: saved as Record<string, unknown>,
+    };
+  }
+}
+
+function incompleteSaveAuthzResp(analysis: RoleAuthzSaveAnalysis): SaveRoleAuthzResp {
+  return {
+    Status: 'incomplete',
+    MissingUi: analysis.missingUi.map(item => ({
+      ResourceId: item.resourceId,
+      Name: item.name,
+      Type: item.type,
+    })),
+    MissingMethods: analysis.missingMethods.map(item => ({
+      RequireKey: item.requireKey,
+      ModelKey: item.modelKey,
+      Method: item.method,
+      ServiceId: item.serviceId,
+      ModelId: item.modelId,
+      ApplicationId: item.applicationId,
+    })),
+    MethodConflicts: analysis.methodConflicts.map(item => ({
+      RequireKey: item.requireKey,
+    })),
+  };
 }
 
 function throwSystemRoleProtected(action: string): never {
@@ -466,15 +735,15 @@ async function assertNoSystemRolesMatched<C extends ModelCtor>(
   options?: SoftDeleteOptions
 ): Promise<void> {
   const rows = await withRecordRuleBypass(() =>
-    model.Search(condition, { ...options, fields: ['Id', 'IsSystem'] as never })
+    model.Search(condition, { ...options, fields: ['Id', 'IsBuiltIn'] as never })
   );
-  if (rows.some(row => isSystemRoleFlag((row as { IsSystem?: unknown }).IsSystem))) {
+  if (rows.some(row => isSystemRoleFlag((row as { IsBuiltIn?: unknown }).IsBuiltIn))) {
     throwSystemRoleProtected(action);
   }
 }
 
 /**
- * Reject Code / IsSystem writes when any matched row is a built-in system role.
+ * Reject Code / IsBuiltIn writes when any matched row is a built-in system role.
  * Same-value writes are allowed so clients can resubmit unchanged identity fields.
  */
 async function assertSystemRoleIdentityMutable<C extends ModelCtor>(
@@ -484,21 +753,21 @@ async function assertSystemRoleIdentityMutable<C extends ModelCtor>(
   options?: SoftDeleteOptions
 ): Promise<void> {
   const touchesCode = Object.prototype.hasOwnProperty.call(values, 'Code');
-  const touchesIsSystem = Object.prototype.hasOwnProperty.call(values, 'IsSystem');
-  if (!touchesCode && !touchesIsSystem) return;
+  const touchesIsBuiltIn = Object.prototype.hasOwnProperty.call(values, 'IsBuiltIn');
+  if (!touchesCode && !touchesIsBuiltIn) return;
 
   const rows = await withRecordRuleBypass(() =>
-    model.Search(condition, { ...options, fields: ['Id', 'Code', 'IsSystem'] as never })
+    model.Search(condition, { ...options, fields: ['Id', 'Code', 'IsBuiltIn'] as never })
   );
   for (const row of rows) {
-    const current = row as { Code?: unknown; IsSystem?: unknown };
-    if (!isSystemRoleFlag(current.IsSystem)) continue;
+    const current = row as { Code?: unknown; IsBuiltIn?: unknown };
+    if (!isSystemRoleFlag(current.IsBuiltIn)) continue;
     if (touchesCode) {
       const next = current.Code == null ? '' : String(current.Code);
       const incoming = values.Code == null ? '' : String(values.Code);
       if (incoming !== next) throwSystemRoleProtected('renamed');
     }
-    if (touchesIsSystem && !isSystemRoleFlag(values.IsSystem)) {
+    if (touchesIsBuiltIn && !isSystemRoleFlag(values.IsBuiltIn)) {
       throwSystemRoleProtected('unmarked as system');
     }
   }

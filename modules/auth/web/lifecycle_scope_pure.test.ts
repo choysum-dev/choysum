@@ -13,10 +13,7 @@ function uniqScopeIds(ids: string[]): string[] {
 }
 
 function buildAllowedCompanyIds(user: any): string[] {
-  return uniqScopeIds([
-    normalizeScopeId((user as any)?.CompanyId),
-    ...(Array.isArray((user as any)?.CompanyIds) ? (user as any).CompanyIds : []),
-  ]);
+  return uniqScopeIds(Array.isArray((user as any)?.CompanyIds) ? (user as any).CompanyIds : []);
 }
 
 function readStoredEnabledCompanyIds(user: any): string[] {
@@ -93,24 +90,24 @@ function validateSwitchCompanyScopeInput(user: any, activeCompanyId: string, ena
   return { ok: true, active, enabled, allowed };
 }
 
-test('buildAllowedCompanyIds: returns deduplicated non-empty ids from CompanyId and CompanyIds', () => {
+test('buildAllowedCompanyIds: returns deduplicated non-empty ids from CompanyIds only', () => {
   const user = { CompanyId: 'C1', CompanyIds: ['C2', 'C3'] };
-  expect(buildAllowedCompanyIds(user)).toEqual(['C1', 'C2', 'C3']);
+  expect(buildAllowedCompanyIds(user)).toEqual(['C2', 'C3']);
 });
 
-test('buildAllowedCompanyIds: deduplicates when CompanyId appears in CompanyIds', () => {
+test('buildAllowedCompanyIds: deduplicates CompanyIds', () => {
   const user = { CompanyId: 'C1', CompanyIds: ['C1', 'C2'] };
   expect(buildAllowedCompanyIds(user)).toEqual(['C1', 'C2']);
 });
 
 test('buildAllowedCompanyIds: handles missing CompanyIds', () => {
   const user = { CompanyId: 'C1' };
-  expect(buildAllowedCompanyIds(user)).toEqual(['C1']);
+  expect(buildAllowedCompanyIds(user)).toEqual([]);
 });
 
 test('buildAllowedCompanyIds: filters empty and whitespace ids', () => {
   const user = { CompanyId: '  C1  ', CompanyIds: ['', '  ', 'C2'] };
-  expect(buildAllowedCompanyIds(user)).toEqual(['C1', 'C2']);
+  expect(buildAllowedCompanyIds(user)).toEqual(['C2']);
 });
 
 test('computeTokenCompanyScope: picks active from stored fields when within allowed scope', () => {

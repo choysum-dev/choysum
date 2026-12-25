@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
   New view type checklist:
   1. registerViewKind({ id, fieldPresentation, defaultMode })
   2. page meta.viewKind (+ model/pageKind for index ViewSwitcher; option.to for escapes)
-  3. wrap with ChoyViewBase; fill #primary-actions / #secondary-actions / #center / default body
+  3. wrap with ChoyViewBase; fill #primary-actions / #secondary-actions / #center / #nav / default body
   4. useProvideViewScope({ kind })
   5. wire busy / error / hasFrame / hasSettled / @retry / @cancel
   6. collection: Search first-frame + #search or embedded Search
@@ -103,7 +103,36 @@ SPDX-License-Identifier: Apache-2.0
       </div>
     </template>
 
+    <!--
+      Optional #nav sits in view-body under the header. Busy / error chrome
+      stays on the main pane so the tree remains usable during reload.
+    -->
+    <ChoyTreeLayout
+      v-if="showBodyNav()"
+      class="min-h-0 min-w-0 w-full flex-1"
+      :storage-key="treeNavStorageKey"
+    >
+      <template #nav>
+        <slot name="nav" />
+      </template>
+      <ChoyViewBusyHost
+        v-bind="resolvedBusyHostAttrs"
+        :busy="busy"
+        :mode="mode"
+        :class="resolvedBusyHostClass"
+        :busy-label="busyLabel"
+        :error="error"
+        :has-frame="hasFrame"
+        :has-settled="hasSettled"
+        :error-fallback-title="errorFallbackTitle"
+        @retry="emit('retry')"
+        @cancel="emit('cancel')"
+      >
+        <slot />
+      </ChoyViewBusyHost>
+    </ChoyTreeLayout>
     <ChoyViewBusyHost
+      v-else
       v-bind="resolvedBusyHostAttrs"
       :busy="busy"
       :mode="mode"
@@ -135,6 +164,8 @@ import ChoyViewContainer, {
 } from '@/web/web/components/view/ChoyViewContainer.vue';
 import ChoyViewActionBar from '@/web/web/components/view/ChoyViewActionBar.vue';
 import ChoyViewBusyHost from '@/web/web/components/view/ChoyViewBusyHost.vue';
+import ChoyTreeLayout from '@/web/web/components/layout/ChoyTreeLayout.vue';
+import { slotHasContent } from '@/web/web/components/button/statInfoHelpers';
 import { createTranslate } from '@/web/web/i18n';
 import type { ViewBusyMode } from './viewBusy';
 
@@ -258,6 +289,13 @@ const resolvedBusyHostAttrs = computed(() => ({
   'data-sheet-pad': sheetPad.value,
 }));
 
+/** Shared across list / kanban / chart when they reuse the same store. */
+const treeNavStorageKey = computed(() => {
+  const storeId = String(props.store?.storeId || '').trim();
+  if (storeId) return storeId;
+  return String(props.store?.fullModelName || '').trim();
+});
+
 /**
  * Slot presence is read during render (not via computed) so Vue 3.5 production
  * builds re-evaluate when a parent adds/removes a conditional named slot.
@@ -286,5 +324,12 @@ function showHeaderRegion(): boolean {
 /** Action Bar and/or header-extra (statusbar / Chart controls) as one chrome block. */
 function showChromeHeader(): boolean {
   return showHeaderRegion() || !!slots['header-extra'];
+}
+
+/** Collection nav (category tree, etc.) under view-header, inside view-body. */
+function showBodyNav(): boolean {
+  const raw = slots.nav?.();
+  if (raw == null) return false;
+  return slotHasContent(Array.isArray(raw) ? raw : [raw]);
 }
 </script>

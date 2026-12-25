@@ -93,7 +93,7 @@ function canResource(
   kind: keyof PermissionUiSet,
   state: PermissionState | null | undefined,
   ctx: PermissionCtx,
-  scope: CompanyScope = 'enabled'
+  scope: CompanyScope = 'active'
 ): boolean {
   // Explicitly absent ids skip the check. Present-but-unnormalizable ids fail closed.
   if (id === undefined || id === null) return true;
@@ -110,20 +110,20 @@ function canResource(
 /**
  * Check whether a route resource is allowed.
  */
-export function canRoute(id: string | null | undefined, state: PermissionState | null | undefined, ctx: PermissionCtx, scope: CompanyScope = 'enabled'): boolean {
+export function canRoute(id: string | null | undefined, state: PermissionState | null | undefined, ctx: PermissionCtx, scope: CompanyScope = 'active'): boolean {
   return canResource(id, 'routes', state, ctx, scope);
 }
 
 /**
  * Check whether a menu resource is allowed.
  */
-export function canMenu(id: string | null | undefined, state: PermissionState | null | undefined, ctx: PermissionCtx, scope: CompanyScope = 'enabled'): boolean {
+export function canMenu(id: string | null | undefined, state: PermissionState | null | undefined, ctx: PermissionCtx, scope: CompanyScope = 'active'): boolean {
   return canResource(id, 'menus', state, ctx, scope);
 }
 
 /**
  * Check whether an action resource is allowed.
  */
-export function hasAction(id: string | null | undefined, state: PermissionState | null | undefined, ctx: PermissionCtx, scope: CompanyScope = 'enabled'): boolean {
+export function hasAction(id: string | null | undefined, state: PermissionState | null | undefined, ctx: PermissionCtx, scope: CompanyScope = 'active'): boolean {
   return canResource(id, 'actions', state, ctx, scope);
 }

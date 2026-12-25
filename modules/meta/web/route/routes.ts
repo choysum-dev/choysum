@@ -3,8 +3,13 @@
 
 import { RouteRecordRaw, type RouteLocationNormalized } from 'vue-router';
 import { defineRoute } from '@/core/web/resource';
+import '../views/settings_actions';
 import { createTranslate } from '@/web/web/i18n';
 import {
+  terminologyDetailComponent,
+  appSettingFormComponent,
+  fieldDefaultFormComponent,
+  propertyDefinitionFormComponent,
   appSettingListComponent,
   fieldDefaultListComponent,
   propertyDefinitionListComponent,
@@ -31,9 +36,9 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.module_sync',
       'meta.action.module_load_demo',
     ],
-    defaultRoles: ['sys.admin'],
-    // Browse/list catalog; Plan/Apply/RequestSync stay gated by action requires.
-    requires: [{ model: 'meta.MetaModuleCatalog' }],
+    defaultRoles: ['auth.admin'],
+    // Catalog list; Plan/Apply/RequestSync stay gated by action requires.
+    requires: [{ model: 'meta.MetaModuleCatalog', method: 'Search' }, { model: 'meta.MetaModuleCatalog', method: 'Count' }],
     meta: {
       keepAlive: true,
       requiresAuth: true,
@@ -57,8 +62,8 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.module_sync',
       'meta.action.module_load_demo',
     ],
-    defaultRoles: ['sys.admin'],
-    requires: [{ model: 'meta.MetaModuleCatalog' }],
+    defaultRoles: ['auth.admin'],
+    requires: [{ model: 'meta.MetaModuleCatalog', method: 'Search' }, { model: 'meta.MetaModuleCatalog', method: 'Count' }],
     meta: {
       requiresAuth: true,
       viewKind: 'list',
@@ -81,8 +86,8 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.module_sync',
       'meta.action.module_load_demo',
     ],
-    defaultRoles: ['sys.admin'],
-    requires: [{ model: 'meta.MetaModuleCatalog' }, { model: 'meta.MetaModuleOperation' }],
+    defaultRoles: ['auth.admin'],
+    requires: [{ model: 'meta.MetaModuleCatalog', method: 'Search' }, { model: 'meta.MetaModuleOperation', method: 'Browse' }],
     meta: {
       requiresAuth: true,
       viewKind: 'kanban',
@@ -104,9 +109,9 @@ export const metaRoutes: RouteRecordRaw[] = [
       'meta.action.module_sync',
       'meta.action.module_load_demo',
     ],
-    defaultRoles: ['sys.admin'],
-    // Show is catalog browse; mutation actions stay gated by action requires.
-    requires: [{ model: 'meta.MetaModuleCatalog' }],
+    defaultRoles: ['auth.admin'],
+    // Show loads one catalog row; mutation actions stay gated by action requires.
+    requires: [{ model: 'meta.MetaModuleCatalog', method: 'Search' }, { model: 'meta.MetaModuleCatalog', method: 'Browse' }],
     meta: {
       requiresAuth: true,
       // Dynamic name crumb; blank pageTitleText so static Module term does not win.
@@ -121,7 +126,9 @@ export const metaRoutes: RouteRecordRaw[] = [
     path: 'web/terminology/meta',
     name: 'TranslationTermList_meta',
     component: terminologyListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: ['meta.action.translation_term_edit'],
+    requires: [{ model: 'meta.TranslationTerm', method: 'Search' }, { model: 'meta.TranslationTerm', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'meta', pageKind: 'collection', model: 'meta.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   defineRoute('meta.route.property_definition_list', {
@@ -130,7 +137,14 @@ export const metaRoutes: RouteRecordRaw[] = [
     path: 'web/property-definitions/meta',
     name: 'PropertyDefinitionList_meta',
     component: propertyDefinitionListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'meta.action.property_definition_create',
+      'meta.action.property_definition_edit',
+      'meta.action.property_definition_delete',
+      'meta.action.property_definition_copy',
+    ],
+    requires: [{ model: 'meta.PropertyDefinition', method: 'Search' }, { model: 'meta.PropertyDefinition', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'meta', pageKind: 'collection', model: 'meta.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   defineRoute('meta.route.field_default_list', {
@@ -139,7 +153,14 @@ export const metaRoutes: RouteRecordRaw[] = [
     path: 'web/field-defaults/meta',
     name: 'FieldDefaultList_meta',
     component: fieldDefaultListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'meta.action.field_default_create',
+      'meta.action.field_default_edit',
+      'meta.action.field_default_delete',
+      'meta.action.field_default_copy',
+    ],
+    requires: [{ model: 'meta.FieldDefault', method: 'Search' }, { model: 'meta.FieldDefault', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'meta', pageKind: 'collection', model: 'meta.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   defineRoute('meta.route.app_setting_list', {
@@ -148,7 +169,14 @@ export const metaRoutes: RouteRecordRaw[] = [
     path: 'web/app-settings/meta',
     name: 'AppSettingList_meta',
     component: appSettingListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'meta.action.app_setting_create',
+      'meta.action.app_setting_edit',
+      'meta.action.app_setting_delete',
+      'meta.action.app_setting_copy',
+    ],
+    requires: [{ model: 'meta.AppSetting', method: 'Search' }, { model: 'meta.AppSetting', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'meta', pageKind: 'collection', model: 'meta.AppSetting', viewKind: 'list', modelRouteScope: { application: 'meta' },},
   }),
   // Owner=meta MetaModelData ledger: read-only List + detail (no /new).
@@ -159,8 +187,9 @@ export const metaRoutes: RouteRecordRaw[] = [
     name: 'MetaModelDataList',
     component: () => import('../pages/MetaModelDataList.vue'),
     actions: [],
-    defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, pageKind: 'collection', viewKind: 'list',},
+    requires: [{ model: 'meta.MetaModelData', method: 'Search' }, { model: 'meta.MetaModelData', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'meta.MetaModelData', viewKind: 'list' },
   }),
   defineRoute('meta.route.external_id_detail', {
     sequence: 81,
@@ -169,7 +198,116 @@ export const metaRoutes: RouteRecordRaw[] = [
     name: 'MetaModelDataDetail',
     component: () => import('../pages/MetaModelData.vue'),
     actions: [],
-    defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true, pageKind: 'record',},
+    requires: [{ model: 'meta.MetaModelData', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'record', model: 'meta.MetaModelData' },
   }),
+  defineRoute('meta.route.property_definition_create', {
+    sequence: 51,
+    title: _lt('New Property Definition'),
+    path: 'web/property-definitions/meta/new',
+    name: 'PropertyDefinitionCreate_meta',
+    component: propertyDefinitionFormComponent,
+    actions: [
+      'meta.action.property_definition_create',
+      'meta.action.property_definition_edit',
+      'meta.action.property_definition_delete',
+      'meta.action.property_definition_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'meta', pageKind: 'create', model: 'meta.PropertyDefinition', modelRouteScope: { application: 'meta' } },
+  }),
+  defineRoute('meta.route.property_definition_detail', {
+    sequence: 52,
+    title: _lt('Property Definition'),
+    path: 'web/property-definitions/meta/:id',
+    name: 'PropertyDefinitionDetail_meta',
+    component: propertyDefinitionFormComponent,
+    actions: [
+      'meta.action.property_definition_create',
+      'meta.action.property_definition_edit',
+      'meta.action.property_definition_delete',
+      'meta.action.property_definition_copy',
+    ],
+    requires: [{ model: 'meta.PropertyDefinition', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'meta', pageKind: 'record', model: 'meta.PropertyDefinition', modelRouteScope: { application: 'meta' } },
+  }),
+
+  defineRoute('meta.route.field_default_create', {
+    sequence: 61,
+    title: _lt('New Field Default'),
+    path: 'web/field-defaults/meta/new',
+    name: 'FieldDefaultCreate_meta',
+    component: fieldDefaultFormComponent,
+    actions: [
+      'meta.action.field_default_create',
+      'meta.action.field_default_edit',
+      'meta.action.field_default_delete',
+      'meta.action.field_default_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, fieldDefaultApplication: 'meta', pageKind: 'create', model: 'meta.FieldDefault', modelRouteScope: { application: 'meta' } },
+  }),
+  defineRoute('meta.route.field_default_detail', {
+    sequence: 62,
+    title: _lt('Field Default'),
+    path: 'web/field-defaults/meta/:id',
+    name: 'FieldDefaultDetail_meta',
+    component: fieldDefaultFormComponent,
+    actions: [
+      'meta.action.field_default_create',
+      'meta.action.field_default_edit',
+      'meta.action.field_default_delete',
+      'meta.action.field_default_copy',
+    ],
+    requires: [{ model: 'meta.FieldDefault', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, fieldDefaultApplication: 'meta', pageKind: 'record', model: 'meta.FieldDefault', modelRouteScope: { application: 'meta' } },
+  }),
+
+  defineRoute('meta.route.app_setting_create', {
+    sequence: 71,
+    title: _lt('New Parameter'),
+    path: 'web/app-settings/meta/new',
+    name: 'AppSettingCreate_meta',
+    component: appSettingFormComponent,
+    actions: [
+      'meta.action.app_setting_create',
+      'meta.action.app_setting_edit',
+      'meta.action.app_setting_delete',
+      'meta.action.app_setting_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, appSettingApplication: 'meta', pageKind: 'create', model: 'meta.AppSetting', modelRouteScope: { application: 'meta' } },
+  }),
+  defineRoute('meta.route.app_setting_detail', {
+    sequence: 72,
+    title: _lt('Parameter'),
+    path: 'web/app-settings/meta/:id',
+    name: 'AppSettingDetail_meta',
+    component: appSettingFormComponent,
+    actions: [
+      'meta.action.app_setting_create',
+      'meta.action.app_setting_edit',
+      'meta.action.app_setting_delete',
+      'meta.action.app_setting_copy',
+    ],
+    requires: [{ model: 'meta.AppSetting', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, appSettingApplication: 'meta', pageKind: 'record', model: 'meta.AppSetting', modelRouteScope: { application: 'meta' } },
+  }),
+
+  defineRoute('meta.route.terminology_detail', {
+    sequence: 60,
+    title: _lt('Translation Details'),
+    path: 'web/terminology/meta/:id',
+    name: 'TranslationTermDetail_meta',
+    component: terminologyDetailComponent,
+    actions: ['meta.action.translation_term_edit'],
+    requires: [{ model: 'meta.TranslationTerm', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, terminologyApplication: 'meta', pageKind: 'record', model: 'meta.TranslationTerm', modelRouteScope: { application: 'meta' } },
+  }),
+
 ];

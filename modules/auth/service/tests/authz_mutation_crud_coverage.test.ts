@@ -121,7 +121,7 @@ async function createRole(codePrefix: string): Promise<{ id: string }> {
       Code: uid(codePrefix),
       Description: 'test',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any
   );
@@ -268,7 +268,7 @@ test('authz mutation CRUD coverage: rule models condition Delete paths', async (
         MetaServiceId: browse.id,
         MetaModelId: null,
         MetaApplicationId: null,
-        Mode: 'allow',
+        Allow: true,
       } as any,
       ['Id'] as any
     );
@@ -288,14 +288,27 @@ test('authz mutation CRUD coverage: rule models condition Delete paths', async (
     const recordId = String((record as any)?.Id || '').trim();
     expect(await RoleRecordRule.Delete(['Id', '=', recordId] as any)).toBe(1);
 
-    const field = await RoleFieldRule.Create(
+    await RoleFieldRule.Create(
       {
+
         RoleId: { Id: role.id } as any,
         MetaModelId: userModelId,
         MetaFieldId: fieldId,
         MetaApplicationId: null,
-        PermRead: 'allow',
-        PermWrite: 'deny',
+        Op: 'read',
+        Allow: true,
+      } as any,
+      ['Id'] as any
+    );
+    const field = await RoleFieldRule.Create(
+      {
+
+        RoleId: { Id: role.id } as any,
+        MetaModelId: userModelId,
+        MetaFieldId: fieldId,
+        MetaApplicationId: null,
+        Op: 'write',
+        Allow: false,
       } as any,
       ['Id'] as any
     );

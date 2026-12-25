@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Role Form UI Resource Access: empty tree vs data-rule bypass.
+ * Role Form UI Permissions: empty tree vs service-permission or UI-grant rows.
  */
 
 import {
@@ -53,7 +53,7 @@ test('resolveRoleUiAccessBanner: empty when tree and data rules are vacant', () 
   ).toBe('empty');
 });
 
-test('resolveRoleUiAccessBanner: empty_with_bypass when only data/UI-detail rows exist', () => {
+test('resolveRoleUiAccessBanner: empty_with_bypass when only data-rule rows exist', () => {
   expect(
     resolveRoleUiAccessBanner({
       accessUiResourceIds: [],
@@ -66,12 +66,28 @@ test('resolveRoleUiAccessBanner: empty_with_bypass when only data/UI-detail rows
       methodAccesses: { length: 2 },
     }),
   ).toBe('empty_with_bypass');
+});
+
+test('resolveRoleUiAccessBanner: UiResources rows clear empty banners (form tree edits them)', () => {
   expect(
     resolveRoleUiAccessBanner({
       accessUiResourceIds: [],
       uiResources: [{ Id: 'uir1' }],
     }),
-  ).toBe('empty_with_bypass');
+  ).toBe('none');
+  expect(
+    resolveRoleUiAccessBanner({
+      accessUiResourceIds: [],
+      recordRules: [{ Id: 'rr1' }],
+      uiResources: [{ Id: 'uir1' }],
+    }),
+  ).toBe('none');
+  expect(
+    resolveRoleUiAccessBanner({
+      accessUiResourceIds: [],
+      uiResources: [{ Id: 'deny-global', Allow: false }],
+    }),
+  ).toBe('none');
 });
 
 test('resolveRoleUiAccessBanner: empty_system for built-in roles even with data rules', () => {
@@ -91,6 +107,13 @@ test('resolveRoleUiAccessBanner: empty_system for built-in roles even with data 
   expect(
     resolveRoleUiAccessBanner({
       accessUiResourceIds: ['menu-1'],
+      isSystem: true,
+    }),
+  ).toBe('none');
+  expect(
+    resolveRoleUiAccessBanner({
+      accessUiResourceIds: [],
+      uiResources: [{ Id: 'uir1' }],
       isSystem: true,
     }),
   ).toBe('none');

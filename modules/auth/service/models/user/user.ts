@@ -1,15 +1,10 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Model, Field, Compute } from '@/core/service';
+import { Model, Field, Compute, SqlCompute } from '@/core/service';
+import { sql } from 'kysely';
+import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
 import AttachmentOwnerMixin from '@/core/service/mixins/attachment_owner_model';
-import MessageThreadModel from '@/core/service/mixins/message_thread_model';
-import type {
-  AttachmentOwnerBindReq,
-  AttachmentOwnerBindResp,
-  AttachmentOwnerUnbindReq,
-  AttachmentOwnerUnbindResp,
-} from '@/core/service/mixins';
 import { getCurrentReq, getOrInitReqServiceState, memoizeInReqState, withContext } from '@/core/service/api/context';
 import type { Insertable } from '@/core/service/api/input';
 import type { ConditionEnvelope, FieldRuleSpec, RecordRuleOp } from '@/core/service/api/authz';
@@ -43,15 +38,34 @@ import {
   prepareUserUpdateWriteValues,
   hashWirePassword,
   normalizeWirePassword,
+  buildUnusablePasswordHash,
 } from './_password_write';
 import {
   withTrustedPasswordHashForCreate,
 } from './_password_write_trust_context';
 import { beginUserCreateFinishCompanySkip, requireCreatedUserId } from './_create_finish_company_skip';
-import { evaluateRoleMethodAccess, evaluateUiDerivedMethodDecision, resolveMethodAccessMeta } from './_method_access';
+import { evaluatePersonMethodAccess, resolveMethodAccessMeta } from './_method_access';
 import type { MethodAccessDecision } from './_method_access';
+import {
+  assertCreateNotSystemUser,
+  assertNotSystemUserRow,
+  assertUsersNotSystem,
+  excludeSystemUserCondition,
+  lookupTechnicalUser,
+  searchOptionsWithoutSystemFlag,
+  shouldHideSystemUsers,
+  userMayOmitCompany,
+} from './_system_user';
 
 const Language = createServiceByModel<typeof LanguageModel>('base.Language');
+import {
+  andCondition,
+  assertCanWriteUsers,
+  assertHomeCompanyStillGrantedForUsers,
+  userVisibilityCondition,
+  withDeferredHomeCompanyGrantCheck,
+} from './_grant_acl';
+import { applyUserGrants, rethrowGrantWriteError, takeGrantWrite, wantsGrantField } from './_grant_write';
 import {
   buildAllowedCompanyIds,
   computeTokenCompanyScope,
@@ -79,14 +93,23 @@ import {
   isInitialSetupComplete,
 } from './_lifecycle_complete_initial_setup';
 import {
+  isSelfRegistrationAllowed,
+  readPublicAuthPolicy,
+} from './_auth_app_settings';
+import {
   pickCompleteInitialSetupReq,
   pickRegisterUserInput,
+  normalizeDeviceInfoInput,
   type ChangePasswordReq,
   type ChangePasswordResp,
   type CompleteInitialSetupReq,
   type CompleteInitialSetupResp,
   type GetInitialSetupStateReq,
   type GetInitialSetupStateResp,
+  type GetPublicAuthPolicyReq,
+  type GetPublicAuthPolicyResp,
+  type ResolveTechnicalPrincipalReq,
+  type ResolveTechnicalPrincipalResp,
   type LoginReq,
   type LogoutReq,
   type RefreshTokensReq,
@@ -97,7 +120,7 @@ import {
   type SwitchCompanyScopeReq,
 } from './_session_envelopes';
 import { buildChangedPasswordHash, normalizeChangePasswordInput } from './_change_password';
-import { buildAclAggregation } from './_permission_state_acl';
+import { loadPermissionStateMethodPacks } from './_permission_state_acl';
 import { buildUiPermissionProjection } from './_permission_state_ui';
 import { evaluateFieldRules } from './_field_rule_eval';
 import { evaluateRecordRuleCondition } from './_record_rule_eval';
@@ -112,6 +135,8 @@ export type {
   CompleteInitialSetupResp,
   GetInitialSetupStateReq,
   GetInitialSetupStateResp,
+  GetPublicAuthPolicyReq,
+  GetPublicAuthPolicyResp,
   LoginReq,
   LogoutReq,
   RefreshTokensReq,
@@ -135,6 +160,14 @@ export type GetRecordRuleConditionParams = {
   Op: string;
 };
 
+/** Trusted client IP for the current request, empty when the runtime did not observe one. */
+function sessionClientIp(): string {
+  const clientIp = getCurrentReq()?.clientIp;
+  if (typeof clientIp !== 'string') return '';
+  const value = clientIp.trim();
+  return value.length > 0 && value.length <= 45 ? value : '';
+}
+
 function requireSessionEnvelope(req: unknown, verb: string): asserts req is Record<string, unknown> {
   if (!req || typeof req !== 'object' || Array.isArray(req)) {
     throw newAuthError({
@@ -153,20 +186,11 @@ function requireSessionEnvelope(req: unknown, verb: string): asserts req is Reco
  * extend via `@Model('User') export default class User extends UserBase` (import UserBase
  * from `@/auth/service/models` or `@/auth/service/models/user/user`).
  *
- * Extends {@link MessageThreadModel} for Comments; Avatar bind/unbind dials
- * `document.AttachmentBinding` via {@link AttachmentOwnerMixin} static facades.
+ * Extends {@link AttachmentOwnerMixin} so Avatar bind/unbind dials
+ * `document.AttachmentBinding`.
  */
 @Model('User')
-export default class User extends MessageThreadModel {
-  /** Bind finalized attachment content to a user field (e.g. Avatar). */
-  public static async AttachmentBind(req: AttachmentOwnerBindReq): Promise<AttachmentOwnerBindResp> {
-    return AttachmentOwnerMixin.AttachmentBind(req);
-  }
-
-  /** Unbind an attachment from a user field. */
-  public static async AttachmentUnbind(req: AttachmentOwnerUnbindReq): Promise<AttachmentOwnerUnbindResp> {
-    return AttachmentOwnerMixin.AttachmentUnbind(req);
-  }
+export default class User extends AttachmentOwnerMixin {
   /**
    * Unique username used for sign-in.
    */
@@ -177,6 +201,9 @@ export default class User extends MessageThreadModel {
     notNull: true,
     tracking: true,
     string: _lt('Username', { scope: 'auth.model.User.fields' }),
+    help: _lt('Login name. Unique even among deleted users.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   Username: string;
 
@@ -189,6 +216,9 @@ export default class User extends MessageThreadModel {
     unique: true,
     tracking: true,
     string: _lt('Email', { scope: 'auth.model.User.fields' }),
+    help: _lt('Optional. When set, it can also be used to sign in and must be unique.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   Email: string;
 
@@ -201,17 +231,23 @@ export default class User extends MessageThreadModel {
     unique: true,
     tracking: true,
     string: _lt('Phone', { scope: 'auth.model.User.fields' }),
+    help: _lt('Optional contact number. When set, it must be unique and cannot be used to sign in.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   Phone: string;
 
   /**
    * Stored password hash for local authentication.
+   * Interactive ORM denies read/write for every role; Login and password verbs
+   * reach the column through field-rule skip or bypass.
    */
   @Field({
     type: 'varchar',
     size: 255,
     notNull: true,
     copy: false,
+    secret: true,
     string: _lt('Password Hash', { scope: 'auth.model.User.fields' }),
   })
   PasswordHash: string;
@@ -226,6 +262,9 @@ export default class User extends MessageThreadModel {
     default: () => true,
     copy: false,
     string: _lt('Has Usable Password', { scope: 'auth.model.User.fields' }),
+    help: _lt('True when a login password is provisioned. False after admin create without a password.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   HasUsablePassword: boolean;
 
@@ -258,6 +297,9 @@ export default class User extends MessageThreadModel {
     type: 'varchar',
     size: 200,
     string: _lt('Full Name', { scope: 'auth.model.User.fields' }),
+    help: _lt('Generated from first name, last name, and the language person-name format.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   FullName: string;
 
@@ -305,7 +347,7 @@ export default class User extends MessageThreadModel {
     index: true,
     tracking: true,
     string: _lt('Language', { scope: 'auth.model.User.fields' }),
-    help: _lt('Active base.Language row used for terminology.', {
+    help: _lt('Language for the UI and terminology. Empty uses the session default.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -320,7 +362,7 @@ export default class User extends MessageThreadModel {
     size: 64,
     tracking: true,
     string: _lt('Time Zone', { scope: 'auth.model.User.fields' }),
-    help: _lt('Display timezone; empty uses browser timezone on first login.', {
+    help: _lt('Display timezone. Empty uses the browser timezone on first login.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -340,9 +382,6 @@ export default class User extends MessageThreadModel {
     default: () => 'light',
     tracking: true,
     string: _lt('Theme', { scope: 'auth.model.User.fields' }),
-    help: _lt('UI color theme (light, dark, or follow the system).', {
-      scope: 'auth.model.User.fields',
-    }),
   })
   Theme: 'light' | 'dark' | 'auto' | null;
 
@@ -358,9 +397,6 @@ export default class User extends MessageThreadModel {
     default: () => 'comfortable',
     tracking: true,
     string: _lt('Density', { scope: 'auth.model.User.fields' }),
-    help: _lt('Spacing density for lists and the app shell.', {
-      scope: 'auth.model.User.fields',
-    }),
   })
   Density: 'comfortable' | 'compact' | null;
 
@@ -373,26 +409,96 @@ export default class User extends MessageThreadModel {
     condition: ['IsActive', '=', true],
     tracking: true,
     string: _lt('Primary Company', { scope: 'auth.model.User.fields' }),
-    help: _lt('Home company for this user. Distinct from additional companies and from the active write company.', {
+    help: _lt('Home company for this user. Distinct from additional companies and from the active write company. It must stay in the accessible companies.', {
       scope: 'auth.model.User.fields',
     }),
   })
   CompanyId: string;
 
   /**
-   * Additional companies the user may access besides the primary company.
+   * Companies the user may access, computed from live company grants.
    */
   @Field<Company>({
     type: 'ManyToManyIds',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
-    tracking: true,
-    string: _lt('Additional Companies', { scope: 'auth.model.User.fields' }),
-    help: _lt('Companies the user may access in addition to the primary company. The session working set is Enabled Companies.', {
+    readonly: true,
+    string: _lt('Accessible Companies', { scope: 'auth.model.User.fields' }),
+    help: _lt('Companies this user can access. Computed from company-specific role grants. Global grants do not add companies, except a global auth.admin grant which includes every active company.', {
       scope: 'auth.model.User.fields',
     }),
   })
   CompanyIds: string[];
+
+  /**
+   * Distinct company ids from live company grants. Global grants do not add companies,
+   * except a live global auth.admin grant which includes every active company.
+   */
+  @SqlCompute<User>('CompanyIds')
+  sqlCompanyIds() {
+    const selfIdRef = this.$sql.col('auth_user', 'Id');
+    const dialect = String(resolveChoysum()?.db?.dialectName || 'postgres').toLowerCase();
+    const companyGrantFilter = sql`
+      ur.user_id = ${selfIdRef}
+      and ur.deleted_at is null
+      and ur.grant_all_companies = false
+      and ur.grant_company_id is not null
+    `;
+    const platformAdminGrant = sql`
+      exists (
+        select 1
+        from auth_user_role ur
+        inner join auth_role r on r.id = ur.role_id
+        where ur.user_id = ${selfIdRef}
+          and ur.deleted_at is null
+          and ur.grant_all_companies = true
+          and r.deleted_at is null
+          and r.code = 'auth.admin'
+      )
+    `;
+    const accessibleIds = sql`
+      select c.id as grant_company_id
+      from base_company c
+      where ${platformAdminGrant}
+        and c.deleted_at is null
+        and c.is_active = true
+      union
+      select distinct ur.grant_company_id as grant_company_id
+      from auth_user_role ur
+      where ${companyGrantFilter}
+    `;
+
+    if (dialect === 'sqlite') {
+      return sql<unknown>`
+        (
+          select coalesce(json_group_array(grant_company_id), json('[]'))
+          from (
+            ${accessibleIds}
+          )
+        )
+      `;
+    }
+
+    if (dialect === 'mysql') {
+      return sql<unknown>`
+        (
+          select coalesce(json_arrayagg(grant_company_id), json_array())
+          from (
+            ${accessibleIds}
+          ) grant_rows
+        )
+      `;
+    }
+
+    return sql<unknown>`
+      (
+        select coalesce(json_agg(grant_company_id), '[]'::json)
+        from (
+          ${accessibleIds}
+        ) grant_rows
+      )
+    `;
+  }
 
   /**
    * Current write company for the signed-in work context (must stay in EnabledCompanyIds).
@@ -402,21 +508,21 @@ export default class User extends MessageThreadModel {
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
     string: _lt('Active Company', { scope: 'auth.model.User.fields' }),
-    help: _lt('Company used for current write operations; switched via SwitchCompanyScope.', {
+    help: _lt('Company used for current write operations. Updated when switching company.', {
       scope: 'auth.model.User.fields',
     }),
   })
   ActiveCompanyId?: string | null;
 
   /**
-   * Current readable company working set (subset of CompanyId ∪ CompanyIds).
+   * Current readable company working set (subset of CompanyIds).
    */
   @Field<Company>({
     type: 'ManyToManyIds',
     relation: { targetModel: 'base.Company' },
     condition: ['IsActive', '=', true],
     string: _lt('Enabled Companies', { scope: 'auth.model.User.fields' }),
-    help: _lt('Readable company scope for the current session; switched via SwitchCompanyScope.', {
+    help: _lt('Readable company scope for the current session. Must be a subset of accessible companies. Updated when switching company.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -431,6 +537,9 @@ export default class User extends MessageThreadModel {
     index: true,
     tracking: true,
     string: _lt('Active', { scope: 'auth.model.User.fields' }),
+    help: _lt('Off means this user cannot sign in. The record is kept.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   IsActive: boolean;
 
@@ -442,6 +551,9 @@ export default class User extends MessageThreadModel {
     index: true,
     copy: false,
     string: _lt('Last Login', { scope: 'auth.model.User.fields' }),
+    help: _lt('Time of the most recent successful sign-in.', {
+      scope: 'auth.model.User.fields',
+    }),
   })
   LastLogin: Date;
 
@@ -470,6 +582,63 @@ export default class User extends MessageThreadModel {
   Tokens: Token[];
 
   /**
+   * Live session rows for this user. Form stats Browse this count instead of the Sessions collection.
+   */
+  @Field({
+    type: 'int',
+    readonly: true,
+    copy: false,
+    string: _lt('Session Count', { scope: 'auth.model.User.fields' }),
+    help: _lt('Number of login session records for this user, including expired and revoked sessions that are not deleted.', {
+      scope: 'auth.model.User.fields',
+    }),
+  })
+  SessionCount: number;
+
+  /** Count of live `auth_session` rows owned by this user. */
+  @SqlCompute<User>('SessionCount')
+  sqlSessionCount() {
+    const selfIdRef = this.$sql.col('auth_user', 'Id');
+    return sql<unknown>`
+      (
+        select count(*)
+        from auth_session s
+        where s.user_id = ${selfIdRef}
+          and s.deleted_at is null
+      )
+    `;
+  }
+
+  /**
+   * Live, not-revoked tokens for this user. Matches the Tokens OneToMany condition.
+   */
+  @Field({
+    type: 'int',
+    readonly: true,
+    copy: false,
+    string: _lt('Token Count', { scope: 'auth.model.User.fields' }),
+    help: _lt('Number of tokens for this user that are not revoked, including refresh tokens.', {
+      scope: 'auth.model.User.fields',
+    }),
+  })
+  TokenCount: number;
+
+  /** Count of live `auth_token` rows owned by this user with revoked = false. */
+  @SqlCompute<User>('TokenCount')
+  sqlTokenCount() {
+    const selfIdRef = this.$sql.col('auth_user', 'Id');
+    return sql<unknown>`
+      (
+        select count(*)
+        from auth_token t
+        where t.user_id = ${selfIdRef}
+          and t.deleted_at is null
+          and t.revoked = false
+      )
+    `;
+  }
+
+  /**
    * Roles granted to the user through the auth graph.
    */
   @Field({
@@ -481,9 +650,24 @@ export default class User extends MessageThreadModel {
       inverseJoinField: 'RoleId',
     },
     condition: ['IsActive', '=', true],
+    readonly: true,
     string: _lt('Roles', { scope: 'auth.model.User.fields' }),
   })
   Roles: Role[];
+
+  /**
+   * Role grants for this user. Each row is a company-scoped or global UserRole.
+   */
+  @Field({
+    type: 'OneToMany',
+    relation: { targetModel: () => UserRole, inverseField: 'UserId' },
+    copy: false,
+    string: _lt('Role Grants', { scope: 'auth.model.User.fields' }),
+    help: _lt('Company-scoped and global role grants for this user.', {
+      scope: 'auth.model.User.fields',
+    }),
+  })
+  Grants: UserRole[];
 
   /**
    * Cleared / blank timezone is stored as null; non-empty values must be valid IANA ids.
@@ -532,7 +716,41 @@ export default class User extends MessageThreadModel {
   }
 
   /**
-   * Keep ActiveCompanyId / EnabledCompanyIds inside CompanyId ∪ CompanyIds.
+   * Interactive users must have a primary company.
+   */
+  @Constraint<User>(['CompanyId', 'Username', 'Id'])
+  async requirePrimaryCompanyConstraint(): Promise<void> {
+    if (await userMayOmitCompany(this)) return;
+    const companyId = normalizeScopeId(this.CompanyId);
+    if (!companyId) {
+      // Password create seeds Username/PasswordHash first; CompanyId arrives on the follow-up write.
+      if (!normalizeScopeId(this.ActiveCompanyId)) return;
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Primary company is required', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+  }
+
+  /**
+   * When company grants exist, the primary company must be one of them.
+   */
+  @Constraint<User>(['CompanyId', 'CompanyIds', 'Username', 'Id'])
+  async primaryCompanyInGrantsConstraint(): Promise<void> {
+    if (await userMayOmitCompany(this)) return;
+    const allowed = buildAllowedCompanyIds(this);
+    if (allowed.length === 0) return;
+    const companyId = normalizeScopeId(this.CompanyId);
+    if (companyId && !allowed.includes(companyId)) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Primary company must be included in the user company grants', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+  }
+
+  /**
+   * Keep ActiveCompanyId / EnabledCompanyIds inside CompanyIds.
    */
   @Constraint<User>(['ActiveCompanyId', 'EnabledCompanyIds', 'CompanyId', 'CompanyIds'])
   trimCompanyWorkContextConstraint(): void {
@@ -591,7 +809,9 @@ export default class User extends MessageThreadModel {
     condition: unknown,
     options?: { fields?: string[]; withDeleted?: boolean; limit?: number }
   ) {
-    return User.Search(condition as any, options as any) as Promise<Array<{ Id?: string }>>;
+    return User.Search(condition as any, { ...(options || {}), includeSystemUsers: true } as any) as Promise<
+      Array<{ Id?: string }>
+    >;
   }
 
   private static async assertIdentityUnique(
@@ -615,17 +835,17 @@ export default class User extends MessageThreadModel {
       });
     }
 
-    const extraIds = Array.isArray(values.CompanyIds) ? values.CompanyIds : [];
-    for (const raw of extraIds) {
-      const id = normalizeScopeId(raw);
-      if (id && !enabled.includes(id)) {
-        throw new ChoysumError({
-          domain: 'core.repository',
-          code: 'company_scope_violation',
-          message: _t('company scope violation', { scope: 'service/models/user' }),
-        });
-      }
+  }
+
+  private static stripComputedCompanyIds(values: Record<string, unknown>): void {
+    if (Object.prototype.hasOwnProperty.call(values, 'CompanyIds')) {
+      delete values.CompanyIds;
     }
+  }
+
+  private static async applyUserVisibility(condition: any): Promise<any> {
+    const extra = await userVisibilityCondition();
+    return andCondition(condition, extra);
   }
 
   private static async createWithIdentityGuard(
@@ -634,8 +854,8 @@ export default class User extends MessageThreadModel {
   ): Promise<any> {
     await User.assertIdentityUnique(payload as Record<string, unknown>);
     const source = { ...(payload as Record<string, unknown>) };
+    User.stripComputedCompanyIds(source);
     const passwordHash = typeof source.PasswordHash === 'string' ? source.PasswordHash : '';
-    if (passwordHash) delete source.PasswordHash;
 
     const insert = async () => {
       if (!isInstallModeContext()) {
@@ -643,8 +863,9 @@ export default class User extends MessageThreadModel {
       }
       // Install skips field rules, so one insert can include PasswordHash.
       if (!passwordHash || isInstallModeContext()) {
-        return await super.Create(payload, returnFields);
+        return await super.Create(source as Partial<Insertable<User>>, returnFields);
       }
+      delete source.PasswordHash;
       // PasswordHash is field-rule denied and notNull. Username is also notNull
       // and has no column default, so it shares this insert. Every other column
       // is written afterward without a field-rule bypass (field rules still apply).
@@ -684,7 +905,9 @@ export default class User extends MessageThreadModel {
     };
 
     try {
-      return await insert();
+      const created = await insert();
+      await User.provisionHomeCompanyGrant(created, payload as Record<string, unknown>);
+      return created;
     } catch (err) {
       if (isUniqueConstraintError(err)) {
         await User.assertIdentityUnique(payload as Record<string, unknown>);
@@ -692,6 +915,57 @@ export default class User extends MessageThreadModel {
       }
       throw err;
     }
+  }
+
+  /**
+   * First company grant so computed CompanyIds includes the primary company.
+   */
+  private static async provisionHomeCompanyGrant(created: unknown, source: Record<string, unknown>): Promise<void> {
+    const userId = String((created as { Id?: string } | undefined)?.Id || '').trim();
+    if (await userMayOmitCompany({ Id: userId, Username: source.Username })) return;
+    const companyId = normalizeScopeId(source.CompanyId);
+    if (!userId || !companyId) return;
+    await withPermissionGraphBypass(async () => {
+      const roles = await Role.Search(['Code', '=', 'auth.user'], { fields: ['Id'], limit: 1 });
+      const roleId = String(roles?.[0]?.Id || '').trim();
+      if (!roleId) return;
+      const existing = await UserRole.Search(
+        {
+          And: [
+            ['UserId', '=', userId],
+            ['RoleId', '=', roleId],
+            ['GrantCompanyId', '=', companyId],
+            ['GrantAllCompanies', '=', false],
+          ],
+        },
+        { fields: ['Id'], limit: 1 }
+      );
+      if (!existing?.length) {
+        await UserRole.Create(
+          {
+            UserId: { Id: userId },
+            RoleId: { Id: roleId },
+            GrantCompanyId: companyId,
+            GrantAllCompanies: false,
+          } as any,
+          ['Id'] as any
+        );
+      }
+      const row = await User.Browse(userId, ['Id', 'CompanyId', 'CompanyIds', 'ActiveCompanyId', 'EnabledCompanyIds'] as any);
+      const allowed = buildAllowedCompanyIds(row as any);
+      if (!allowed.includes(companyId)) return;
+      const active = normalizeScopeId((row as any)?.ActiveCompanyId);
+      const enabled = readStoredEnabledCompanyIds(row as any).filter(id => allowed.includes(id));
+      if (active && allowed.includes(active) && enabled.includes(active)) return;
+      await User.UpdateById(
+        userId,
+        {
+          ActiveCompanyId: companyId,
+          EnabledCompanyIds: enabled.includes(companyId) ? enabled : [companyId, ...enabled],
+        } as any,
+        ['Id'] as any
+      );
+    });
   }
 
   /**
@@ -704,24 +978,101 @@ export default class User extends MessageThreadModel {
    * Username/Email/Phone uniqueness is checked including soft-deleted rows so conflicts
    * surface as USERNAME_TAKEN / EMAIL_TAKEN / PHONE_TAKEN instead of a raw DB error.
    */
+  static async Search(condition: any = [], options?: any): Promise<any> {
+    const nextOptions = searchOptionsWithoutSystemFlag(options);
+    const hidden = shouldHideSystemUsers(options) ? await excludeSystemUserCondition(condition) : condition;
+    const nextCondition = await User.applyUserVisibility(hidden);
+    return super.Search(nextCondition, nextOptions);
+  }
+
+  static async Browse(id: string, fields?: any, options?: any): Promise<any> {
+    const row = await super.Browse(id, fields, options);
+    if (!row) return row;
+    const extra = await userVisibilityCondition();
+    if (!extra) return row;
+    const hits = await User.Search(['Id', '=', String(id || '').trim()] as any, {
+      fields: ['Id'],
+      includeSystemUsers: true,
+      limit: 1,
+    } as any);
+    return Array.isArray(hits) && hits.length > 0 ? row : null;
+  }
+
+  static async BrowseMany(ids: string[], fields?: any, options?: any): Promise<any> {
+    const rows = await super.BrowseMany(ids, fields, options);
+    const extra = await userVisibilityCondition();
+    if (!extra) return rows;
+    const wanted = (ids || []).map(id => String(id || '').trim()).filter(Boolean);
+    const hits = await User.Search(wanted.length ? (['Id', 'in', wanted] as any) : (['Id', '=', ''] as any), {
+      fields: ['Id'],
+      includeSystemUsers: true,
+      limit: wanted.length || 1,
+    } as any);
+    const visible = new Set((hits || []).map((hit: { Id?: string }) => String(hit?.Id || '').trim()).filter(Boolean));
+    return (rows || []).filter((row: { Id?: string }) => visible.has(String(row?.Id || '').trim()));
+  }
+
+  static async Count(condition: any = [], options?: any): Promise<number> {
+    const nextOptions = searchOptionsWithoutSystemFlag(options);
+    const hidden = shouldHideSystemUsers(options) ? await excludeSystemUserCondition(condition) : condition;
+    const nextCondition = await User.applyUserVisibility(hidden);
+    return super.Count(nextCondition, nextOptions);
+  }
+
+  static async NameSearch(name: string, condition: any = [], options?: any): Promise<any> {
+    const nextOptions = searchOptionsWithoutSystemFlag(options);
+    const hidden = shouldHideSystemUsers(options) ? await excludeSystemUserCondition(condition) : condition;
+    const nextCondition = await User.applyUserVisibility(hidden);
+    return super.NameSearch(name, nextCondition, nextOptions);
+  }
+
   static async Create(
     value: Partial<Insertable<User>> & { Password?: string },
     returnFields?: any,
   ): Promise<any> {
     const raw = (value || {}) as Record<string, unknown>;
-    const prepared = prepareUserCreateWriteValues(raw);
+    assertCreateNotSystemUser(raw);
+    const policy = await readPublicAuthPolicy();
+    const prepared = prepareUserCreateWriteValues(raw, { passwordMinLength: policy.PasswordMinLength });
+    const grantWrite = takeGrantWrite(prepared.values as Record<string, unknown>, 'Grants');
+    let created: any;
     if (!prepared.passwordHashToWrite) {
       const normalized = normalizeInstallUserCreateValues(prepared.values) as Record<string, unknown>;
       if (typeof normalized.PasswordHash === 'string' && normalized.PasswordHash.length > 0) {
         normalized.HasUsablePassword = true;
       }
-      return await User.createWithIdentityGuard(normalized as Partial<Insertable<User>>, returnFields);
+      created = await User.createWithIdentityGuard(normalized as Partial<Insertable<User>>, returnFields);
+    } else {
+      const payload = {
+        ...prepared.values,
+        PasswordHash: prepared.passwordHashToWrite,
+      } as Partial<Insertable<User>>;
+      created = await User.createWithIdentityGuard(payload, returnFields);
     }
-    const payload = {
-      ...prepared.values,
-      PasswordHash: prepared.passwordHashToWrite,
-    } as Partial<Insertable<User>>;
-    return await User.createWithIdentityGuard(payload, returnFields);
+    return await User.finishGrantWrite(created, grantWrite, returnFields);
+  }
+
+  /** Apply Grants after the user row exists, then re-browse when the caller asked for them. */
+  private static async finishGrantWrite(created: any, grantWrite: { present: boolean; operations: unknown }, returnFields: any): Promise<any> {
+    if (!grantWrite.present) return created;
+    const id = String(created?.Id || '').trim();
+    if (!id) return created;
+    try {
+      return await User.withSavepoint(async () => {
+        await withDeferredHomeCompanyGrantCheck(async () => {
+          await applyUserGrants(id, grantWrite.operations);
+        });
+        await assertHomeCompanyStillGrantedForUsers([id]);
+        if (wantsGrantField(returnFields, 'Grants')) {
+          return await withRecordRuleBypass(() =>
+            returnFields == null ? User.Browse(id) : User.Browse(id, returnFields)
+          );
+        }
+        return created;
+      });
+    } catch (err) {
+      rethrowGrantWriteError(err);
+    }
   }
 
   /**
@@ -743,12 +1094,34 @@ export default class User extends MessageThreadModel {
     options?: any,
   ): Promise<any> {
     const raw = (values || {}) as Record<string, unknown>;
+    User.stripComputedCompanyIds(raw);
     assertUpdatePasswordSideChannelAllowed(raw);
+    const guardedTargets = await User.Search(condition, {
+      fields: ['Id'] as any,
+      includeSystemUsers: true,
+      ...(options || {}),
+    } as any);
+    if (Object.prototype.hasOwnProperty.call(raw, 'Grants')) {
+      const ids = (guardedTargets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean);
+      if (ids.length !== 1) {
+        throw newAuthError({
+          code: AuthErrCode.VALIDATION_FAILED,
+          message: _t('User.Update with Grants only supports a single record', { scope: 'service/models/user' }),
+        }).withGrpcCode(GrpcCode.InvalidArgument);
+      }
+      return [await User.UpdateById(ids[0], raw as any, returnFields, options)];
+    }
+    await assertUsersNotSystem(
+      User,
+      (guardedTargets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean)
+    );
+    await assertCanWriteUsers((guardedTargets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean));
     const passwordWire = typeof raw.Password === 'string' && raw.Password.length > 0 ? raw.Password : '';
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
 
     if (passwordWire) {
-      const normalizedPassword = normalizeWirePassword(passwordWire);
+      const policy = await readPublicAuthPolicy();
+      const normalizedPassword = normalizeWirePassword(passwordWire, policy.PasswordMinLength);
       // $CH$ embeds a single username; applying one transport hash to many users locks out all but one.
       if (normalizedPassword.startsWith('$CH$')) {
         const chTargets = await User.Search(condition, { fields: ['Id'] as any, ...(options || {}) });
@@ -782,11 +1155,11 @@ export default class User extends MessageThreadModel {
             identityRest.Email !== undefined ||
             identityRest.Phone !== undefined
           ) {
-            await User.assertIdentityUnique(identityRest, rows.map(row => row.id));
+            await User.assertIdentityUnique(identityRest, rows.map((row: any) => row.id));
           }
           return await this.withSavepoint(async () => {
-            for (const row of rows) {
-              const hashed = hashWirePassword(passwordWire, row.username);
+            for (const row of rows as any[]) {
+              const hashed = hashWirePassword(passwordWire, row.username, policy.PasswordMinLength);
               await withFieldRuleBypass(() =>
                 super.UpdateById(
                   row.id,
@@ -797,10 +1170,10 @@ export default class User extends MessageThreadModel {
               );
             }
             if (Object.keys(preparedRest.values).length === 0) {
-              return rows.map(row => ({ Id: row.id }));
+              return rows.map((row: any) => ({ Id: row.id }));
             }
             return super.Update(
-              User.conditionForUserIds(rows.map(row => row.id)),
+              User.conditionForUserIds(rows.map((row: any) => row.id)),
               preparedRest.values as Partial<Insertable<User>>,
               returnFields,
               options
@@ -810,14 +1183,21 @@ export default class User extends MessageThreadModel {
       }
     }
 
-    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined);
+    const updatePolicy = passwordWire ? await readPublicAuthPolicy() : null;
+    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined, {
+      passwordMinLength: updatePolicy?.PasswordMinLength,
+    });
     const identity = prepared.values as Record<string, unknown>;
     if (
       identity.Username !== undefined ||
       identity.Email !== undefined ||
       identity.Phone !== undefined
     ) {
-      const targets = await User.Search(condition, { fields: ['Id'] as any, ...(options || {}) });
+      const targets = await User.Search(condition, {
+        fields: ['Id'] as any,
+        includeSystemUsers: true,
+        ...(options || {}),
+      } as any);
       const excludeIds = (targets || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean);
       await User.assertIdentityUnique(identity, excludeIds);
     }
@@ -830,7 +1210,13 @@ export default class User extends MessageThreadModel {
     } as Partial<Insertable<User>>;
     const other = { ...prepared.values };
     delete (other as { HasUsablePassword?: unknown }).HasUsablePassword;
-    const targetIds = (await User.Search(condition, { fields: ['Id'] as any, ...(options || {}) }))
+    const targetIds = (
+      await User.Search(condition, {
+        fields: ['Id'] as any,
+        includeSystemUsers: true,
+        ...(options || {}),
+      } as any)
+    )
       .map((row: any) => String(row?.Id || '').trim())
       .filter(Boolean);
     const writeCondition = targetIds.length > 0 ? User.conditionForUserIds(targetIds) : condition;
@@ -856,13 +1242,22 @@ export default class User extends MessageThreadModel {
     options?: any,
   ): Promise<any> {
     const raw = (values || {}) as Record<string, unknown>;
+    User.stripComputedCompanyIds(raw);
+    const grantWrite = takeGrantWrite(raw, 'Grants');
     assertUpdatePasswordSideChannelAllowed(raw);
+    await assertUsersNotSystem(User, [id]);
+    await assertCanWriteUsers([id]);
     let usernameHint = typeof raw.Username === 'string' ? String(raw.Username).trim() : '';
     if (typeof raw.Password === 'string' && raw.Password.length > 0 && !usernameHint) {
       const row = (await this.Browse(id, ['Username'] as any)) as { Username?: string } | null;
       usernameHint = String(row?.Username ?? '').trim();
     }
-    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined);
+    const updatePolicy =
+      typeof raw.Password === 'string' && raw.Password.length > 0 ? await readPublicAuthPolicy() : null;
+    const prepared = prepareUserUpdateWriteValues(raw, usernameHint || undefined, {
+      passwordMinLength: updatePolicy?.PasswordMinLength,
+    });
+    takeGrantWrite(prepared.values as Record<string, unknown>, 'Grants');
     const identity = prepared.values as Record<string, unknown>;
     if (
       identity.Username !== undefined ||
@@ -871,21 +1266,44 @@ export default class User extends MessageThreadModel {
     ) {
       await User.assertIdentityUnique(identity, [id]);
     }
-    if (!prepared.passwordHashToWrite) {
-      return super.UpdateById(id, prepared.values as Partial<Insertable<User>>, returnFields, options);
-    }
-    const passwordPatch = {
-      PasswordHash: prepared.passwordHashToWrite,
-      HasUsablePassword: true,
-    } as Partial<Insertable<User>>;
-    const other = { ...prepared.values };
-    delete (other as { HasUsablePassword?: unknown }).HasUsablePassword;
-    return await this.withSavepoint(async () => {
-      if (Object.keys(other).length > 0) {
-        await super.UpdateById(id, other as Partial<Insertable<User>>, ['Id'] as any, options);
+    const writeUser = async () => {
+      if (!prepared.passwordHashToWrite) {
+        return super.UpdateById(id, prepared.values as Partial<Insertable<User>>, returnFields, options);
       }
-      return await withFieldRuleBypass(() => super.UpdateById(id, passwordPatch, returnFields, options));
-    });
+      const passwordPatch = {
+        PasswordHash: prepared.passwordHashToWrite,
+        HasUsablePassword: true,
+      } as Partial<Insertable<User>>;
+      const other = { ...prepared.values };
+      delete (other as { HasUsablePassword?: unknown }).HasUsablePassword;
+      return await this.withSavepoint(async () => {
+        if (Object.keys(other).length > 0) {
+          await super.UpdateById(id, other as Partial<Insertable<User>>, ['Id'] as any, options);
+        }
+        return await withFieldRuleBypass(() => super.UpdateById(id, passwordPatch, returnFields, options));
+      });
+    };
+    if (!grantWrite.present) {
+      return await writeUser();
+    }
+    try {
+      return await User.withSavepoint(async () => {
+        await withDeferredHomeCompanyGrantCheck(async () => {
+          await applyUserGrants(id, grantWrite.operations);
+        });
+        // Grant writes can drop the operator out of the active company; this save was already authorized.
+        const row = await withRecordRuleBypass(() => writeUser());
+        await assertHomeCompanyStillGrantedForUsers([id]);
+        if (wantsGrantField(returnFields, 'Grants')) {
+          return await withRecordRuleBypass(() =>
+            returnFields == null ? User.Browse(id) : User.Browse(id, returnFields)
+          );
+        }
+        return row;
+      });
+    } catch (err) {
+      rethrowGrantWriteError(err);
+    }
   }
 
   /**
@@ -895,6 +1313,31 @@ export default class User extends MessageThreadModel {
   static async GetInitialSetupState(req: GetInitialSetupStateReq): Promise<GetInitialSetupStateResp> {
     requireSessionEnvelope(req, 'GetInitialSetupState');
     return { Complete: await isInitialSetupComplete() };
+  }
+
+  /**
+   * Anonymous public auth policy for login, register, setup, and password forms.
+   * Does not expose AppSetting keys or setup.completed_at.
+   */
+  static async GetPublicAuthPolicy(req: GetPublicAuthPolicyReq): Promise<GetPublicAuthPolicyResp> {
+    requireSessionEnvelope(req, 'GetPublicAuthPolicy');
+    return await readPublicAuthPolicy();
+  }
+
+  /**
+   * Resolve the seeded technical principal Id from xml_id auth.user_choybot.
+   * Used by the user form lock; does not require MetaModelData read.
+   */
+  static async ResolveTechnicalPrincipal(req: ResolveTechnicalPrincipalReq): Promise<ResolveTechnicalPrincipalResp> {
+    requireSessionEnvelope(req, 'ResolveTechnicalPrincipal');
+    const lookup = await lookupTechnicalUser();
+    if (!lookup.resolved || !lookup.id) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Technical principal is unavailable', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.FailedPrecondition);
+    }
+    return { Id: lookup.id };
   }
 
   /**
@@ -968,21 +1411,36 @@ export default class User extends MessageThreadModel {
         message: _t('Register requires a password string', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
+    if (!(await isSelfRegistrationAllowed())) {
+      throw newAuthError({
+        code: AuthErrCode.REGISTRATION_DISABLED,
+        message: _t('Self-registration is disabled', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.PermissionDenied);
+    }
     const userData = pickRegisterUserInput(req.User as Record<string, unknown>);
     const password = req.Password;
-    const passwordHash = validateAndHashRegistrationInput(userData, password);
+    const policy = await readPublicAuthPolicy();
+    const passwordHash = validateAndHashRegistrationInput(userData, password, {
+      usernameMinLength: policy.UsernameMinLength,
+      passwordMinLength: policy.PasswordMinLength,
+    });
     await ensureRegistrationIdentityUnique(userData, {
       // UNIQUE spans soft-deleted rows; include them so conflicts are USERNAME_TAKEN / EMAIL_TAKEN.
       searchByUsername: async (username: string) =>
-        await this.Search(['Username', '=', username], { withDeleted: true } as any),
+        await this.Search(['Username', '=', username], { withDeleted: true, includeSystemUsers: true } as any),
       searchByEmail: async (email: string) =>
-        await this.Search(['Email', '=', email], { withDeleted: true } as any),
+        await this.Search(['Email', '=', email], { withDeleted: true, includeSystemUsers: true } as any),
     });
 
     try {
+      const main = await withPermissionGraphBypass(async () => {
+        const CompanyService = createServiceByModel<typeof Company>('base.Company');
+        return await CompanyService.Search(['Code', '=', 'MAIN'], { fields: ['Id'], limit: 1 });
+      });
+      const mainCompanyId = String(main?.[0]?.Id || '').trim();
       // Create the user record first so follow-up provisioning has a stable id.
       const created = await withTrustedPasswordHashForCreate(passwordHash, () =>
-        this.Create({ ...userData })
+        this.Create({ ...userData, CompanyId: mainCompanyId || undefined } as any)
       );
 
       const userId = ensureCreatedUserIdOrThrow(created?.Id);
@@ -1013,6 +1471,7 @@ export default class User extends MessageThreadModel {
 
   /**
    * Authenticate a local user and create a token pair.
+   * Session IP comes from the trusted request client IP.
    */
   static async Login(req: LoginReq): Promise<TokenPair> {
     requireSessionEnvelope(req, 'Login');
@@ -1030,25 +1489,23 @@ export default class User extends MessageThreadModel {
         message: _t('Login requires a boolean RememberMe', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
-    if (req.IpAddress != null && typeof req.IpAddress !== 'string') {
+    const deviceInfo = normalizeDeviceInfoInput(req.DeviceInfo);
+    if (deviceInfo === null) {
       throw newAuthError({
         code: AuthErrCode.VALIDATION_FAILED,
-        message: _t('Login requires a string IpAddress', { scope: 'service/models/user' }),
+        message: _t('Login requires an object DeviceInfo', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
-    if (req.DeviceInfo != null && typeof req.DeviceInfo !== 'string') {
-      throw newAuthError({
-        code: AuthErrCode.VALIDATION_FAILED,
-        message: _t('Login requires a string DeviceInfo', { scope: 'service/models/user' }),
-      }).withGrpcCode(GrpcCode.InvalidArgument);
-    }
-    const users = await this.Search({
-      Or: [
-        ['Username', '=', usernameOrEmail],
-        ['Email', '=', usernameOrEmail],
-      ],
-    });
-    const user = validateLoginCandidateOrThrow((users || [])[0], usernameOrEmail, password);
+    const users = await this.Search(
+      {
+        Or: [
+          ['Username', '=', usernameOrEmail],
+          ['Email', '=', usernameOrEmail],
+        ],
+      },
+      { includeSystemUsers: true } as any
+    );
+    const user = await validateLoginCandidateOrThrow((users || [])[0], usernameOrEmail, password);
 
     try {
       // First login with empty User.Timezone + baggage clientTz → persist and refresh metadata.
@@ -1058,9 +1515,10 @@ export default class User extends MessageThreadModel {
         },
         reloadUser: async uid => await this.Browse(uid),
       });
+      const scopedUser = await withPermissionGraphBypass(async () => await this.Browse(String(loginUser.Id)));
 
       return await issueLoginTokensAndSession(
-        loginUser,
+        scopedUser,
         {
           extractUserMetadata: async u => await this.extractUserMetadata(u),
           updateLastLogin: async (uid: string, timestamp: Date) => {
@@ -1068,8 +1526,8 @@ export default class User extends MessageThreadModel {
           },
         },
         {
-          ipAddress: req.IpAddress,
-          deviceInfo: req.DeviceInfo,
+          ipAddress: sessionClientIp(),
+          deviceInfo,
           rememberMe: req.RememberMe,
         }
       );
@@ -1198,7 +1656,6 @@ export default class User extends MessageThreadModel {
 
     try {
       const user = await this.Browse(userId);
-      await user.load(['CompanyIds', 'EnabledCompanyIds']);
       const validated = validateSwitchCompanyScopeInput(user, active, enabledCompanyIds);
       if (!validated.ok) {
         if (validated.code === 'enabled_type') {
@@ -1278,7 +1735,6 @@ export default class User extends MessageThreadModel {
       });
 
       const updated = await this.Browse(userId);
-      await updated.load(['CompanyIds', 'EnabledCompanyIds', 'ActiveCompanyId']);
       const metadata = await this.extractUserMetadata(updated);
 
       audit.emitOnce({
@@ -1337,7 +1793,8 @@ export default class User extends MessageThreadModel {
         message: _t('User is not logged in', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.Unauthenticated);
     }
-    const { currentPassword, newPassword } = normalizeChangePasswordInput(req);
+    const changePolicy = await readPublicAuthPolicy();
+    const { currentPassword, newPassword } = normalizeChangePasswordInput(req, changePolicy.PasswordMinLength);
 
     try {
       const nextHash = await withPermissionGraphBypass(async () => {
@@ -1394,7 +1851,8 @@ export default class User extends MessageThreadModel {
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
     // requireSessionEnvelope narrows to Record<string, unknown>; re-validate Password here.
-    const password = normalizeWirePassword(req.Password);
+    const setPolicy = await readPublicAuthPolicy();
+    const password = normalizeWirePassword(req.Password, setPolicy.PasswordMinLength);
     try {
       const { activeCompanyId } = getCompanyScopeFromRequestContext();
       // Fail closed: missing company scope yields CheckMethodAccess deny (missing_company_id).
@@ -1417,8 +1875,9 @@ export default class User extends MessageThreadModel {
           message: _t('User not found', { scope: 'service/models/user' }),
         }).withGrpcCode(GrpcCode.NotFound);
       }
+      await assertNotSystemUserRow(user as { Id?: string; Username?: string });
       const username = String((user as { Username?: string }).Username || '').trim();
-      const hashed = hashWirePassword(password, username);
+      const hashed = hashWirePassword(password, username, setPolicy.PasswordMinLength);
       await withFieldRuleBypass(() =>
         super.UpdateById(
           targetId,
@@ -1455,13 +1914,13 @@ export default class User extends MessageThreadModel {
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
     const allDevices = req.AllDevices === true;
-    if (req.DeviceInfo != null && typeof req.DeviceInfo !== 'string') {
+    const deviceInfo = normalizeDeviceInfoInput(req.DeviceInfo);
+    if (deviceInfo === null) {
       throw newAuthError({
         code: AuthErrCode.VALIDATION_FAILED,
-        message: _t('Logout requires a string DeviceInfo', { scope: 'service/models/user' }),
+        message: _t('Logout requires an object DeviceInfo', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
-    const deviceInfo = req.DeviceInfo;
 
     try {
       await revokeLogoutArtifacts(token, allDevices);
@@ -1473,7 +1932,7 @@ export default class User extends MessageThreadModel {
         message: _t('Logout failed', { scope: 'service/models/user' }),
       }).withMetadata({
         allDevices: String(allDevices),
-        deviceInfo: deviceInfo || '',
+        deviceInfo: deviceInfo ? JSON.stringify(deviceInfo) : '',
       });
     }
   }
@@ -1510,8 +1969,13 @@ export default class User extends MessageThreadModel {
         const authz = await this._getAuthzContext();
         const roleIds = authz.roleIds;
 
-        const acl = await buildAclAggregation(roleIds, authz.roleScopesById);
-        const byCompany = await buildUiPermissionProjection(roleIds, authz.roleScopesById, authz.enabledCompanyIds || [], acl);
+        const methodPacks = await loadPermissionStateMethodPacks(roleIds);
+        const byCompany = await buildUiPermissionProjection(
+          roleIds,
+          authz.roleScopesById,
+          authz.enabledCompanyIds || [],
+          methodPacks
+        );
         return { permStateVersion, byCompany };
       });
     } catch {
@@ -1551,7 +2015,7 @@ export default class User extends MessageThreadModel {
    * Check whether the user can call a gRPC service method under P1 ACL rules.
    *
    * Keep ACL evaluation centralized in auth so other modules do not query auth tables directly.
-   * This path is deny-by-default, deny-wins, and admin-aware.
+   * This path is deny-by-default: each role pack decides, then any pack allow opens the person.
    * Returns `{ allowed, reason, hitRuleIds }` so the Go guard / audit log can record the same
    * diagnostics vocabulary as RR/FR. Callers that only need a boolean should read `.allowed`.
    */
@@ -1610,30 +2074,10 @@ export default class User extends MessageThreadModel {
         const accessMeta = await resolveMethodAccessMeta(appName, modelName, methodName);
         if (!accessMeta) return deny('method_meta_not_found', []);
 
-        const accessResult = await evaluateRoleMethodAccess(roleIds, accessMeta.scopeOr, accessMeta.methodLower);
-
-        if (accessResult.denied) {
-          const decision = deny(accessResult.reason, accessResult.hitRuleIds);
-          if (state) state[cacheKey] = decision;
-          return decision;
-        }
-
-        if (accessResult.allowed) {
-          const decision = allow(accessResult.reason, accessResult.hitRuleIds);
-          if (state) state[cacheKey] = decision;
-          return decision;
-        }
-
-        const uiDecision = await evaluateUiDerivedMethodDecision(roleIds, accessMeta.modelKey, accessMeta.methodLower);
-        if (uiDecision.denied) {
-          const decision = deny(uiDecision.reason, uiDecision.hitRuleIds);
-          if (state) state[cacheKey] = decision;
-          return decision;
-        }
-
-        const decision = uiDecision.allowed
-          ? allow(uiDecision.reason, uiDecision.hitRuleIds)
-          : deny(uiDecision.reason, uiDecision.hitRuleIds);
+        const accessResult = await evaluatePersonMethodAccess(roleIds, accessMeta);
+        const decision = accessResult.allowed
+          ? allow(accessResult.reason, accessResult.hitRuleIds)
+          : deny(accessResult.reason, accessResult.hitRuleIds);
         if (state) state[cacheKey] = decision;
         return decision;
       });
@@ -1742,5 +2186,76 @@ export default class User extends MessageThreadModel {
         message: _t('Failed to compute field rule spec', { scope: 'service/models/user' }),
       }).withMetadata({ model: String(model || '').trim() });
     }
+  }
+
+  /**
+   * Deletes matching users. System users are not deletable outside install_mode.
+   */
+  static async Delete(condition: any, options?: any): Promise<number> {
+    const rows = await User.Search(condition, {
+      fields: ['Id'] as any,
+      includeSystemUsers: true,
+      ...(options || {}),
+    } as any);
+    await assertUsersNotSystem(
+      User,
+      (rows || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean)
+    );
+    return super.Delete(condition, options);
+  }
+
+  /**
+   * Deletes one user by Id. System users are not deletable outside install_mode.
+   */
+  static async DeleteById(id: string, options?: any): Promise<number> {
+    await assertUsersNotSystem(User, [id]);
+    return super.DeleteById(id, options);
+  }
+
+  /**
+   * Restores matching users. System users cannot be archived or restored interactively.
+   */
+  static async Restore(condition: any, options?: any): Promise<number> {
+    const rows = await User.Search(condition, {
+      fields: ['Id'] as any,
+      includeSystemUsers: true,
+      onlyDeleted: true,
+      ...(options || {}),
+    } as any);
+    await assertUsersNotSystem(
+      User,
+      (rows || []).map((row: any) => String(row?.Id || '').trim()).filter(Boolean)
+    );
+    return super.Restore(condition, options);
+  }
+
+  /**
+   * Restores one user by Id. System users cannot be archived or restored interactively.
+   */
+  static async RestoreById(id: string, options?: any): Promise<number> {
+    const row = await this.Browse(id, ['Id', 'Username'] as any, { withDeleted: true } as any);
+    await assertNotSystemUserRow(row as { Id?: string; Username?: string } | null);
+    return super.RestoreById(id, options);
+  }
+
+  /**
+   * Copies a user. System users cannot be duplicated.
+   * PasswordHash is copy:false and notNull, so the clone gets an unusable hash
+   * unless install_mode supplies a trusted PasswordHash in defaults.
+   */
+  static async Copy(id: string, defaults?: Partial<Record<string, unknown>>, options?: any): Promise<any> {
+    const row = await this.Browse(id, ['Id', 'Username'] as any);
+    await assertNotSystemUserRow(row as { Id?: string; Username?: string } | null);
+    const next = { ...((defaults || {}) as Record<string, unknown>) };
+    assertCreateNotSystemUser(next);
+    delete next.Password;
+    if (!isInstallModeContext()) {
+      delete next.PasswordHash;
+    }
+    if (typeof next.PasswordHash !== 'string' || !String(next.PasswordHash).trim()) {
+      next.PasswordHash = buildUnusablePasswordHash();
+      next.HasUsablePassword = false;
+    }
+    return await withFieldRuleBypass(() => super.Copy(id, next, options));
   }
 }

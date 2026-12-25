@@ -7,27 +7,27 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/attachment_binding.ts:87
+#: service/models/attachment_binding.ts:88
 msgctxt "document.model.AttachmentBinding.fields"
 msgid "Attachment Content"
 msgstr ""
 
-#: service/models/attachment_binding.ts:154
+#: service/models/attachment_binding.ts:155
 msgctxt "document.model.AttachmentBinding.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/attachment_binding.ts:97
+#: service/models/attachment_binding.ts:98
 msgctxt "document.model.AttachmentBinding.fields"
 msgid "Display File Name"
 msgstr ""
 
-#: service/models/attachment_binding.ts:113
+#: service/models/attachment_binding.ts:114
 msgctxt "document.model.AttachmentBinding.fields"
 msgid "Download Disposition"
 msgstr ""
 
-#: service/models/attachment_binding.ts:73
+#: service/models/attachment_binding.ts:74
 msgctxt "document.model.AttachmentBinding.fields"
 msgid "Field Name"
 msgstr ""
@@ -37,17 +37,17 @@ msgctxt "document.model.AttachmentBinding.fields"
 msgid "Owner Model"
 msgstr ""
 
-#: service/models/attachment_binding.ts:60
+#: service/models/attachment_binding.ts:61
 msgctxt "document.model.AttachmentBinding.fields"
 msgid "Owner Record"
 msgstr ""
 
-#: service/models/attachment_binding.ts:131
+#: service/models/attachment_binding.ts:132
 msgctxt "document.model.AttachmentBinding.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/attachment_binding.ts:141
+#: service/models/attachment_binding.ts:142
 msgctxt "document.model.AttachmentBinding.fields"
 msgid "Unbound At"
 msgstr ""
@@ -137,52 +137,52 @@ msgctxt "document.model.AttachmentMutationLedger.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/upload_session.ts:210
+#: service/models/upload_session.ts:211
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Allowed MIME Types"
 msgstr ""
 
-#: service/models/upload_session.ts:255
+#: service/models/upload_session.ts:256
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Attachment Content"
 msgstr ""
 
-#: service/models/upload_session.ts:97
+#: service/models/upload_session.ts:98
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Business Request"
 msgstr ""
 
-#: service/models/upload_session.ts:137
+#: service/models/upload_session.ts:138
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Checksum SHA-256"
 msgstr ""
 
-#: service/models/upload_session.ts:269
+#: service/models/upload_session.ts:270
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/upload_session.ts:222
+#: service/models/upload_session.ts:223
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Expires At"
 msgstr ""
 
-#: service/models/upload_session.ts:53
+#: service/models/upload_session.ts:54
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Field Name"
 msgstr ""
 
-#: service/models/upload_session.ts:83
+#: service/models/upload_session.ts:84
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Issuer User"
 msgstr ""
 
-#: service/models/upload_session.ts:188
+#: service/models/upload_session.ts:189
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Max Upload Bytes"
 msgstr ""
 
-#: service/models/upload_session.ts:69
+#: service/models/upload_session.ts:70
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Operation"
 msgstr ""
@@ -192,52 +192,52 @@ msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Owner Model"
 msgstr ""
 
-#: service/models/upload_session.ts:41
+#: service/models/upload_session.ts:42
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Owner Record"
 msgstr ""
 
-#: service/models/upload_session.ts:117
+#: service/models/upload_session.ts:118
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Proposed Content Type"
 msgstr ""
 
-#: service/models/upload_session.ts:107
+#: service/models/upload_session.ts:108
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Proposed File Name"
 msgstr ""
 
-#: service/models/upload_session.ts:126
+#: service/models/upload_session.ts:127
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Proposed Size Bytes"
 msgstr ""
 
-#: service/models/upload_session.ts:201
+#: service/models/upload_session.ts:202
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Required Checksum Algorithm"
 msgstr ""
 
-#: service/models/upload_session.ts:241
+#: service/models/upload_session.ts:242
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/upload_session.ts:157
+#: service/models/upload_session.ts:158
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Uploaded Checksum SHA-256"
 msgstr ""
 
-#: service/models/upload_session.ts:167
+#: service/models/upload_session.ts:168
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Uploaded Content Type"
 msgstr ""
 
-#: service/models/upload_session.ts:178
+#: service/models/upload_session.ts:179
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Uploaded Payload Ref"
 msgstr ""
 
-#: service/models/upload_session.ts:146
+#: service/models/upload_session.ts:147
 msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Uploaded Size Bytes"
 msgstr ""
@@ -452,110 +452,110 @@ msgctxt "service/models/_upload"
 msgid "userId does not match upload session issuer"
 msgstr ""
 
-#: service/models/attachment_binding.ts:393
+#: service/models/attachment_binding.ts:394
 msgctxt "service/models/attachment_binding"
 msgid "Active attachment binding not found"
 msgstr ""
 
-#: service/models/attachment_binding.ts:257
+#: service/models/attachment_binding.ts:258
 msgctxt "service/models/attachment_binding"
 msgid "Active attachment content not found"
 msgstr ""
 
-#: service/models/attachment_binding.ts:229
+#: service/models/attachment_binding.ts:230
 msgctxt "service/models/attachment_binding"
 msgid "Active attachment content not found in company scope"
 msgstr ""
 
-#: service/models/attachment_binding.ts:281
+#: service/models/attachment_binding.ts:282
 msgctxt "service/models/attachment_binding"
 msgid "Active stored content not found"
 msgstr ""
 
-#: service/models/attachment_binding.ts:369
+#: service/models/attachment_binding.ts:370
 msgctxt "service/models/attachment_binding"
 msgid "Attachment binding not found"
 msgstr ""
 
-#: service/models/attachment_binding.ts:451
+#: service/models/attachment_binding.ts:452
 msgctxt "service/models/attachment_binding"
 msgid "bind mutationId exists but previous attempt did not succeed"
 msgstr ""
 
-#: service/models/attachment_binding.ts:465
+#: service/models/attachment_binding.ts:466
 msgctxt "service/models/attachment_binding"
 msgid "bind replay snapshot is invalid"
 msgstr ""
 
-#: service/models/attachment_binding.ts:315
+#: service/models/attachment_binding.ts:316
 msgctxt "service/models/attachment_binding"
 msgid "database execute bridge is unavailable"
 msgstr ""
 
-#: service/models/attachment_binding.ts:480
+#: service/models/attachment_binding.ts:481
 msgctxt "service/models/attachment_binding"
 msgid "unbind mutationId exists but previous attempt did not succeed"
 msgstr ""
 
-#: service/models/attachment_binding.ts:494
+#: service/models/attachment_binding.ts:495
 msgctxt "service/models/attachment_binding"
 msgid "unbind replay snapshot is invalid"
 msgstr ""
 
-#: service/models/attachment_object.ts:340
+#: service/models/attachment_object.ts:344
 msgctxt "service/models/attachment_object"
 msgid "Attachment content not found"
 msgstr ""
 
-#: service/models/attachment_object.ts:386
+#: service/models/attachment_object.ts:390
 msgctxt "service/models/attachment_object"
 msgid "FinalizeUpload businessRequestId does not match the existing upload session"
 msgstr ""
 
-#: service/models/attachment_object.ts:304
+#: service/models/attachment_object.ts:308
 msgctxt "service/models/attachment_object"
 msgid "Stored content company does not match upload session company"
 msgstr ""
 
-#: service/models/attachment_object.ts:318
+#: service/models/attachment_object.ts:322
 msgctxt "service/models/attachment_object"
 msgid "Stored content must be active before finalize"
 msgstr ""
 
-#: service/models/attachment_object.ts:288
+#: service/models/attachment_object.ts:292
 msgctxt "service/models/attachment_object"
 msgid "Upload session is missing uploaded payload reference"
 msgstr ""
 
-#: service/models/attachment_object.ts:513
+#: service/models/attachment_object.ts:517
 msgctxt "service/models/attachment_object"
 msgid "Upload session must be prepared before commit"
 msgstr ""
 
-#: service/models/attachment_object.ts:648
+#: service/models/attachment_object.ts:652
 msgctxt "service/models/attachment_object"
 msgid "Upload session must be uploaded before finalize"
 msgstr ""
 
-#: service/models/attachment_object.ts:256
+#: service/models/attachment_object.ts:260
 msgctxt "service/models/attachment_object"
 msgid "Upload session not found"
 msgstr ""
 
-#: service/models/attachment_object.ts:463
-#: service/models/attachment_object.ts:553
+#: service/models/attachment_object.ts:467
+#: service/models/attachment_object.ts:557
 msgctxt "service/models/attachment_object"
 msgid "checksum mismatch"
 msgstr ""
 
-#: service/models/attachment_object.ts:450
-#: service/models/attachment_object.ts:540
+#: service/models/attachment_object.ts:454
+#: service/models/attachment_object.ts:544
 msgctxt "service/models/attachment_object"
 msgid "content type is not allowed"
 msgstr ""
 
-#: service/models/attachment_object.ts:436
-#: service/models/attachment_object.ts:526
+#: service/models/attachment_object.ts:440
+#: service/models/attachment_object.ts:530
 msgctxt "service/models/attachment_object"
 msgid "upload body exceeds maxUploadBytes"
 msgstr ""

@@ -80,10 +80,23 @@ export function extractIdentity(token: string): TokenIdentity {
   }
 }
 
+/** Client device fingerprint sent with Login / Logout. */
+export type ClientDeviceInfo = {
+  userAgent: string;
+  language: string;
+  platform: string;
+  vendor: string;
+  screen: {
+    width: number;
+    height: number;
+  };
+  timezone: string;
+};
+
 /**
- * Collect a JSON-encoded client device fingerprint.
+ * Collect the client device fingerprint object.
  */
-export function getDeviceInfo(): string {
+export function getDeviceInfo(): ClientDeviceInfo {
   if (!isClient) {
     throw newAuthError({
       code: AuthErrCode.DEVICE_INFO_FAILED,
@@ -92,7 +105,7 @@ export function getDeviceInfo(): string {
   }
 
   try {
-    return JSON.stringify({
+    return {
       userAgent: navigator.userAgent,
       language: navigator.language,
       platform: navigator.platform,
@@ -102,7 +115,7 @@ export function getDeviceInfo(): string {
         height: window.screen.height,
       },
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    });
+    };
   } catch (error) {
     throw wrapAuthError(error, {
       code: AuthErrCode.DEVICE_INFO_FAILED,

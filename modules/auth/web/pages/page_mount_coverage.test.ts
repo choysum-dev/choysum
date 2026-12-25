@@ -22,6 +22,8 @@ import TokenKanban from './TokenKanban.vue';
 import TokenList from './TokenList.vue';
 import User from './User.vue';
 import UserList from './UserList.vue';
+import UserRole from './UserRole.vue';
+import UserRoleList from './UserRoleList.vue';
 
 test('auth page mount: mounts real Login.vue under choysumMount', async () => {
   const wrapper = mount(Login as any, {
@@ -54,6 +56,8 @@ const modelStorePages: Array<[string, any, string]> = [
   ['TokenList', TokenList, '/auth/tokens'],
   ['User', User, '/auth/users/1'],
   ['UserList', UserList, '/auth/users'],
+  ['UserRole', UserRole, '/auth/user-roles/1'],
+  ['UserRoleList', UserRoleList, '/auth/user-roles'],
 ];
 
 test('auth page mount: every createModelStore ChoyPage host mounts under choysumMount', async () => {

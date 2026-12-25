@@ -3,8 +3,13 @@
 
 import type { RouteRecordRaw } from 'vue-router';
 import { defineRoute } from '@/core/web/resource';
+import '../views/settings_actions';
 import { createTranslate } from '@/web/web/i18n';
 import {
+  terminologyDetailComponent,
+  appSettingFormComponent,
+  fieldDefaultFormComponent,
+  propertyDefinitionFormComponent,
   fieldDefaultListComponent,
   propertyDefinitionListComponent,
   terminologyListComponent,
@@ -28,6 +33,8 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
+    requires: [{ model: 'sandbox.SandboxRecord', method: 'Search' }, { model: 'sandbox.SandboxRecord', method: 'Count' }, { model: 'sandbox.SandboxRecord', method: 'ReadGroup' }, { model: 'sandbox.SandboxRecord', method: 'ReadGroupCount' }],
+    defaultRoles: ['auth.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'list',
@@ -50,6 +57,8 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
+    requires: [{ model: 'sandbox.SandboxRecord', method: 'Search' }, { model: 'sandbox.SandboxRecord', method: 'Count' }, { model: 'sandbox.SandboxRecord', method: 'ReadGroup' }, { model: 'sandbox.SandboxRecord', method: 'ReadGroupCount' }, { model: 'sandbox.SandboxRecord', method: 'UpdateById' }],
+    defaultRoles: ['auth.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'kanban',
@@ -72,6 +81,8 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
+    requires: [{ model: 'sandbox.SandboxRecord', method: 'Search' }, { model: 'sandbox.SandboxRecord', method: 'Count' }, { model: 'sandbox.SandboxRecord', method: 'ReadGroup' }, { model: 'sandbox.SandboxRecord', method: 'ReadGroupCount' }],
+    defaultRoles: ['auth.admin'],
     meta: {
       requiresAuth: true,
       viewKind: 'chart',
@@ -95,6 +106,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'sandbox.SandboxRecord',},
   }),
   defineRoute('sandbox.route.record_detail', {
@@ -111,7 +123,32 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_record_copy',
       'sandbox.action.sandbox_record_open_detail',
     ],
+    requires: [{ model: 'sandbox.SandboxRecord', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'sandbox.SandboxRecord',},
+  }),
+  defineRoute('sandbox.route.tag_list', {
+    sequence: 55,
+    title: _lt('Sandbox Tag List'),
+    path: 'sandbox/tags',
+    name: 'SandboxTagList',
+    component: () => import('../pages/SandboxTagList.vue'),
+    actions: [
+      'sandbox.action.sandbox_tag_create',
+      'sandbox.action.sandbox_tag_edit',
+      'sandbox.action.sandbox_tag_delete',
+      'sandbox.action.sandbox_tag_restore',
+      'sandbox.action.sandbox_tag_copy',
+    ],
+    requires: [{ model: 'sandbox.SandboxTag', method: 'Search' }, { model: 'sandbox.SandboxTag', method: 'Count' }, { model: 'sandbox.SandboxTag', method: 'ReadGroup' }, { model: 'sandbox.SandboxTag', method: 'ReadGroupCount' }],
+    defaultRoles: ['auth.admin'],
+    meta: {
+      requiresAuth: true,
+      viewKind: 'list',
+      defaultGroups: [],
+      pageKind: 'collection',
+      model: 'sandbox.SandboxTag',
+    },
   }),
   defineRoute('sandbox.route.tag_create', {
     sequence: 60,
@@ -126,6 +163,7 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_tag_restore',
       'sandbox.action.sandbox_tag_copy',
     ],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'sandbox.SandboxTag',},
   }),
   defineRoute('sandbox.route.tag_detail', {
@@ -141,6 +179,8 @@ export const sandboxRoutes: RouteRecordRaw[] = [
       'sandbox.action.sandbox_tag_restore',
       'sandbox.action.sandbox_tag_copy',
     ],
+    requires: [{ model: 'sandbox.SandboxTag', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'sandbox.SandboxTag',},
   }),
   defineRoute('sandbox.route.terminology_list', {
@@ -149,7 +189,9 @@ export const sandboxRoutes: RouteRecordRaw[] = [
     path: 'web/terminology/sandbox',
     name: 'TranslationTermList_sandbox',
     component: terminologyListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: ['sandbox.action.translation_term_edit'],
+    requires: [{ model: 'sandbox.TranslationTerm', method: 'Search' }, { model: 'sandbox.TranslationTerm', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'sandbox', pageKind: 'collection', model: 'sandbox.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'sandbox' },},
   }),
   defineRoute('sandbox.route.property_definition_list', {
@@ -158,7 +200,14 @@ export const sandboxRoutes: RouteRecordRaw[] = [
     path: 'web/property-definitions/sandbox',
     name: 'PropertyDefinitionList_sandbox',
     component: propertyDefinitionListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'sandbox.action.property_definition_create',
+      'sandbox.action.property_definition_edit',
+      'sandbox.action.property_definition_delete',
+      'sandbox.action.property_definition_copy',
+    ],
+    requires: [{ model: 'sandbox.PropertyDefinition', method: 'Search' }, { model: 'sandbox.PropertyDefinition', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'sandbox', pageKind: 'collection', model: 'sandbox.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'sandbox' },},
   }),
   defineRoute('sandbox.route.field_default_list', {
@@ -167,7 +216,14 @@ export const sandboxRoutes: RouteRecordRaw[] = [
     path: 'web/field-defaults/sandbox',
     name: 'FieldDefaultList_sandbox',
     component: fieldDefaultListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'sandbox.action.field_default_create',
+      'sandbox.action.field_default_edit',
+      'sandbox.action.field_default_delete',
+      'sandbox.action.field_default_copy',
+    ],
+    requires: [{ model: 'sandbox.FieldDefault', method: 'Search' }, { model: 'sandbox.FieldDefault', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'sandbox', pageKind: 'collection', model: 'sandbox.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'sandbox' },},
   }),
   defineRoute('sandbox.route.app_setting_list', {
@@ -176,7 +232,14 @@ export const sandboxRoutes: RouteRecordRaw[] = [
     path: 'web/app-settings/sandbox',
     name: 'AppSettingList_sandbox',
     component: () => import('../pages/SandboxAppSettingList.vue'),
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'sandbox.action.app_setting_create',
+      'sandbox.action.app_setting_edit',
+      'sandbox.action.app_setting_delete',
+      'sandbox.action.app_setting_copy',
+    ],
+    requires: [{ model: 'sandbox.AppSetting', method: 'Search' }, { model: 'sandbox.AppSetting', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: {
       requiresAuth: true,
       appSettingApplication: 'sandbox',
@@ -192,11 +255,119 @@ export const sandboxRoutes: RouteRecordRaw[] = [
     path: 'sandbox/settings',
     name: 'SandboxSettings',
     component: () => import('../pages/SandboxSettings.vue'),
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: {
       keepAlive: true,
       requiresAuth: true,
       viewKind: 'settings',
     },
   }),
+  defineRoute('sandbox.route.property_definition_create', {
+    sequence: 51,
+    title: _lt('New Property Definition'),
+    path: 'web/property-definitions/sandbox/new',
+    name: 'PropertyDefinitionCreate_sandbox',
+    component: propertyDefinitionFormComponent,
+    actions: [
+      'sandbox.action.property_definition_create',
+      'sandbox.action.property_definition_edit',
+      'sandbox.action.property_definition_delete',
+      'sandbox.action.property_definition_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'sandbox', pageKind: 'create', model: 'sandbox.PropertyDefinition', modelRouteScope: { application: 'sandbox' } },
+  }),
+  defineRoute('sandbox.route.property_definition_detail', {
+    sequence: 52,
+    title: _lt('Property Definition'),
+    path: 'web/property-definitions/sandbox/:id',
+    name: 'PropertyDefinitionDetail_sandbox',
+    component: propertyDefinitionFormComponent,
+    actions: [
+      'sandbox.action.property_definition_create',
+      'sandbox.action.property_definition_edit',
+      'sandbox.action.property_definition_delete',
+      'sandbox.action.property_definition_copy',
+    ],
+    requires: [{ model: 'sandbox.PropertyDefinition', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'sandbox', pageKind: 'record', model: 'sandbox.PropertyDefinition', modelRouteScope: { application: 'sandbox' } },
+  }),
+
+  defineRoute('sandbox.route.field_default_create', {
+    sequence: 61,
+    title: _lt('New Field Default'),
+    path: 'web/field-defaults/sandbox/new',
+    name: 'FieldDefaultCreate_sandbox',
+    component: fieldDefaultFormComponent,
+    actions: [
+      'sandbox.action.field_default_create',
+      'sandbox.action.field_default_edit',
+      'sandbox.action.field_default_delete',
+      'sandbox.action.field_default_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, fieldDefaultApplication: 'sandbox', pageKind: 'create', model: 'sandbox.FieldDefault', modelRouteScope: { application: 'sandbox' } },
+  }),
+  defineRoute('sandbox.route.field_default_detail', {
+    sequence: 62,
+    title: _lt('Field Default'),
+    path: 'web/field-defaults/sandbox/:id',
+    name: 'FieldDefaultDetail_sandbox',
+    component: fieldDefaultFormComponent,
+    actions: [
+      'sandbox.action.field_default_create',
+      'sandbox.action.field_default_edit',
+      'sandbox.action.field_default_delete',
+      'sandbox.action.field_default_copy',
+    ],
+    requires: [{ model: 'sandbox.FieldDefault', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, fieldDefaultApplication: 'sandbox', pageKind: 'record', model: 'sandbox.FieldDefault', modelRouteScope: { application: 'sandbox' } },
+  }),
+
+  defineRoute('sandbox.route.app_setting_create', {
+    sequence: 71,
+    title: _lt('New Parameter'),
+    path: 'web/app-settings/sandbox/new',
+    name: 'AppSettingCreate_sandbox',
+    component: appSettingFormComponent,
+    actions: [
+      'sandbox.action.app_setting_create',
+      'sandbox.action.app_setting_edit',
+      'sandbox.action.app_setting_delete',
+      'sandbox.action.app_setting_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, appSettingApplication: 'sandbox', pageKind: 'create', model: 'sandbox.AppSetting', modelRouteScope: { application: 'sandbox' } },
+  }),
+  defineRoute('sandbox.route.app_setting_detail', {
+    sequence: 72,
+    title: _lt('Parameter'),
+    path: 'web/app-settings/sandbox/:id',
+    name: 'AppSettingDetail_sandbox',
+    component: appSettingFormComponent,
+    actions: [
+      'sandbox.action.app_setting_create',
+      'sandbox.action.app_setting_edit',
+      'sandbox.action.app_setting_delete',
+      'sandbox.action.app_setting_copy',
+    ],
+    requires: [{ model: 'sandbox.AppSetting', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, appSettingApplication: 'sandbox', pageKind: 'record', model: 'sandbox.AppSetting', modelRouteScope: { application: 'sandbox' } },
+  }),
+
+  defineRoute('sandbox.route.terminology_detail', {
+    sequence: 60,
+    title: _lt('Translation Details'),
+    path: 'web/terminology/sandbox/:id',
+    name: 'TranslationTermDetail_sandbox',
+    component: terminologyDetailComponent,
+    actions: ['sandbox.action.translation_term_edit'],
+    requires: [{ model: 'sandbox.TranslationTerm', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, terminologyApplication: 'sandbox', pageKind: 'record', model: 'sandbox.TranslationTerm', modelRouteScope: { application: 'sandbox' } },
+  }),
+
 ];

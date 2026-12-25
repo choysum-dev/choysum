@@ -60,6 +60,8 @@ type UiResourceDecl struct {
 	Requires     []string
 	ParentMenu   string
 	Path         string
+	PageKind     string
+	Model        string
 	Actions      []string
 	DefaultRoles []string
 	Override     bool

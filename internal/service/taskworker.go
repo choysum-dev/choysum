@@ -313,8 +313,8 @@ func (s taskExecutionStore) isCancelRequestedViaTask(ctx context.Context, jobId 
 
 	reqMsg := serviceCodec.newMessage(md.Input())
 	request := map[string]any{
-		"job_id": jobId,
-		"fields": []string{"CancelRequestedAt", "Status"},
+		"jobId":  jobId,
+		"fields": []any{"CancelRequestedAt", "Status"},
 	}
 	if err := serviceCodec.mapToMessage(request, reqMsg); err != nil {
 		return false, false
@@ -342,21 +342,16 @@ func (s taskExecutionStore) isCancelRequestedViaTask(ctx context.Context, jobId 
 	if err != nil {
 		return false, false
 	}
-	jobMap := out
-	if inner, ok := out["job"].(map[string]any); ok {
-		jobMap = inner
+	jobMap, _ := out["result"].(map[string]any)
+	if jobMap == nil {
+		return false, true
 	}
-	if v, ok := jobMap["cancel_requested_at"]; ok {
+	if v, ok := jobMap["CancelRequestedAt"]; ok {
 		if hasTimestampValue(v) {
 			return true, true
 		}
 	}
-	if v, ok := jobMap["cancelRequestedAt"]; ok {
-		if hasTimestampValue(v) {
-			return true, true
-		}
-	}
-	if statusVal, ok := jobMap["status"]; ok {
+	if statusVal, ok := jobMap["Status"]; ok {
 		if statusStr := strings.TrimSpace(fmt.Sprintf("%v", statusVal)); strings.EqualFold(statusStr, "cancelled") {
 			return true, true
 		}

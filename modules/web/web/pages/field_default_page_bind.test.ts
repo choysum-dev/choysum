@@ -31,7 +31,17 @@ test('resolveFieldDefaultListApplication prefers meta then param then path', () 
   expect(resolveFieldDefaultListApplication({ meta: {}, params: {}, path: '/x' })).toBe('');
 });
 
-test('resolveFieldDefaultDetailApplication reads params.application', () => {
+test('resolveFieldDefaultDetailApplication prefers meta then param then path', () => {
+  expect(
+    resolveFieldDefaultDetailApplication({
+      meta: { fieldDefaultApplication: 'auth' },
+      params: {},
+      path: '/web/field-defaults/web/new',
+    })
+  ).toBe('auth');
   expect(resolveFieldDefaultDetailApplication({ params: { application: 'meta' } })).toBe('meta');
+  expect(
+    resolveFieldDefaultDetailApplication({ params: {}, path: '/web/field-defaults/sandbox/x' })
+  ).toBe('sandbox');
   expect(resolveFieldDefaultDetailApplication({ params: { application: '  ' } })).toBe('');
 });

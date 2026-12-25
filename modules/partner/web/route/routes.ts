@@ -3,8 +3,13 @@
 
 import type { RouteRecordRaw } from 'vue-router';
 import { defineRoute } from '@/core/web/resource';
+import '../views/settings_actions';
 import { createTranslate } from '@/web/web/i18n';
 import {
+  terminologyDetailComponent,
+  appSettingFormComponent,
+  fieldDefaultFormComponent,
+  propertyDefinitionFormComponent,
   appSettingListComponent,
   fieldDefaultListComponent,
   propertyDefinitionListComponent,
@@ -31,6 +36,8 @@ export const partnerRoutes: RouteRecordRaw[] = [
       'partner.action.partner_copy',
       'partner.action.partner_open_detail',
     ],
+    requires: [{ model: 'partner.Partner', method: 'Search' }, { model: 'partner.Partner', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'partner.Partner', viewKind: 'list',},
   }),
   defineRoute('partner.route.partner_detail', {
@@ -40,6 +47,8 @@ export const partnerRoutes: RouteRecordRaw[] = [
     name: 'PartnerDetail',
     component: () => import('../pages/Partner.vue'),
     actions: ['partner.action.partner_create', 'partner.action.partner_edit', 'partner.action.partner_delete', 'partner.action.partner_restore', 'partner.action.partner_copy'],
+    requires: [{ model: 'partner.Partner', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'partner.Partner',},
   }),
   defineRoute('partner.route.partner_create', {
@@ -49,6 +58,7 @@ export const partnerRoutes: RouteRecordRaw[] = [
     name: 'PartnerCreate',
     component: () => import('../pages/Partner.vue'),
     actions: ['partner.action.partner_create', 'partner.action.partner_edit', 'partner.action.partner_delete', 'partner.action.partner_restore', 'partner.action.partner_copy'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'partner.Partner',},
   }),
   defineRoute('partner.route.terminology_list', {
@@ -57,7 +67,9 @@ export const partnerRoutes: RouteRecordRaw[] = [
     path: 'web/terminology/partner',
     name: 'TranslationTermList_partner',
     component: terminologyListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: ['partner.action.translation_term_edit'],
+    requires: [{ model: 'partner.TranslationTerm', method: 'Search' }, { model: 'partner.TranslationTerm', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'partner', pageKind: 'collection', model: 'partner.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
   defineRoute('partner.route.property_definition_list', {
@@ -66,7 +78,14 @@ export const partnerRoutes: RouteRecordRaw[] = [
     path: 'web/property-definitions/partner',
     name: 'PropertyDefinitionList_partner',
     component: propertyDefinitionListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'partner.action.property_definition_create',
+      'partner.action.property_definition_edit',
+      'partner.action.property_definition_delete',
+      'partner.action.property_definition_copy',
+    ],
+    requires: [{ model: 'partner.PropertyDefinition', method: 'Search' }, { model: 'partner.PropertyDefinition', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, propertyDefinitionApplication: 'partner', pageKind: 'collection', model: 'partner.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
   defineRoute('partner.route.field_default_list', {
@@ -75,7 +94,14 @@ export const partnerRoutes: RouteRecordRaw[] = [
     path: 'web/field-defaults/partner',
     name: 'FieldDefaultList_partner',
     component: fieldDefaultListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'partner.action.field_default_create',
+      'partner.action.field_default_edit',
+      'partner.action.field_default_delete',
+      'partner.action.field_default_copy',
+    ],
+    requires: [{ model: 'partner.FieldDefault', method: 'Search' }, { model: 'partner.FieldDefault', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, fieldDefaultApplication: 'partner', pageKind: 'collection', model: 'partner.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
   defineRoute('partner.route.app_setting_list', {
@@ -84,7 +110,122 @@ export const partnerRoutes: RouteRecordRaw[] = [
     path: 'web/app-settings/partner',
     name: 'AppSettingList_partner',
     component: appSettingListComponent,
-    defaultRoles: ['sys.admin'],
+    actions: [
+      'partner.action.app_setting_create',
+      'partner.action.app_setting_edit',
+      'partner.action.app_setting_delete',
+      'partner.action.app_setting_copy',
+    ],
+    requires: [{ model: 'partner.AppSetting', method: 'Search' }, { model: 'partner.AppSetting', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'partner', pageKind: 'collection', model: 'partner.AppSetting', viewKind: 'list', modelRouteScope: { application: 'partner' },},
   }),
+  defineRoute('partner.route.property_definition_create', {
+    sequence: 51,
+    title: _lt('New Property Definition'),
+    path: 'web/property-definitions/partner/new',
+    name: 'PropertyDefinitionCreate_partner',
+    component: propertyDefinitionFormComponent,
+    actions: [
+      'partner.action.property_definition_create',
+      'partner.action.property_definition_edit',
+      'partner.action.property_definition_delete',
+      'partner.action.property_definition_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'partner', pageKind: 'create', model: 'partner.PropertyDefinition', modelRouteScope: { application: 'partner' } },
+  }),
+  defineRoute('partner.route.property_definition_detail', {
+    sequence: 52,
+    title: _lt('Property Definition'),
+    path: 'web/property-definitions/partner/:id',
+    name: 'PropertyDefinitionDetail_partner',
+    component: propertyDefinitionFormComponent,
+    actions: [
+      'partner.action.property_definition_create',
+      'partner.action.property_definition_edit',
+      'partner.action.property_definition_delete',
+      'partner.action.property_definition_copy',
+    ],
+    requires: [{ model: 'partner.PropertyDefinition', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'partner', pageKind: 'record', model: 'partner.PropertyDefinition', modelRouteScope: { application: 'partner' } },
+  }),
+
+  defineRoute('partner.route.field_default_create', {
+    sequence: 61,
+    title: _lt('New Field Default'),
+    path: 'web/field-defaults/partner/new',
+    name: 'FieldDefaultCreate_partner',
+    component: fieldDefaultFormComponent,
+    actions: [
+      'partner.action.field_default_create',
+      'partner.action.field_default_edit',
+      'partner.action.field_default_delete',
+      'partner.action.field_default_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, fieldDefaultApplication: 'partner', pageKind: 'create', model: 'partner.FieldDefault', modelRouteScope: { application: 'partner' } },
+  }),
+  defineRoute('partner.route.field_default_detail', {
+    sequence: 62,
+    title: _lt('Field Default'),
+    path: 'web/field-defaults/partner/:id',
+    name: 'FieldDefaultDetail_partner',
+    component: fieldDefaultFormComponent,
+    actions: [
+      'partner.action.field_default_create',
+      'partner.action.field_default_edit',
+      'partner.action.field_default_delete',
+      'partner.action.field_default_copy',
+    ],
+    requires: [{ model: 'partner.FieldDefault', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, fieldDefaultApplication: 'partner', pageKind: 'record', model: 'partner.FieldDefault', modelRouteScope: { application: 'partner' } },
+  }),
+
+  defineRoute('partner.route.app_setting_create', {
+    sequence: 71,
+    title: _lt('New Parameter'),
+    path: 'web/app-settings/partner/new',
+    name: 'AppSettingCreate_partner',
+    component: appSettingFormComponent,
+    actions: [
+      'partner.action.app_setting_create',
+      'partner.action.app_setting_edit',
+      'partner.action.app_setting_delete',
+      'partner.action.app_setting_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, appSettingApplication: 'partner', pageKind: 'create', model: 'partner.AppSetting', modelRouteScope: { application: 'partner' } },
+  }),
+  defineRoute('partner.route.app_setting_detail', {
+    sequence: 72,
+    title: _lt('Parameter'),
+    path: 'web/app-settings/partner/:id',
+    name: 'AppSettingDetail_partner',
+    component: appSettingFormComponent,
+    actions: [
+      'partner.action.app_setting_create',
+      'partner.action.app_setting_edit',
+      'partner.action.app_setting_delete',
+      'partner.action.app_setting_copy',
+    ],
+    requires: [{ model: 'partner.AppSetting', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, appSettingApplication: 'partner', pageKind: 'record', model: 'partner.AppSetting', modelRouteScope: { application: 'partner' } },
+  }),
+
+  defineRoute('partner.route.terminology_detail', {
+    sequence: 60,
+    title: _lt('Translation Details'),
+    path: 'web/terminology/partner/:id',
+    name: 'TranslationTermDetail_partner',
+    component: terminologyDetailComponent,
+    actions: ['partner.action.translation_term_edit'],
+    requires: [{ model: 'partner.TranslationTerm', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, terminologyApplication: 'partner', pageKind: 'record', model: 'partner.TranslationTerm', modelRouteScope: { application: 'partner' } },
+  }),
+
 ];

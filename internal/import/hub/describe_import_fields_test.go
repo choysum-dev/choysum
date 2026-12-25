@@ -34,7 +34,7 @@ func TestDescribeImportFields(t *testing.T) {
 		}
 	}
 
-	h := New(Deps{RuntimeScope: runtimeScope})
+	h := New(withAllowACL(Deps{RuntimeScope: runtimeScope}))
 	ctx := authCtx(t)
 	resp, err := h.DescribeImportFields(ctx, &importpb.DescribeImportFieldsRequest{Model: "partner.Partner"})
 	if err != nil {
@@ -49,7 +49,7 @@ func TestDescribeImportFields(t *testing.T) {
 }
 
 func TestDescribeImportFieldsRequiresModel(t *testing.T) {
-	h := New(Deps{RuntimeScope: newHubTestScope(t)})
+	h := New(withAllowACL(Deps{RuntimeScope: newHubTestScope(t)}))
 	ctx := authCtx(t)
 	_, err := h.DescribeImportFields(ctx, &importpb.DescribeImportFieldsRequest{})
 	if err == nil || status.Code(err) != codes.InvalidArgument {
@@ -67,7 +67,7 @@ func TestDescribeImportFieldsUnsupportedModel(t *testing.T) {
 	if err := db.Create(model).Error; err != nil {
 		t.Fatalf("seed currency model: %v", err)
 	}
-	h := New(Deps{RuntimeScope: runtimeScope})
+	h := New(withAllowACL(Deps{RuntimeScope: runtimeScope}))
 	ctx := authCtx(t)
 	// Models without curated defaults still describe the field tree (empty DefaultFields).
 	resp, err := h.DescribeImportFields(ctx, &importpb.DescribeImportFieldsRequest{Model: "base.Currency"})

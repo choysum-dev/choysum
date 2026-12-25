@@ -5,6 +5,7 @@ package vueparser
 
 import (
 	"errors"
+	"os"
 
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
 	tscore "github.com/buke/typescript-go-internal/v7/pkg/core"
@@ -26,7 +27,7 @@ defineRoute('auth.route.user_list', {
 	path: '/users',
 	defaultRoles: ['admin', "manager"],
 	override: true,
-	meta: { pageTitle: 'Users', requiresAuth: true },
+	meta: { pageTitle: 'Users', requiresAuth: true, pageKind: 'collection', model: 'auth.User' },
 })
 
 defineMenu('auth.menu.management', {
@@ -77,6 +78,9 @@ defineModelActions('auth.User', {
 	if route.Path != "/users" || !route.Override {
 		t.Fatalf("unexpected route path/override: %#v", route)
 	}
+	if route.PageKind != "collection" || route.Model != "auth.User" {
+		t.Fatalf("unexpected route pageKind/model: %#v", route)
+	}
 	if len(route.DefaultRoles) != 2 || route.DefaultRoles[0] != "admin" || route.DefaultRoles[1] != "manager" {
 		t.Fatalf("unexpected route default roles: %#v", route.DefaultRoles)
 	}
@@ -103,7 +107,7 @@ defineModelActions('auth.User', {
 	if editAction == nil || editAction.Title != "Edit User" {
 		t.Fatalf("unexpected edit model action: %#v", editAction)
 	}
-	if len(editAction.Requires) != 1 || editAction.Requires[0] != "rpc:/auth.User/Update" {
+	if len(editAction.Requires) != 1 || editAction.Requires[0] != "rpc:/auth.User/UpdateById" {
 		t.Fatalf("unexpected edit model action requires: %#v", editAction.Requires)
 	}
 	if declByID["auth.action.user_delete"] != nil || declByID["auth.action.user_copy"] != nil {
@@ -113,7 +117,7 @@ defineModelActions('auth.User', {
 	if restoreAction == nil || restoreAction.Title != "Restore User" {
 		t.Fatalf("unexpected restore model action: %#v", restoreAction)
 	}
-	if len(restoreAction.Requires) != 1 || restoreAction.Requires[0] != "rpc:/auth.User/Restore" {
+	if len(restoreAction.Requires) != 2 || restoreAction.Requires[0] != "rpc:/auth.User/Restore" || restoreAction.Requires[1] != "rpc:/auth.User/RestoreById" {
 		t.Fatalf("unexpected restore model action requires: %#v", restoreAction.Requires)
 	}
 
@@ -389,6 +393,15 @@ func TestUiResourceHelperFunctions(t *testing.T) {
 	}
 	if requires := requiresForModelAction("auth", "User", "create"); len(requires) != 1 || requires[0] != "rpc:/auth.User/Create" {
 		t.Fatalf("requiresForModelAction(create) = %#v", requires)
+	}
+	if requires := requiresForModelAction("auth", "User", "edit"); len(requires) != 1 || requires[0] != "rpc:/auth.User/UpdateById" {
+		t.Fatalf("requiresForModelAction(edit) = %#v", requires)
+	}
+	if requires := requiresForModelAction("auth", "User", "delete"); len(requires) != 2 || requires[0] != "rpc:/auth.User/Delete" || requires[1] != "rpc:/auth.User/DeleteById" {
+		t.Fatalf("requiresForModelAction(delete) = %#v", requires)
+	}
+	if requires := requiresForModelAction("auth", "User", "restore"); len(requires) != 2 || requires[0] != "rpc:/auth.User/Restore" || requires[1] != "rpc:/auth.User/RestoreById" {
+		t.Fatalf("requiresForModelAction(restore) = %#v", requires)
 	}
 
 	if got := uiTypeByFactory("defineMenu"); got != parser.UiResourceTypeMenu {
@@ -1215,4 +1228,236 @@ func TestFillUiDeclFromOptions_SkipsUnnamedProperty(t *testing.T) {
 	if len(issues) != 0 || len(decls) != 1 || decls[0].Title != "Menu" {
 		t.Fatalf("decls=%#v issues=%#v", decls, issues)
 	}
+}
+
+func TestCollectUiResourceDecls_TitleAfterLeadingComment(t *testing.T) {
+	source := `
+defineMenu('auth.menu.settings_app', {
+	// Settings app row is the application id; do not wrap in _lt.
+	title: 'auth',
+	parentMenu: 'web.menu.settings',
+})
+`
+	decls, issues := collectUiResourceDecls(filepath.Join("modules", "auth", "web", "menu", "menus.ts"), source)
+	if len(issues) != 0 || len(decls) != 1 {
+		t.Fatalf("decls=%#v issues=%#v", decls, issues)
+	}
+	if decls[0].Title != "auth" {
+		t.Fatalf("commented title = %q, want auth", decls[0].Title)
+	}
+}
+
+func TestCollectUiResourceDecls_ImportedTitleConst(t *testing.T) {
+	dir := t.TempDir()
+	titlesPath := filepath.Join(dir, "titles.ts")
+	menusPath := filepath.Join(dir, "menus.ts")
+	if err := os.WriteFile(titlesPath, []byte(`
+import { createTranslate } from '@/web/web/i18n';
+const { _lt } = createTranslate('partner', { scope: 'web/menu/menus' });
+export const partnerRootMenuTitle = _lt('Partner Management');
+export const partnerListMenuTitle = _lt('Partner List');
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	source := `
+import { partnerListMenuTitle, partnerRootMenuTitle } from './titles';
+defineMenu('partner.menu.root', {
+  title: partnerRootMenuTitle,
+  children: [
+    defineMenu('partner.menu.partner_list', {
+      title: partnerListMenuTitle,
+      path: '/partner/partners',
+    }),
+  ],
+});
+`
+	if err := os.WriteFile(menusPath, []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	decls, issues := collectUiResourceDecls(menusPath, source)
+	if len(issues) != 0 {
+		t.Fatalf("issues=%#v", issues)
+	}
+	byID := map[string]*parser.UiResourceDecl{}
+	for _, decl := range decls {
+		if decl != nil {
+			byID[decl.ID] = decl
+		}
+	}
+	root := byID["partner.menu.root"]
+	if root == nil || root.Title != "Partner Management" || root.TitleText == nil || root.TitleText.Src != "Partner Management" {
+		t.Fatalf("root=%#v", root)
+	}
+	leaf := byID["partner.menu.partner_list"]
+	if leaf == nil || leaf.Title != "Partner List" || leaf.TitleText == nil || leaf.TitleText.Src != "Partner List" {
+		t.Fatalf("leaf=%#v", leaf)
+	}
+}
+
+func TestResolveTitleExprAndTitleIdentHelpers(t *testing.T) {
+	ctx := &uiParseCtx{ownerModule: "auth", bindings: parser.ParseTranslateBindings("")}
+	if _, _, ok := ctx.resolveTitleExpr(`pageTitle + 1`); ok {
+		t.Fatal("non-ident title expr should fail")
+	}
+	ctx.source = `const KnownTitle = 'Known'`
+	if _, _, ok := ctx.resolveTitleExpr("MissingTitle"); ok {
+		t.Fatal("unknown ident should fail")
+	}
+	if title, _, ok := ctx.resolveTitleExpr("KnownTitle,"); !ok || title != "Known" {
+		t.Fatalf("local ident title = %q ok=%v", title, ok)
+	}
+
+	empty := &uiParseCtx{source: `const LocalTitle = 'Local'`}
+	empty.loadTitleIdents()
+	if empty.titleIdents["LocalTitle"].title != "Local" {
+		t.Fatalf("empty path titles = %#v", empty.titleIdents)
+	}
+	empty.loadTitleIdents()
+
+	collectTitleIdents(`const X = 'Y'`, "auth", nil, nil)
+	into := map[string]parsedTitleIdent{}
+	collectTitleIdents("const BadTitle = 123\nconst GoodTitle = 'Good'", "auth", nil, into)
+	if into["GoodTitle"].title != "Good" {
+		t.Fatalf("collectTitleIdents = %#v", into)
+	}
+	if _, ok := into["BadTitle"]; ok {
+		t.Fatal("unparsable title const must be skipped")
+	}
+
+	if local, exported := parseNamedImportSpec(""); local != "" || exported != "" {
+		t.Fatalf("empty spec = %q %q", local, exported)
+	}
+	if local, exported := parseNamedImportSpec("type partnerRootMenuTitle"); local != "" || exported != "" {
+		t.Fatalf("type import spec = %q %q", local, exported)
+	}
+	if local, exported := parseNamedImportSpec("partnerRootMenuTitle as RootTitle"); local != "RootTitle" || exported != "partnerRootMenuTitle" {
+		t.Fatalf("alias spec = %q %q", local, exported)
+	}
+	if local, exported := parseNamedImportSpec("1bad as Title"); local != "" || exported != "" {
+		t.Fatalf("invalid ident spec = %q %q", local, exported)
+	}
+
+	dir := t.TempDir()
+	if got := resolveRelativeModuleFile(dir, ""); got != "" {
+		t.Fatalf("empty spec path = %q", got)
+	}
+	if got := resolveRelativeModuleFile(dir, "./missing"); got != "" {
+		t.Fatalf("missing module path = %q", got)
+	}
+	tsPath := filepath.Join(dir, "titles.ts")
+	if err := os.WriteFile(tsPath, []byte("export const A = 'A'\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := resolveRelativeModuleFile(dir, "./titles.ts"); got != tsPath {
+		t.Fatalf(".ts suffix path = %q, want %q", got, tsPath)
+	}
+	if got := resolveRelativeModuleFile(dir, "./titles"); got != tsPath {
+		t.Fatalf("unsuffixed path = %q, want %q", got, tsPath)
+	}
+	jsPath := filepath.Join(dir, "legacy.js")
+	if err := os.WriteFile(jsPath, []byte("export const B = 'B'\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := resolveRelativeModuleFile(dir, "./legacy.js"); got != jsPath {
+		t.Fatalf(".js suffix path = %q, want %q", got, jsPath)
+	}
+}
+
+func TestLoadTitleIdentsImportResolution(t *testing.T) {
+	dir := t.TempDir()
+	titlesPath := filepath.Join(dir, "titles.ts")
+	if err := os.WriteFile(titlesPath, []byte(`
+import { createTranslate } from '@/web/web/i18n';
+const { _lt } = createTranslate('partner', { scope: 'web/menu/menus' });
+export const partnerRootMenuTitle = _lt('Partner Management');
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	relDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(relDir, "titles.ts"), []byte("export const RelTitle = 'Relative'\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(relDir, "menus.ts"), []byte("import { RelTitle } from './titles'\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(relDir)
+	relCtx := &uiParseCtx{
+		sourcePath:  "menus.ts",
+		source:      "import { RelTitle } from './titles'\n",
+		ownerModule: "web",
+	}
+	relCtx.loadTitleIdents()
+	if relCtx.titleIdents["RelTitle"].title != "Relative" {
+		t.Fatalf("relative path import = %#v", relCtx.titleIdents)
+	}
+
+	missing := &uiParseCtx{
+		sourcePath: filepath.Join(dir, "menus.ts"),
+		source:     "import { GhostTitle } from './missing'\n",
+	}
+	missing.loadTitleIdents()
+	if _, ok := missing.titleIdents["GhostTitle"]; ok {
+		t.Fatal("missing import file must not seed titles")
+	}
+
+	locked := filepath.Join(dir, "locked.ts")
+	if err := os.WriteFile(locked, []byte("export const LockedTitle = 'Locked'\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(locked, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o644) })
+	unread := &uiParseCtx{
+		sourcePath: filepath.Join(dir, "menus.ts"),
+		source:     "import { LockedTitle } from './locked'\n",
+	}
+	unread.loadTitleIdents()
+	if _, ok := unread.titleIdents["LockedTitle"]; ok {
+		t.Fatal("unreadable import must not seed titles")
+	}
+
+	alias := &uiParseCtx{
+		sourcePath:  filepath.Join("modules", "partner", "web", "menus.ts"),
+		source:      "import { partnerRootMenuTitle as RootTitle, type SkipTitle, } from './titles'\n",
+		ownerModule: "partner",
+	}
+	// Rewrite import to the temp titles file next to an absolute menus path.
+	alias.sourcePath = filepath.Join(dir, "menus.ts")
+	alias.loadTitleIdents()
+	if alias.titleIdents["RootTitle"].title != "Partner Management" {
+		t.Fatalf("alias import = %#v", alias.titleIdents)
+	}
+	if _, ok := alias.titleIdents["SkipTitle"]; ok {
+		t.Fatal("type import must be skipped")
+	}
+
+	fallbackOwner := &uiParseCtx{
+		sourcePath:  filepath.Join(dir, "menus.ts"),
+		source:      "import { partnerRootMenuTitle } from './titles'\n",
+		ownerModule: "partner",
+	}
+	fallbackOwner.loadTitleIdents()
+	if fallbackOwner.titleIdents["partnerRootMenuTitle"].title != "Partner Management" {
+		t.Fatalf("owner fallback from ctx = %#v", fallbackOwner.titleIdents)
+	}
+
+	fallbackBindings := &uiParseCtx{
+		sourcePath: filepath.Join(dir, "menus.ts"),
+		source:     "import { partnerRootMenuTitle } from './titles'\n",
+	}
+	fallbackBindings.loadTitleIdents()
+	if fallbackBindings.titleIdents["partnerRootMenuTitle"].title != "Partner Management" {
+		t.Fatalf("owner fallback from imported bindings = %#v", fallbackBindings.titleIdents)
+	}
+
+	prevAbs := uiResourceAbsPathFn
+	t.Cleanup(func() { uiResourceAbsPathFn = prevAbs })
+	uiResourceAbsPathFn = func(string) (string, error) { return "", os.ErrInvalid }
+	absFail := &uiParseCtx{
+		sourcePath: "rel/menus.ts",
+		source:     "import { RelTitle } from './titles'\n",
+	}
+	absFail.loadTitleIdents()
 }

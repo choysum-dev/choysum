@@ -11,25 +11,34 @@ adding or moving records in `modules/**/data/**/*.json` or
    `base.Company` → `modules/base/data`).
 2. **Domain-targeted authz** (`RoleRecordRule` / `RoleFieldRule` /
    `RoleMethodAccess` scoped to a **domain model** via `MetaModelId` /
-   `modelRef`, or a **domain-owned** logical name) belongs in that **domain
-   module**. Use `application: "auth"`; `module` / xml_id stay under the
-   applying module (example: `web/data/bootstrap.json` → `web.rrr_…` for
-   `web.UserFilter`).
-3. **Platform roles, global break-glass, and platform LogicalModel default
-   packs** stay in `modules/auth/data`: `base.user` / `sys.admin` / optional
-   `terminology.editor` role shell, global RR/FR/RMA/RUI, auth User/Token/Session
-   packs, and cross-app logical defaults for `FieldDefault` / `AppSetting` (same
-   registry as core’s `registerLogicalModelName`). TranslationTerm editing
-   defaults to **sys.admin** (no global LogicalModel gift pack); platform terms
-   are `core.TranslationTerm`.
+   `modelRef`) belongs in that **domain module**. Use `application: "auth"`;
+   `module` / xml_id stay under the applying module (example:
+   `web/data/bootstrap.json` → `web.rrr_…` for `web.UserFilter`).
+3. **Platform roles, global break-glass, and platform ACL policy** stay
+   with `auth`: `auth.user` / `auth.admin` roles, global RR/FR/RMA/RUI, and auth
+   User/Token/Session packs live in
+   `modules/auth/data`. Core catalogs the per-app platform model names;
+   auth keeps grant policy in `modules/auth/data/platform_acl.json`
+   (`role × model × action × Allow`) for `auth.user` on `FieldDefault` /
+   `PropertyDefinition` (FieldDefault Get + read; PropertyDefinition Search,
+   field read, and model-level record read). `base.Company` / `base.Language`
+   lookup grants live in auth bootstrap because `base` cannot seed authz.
+   That pack is **not** listed in `choysum.data`.
+   `auth.admin` relies on the global bootstrap RR/FR/RMA/RUI grants instead of
+   per-host platform rows. After `applyInitdata` in the install/upgrade commit,
+   Go expands the pack onto each host application through the existing
+   install_mode ORM path. Mapping xml_id `module` equals the host.
+   TranslationTerm editing defaults to **auth.admin** (no grant pack); platform
+   terms are `core.TranslationTerm`.
 4. Rule (2) requires the applying module to install **after** auth: it must
    `depends` on `auth`, and `auth` must **not** depend on it. Modules that auth
    already depends on (`base`, `meta`) cannot own domain authz init data without
-   a cycle — leave those app-level gift packs in auth (or use a future
-   late-apply mechanism).
+   a cycle — leave those app-level gift packs in auth. Platform isomorphic
+   models use the core catalog + auth grant policy + Go initdata expansion
+   instead of host bootstrap.
 5. **Do not** pile new **domain-model** RR/RFR/RMA into `auth/data`. Prefer the
    UserFilter pattern under the domain module’s `data/bootstrap.json`. Platform
-   logical defaults (rule 3) are the exception and belong in auth.
+   isomorphic grants belong in the auth grant policy, not domain bootstrap.
 
 Do **not** add `web` to domain `depends`. The install/upgrade planner
 auto-includes the web SPA shell when a module declares `entryPoints.web` (opt
@@ -52,6 +61,9 @@ covered in [module-layout](./module-layout.md).
 | Demo | `choysum.demo` → `demo/**/*.json` | Only with `--with-demo` | Sample partners/orders/sandbox kitchen-sink rows that illustrate UI — safe to omit in production-like installs |
 
 - Do **not** put demo-only sample noise in `data/bootstrap.json`.
+- Admin-tunable `AppSetting` defaults belong in bootstrap with `"noupdate": true`.
+  System markers written by a product verb are not pre-seeded. See
+  [`app-setting`](../../app-setting/SKILL.md).
 - Do **not** put required authz / admin Method Access only in `demo/` (fresh
   install without `--with-demo` would be broken).
 - Demo rows may `ref` bootstrap xml_ids; bootstrap must not depend on demo ids.
@@ -67,10 +79,10 @@ model surface** ([model-and-imd](./model-and-imd.md),
 
 | Check | Ask |
 | --- | --- |
-| Method Access ↔ verbs | Every interactive CRUD override, custom `public static` verb, and (when soft delete is on) `Restore` / `RestoreById` has an allow/deny RMA for the roles that should call it — not only Create/Update/Delete. |
+| Method Access ↔ verbs | Every interactive CRUD override, custom `public static` verb, and (when soft delete is on) `Restore` / `RestoreById` has an allow/deny RMA for the roles that should call it — not only Create/Update/Delete. A role deny only constrains that pack; stacking another role cannot lock a person by adding a deny role. Person-wide blocks use restrict / secret / company gates. |
 | Soft delete pair | Soft-delete models exposed in UI seed Delete **and** Restore method access (and UI `*_delete` / `*_restore` action ids — [web-resources](./web-resources.md)). Pure `softDelete: false` joins skip Restore. |
 | Record rules ↔ company | RR / company domain filters align with the model’s `companyField` and nullable “empty = global” product rule. |
-| Field rules ↔ writes | RFR must not force a whole-row field-rule bypass for a single protected column (e.g. hash); prefer column-scoped deny/allow, or write under an explicit install/internal path ([model-and-imd](./model-and-imd.md) CRUD bypasses). |
+| Field rules ↔ writes | RFR must not force a whole-row field-rule bypass for a single protected column. Mark hashes/secrets `@Field({ secret: true })` so interactive ORM denies them for every role; write those columns under an explicit install/internal path ([model-and-imd](./model-and-imd.md) CRUD bypasses). |
 | UI action ids | `defineAction` / `defineModelActions` ids used by List/Form match the RMA narrative for the same verb (create/edit/delete/restore/…). |
 | Workers | `Execute*` / cleaner / fan-out verbs stay off interactive role packs (service-api P5) — do not gift them on end-user roles. |
 

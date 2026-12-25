@@ -160,6 +160,10 @@ SPDX-License-Identifier: Apache-2.0
       </ChoySearchFit>
     </template>
 
+    <template v-if="slots.nav" #nav>
+      <slot name="nav" />
+    </template>
+
     <template #trailing>
       <div v-if="showPaginate && canMountPagination">
         <ChoyPagination

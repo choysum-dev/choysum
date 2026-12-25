@@ -34,7 +34,12 @@ export function getStringHelpers(dialect: DialectName, qb: unknown) {
     return sql.raw(`'${quoted}'`);
   };
 
-  const coalesceText = (expression: StringExpression) => fn.coalesce(expression, emptyLit);
+  // Postgres concat_ws/coalesce require matching types; CAST lets boolean/numeric
+  // DisplayName parts join with the empty-string fallback.
+  const asConcatText = (expression: StringExpression): StringExpression =>
+    isPostgres ? sql`CAST(${expression} AS text)` : expression;
+
+  const coalesceText = (expression: StringExpression) => fn.coalesce(asConcatText(expression), emptyLit);
 
   const concat = (...parts: Array<StringExpression | string>): StringExpression => {
     if (dialect === 'sqlite') {

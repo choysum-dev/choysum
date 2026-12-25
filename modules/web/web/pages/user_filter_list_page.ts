@@ -18,7 +18,7 @@ export type UserFilterListPageDeps = {
 
 /**
  * Settings → web Saved Filters list: fixed web.UserFilter store (Owner B/web).
- * Primary Favorites UX remains OSearch; this page is the sys.admin ledger.
+ * Primary Favorites UX remains OSearch; this page is the auth.admin ledger.
  */
 export function useUserFilterListPage(deps: UserFilterListPageDeps): {
   pageTitle: Ref<string>;

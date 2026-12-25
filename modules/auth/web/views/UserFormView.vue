@@ -8,6 +8,7 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="{ store, recordId, viewMode }"
     title-prop="Username"
     :action-ids="{ create: userActions.create, edit: userActions.edit, copy: userActions.copy, delete: userActions.delete }"
+    :can-action="canUserFormAction"
     v-on="$attrs"
   >
     <!-- Always mount when admin can set password on an existing user (Set vs Change label). -->
@@ -26,7 +27,13 @@ SPDX-License-Identifier: Apache-2.0
       </ChoyAction>
     </template>
 
-    <div data-anchor="choy.form.sheet" class="min-h-full">
+    <template #default="{ formData }">
+    <div
+      ref="sheetEl"
+      data-anchor="choy.form.sheet"
+      class="min-h-full"
+      :data-form-id="bindFormDraft(formData)"
+    >
       <!-- Sheet chrome (outside ChoySection): Header owns row; compact identity in #title. -->
       <div class="user-form-identity" data-testid="user-form-identity">
         <ChoyFormSheetHeader :emphasize-title="false">
@@ -48,46 +55,66 @@ SPDX-License-Identifier: Apache-2.0
                   :drag="false"
                   hide-label
                   hide-help
+                  :readonly="lockTechnicalUser"
                 />
               </div>
-              <div class="user-form-identity__fields min-w-0 w-full max-w-md flex-1">
-                <ChoyVarcharField
-                  :store="store"
-                  prop="Username"
-                  :rules="requiredRules"
-                  orientation="horizontal"
-                  hide-help
-                  :show-word-limit="false"
-                />
-                <ChoyVarcharField
-                  :store="store"
-                  prop="Email"
-                  orientation="horizontal"
-                  hide-help
-                  :show-word-limit="false"
-                />
-                <ChoyVarcharField
-                  :store="store"
-                  prop="Phone"
-                  orientation="horizontal"
-                  hide-help
-                  :show-word-limit="false"
-                />
-                <ChoyBooleanField
-                  :store="store"
-                  prop="IsActive"
-                  widget="switch"
-                  orientation="horizontal"
-                  hide-help
-                />
+              <div class="user-form-identity__fields min-w-0 w-full flex-1">
+                <ChoyGrid gap="lg">
+                  <ChoyCol :span="{ base: 12, md: 6, lg: 6 }">
+                    <ChoyVarcharField
+                      :store="store"
+                      prop="Username"
+                      :rules="requiredRules"
+                      orientation="horizontal"
+                      hide-help
+                      :show-word-limit="false"
+                      :readonly="lockTechnicalUser"
+                    />
+                    <ChoyVarcharField
+                      :store="store"
+                      prop="Phone"
+                      orientation="horizontal"
+                      hide-help
+                      :show-word-limit="false"
+                      :readonly="lockTechnicalUser"
+                    />
+                    <ChoyDatetimeField
+                      v-if="effectiveRecordId"
+                      :store="store"
+                      prop="LastLogin"
+                      orientation="horizontal"
+                      hide-help
+                      readonly
+                      data-testid="user-form-last-login"
+                    />
+                  </ChoyCol>
+                  <ChoyCol :span="{ base: 12, md: 6, lg: 6 }">
+                    <ChoyVarcharField
+                      :store="store"
+                      prop="Email"
+                      orientation="horizontal"
+                      hide-help
+                      :show-word-limit="false"
+                      :readonly="lockTechnicalUser"
+                    />
+                    <ChoyBooleanField
+                      :store="store"
+                      prop="IsActive"
+                      widget="switch"
+                      orientation="horizontal"
+                      hide-help
+                      :readonly="lockTechnicalUser"
+                    />
+                  </ChoyCol>
+                </ChoyGrid>
               </div>
             </div>
           </template>
-          <template v-if="effectiveRecordId" #stats>
+          <template v-if="effectiveRecordId && canManageUserAccess" #stats>
             <ChoyStatBox data-testid="user-form-identity-stats">
               <ChoyStatInfo
                 :store="store"
-                prop="Sessions"
+                prop="SessionCount"
                 :label="_t('Login Sessions')"
                 :icon="Monitor"
                 data-testid="user-form-stat-sessions"
@@ -95,7 +122,7 @@ SPDX-License-Identifier: Apache-2.0
               />
               <ChoyStatInfo
                 :store="store"
-                prop="Tokens"
+                prop="TokenCount"
                 :label="_t('Access Tokens')"
                 :icon="Hash"
                 data-testid="user-form-stat-tokens"
@@ -107,46 +134,20 @@ SPDX-License-Identifier: Apache-2.0
       </div>
 
       <ChoySection>
-        <ChoyTabs v-model="userDetailTab">
-          <ChoyTab :label="_t('Access')" value="access">
+        <ChoyTabs
+          v-model="userDetailTab"
+          :class="workspaceActive() ? 'user-form-tabs--workspace' : undefined"
+        >
+          <ChoyTab v-if="canManageUserAccess" :label="_t('Access')" value="access">
             <div class="flex flex-col gap-4">
-              <div class="space-y-1.5">
-                <div class="text-sm font-medium text-foreground">{{ _t('Companies') }}</div>
-                <ChoyGrid>
-                  <ChoyCol>
-                    <ChoyManyToOneIdField :store="store" prop="CompanyId" />
-                  </ChoyCol>
-                  <ChoyCol :span="12">
-                    <ChoyManyToManyIdsTagsField
-                      :store="store"
-                      prop="CompanyIds"
-                      :label="_t('Additional Companies')"
-                      :search-list="CompanyListView"
-                      :search-view-title="_t('Select Company')"
-                      :tag-label-field="['Name', 'DisplayName', 'Code', 'Id']"
-                      @tag-click="onCompanyTagClick as any"
-                    />
-                  </ChoyCol>
-                </ChoyGrid>
-              </div>
-              <div class="space-y-1.5">
-                <div class="text-sm font-medium text-foreground">{{ _t('Roles') }}</div>
-                <ChoyManyToManyField
-                  :store="store"
-                  prop="Roles"
-                  hide-label
-                  :search-list="RoleListView"
-                  :search-view-title="_t('Select Role')"
-                >
-                  <ChoyVarcharField :store="store" prop="Roles.DisplayName" />
-                  <ChoyVarcharField :store="store" prop="Roles.Code" />
-                </ChoyManyToManyField>
-              </div>
               <ChoyGrid>
                 <ChoyCol>
-                  <ChoyDatetimeField :store="store" prop="LastLogin" readonly />
+                  <ChoyManyToOneIdField :store="store" prop="CompanyId" :readonly="lockTechnicalUser" />
                 </ChoyCol>
               </ChoyGrid>
+              <div v-if="effectiveRecordId" class="flex min-h-0 flex-1 flex-col">
+                <UserGrantAccessField :store="store" />
+              </div>
             </div>
           </ChoyTab>
 
@@ -156,13 +157,13 @@ SPDX-License-Identifier: Apache-2.0
                 <div class="text-sm font-medium text-foreground">{{ _t('Profile') }}</div>
                 <ChoyGrid>
                   <ChoyCol>
-                    <ChoyVarcharField :store="store" prop="FirstName" />
+                    <ChoyVarcharField :store="store" prop="FirstName" hide-help :readonly="lockTechnicalUser" />
                   </ChoyCol>
                   <ChoyCol>
-                    <ChoyVarcharField :store="store" prop="LastName" />
+                    <ChoyVarcharField :store="store" prop="LastName" hide-help :readonly="lockTechnicalUser" />
                   </ChoyCol>
                   <ChoyCol>
-                    <ChoyVarcharField :store="store" prop="FullName" />
+                    <ChoyVarcharField :store="store" prop="FullName" :readonly="lockTechnicalUser" />
                   </ChoyCol>
                 </ChoyGrid>
               </div>
@@ -170,7 +171,7 @@ SPDX-License-Identifier: Apache-2.0
                 <div class="text-sm font-medium text-foreground">{{ _t('Locale') }}</div>
                 <ChoyGrid>
                   <ChoyCol>
-                    <ChoyManyToOneIdField :store="store" prop="LanguageId" />
+                    <ChoyManyToOneIdField :store="store" prop="LanguageId" :readonly="lockTechnicalUser" />
                   </ChoyCol>
                   <ChoyCol>
                     <ChoySelectionField
@@ -178,6 +179,7 @@ SPDX-License-Identifier: Apache-2.0
                       prop="Timezone"
                       :placeholder="_t('Select a time zone')"
                       :select-props="{ filterable: true, allowCreate: false }"
+                      :readonly="lockTechnicalUser"
                     />
                   </ChoyCol>
                 </ChoyGrid>
@@ -186,58 +188,61 @@ SPDX-License-Identifier: Apache-2.0
                 <div class="text-sm font-medium text-foreground">{{ _t('Appearance') }}</div>
                 <ChoyGrid>
                   <ChoyCol>
-                    <ChoySelectionField :store="store" prop="Theme" />
+                    <ChoySelectionField :store="store" prop="Theme" hide-help :readonly="lockTechnicalUser" />
                   </ChoyCol>
                   <ChoyCol>
-                    <ChoySelectionField :store="store" prop="Density" />
+                    <ChoySelectionField :store="store" prop="Density" hide-help :readonly="lockTechnicalUser" />
                   </ChoyCol>
                 </ChoyGrid>
               </div>
             </div>
           </ChoyTab>
+
+          <ChoyFormAuditTab :store="store" data-testid="user-form-audit-tab" />
         </ChoyTabs>
+        <div
+          v-if="workspaceActive()"
+          data-testid="user-tree-workspace-spacer"
+          aria-hidden="true"
+        />
       </ChoySection>
 
-      <!-- Register O2M for Identity stats (length); no inline tables — lists open via stat click. -->
+      <!-- Register count/flag companions; lists still open via stat click. -->
       <div class="sr-only" aria-hidden="true">
-        <ChoyVirtualField :store="store" prop="Sessions" />
-        <ChoyVirtualField :store="store" prop="Tokens" />
+        <ChoyVirtualField v-if="effectiveRecordId" :store="store" prop="HasUsablePassword" />
+        <ChoyVirtualField v-if="canManageUserAccess" :store="store" prop="SessionCount" />
+        <ChoyVirtualField v-if="canManageUserAccess" :store="store" prop="TokenCount" />
       </div>
     </div>
-
-    <template #footer>
-      <ChoyComments :store="store" prop="Comments" />
     </template>
   </ChoyFormView>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useFormTreeWorkspace } from './useFormTreeWorkspace';
 import { useRoute, useRouter } from 'vue-router';
 import { Hash, Monitor } from 'lucide-vue-next';
 import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { userActions, userSetPasswordAction } from './user_actions';
 import { usePermission } from '@/auth/web/composables/usePermission';
+import { useAuthStore } from '@/auth/web/stores/auth';
 
 import type User from '@/auth/service/models/user/user';
-import type Company from '@/base/service/models/company';
 
-import type { TagClickPayload as RefTagClickPayload } from '@/web/web/components/field/manyToManyTagsTypes';
-import { openRelatedRecord } from '@/web/web/navigation/openRelatedRecord';
 import { openRelatedCollection } from '@/web/web/navigation/openRelatedCollection';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyAction,
   ChoyBooleanField,
-  ChoyComments,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormAuditTab,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyImageField,
-  ChoyManyToManyField,
   ChoySection,
   ChoySelectionField,
   ChoyStatBox,
@@ -247,45 +252,58 @@ import {
   ChoyVarcharField,
   ChoyVirtualField,
   ChoyManyToOneIdField,
-  ChoyManyToManyIdsTagsField,
   openDialog,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
 import { isUserAvatarFieldVisible } from './user_avatar_visibility';
 import AdminSetPasswordDialog from '../dialogs/admin-set-password/AdminSetPasswordDialog.vue';
+import UserGrantAccessField from './UserGrantAccessField.vue';
+import { createModelStore } from '@/web/web/stores/registry';
 
 defineOptions({ name: 'UserFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/UserFormView' });
 const collaborationCaps = useReactiveCollaborationCaps();
-const { canAction } = usePermission();
+const { canAction, canRoute } = usePermission();
+const authStore = useAuthStore();
 const canWriteUser = computed(() => canAction(userSetPasswordAction));
-/** Local mirror of HasUsablePassword for Set vs Change password label. */
-const hasUsablePassword = ref<boolean | null>(null);
-const setPasswordUsername = ref('');
-let passwordLookupSeq = 0;
-const pickerLoadError = defineComponent({
-  name: 'PickerLoadError',
-  setup() {
-    return () => h('p', { role: 'alert' }, _t('Unable to load picker. Close and reopen to retry.'));
-  },
-});
-function loadPickerView(loader: () => Promise<unknown>) {
-  return defineAsyncComponent({
-    loader: loader as () => Promise<Record<string, unknown>>,
-    errorComponent: pickerLoadError,
-    onError(_error, retry, fail, attempts) {
-      if (attempts <= 2) {
-        retry();
-        return;
-      }
-      fail();
-    },
+/** Role/session/token chrome stays admin-only; keep it visible until a grant snapshot exists. */
+const canManageUserAccess = computed(() => {
+  const permissionState = authStore.permissionState as
+    | { byCompany?: Record<string, { ui?: { routes?: unknown; menus?: unknown; actions?: unknown } }> }
+    | null
+    | undefined;
+  if (!permissionState) return true;
+  const byCompany = permissionState.byCompany;
+  const hasGrantSnapshot = !!byCompany && Object.values(byCompany).some((pack) => {
+    const ui = pack?.ui;
+    if (!ui) return false;
+    return [ui.routes, ui.menus, ui.actions].some((bucket) => Array.isArray(bucket) && bucket.length > 0);
   });
-}
-const RoleListView = loadPickerView(() => import('@/auth/web/views/RoleListView.vue'));
-const CompanyListView = loadPickerView(() => import('@/base/web/views/CompanyListView.vue'));
+  if (!hasGrantSnapshot) return true;
+  return canRoute('auth.route.role_list');
+});
+/** Form draft from ChoyFormView; password CTA reads Username / HasUsablePassword from here. */
+const formDraft = ref<Record<string, unknown>>({});
+/** After a successful set-password, keep Change-password until the next record load. */
+const passwordFlagOverride = ref<boolean | null>(null);
 const userDetailTab = ref('access');
+const sheetEl = ref<HTMLElement | null>(null);
+const USER_WORKSPACE_TABS = new Set(['access']);
+const { workspaceActive } = useFormTreeWorkspace({
+  sheetEl,
+  activeTab: userDetailTab,
+  workspaceTabs: USER_WORKSPACE_TABS,
+  layoutClassNames: ['user-grant-access-field__layout'],
+  spacerTestId: 'user-tree-workspace-spacer',
+});
+watch(
+  canManageUserAccess,
+  (allowed) => {
+    if (!allowed && userDetailTab.value === 'access') userDetailTab.value = 'preferences';
+  },
+  { immediate: true },
+);
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 
 const props = defineProps<{
@@ -305,66 +323,123 @@ const effectiveRecordId = computed(() =>
   String(props.recordId ?? route.params?.id ?? route.params?.Id ?? '').trim(),
 );
 
+/** Keep password-chrome fields from the form draft; return Id for a template bind. */
+function bindFormDraft(formData: unknown): string {
+  const row = formData && typeof formData === 'object' ? (formData as Record<string, unknown>) : {};
+  const next = {
+    Id: row.Id,
+    Username: row.Username,
+    HasUsablePassword: row.HasUsablePassword,
+  };
+  const prev = formDraft.value;
+  if (
+    prev.Id !== next.Id ||
+    prev.Username !== next.Username ||
+    prev.HasUsablePassword !== next.HasUsablePassword
+  ) {
+    formDraft.value = next;
+  }
+  return String(next.Id ?? '').trim();
+}
+
+const createMode = computed(() => {
+  const path = String(route.path || '');
+  const id = effectiveRecordId.value;
+  return props.viewMode === 'create' || (!props.viewMode && (path.endsWith('/new') || !id));
+});
+
+const draftMatchesRecord = computed(() => {
+  const id = effectiveRecordId.value;
+  if (!id || createMode.value) return false;
+  const draftId = String(formDraft.value.Id ?? '').trim();
+  return !draftId || draftId === id;
+});
+
+const setPasswordUsername = computed(() => {
+  if (!draftMatchesRecord.value) return '';
+  return String(formDraft.value.Username ?? '').trim();
+});
+
+/** Strict true/false only — unknown keeps the Set-password label. */
+const hasUsablePassword = computed<boolean | null>(() => {
+  if (passwordFlagOverride.value !== null) return passwordFlagOverride.value;
+  if (!draftMatchesRecord.value) return null;
+  const flag = formDraft.value.HasUsablePassword;
+  return flag === true ? true : flag === false ? false : null;
+});
+
+watch(effectiveRecordId, () => {
+  passwordFlagOverride.value = null;
+  void loadTechnicalPrincipal();
+});
+
+onMounted(() => {
+  void loadTechnicalPrincipal();
+});
+
 /**
  * Show Set/Change password whenever the admin can write and the record has a username.
  * Label depends on HasUsablePassword; missing/unknown flag still shows Set password.
  */
 const showSetPasswordSlot = computed(
-  () => canWriteUser.value && !!effectiveRecordId.value && !!setPasswordUsername.value,
+  () =>
+    canWriteUser.value &&
+    !!effectiveRecordId.value &&
+    !!setPasswordUsername.value &&
+    !lockTechnicalUser.value,
 );
+
+const technicalPrincipalId = ref('');
+const technicalLookup = ref<'pending' | 'ready' | 'failed'>('pending');
+
+async function loadTechnicalPrincipal(): Promise<void> {
+  if (createMode.value) {
+    technicalLookup.value = 'ready';
+    technicalPrincipalId.value = '';
+    return;
+  }
+  technicalLookup.value = 'pending';
+  try {
+    type TechnicalPrincipalApi = {
+      ResolveTechnicalPrincipal: (req: Record<string, never>) => Promise<{ Id?: string }>;
+    };
+    const storeApi = store as unknown as Partial<TechnicalPrincipalApi>;
+    const api: TechnicalPrincipalApi =
+      typeof storeApi.ResolveTechnicalPrincipal === 'function'
+        ? (storeApi as TechnicalPrincipalApi)
+        : (createModelStore('auth.User') as unknown as TechnicalPrincipalApi);
+    const resp = await api.ResolveTechnicalPrincipal({});
+    const id = String(resp?.Id || '').trim();
+    if (!id) {
+      technicalLookup.value = 'failed';
+      technicalPrincipalId.value = '';
+      return;
+    }
+    technicalPrincipalId.value = id;
+    technicalLookup.value = 'ready';
+  } catch {
+    technicalLookup.value = 'failed';
+    technicalPrincipalId.value = '';
+  }
+}
+
+/** Fail closed: pending or failed xml_id lookup keeps an existing user form read-only. */
+const lockTechnicalUser = computed(() => {
+  if (createMode.value) return false;
+  if (!effectiveRecordId.value) return false;
+  if (technicalLookup.value !== 'ready') return true;
+  return technicalPrincipalId.value === effectiveRecordId.value;
+});
+
+function canUserFormAction(actionId: string | undefined): boolean {
+  if (!canAction(actionId)) return false;
+  if (!lockTechnicalUser.value) return true;
+  return actionId !== userActions.edit && actionId !== userActions.copy && actionId !== userActions.delete;
+}
 
 const setPasswordButtonLabel = computed(() =>
   hasUsablePassword.value === true ? _t('Change password') : _t('Set password'),
 );
-
-async function refreshPasswordProvisionFlag(): Promise<void> {
-  const requestSeq = ++passwordLookupSeq;
-  const id = effectiveRecordId.value;
-  const path = String(route.path || '');
-  const createMode =
-    props.viewMode === 'create' || (!props.viewMode && (path.endsWith('/new') || !id));
-  if (!id || createMode) {
-    hasUsablePassword.value = null;
-    setPasswordUsername.value = '';
-    return;
-  }
-  // Drop previous record's flag/username before Browse so the CTA stays hidden mid-switch.
-  hasUsablePassword.value = null;
-  setPasswordUsername.value = '';
-  try {
-    const row = (await (store as any).Browse(id, ['Id', 'Username', 'HasUsablePassword'])) as
-      | Partial<User>
-      | null
-      | undefined;
-    if (requestSeq !== passwordLookupSeq) return;
-    const flag = (row as { HasUsablePassword?: boolean } | null)?.HasUsablePassword;
-    // Strict true/false only — unknown keeps Set-password label.
-    hasUsablePassword.value = flag === true ? true : flag === false ? false : null;
-    setPasswordUsername.value = String((row as { Username?: string } | null)?.Username ?? '').trim();
-  } catch {
-    if (requestSeq !== passwordLookupSeq) return;
-    // Fail closed for CTA: without a trusted username, hide the button.
-    hasUsablePassword.value = null;
-    setPasswordUsername.value = '';
-  }
-}
-
-watch(
-  () => [effectiveRecordId.value, props.viewMode, route.path] as const,
-  () => {
-    void refreshPasswordProvisionFlag();
-  },
-  { immediate: true },
-);
-
-/**
- * Open a company record from the accessible-company tag list.
- */
-function onCompanyTagClick(payload: RefTagClickPayload<Company>) {
-  const id = String(payload?.id || '').trim();
-  if (!id) return;
-  openRelatedRecord({ router, to: { name: 'CompanyDetail', params: { id } } });
-}
 
 /** Stat → Session list forced to this user (Odoo-style related collection). */
 function openSessionsList() {
@@ -400,8 +475,9 @@ function openSetPasswordDialog(
     props: {
       recordId: id,
       username,
+      hasUsablePassword: hasUsablePassword.value === true,
       onSuccess: () => {
-        if (effectiveRecordId.value === id) hasUsablePassword.value = true;
+        if (effectiveRecordId.value === id) passwordFlagOverride.value = true;
       },
     },
   });
@@ -410,38 +486,34 @@ function openSetPasswordDialog(
 
 <style scoped>
 /*
-  Compact identity chrome (Odoo-like): tighter row height than default form
-  controls so Username/Email/Phone/IsActive sit close beside the avatar.
+  Compact identity chrome: tighter row height than default form controls so
+  Username/Email/Phone/IsActive/LastLogin sit close beside the avatar.
+  ChoyCol owns the shared label track; identity keeps that track horizontal
+  even when the half-column is under the form Col stack break.
 */
 .user-form-identity {
   --choy-control-height: 1.5rem;
   --choy-field-stack-gap: 0.125rem;
-  --choy-field-label-min: 4rem;
-  --choy-field-label-max: 4rem;
+  --choy-field-group-gap: 0.125rem;
   --choy-field-label-control-gap: 0.5rem;
 }
 
-.user-form-identity__fields {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.user-form-identity__fields :deep([data-slot='field'].choy-field-base[data-orientation='horizontal']) {
+.user-form-identity
+  :deep(
+    .choy-col[data-label-gutter='true']
+      > .choy-col__stack:has(> [data-slot='field'])
+  ) {
+  grid-template-columns:
+    minmax(var(--choy-field-label-min), max-content)
+    minmax(0, 1fr);
   column-gap: var(--choy-field-label-control-gap);
-  row-gap: var(--choy-field-stack-gap);
+  row-gap: var(--choy-field-group-gap);
 }
 
-.user-form-identity__fields :deep(.choy-field-base__content) {
-  gap: 0;
-}
-
-.user-form-identity__fields
-  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__label-row),
-.user-form-identity__fields
-  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__display-wrap),
-.user-form-identity__fields
-  :deep([data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__edit-wrap) {
-  min-height: var(--choy-control-height);
+.user-form-tabs--workspace.choy-tabs[data-variant='line'] :deep([data-slot='tabs-list'].choy-tabs__list--line) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: var(--color-card);
 }
 </style>

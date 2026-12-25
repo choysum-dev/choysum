@@ -5,28 +5,26 @@
  * RoleFormView: Identity chrome (Name + Built-in badge); UI Access empty/bypass banners.
  */
 
-import { h } from 'vue';
+import { h, reactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { createI18n } from 'vue-i18n';
 import * as VueRouter from 'vue-router';
 import {
   ChoyBooleanField,
   ChoyCol,
-  ChoyCollapsible,
+  ChoyDatetimeField,
   ChoyFormView,
   ChoyGrid,
-  ChoyJsonField,
   ChoyManyToManyField,
-  ChoyManyToManyIdsTreeField,
   ChoyManyToOneIdField,
-  ChoyOneToManyField,
   ChoyFormSheetHeader,
   ChoySection,
-  ChoySelectionField,
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
+import RoleDataRulesField from './RoleDataRulesField.vue';
+import RoleUiAccessField from './RoleUiAccessField.vue';
 import {
   flushPromises,
   mountApp,
@@ -34,7 +32,9 @@ import {
   stubSfc,
   type MountAppResult,
 } from '@/web/web/__tests__/mountApp';
+import { exportFieldSelection } from '@/web/web/query/utils/registry/field';
 import RoleFormView from './RoleFormView.vue';
+import RoleGrantUsersField from './RoleGrantUsersField.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
@@ -54,24 +54,28 @@ const stubTargets = [
   ChoyTabs,
   ChoyTab,
   ChoyBooleanField,
-  ChoySelectionField,
-  ChoyJsonField,
+  ChoyDatetimeField,
   ChoyManyToManyField,
   ChoyManyToOneIdField,
-  ChoyOneToManyField,
-  ChoyManyToManyIdsTreeField,
-  ChoyCollapsible,
   ChoySection,
+  RoleDataRulesField,
+  RoleUiAccessField,
+  RoleGrantUsersField,
 ] as any[];
 
 function stubPassthrough(Comp: any) {
   stubSfc(Comp, {
     name: Comp.name || 'Stub',
-    setup(_: unknown, { slots, attrs }: any) {
+    setup(props: any, { slots, attrs }: any) {
       return () =>
         h(
           'div',
-          { 'data-stub': Comp.name || 'Stub', ...attrs },
+          {
+            'data-stub': Comp.name || 'Stub',
+            'data-prop': props.prop ?? attrs.prop,
+            'detail-to': props.detailTo ?? attrs.detailTo ?? attrs['detail-to'],
+            ...attrs,
+          },
           typeof slots.default === 'function' ? slots.default() : slots.default,
         );
     },
@@ -117,7 +121,7 @@ function baseStore() {
     storeId: 'role-form-identity',
     state: { queryState: {}, result: { rows: [], total: 0 } },
     metadata: { fields: {} },
-    Browse: async () => ({ Id: 'r1', IsSystem: true }),
+    Browse: async () => ({ Id: 'r1', IsBuiltIn: true }),
   };
 }
 
@@ -136,7 +140,8 @@ test('RoleFormView identity shows Name and Built-in badge; default tab is Users'
   const formData = {
     Id: 'r1',
     Name: 'System Admin',
-    Code: 'sys.admin',
+    Code: 'auth.admin',
+    IsBuiltIn: true,
     AccessUiResourceIds: [],
     RecordRules: [{ Id: 'rr1' }],
     FieldRules: [],
@@ -172,6 +177,17 @@ test('RoleFormView identity shows Name and Built-in badge; default tab is Users'
     expect(mounted.q('[data-testid=choy-field-badge]')?.textContent || '').toContain('Built-in');
     expect(mounted.q('[data-testid=choy-form-sheet-stats]')).toBeNull();
     expect(mounted.q('[data-testid=role-form-identity-stats]')).toBeNull();
+    expect(mounted.q('[data-testid=role-form-audit-tab]')).not.toBeNull();
+    expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+    expect(
+      mounted.q('[data-testid=role-form-audit-tab]')?.querySelector('[data-testid=choy-form-audit-section]'),
+    ).not.toBeNull();
+    expect(
+      mounted.qa('[data-stub=ChoyManyToOneIdField]').some(el => el.getAttribute('data-prop') === 'CreatedUid'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'DeletedAt'),
+    ).toBe(true);
 
     const setup = mounted.setupState() as {
       activeTab: string | { value: string };
@@ -179,6 +195,14 @@ test('RoleFormView identity shows Name and Built-in badge; default tab is Users'
     };
     expect(unwrapSetup(setup.activeTab)).toBe('users');
     expect(unwrapSetup(setup.showBuiltInBadge)).toBe(true);
+    expect(mounted.q('[data-stub=RoleUiAccessField]')).toBeNull();
+    expect(mounted.q('[data-stub=RoleGrantUsersField]')).not.toBeNull();
+    const inheritedTable = mounted
+      .qa('[data-stub=ChoyManyToManyField]')
+      .find(el => el.getAttribute('data-prop') === 'InheritedRoles');
+    expect(
+      inheritedTable?.getAttribute('detail-to') || inheritedTable?.getAttribute('detailTo'),
+    ).toBeFalsy();
 
     mounted.unmount();
     mounted = null;
@@ -206,7 +230,8 @@ test('RoleFormView create/copy draft hides Built-in badge and system banner', as
   // Mimic Copy: route/recordId still point at the source built-in while mode is create.
   const formData = {
     Name: 'System Admin',
-    Code: 'sys.admin',
+    Code: 'auth.admin',
+    IsBuiltIn: true,
     AccessUiResourceIds: [],
     RecordRules: [{ Id: 'rr1' }],
     FieldRules: [],
@@ -237,11 +262,13 @@ test('RoleFormView create/copy draft hides Built-in badge and system banner', as
     await flushPromises();
 
     const setup = mounted.setupState() as {
+      activeTab: string | { value: string };
       showBuiltInBadge: boolean | { value: boolean };
       lockSystemRole: boolean | { value: boolean };
       uiAccessBannerKind: (fd: Record<string, unknown>) => string;
     };
-    // viewMode=create while Browse still reports source IsSystem (Copy draft).
+    // viewMode=create while the source draft still carries IsBuiltIn (Copy draft).
+    expect(unwrapSetup(setup.activeTab)).toBe('ui_permissions');
     expect(unwrapSetup(setup.showBuiltInBadge)).toBe(false);
     expect(unwrapSetup(setup.lockSystemRole)).toBe(false);
     expect(setup.uiAccessBannerKind(formData)).toBe('empty_with_bypass');
@@ -260,7 +287,7 @@ test('RoleFormView create/copy draft hides Built-in badge and system banner', as
   }
 });
 
-test('RoleFormView UI Access shows system banner for built-in role with empty tree', async () => {
+test('RoleFormView UI Access hides banners for built-in role with empty tree', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -273,6 +300,7 @@ test('RoleFormView UI Access shows system banner for built-in role with empty tr
 
   const formData = {
     Id: 'r1',
+    IsBuiltIn: true,
     AccessUiResourceIds: [],
     RecordRules: [{ Id: 'rr1' }],
     FieldRules: [],
@@ -301,13 +329,13 @@ test('RoleFormView UI Access shows system banner for built-in role with empty tr
     });
     await flushPromises();
 
-    expect(mounted.q('[data-testid=role-form-ui-access-system-banner]')).not.toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-system-banner]')).toBeNull();
     expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).toBeNull();
     expect(mounted.q('[data-testid=role-form-ui-access-empty-banner]')).toBeNull();
-
-    mounted.q('[data-testid=role-form-ui-access-open-data-rules]')!.dispatchEvent(new Event('click'));
-    const setup = mounted.setupState() as { activeTab: string | { value: string } };
-    expect(unwrapSetup(setup.activeTab)).toBe('advanced');
+    const setup = mounted.setupState() as {
+      uiAccessBannerKind: (fd: Record<string, unknown>) => string;
+    };
+    expect(setup.uiAccessBannerKind(formData)).toBe('empty_system');
 
     mounted.unmount();
     mounted = null;
@@ -332,6 +360,7 @@ test('RoleFormView UI Access shows bypass banner when tree empty but data rules 
 
   const formData = {
     Id: 'r4',
+    IsBuiltIn: false,
     AccessUiResourceIds: [],
     RecordRules: [{ Id: 'rr1' }],
     FieldRules: [],
@@ -358,7 +387,7 @@ test('RoleFormView UI Access shows bypass banner when tree empty but data rules 
       props: {
         store: {
           ...baseStore(),
-          Browse: async () => ({ Id: 'r4', IsSystem: false }),
+          Browse: async () => ({ Id: 'r4', IsBuiltIn: false }),
         },
         recordId: 'r4',
       },
@@ -393,6 +422,7 @@ test('RoleFormView UI Access shows empty banner when no tree grants and no data 
 
   const formData = {
     Id: 'r2',
+    IsBuiltIn: false,
     AccessUiResourceIds: [],
     RecordRules: [],
     FieldRules: [],
@@ -419,7 +449,7 @@ test('RoleFormView UI Access shows empty banner when no tree grants and no data 
       props: {
         store: {
           ...baseStore(),
-          Browse: async () => ({ Id: 'r2', IsSystem: false }),
+          Browse: async () => ({ Id: 'r2', IsBuiltIn: false }),
         },
         recordId: 'r2',
       },
@@ -428,6 +458,7 @@ test('RoleFormView UI Access shows empty banner when no tree grants and no data 
     await flushPromises();
 
     expect(mounted.q('[data-testid=role-form-ui-access-empty-banner]')).not.toBeNull();
+    expect(mounted.text()).toContain('turn on the switches this role should see');
     expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).toBeNull();
     expect(mounted.q('[data-testid=choy-field-badge]')).toBeNull();
 
@@ -441,6 +472,137 @@ test('RoleFormView UI Access shows empty banner when no tree grants and no data 
   }
 });
 
+test('RoleFormView UI Access hides banners when UiResources rows exist (tree edits them)', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r5',
+      params: { id: 'r5' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+
+  const formData = {
+    Id: 'r5',
+    IsBuiltIn: false,
+    AccessUiResourceIds: [],
+    RecordRules: [],
+    FieldRules: [],
+    MethodAccesses: [],
+    UiResources: [{ Id: 'uir1' }],
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData, viewMode: 'display', loading: false }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(RoleFormView as any, {
+      props: {
+        store: {
+          ...baseStore(),
+          Browse: async () => ({ Id: 'r5', IsBuiltIn: false }),
+        },
+        recordId: 'r5',
+      },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+
+    expect(mounted.q('[data-testid=role-form-ui-access-ui-grants-banner]')).toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-empty-banner]')).toBeNull();
+    const setup = mounted.setupState() as {
+      uiAccessBannerKind: (fd: Record<string, unknown>) => string;
+    };
+    expect(setup.uiAccessBannerKind(formData)).toBe('none');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView UI Access hides banners when data rules and UiResources both exist', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r6',
+      params: { id: 'r6' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+
+  const formData = {
+    Id: 'r6',
+    IsBuiltIn: false,
+    AccessUiResourceIds: [],
+    RecordRules: [{ Id: 'rr1' }],
+    FieldRules: [],
+    MethodAccesses: [],
+    UiResources: [{ Id: 'uir1' }],
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({ formData, viewMode: 'display', loading: false }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(RoleFormView as any, {
+      props: {
+        store: {
+          ...baseStore(),
+          Browse: async () => ({ Id: 'r6', IsBuiltIn: false }),
+        },
+        recordId: 'r6',
+      },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+
+    expect(mounted.q('[data-testid=role-form-ui-access-bypass-ui-grants-banner]')).toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-bypass-banner]')).toBeNull();
+    expect(mounted.q('[data-testid=role-form-ui-access-empty-banner]')).toBeNull();
+    const setup = mounted.setupState() as {
+      uiAccessBannerKind: (fd: Record<string, unknown>) => string;
+    };
+    expect(setup.uiAccessBannerKind(formData)).toBe('none');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
 test('RoleFormView UI Access hides banners when tree has grants', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -454,6 +616,7 @@ test('RoleFormView UI Access hides banners when tree has grants', async () => {
 
   const formData = {
     Id: 'r3',
+    IsBuiltIn: false,
     AccessUiResourceIds: ['menu-a'],
     RecordRules: [],
     FieldRules: [],
@@ -480,7 +643,7 @@ test('RoleFormView UI Access hides banners when tree has grants', async () => {
       props: {
         store: {
           ...baseStore(),
-          Browse: async () => ({ Id: 'r3', IsSystem: false }),
+          Browse: async () => ({ Id: 'r3', IsBuiltIn: false }),
         },
         recordId: 'r3',
       },
@@ -497,6 +660,376 @@ test('RoleFormView UI Access hides banners when tree has grants', async () => {
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView keeps deferred-tab collections on Browse before those panes mount', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const storeId = 'role-form-deferred-tabs';
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r1',
+      fullPath: '/auth/roles/r1',
+      params: { id: 'r1' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: {
+                Id: 'r1',
+                Name: 'System Admin',
+                IsBuiltIn: true,
+                AccessUiResourceIds: [],
+                RecordRules: [],
+                FieldRules: [],
+                MethodAccesses: [],
+                UiResources: [],
+              },
+              viewMode: 'display',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(RoleFormView as any, {
+      props: { store: { ...baseStore(), storeId }, recordId: 'r1' },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+
+    const setup = mounted.setupState() as {
+      activeTab: string | { value: string };
+      dataRulesPaneMounted: boolean | { value: boolean };
+      uiAccessPaneMounted: boolean | { value: boolean };
+    };
+    expect(unwrapSetup(setup.activeTab)).toBe('users');
+    expect(unwrapSetup(setup.dataRulesPaneMounted)).toBe(false);
+    expect(unwrapSetup(setup.uiAccessPaneMounted)).toBe(false);
+    expect(mounted.q('[data-stub=RoleDataRulesField]')).toBeNull();
+    expect(mounted.q('[data-stub=RoleUiAccessField]')).toBeNull();
+
+    const paths = exportFieldSelection(storeId);
+    expect(paths).toContain('RecordRules.Kind');
+    expect(paths).toContain('FieldRules.MetaFieldId');
+    expect(paths).toContain('FieldRules.Op');
+    expect(paths).toContain('FieldRules.Allow');
+    expect(paths).toContain('MethodAccesses.MetaServiceId');
+    expect(paths).toContain('MethodAccesses.Allow');
+    expect(paths).toContain('AccessUiResourceIds');
+    expect(paths).toContain('UiResources.MetaUiResourceId');
+    expect(paths).toContain('UiResources.Allow');
+    expect(paths).toContain('IsBuiltIn');
+
+    mounted.unmount();
+    mounted = null;
+    expect(exportFieldSelection(storeId)).not.toContain('AccessUiResourceIds');
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView UI Access keeps the standing hint under RoleUiAccessField', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r1',
+      fullPath: '/auth/roles/r1',
+      params: { id: 'r1' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction'],
+      setup(_: unknown, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: {
+                Id: 'r1',
+                IsBuiltIn: true,
+                AccessUiResourceIds: ['menu-home'],
+                RecordRules: [],
+                FieldRules: [],
+                MethodAccesses: [],
+                UiResources: [{ Id: 'uir1' }],
+              },
+              viewMode: 'display',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+
+    mounted = mountApp(RoleFormView as any, {
+      props: { store: baseStore(), recordId: 'r1' },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+
+    const setup = mounted.setupState() as { activeTab: string | { value: string } };
+    if (typeof setup.activeTab === 'object' && setup.activeTab && 'value' in setup.activeTab) {
+      setup.activeTab.value = 'ui_permissions';
+    } else {
+      (setup as { activeTab: string }).activeTab = 'ui_permissions';
+    }
+    await flushPromises();
+
+    expect(mounted.q('[data-stub=RoleUiAccessField]')).not.toBeNull();
+    expect(mounted.q('[data-testid=role-ui-access-hint]')).not.toBeNull();
+    expect(mounted.text()).toContain('Explicit deny stays on Access Rules');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView SaveAuthz submit saves, completes gaps, and cancels the wizard', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r1',
+      fullPath: '/auth/roles/r1',
+      params: { id: 'r1' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+  const saveCalls: Array<Record<string, unknown>> = [];
+  let submitHandler: ((ctx: any) => Promise<any>) | undefined;
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction', 'submitHandler'],
+      setup(props: any, { slots }: any) {
+        submitHandler = props.submitHandler;
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: { Id: 'r1', Name: 'Ops', IsBuiltIn: false },
+              viewMode: 'edit',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+    const store = {
+      ...baseStore(),
+      SaveAuthz: async (payload: Record<string, unknown>) => {
+        saveCalls.push(payload);
+        if (saveCalls.length === 1) {
+          return {
+            Status: 'incomplete',
+            MissingUi: [{ ResourceId: 'menu-users', Name: 'Users', Type: 'MENU' }],
+            MissingMethods: [{ RequireKey: 'rpc:/auth.User/Search' }],
+            MethodConflicts: [],
+          };
+        }
+        return { Status: 'saved', Role: { Id: 'r1', Name: 'Ops' } };
+      },
+    };
+    mounted = mountApp(RoleFormView as any, {
+      props: { store, recordId: 'r1' },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+    expect(typeof submitHandler).toBe('function');
+    const pending = submitHandler!({ formData: { Id: 'r1', Name: 'Ops' }, mode: 'edit' });
+    await flushPromises();
+    const apply = mounted.q('[data-testid=role-authz-save-wizard-apply]') as HTMLElement | null;
+    expect(apply).not.toBeNull();
+    apply!.click();
+    const outcome = await pending;
+    expect(saveCalls.length).toBeGreaterThan(1);
+    expect(outcome?.handled).toBe(true);
+
+    saveCalls.length = 0;
+    (store as any).SaveAuthz = async (payload: Record<string, unknown>) => {
+      saveCalls.push(payload);
+      return {
+        Status: 'incomplete',
+        MissingUi: [{ ResourceId: 'menu-users', Name: 'Users', Type: '' }],
+        MissingMethods: [],
+        MethodConflicts: [{ RequireKey: 'rpc:/auth.User/UpdateById' }],
+      };
+    };
+    const cancelled = submitHandler!({ formData: { Id: 'r1', Name: 'Ops' }, mode: 'edit' });
+    await flushPromises();
+    const setup = mounted.setupState() as any;
+    if (typeof setup.onWizardOpenChange === 'function') setup.onWizardOpenChange(false);
+    const cancelOutcome = await cancelled;
+    expect(cancelOutcome?.skipSuccessMessage).toBe(true);
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView exposes tab helpers and throws when SaveAuthz does not save', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/r1',
+      fullPath: '/auth/roles/r1',
+      params: { id: 'r1' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+  let submitHandler: ((ctx: any) => Promise<any>) | undefined;
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction', 'submitHandler'],
+      setup(props: any, { slots }: any) {
+        submitHandler = props.submitHandler;
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: { Id: 'r1', Name: 'Ops', IsBuiltIn: false },
+              viewMode: 'edit',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+    mounted = mountApp(RoleFormView as any, {
+      props: {
+        store: {
+          ...baseStore(),
+          SaveAuthz: async () => ({ Status: 'error' }),
+        },
+        recordId: 'r1',
+      },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+    mounted.root.openDataRulesTab?.();
+    mounted.root.openUiResourceGrants?.();
+    await flushPromises();
+    let threw = false;
+    try {
+      await submitHandler!({ formData: { Id: 'r1', Name: 'Ops' }, mode: 'edit' });
+    } catch {
+      threw = true;
+    }
+    expect(threw).toBe(true);
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('RoleFormView create save replaces the new-record path', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/auth/roles/new',
+      fullPath: '/auth/roles/new',
+      params: { id: 'new' },
+      meta: { model: 'auth.Role', pageKind: 'record' },
+    },
+  });
+  const replaced: unknown[] = [];
+  router.replace = async (to: unknown) => {
+    replaced.push(to);
+  };
+  let submitHandler: ((ctx: any) => Promise<any>) | undefined;
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubVarcharField();
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'canAction', 'submitHandler'],
+      setup(props: any, { slots }: any) {
+        submitHandler = props.submitHandler;
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, [
+            slots.default?.({
+              formData: { Name: 'Ops', IsBuiltIn: false },
+              viewMode: 'create',
+              loading: false,
+            }),
+          ]);
+      },
+    });
+    mounted = mountApp(RoleFormView as any, {
+      props: {
+        store: reactive({
+          ...baseStore(),
+          storeId: 'role-form-create-path',
+          SaveAuthz: async () => ({ Status: 'saved', Role: { Id: 'r-new', Name: 'Ops' } }),
+        }),
+        recordId: 'new',
+        viewMode: 'create',
+      },
+      plugins: [pinia, router as any, testI18n()],
+    });
+    await flushPromises();
+    const liveStore = (mounted.props as any).store;
+    liveStore.storeId = 'role-form-create-path-2';
+    await flushPromises();
+    await submitHandler!({ formData: { Name: 'Ops' }, mode: 'create' });
+    expect(replaced.length).toBeGreaterThan(0);
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
   }
 });

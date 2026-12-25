@@ -16,31 +16,31 @@ export const partnerSettingsAppMenu: MenuItem = defineMenu('partner.menu.setting
   title: 'partner',
   sequence: 60,
   parentMenu: 'web.menu.settings',
-  defaultRoles: ['sys.admin'],
+  defaultRoles: ['auth.admin'],
   children: [
     defineMenu('partner.menu.app_settings_parameters', {
       title: _lt('Parameters'),
       path: '/web/app-settings/partner',
       sequence: 20,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('partner.menu.terminology', {
       title: _lt('Translations'),
       path: '/web/terminology/partner',
       sequence: 30,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('partner.menu.property_definitions', {
       title: _lt('Property Definitions'),
       path: '/web/property-definitions/partner',
       sequence: 40,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
     defineMenu('partner.menu.field_defaults', {
       title: _lt('Field Defaults'),
       path: '/web/field-defaults/partner',
       sequence: 50,
-      defaultRoles: ['sys.admin'],
+      defaultRoles: ['auth.admin'],
     }),
   ],
 });
@@ -53,11 +53,13 @@ export const partnerMenus: MenuItem[] = [
     title: partnerRootMenuTitle,
     sequence: 40,
     icon: Users,
+    defaultRoles: ['auth.admin'],
     children: [
       defineMenu('partner.menu.partner_list', {
         title: partnerListMenuTitle,
         path: '/partner/partners',
         sequence: 10,
+        defaultRoles: ['auth.admin'],
       }),
     ],
   }),

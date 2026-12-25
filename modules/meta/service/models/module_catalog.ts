@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import { createServiceByModel } from '@/core/service/rpc';
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
 import type JobModel from '@/task/service/models/job';
@@ -38,6 +38,21 @@ function getModuleManagementBridge() {
   autoMigrate: false,
 })
 export default class MetaModuleCatalog extends BaseModel {
+  /**
+   * Chrome title: module name (catalog rows have no Name column).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'meta.model.MetaModuleCatalog.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<MetaModuleCatalog>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.field('ModuleName');
+  }
+
   @Field({ type: 'varchar', size: 255, unique: true, notNull: true, string: _lt('Module Name', { scope: 'meta.model.MetaModuleCatalog.fields' }) })
   ModuleName!: string;
 

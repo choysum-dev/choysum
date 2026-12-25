@@ -5,26 +5,18 @@ package hub
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
 	"path/filepath"
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/defaultscope"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
-	"github.com/choysum-dev/choysum/pkg/auth"
-	"github.com/choysum-dev/choysum/pkg/auth/grpcclient/authpb"
 	"github.com/choysum-dev/choysum/pkg/config"
-	grpcclient "github.com/choysum-dev/choysum/pkg/grpc/client"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/test/bufconn"
 	"gorm.io/gorm"
 )
 
@@ -39,34 +31,6 @@ func (stubIdentity) GetMetadata() map[string]interface{} {
 	return map[string]interface{}{"activeCompanyId": "cmp_test"}
 }
 func (stubIdentity) IsValid() bool { return true }
-
-type allowAuthServer struct {
-	authpb.UnimplementedUserServer
-}
-
-func (allowAuthServer) CheckMethodAccess(_ context.Context, _ *authpb.User_CheckMethodAccess_Req) (*authpb.User_CheckMethodAccess_Resp, error) {
-	return &authpb.User_CheckMethodAccess_Resp{
-		Result: &authpb.MethodAccessDecision{Allowed: true, Reason: "test_allow"},
-	}, nil
-}
-
-func authCtx(t *testing.T) context.Context {
-	t.Helper()
-	lis := bufconn.Listen(1024 * 1024)
-	grpcServer := grpc.NewServer()
-	authpb.RegisterUserServer(grpcServer, allowAuthServer{})
-	go func() { _ = grpcServer.Serve(lis) }()
-	t.Cleanup(grpcServer.Stop)
-
-	dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
-		return grpc.DialContext(ctx, "bufnet",
-			grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return lis.Dial() }),
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-		)
-	}
-	ctx := auth.ContextWithIdentity(context.Background(), stubIdentity{})
-	return grpcclient.ContextWithServiceDialer(ctx, dialer)
-}
 
 func newHubTestScope(t *testing.T) scope.Scope {
 	t.Helper()
@@ -160,24 +124,6 @@ func seedCountryModelMetaDB(db *gorm.DB) error {
 	return db.Create(&meta.Model{Name: "Country", Application: "base", Path: "/tmp", ModelTable: "base_country"}).Error
 }
 
-type denyAuthServer struct {
-	authpb.UnimplementedUserServer
-}
-
-func (denyAuthServer) CheckMethodAccess(context.Context, *authpb.User_CheckMethodAccess_Req) (*authpb.User_CheckMethodAccess_Resp, error) {
-	return &authpb.User_CheckMethodAccess_Resp{
-		Result: &authpb.MethodAccessDecision{Allowed: false, Reason: "test_deny"},
-	}, nil
-}
-
-type errAuthServer struct {
-	authpb.UnimplementedUserServer
-}
-
-func (errAuthServer) CheckMethodAccess(context.Context, *authpb.User_CheckMethodAccess_Req) (*authpb.User_CheckMethodAccess_Resp, error) {
-	return nil, errors.New("auth rpc down")
-}
-
 type invalidIdentity struct{}
 
 func (invalidIdentity) GetUserID() string  { return "" }
@@ -222,23 +168,6 @@ func (spacedActiveCompanyIdentity) GetMetadata() map[string]interface{} {
 	return map[string]interface{}{"activeCompanyId": "  cmp_trim  "}
 }
 func (spacedActiveCompanyIdentity) IsValid() bool { return true }
-
-func authCtxWithServer(t *testing.T, server authpb.UserServer) context.Context {
-	t.Helper()
-	lis := bufconn.Listen(1024 * 1024)
-	grpcServer := grpc.NewServer()
-	authpb.RegisterUserServer(grpcServer, server)
-	go func() { _ = grpcServer.Serve(lis) }()
-	t.Cleanup(grpcServer.Stop)
-	dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
-		return grpc.DialContext(ctx, "bufnet",
-			grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return lis.Dial() }),
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-		)
-	}
-	ctx := auth.ContextWithIdentity(context.Background(), stubIdentity{})
-	return grpcclient.ContextWithServiceDialer(ctx, dialer)
-}
 
 type stubJSExecutor struct{}
 

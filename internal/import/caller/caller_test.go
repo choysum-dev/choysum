@@ -5,12 +5,19 @@ package caller_test
 
 import (
 	"context"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/choysum-dev/choysum/internal/defaultscope"
 	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
+	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
+	"github.com/choysum-dev/choysum/internal/testing/scopetest"
+	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/jsengine/quickjsengine"
+	"github.com/choysum-dev/choysum/pkg/meta"
+	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
 func TestServiceName(t *testing.T) {
@@ -146,6 +153,102 @@ func TestInstallModeCaller(t *testing.T) {
 	}
 	if inner.last.Context["install_mode"] != true || inner.last.Context["import_file"] != true {
 		t.Fatalf("context = %#v", inner.last.Context)
+	}
+	if _, ok := inner.last.Context["identity"]; ok {
+		t.Fatalf("install caller must not stamp identity before auth.user_choybot exists: %#v", inner.last.Context["identity"])
+	}
+}
+
+func TestInstallModeCaller_DoesNotInjectIdentityWhenOnlyAuthUserAdminExists(t *testing.T) {
+	importcaller.ResetCachedInstallSuperuserForTest()
+	t.Cleanup(importcaller.ResetCachedInstallSuperuserForTest)
+
+	runtimeScope := newInstallModeCallerTestScope(t)
+	if err := runtimeScope.Session().DB.Create(&modmeta.ModelData{
+		Application: "auth",
+		Module:      "auth",
+		Name:        "user_admin",
+		ModelId:     "model-user",
+		ModelName:   "User",
+		ResID:       "admin-res-id-000001",
+		NoUpdate:    true,
+	}).Error; err != nil {
+		t.Fatalf("seed auth.user_admin: %v", err)
+	}
+
+	inner := &captureCaller{}
+	ctx := scope.ContextWithScope(context.Background(), runtimeScope)
+	got, err := (importcaller.InstallModeCaller{Inner: inner}).Call(ctx, importcaller.CallRequest{
+		Model:  "sandbox.SandboxRecord",
+		Method: "UpdateById",
+		Context: map[string]any{
+			"lang": "zh_CN",
+		},
+	})
+	if err != nil || got != "ok" {
+		t.Fatalf("Call = %#v %v", got, err)
+	}
+	if _, ok := inner.last.Context["identity"]; ok {
+		t.Fatalf("auth.user_admin must not become request identity: %#v", inner.last.Context["identity"])
+	}
+	if inner.last.Context["install_mode"] != true {
+		t.Fatalf("install_mode missing: %#v", inner.last.Context)
+	}
+}
+
+func TestInstallModeCaller_InjectsAuthUserChoybotIdentity(t *testing.T) {
+	importcaller.ResetCachedInstallSuperuserForTest()
+	t.Cleanup(importcaller.ResetCachedInstallSuperuserForTest)
+
+	runtimeScope := newInstallModeCallerTestScope(t)
+	if err := runtimeScope.Session().DB.Create(&modmeta.ModelData{
+		Application: "auth",
+		Module:      "auth",
+		Name:        "user_choybot",
+		ModelId:     "model-user",
+		ModelName:   "User",
+		ResID:       "choybot-res-id-000001",
+		NoUpdate:    true,
+	}).Error; err != nil {
+		t.Fatalf("seed auth.user_choybot: %v", err)
+	}
+
+	inner := &captureCaller{}
+	ctx := scope.ContextWithScope(context.Background(), runtimeScope)
+	got, err := (importcaller.InstallModeCaller{Inner: inner}).Call(ctx, importcaller.CallRequest{
+		Model:  "sandbox.SandboxRecord",
+		Method: "UpdateById",
+		Context: map[string]any{
+			"lang": "zh_CN",
+		},
+	})
+	if err != nil || got != "ok" {
+		t.Fatalf("Call = %#v %v", got, err)
+	}
+	identity, _ := inner.last.Context["identity"].(map[string]any)
+	if identity == nil || identity["userId"] != "choybot-res-id-000001" {
+		t.Fatalf("identity = %#v, want auth.user_choybot ResID", inner.last.Context["identity"])
+	}
+	if inner.last.Context["install_mode"] != true {
+		t.Fatalf("install_mode missing: %#v", inner.last.Context)
+	}
+}
+
+func TestInstallModeCaller_PreservesExplicitIdentity(t *testing.T) {
+	inner := &captureCaller{}
+	_, err := (importcaller.InstallModeCaller{Inner: inner}).Call(context.Background(), importcaller.CallRequest{
+		Model:  "base.Country",
+		Method: "Create",
+		Context: map[string]any{
+			"identity": map[string]any{"userId": "explicit-user"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	identity, _ := inner.last.Context["identity"].(map[string]any)
+	if identity["userId"] != "explicit-user" {
+		t.Fatalf("explicit identity dropped: %#v", identity)
 	}
 }
 
@@ -362,4 +465,14 @@ func (s *stubJsEngine) Execute(ctx context.Context, req *jsengine.JsRequest) (*j
 	s.lastCtx = ctx
 	s.lastReq = req
 	return s.resp, s.err
+}
+
+func newInstallModeCallerTestScope(t *testing.T) scope.Scope {
+	t.Helper()
+	cfg := &config.Config{Db: &config.DbConfig{Dialect: "sqlite", DSN: filepath.Join(t.TempDir(), "install-mode.db")}}
+	runtimeScope := defaultscope.NewDefaultScope(context.Background(), scopetest.FactoryInputFromConfig(cfg), nil)
+	if err := runtimeScope.Session().AutoMigrate(&meta.Module{}, &modmeta.ModelData{}); err != nil {
+		t.Fatalf("AutoMigrate: %v", err)
+	}
+	return runtimeScope
 }

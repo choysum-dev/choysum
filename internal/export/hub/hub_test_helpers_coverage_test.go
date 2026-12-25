@@ -64,7 +64,7 @@ func TestHubTestHelperIdentities(t *testing.T) {
 }
 
 func TestAuthCtxWithServer(t *testing.T) {
-	ctx := authCtxWithServer(t, denyAuthServer{})
+	ctx := authCtxDenied(t)
 	if ctx == nil {
 		t.Fatal("expected auth context")
 	}
@@ -74,7 +74,7 @@ func TestAuthCtxAllowsExportAccess(t *testing.T) {
 	ctx := authCtx(t)
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
-	if err := checkModelExportAccess(ctx, runtimeScope, "base.Country", ""); err != nil {
+	if err := checkModelExportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), "base.Country", ""); err != nil {
 		t.Fatalf("checkModelExportAccess: %v", err)
 	}
 	if got := activeCompanyID(ctx); got != "cmp_test" {
@@ -87,10 +87,10 @@ func TestAuthCtxAllowsExportAccess(t *testing.T) {
 }
 
 func TestAuthCtxWithAllowServer(t *testing.T) {
-	ctx := authCtxWithServer(t, allowAuthServer{})
+	ctx := authCtx(t)
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
-	if err := checkModelExportAccess(ctx, runtimeScope, "base.Country", ""); err != nil {
+	if err := checkModelExportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), "base.Country", ""); err != nil {
 		t.Fatalf("checkModelExportAccess: %v", err)
 	}
 }

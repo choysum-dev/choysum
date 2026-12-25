@@ -37,6 +37,7 @@ function buildMockState() {
   const Register = makeFn();
   const CompleteInitialSetup = makeFn();
   const GetInitialSetupState = makeFn();
+  const GetPublicAuthPolicy = makeFn();
   const RefreshTokens = makeFn();
   const Browse = makeFn();
   const UpdateById = makeFn();
@@ -44,6 +45,11 @@ function buildMockState() {
   const SwitchCompanyScope = makeFn();
   // Default Ready so initAuth recovery tests do not treat an unset probe as pending.
   GetInitialSetupState.resolve({ Complete: true });
+  GetPublicAuthPolicy.resolve({
+    AllowSelfRegistration: true,
+    PasswordMinLength: 6,
+    UsernameMinLength: 3,
+  });
   return {
     tokens: { value: null as any },
     currentUser: { value: null },
@@ -74,6 +80,7 @@ function buildMockState() {
       Register: Register.fn,
       CompleteInitialSetup: CompleteInitialSetup.fn,
       GetInitialSetupState: GetInitialSetupState.fn,
+      GetPublicAuthPolicy: GetPublicAuthPolicy.fn,
       RefreshTokens: RefreshTokens.fn,
       Browse: Browse.fn,
       UpdateById: UpdateById.fn,
@@ -86,6 +93,7 @@ function buildMockState() {
       Register,
       CompleteInitialSetup,
       GetInitialSetupState,
+      GetPublicAuthPolicy,
       RefreshTokens,
       Browse,
       UpdateById,
@@ -184,6 +192,127 @@ test('loginImpl: still logs in successfully when stale tokens exist', async () =
   expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
 });
 
+test('loginImpl: loads permission state before returning so land can use grants', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: 'usr_1',
+      metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1'] },
+    } as any;
+    return true;
+  };
+  mockState._recorders.Login.resolve({
+    accessToken: 'new-access',
+    refreshToken: 'new-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+  mockState._recorders.Browse.resolve({ Id: 'usr_1', Username: 'alice' });
+  mockState._recorders.GetPermissionState.resolve({
+    permStateVersion: 1,
+    byCompany: {
+      c1: { ui: { routes: ['auth.route.user_list'], menus: ['auth.menu.root', 'auth.menu.user_list'], actions: ['auth.action.user_edit'] } },
+    },
+  });
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  await actions.login('alice', 'secret1');
+
+  expect(mockState._recorders.GetPermissionState.calls.length).toBe(1);
+  expect((mockState.permissionState.value as any)?.permStateVersion).toBe(1);
+});
+
+test('loginImpl: joins an in-flight permission load instead of fetching twice', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: 'usr_1',
+      metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1'], permStateVersion: 1 },
+    } as any;
+    return true;
+  };
+  mockState._recorders.Login.resolve({
+    accessToken: 'new-access',
+    refreshToken: 'new-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+
+  let resolveBrowse: (value: unknown) => void = () => {};
+  mockState.userStore.Browse = (...args: unknown[]) => {
+    mockState._recorders.Browse.calls.push({ args });
+    return new Promise(resolve => {
+      resolveBrowse = resolve;
+    });
+  };
+
+  let resolvePermission: (value: unknown) => void = () => {};
+  mockState._recorders.GetPermissionState.returnValue(
+    new Promise(resolve => {
+      resolvePermission = resolve;
+    }),
+  );
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  const loginPromise = actions.login('alice', 'secret1');
+  for (let i = 0; i < 20 && !(mockState.identity.value as any)?.userId; i++) {
+    await Promise.resolve();
+  }
+  expect((mockState.identity.value as any)?.userId).toBe('usr_1');
+
+  const watcherLoad = actions.loadPermissionState(false);
+  expect(mockState._recorders.GetPermissionState.calls.length).toBe(1);
+
+  resolveBrowse({ Id: 'usr_1', Username: 'alice' });
+  resolvePermission({
+    permStateVersion: 1,
+    byCompany: {
+      c1: { ui: { routes: ['auth.route.user_list'], menus: ['auth.menu.root', 'auth.menu.user_list'], actions: ['auth.action.user_edit'] } },
+    },
+  });
+
+  expect(await watcherLoad).toBe(true);
+  await loginPromise;
+  expect(mockState._recorders.GetPermissionState.calls.length).toBe(1);
+  expect((mockState.permissionState.value as any)?.permStateVersion).toBe(1);
+});
+
+test('loginImpl: keeps the session when permission state load fails', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: 'usr_1',
+      metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1'] },
+    } as any;
+    return true;
+  };
+  mockState._recorders.Login.resolve({
+    accessToken: 'new-access',
+    refreshToken: 'new-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+  mockState._recorders.Browse.resolve({ Id: 'usr_1', Username: 'alice' });
+  mockState._recorders.GetPermissionState.reject(new Error('permission down'));
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  await actions.login('alice', 'secret1');
+
+  expect(mockState.tokens.value?.accessToken).toBe('new-access');
+});
+
 test('loginImpl: sends the trimmed identifier in the login envelope', async () => {
   const mockState = buildMockState();
   const mockHelpers = buildMockHelpers();
@@ -200,9 +329,39 @@ test('loginImpl: sends the trimmed identifier in the login envelope', async () =
 
   await actions.login('  admin  ', 'secret');
 
-  const payload = mockState._recorders.Login.calls[0].args[0] as { UsernameOrEmail: string; Password: string };
+  const payload = mockState._recorders.Login.calls[0].args[0] as {
+    UsernameOrEmail: string;
+    Password: string;
+    IpAddress?: string;
+    RememberMe?: boolean;
+  };
   expect(payload.UsernameOrEmail).toBe('admin');
   expect(payload.Password).toBe(await hashPasswordClient('secret', 'admin'));
+  expect(payload.IpAddress).toBeUndefined();
+});
+
+test('loginImpl: forwards rememberMe without sending a client IP', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState._recorders.Login.resolve({
+    accessToken: 'new-access',
+    refreshToken: 'new-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  await actions.login('admin', 'secret', true);
+
+  const payload = mockState._recorders.Login.calls[0].args[0] as {
+    IpAddress?: string;
+    RememberMe?: boolean;
+  };
+  expect(payload.RememberMe).toBe(true);
+  expect(payload.IpAddress).toBeUndefined();
 });
 
 test('loginImpl: awaits active initInFlight before clearing auth and logging in', async () => {
@@ -585,6 +744,49 @@ test('completeInitialSetup: rejects an invalid response and clears setup cache',
   mockState._recorders.GetInitialSetupState.resolve({ Complete: false });
   expect(await actions.ensureSetupStateReady()).toBe(false);
   expect(mockState._recorders.GetInitialSetupState.calls.length).toBe(2);
+});
+
+test('loadPublicAuthPolicy: returns defaults when the probe fails', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState._recorders.GetPublicAuthPolicy.reject(new Error('probe down'));
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, { isClient: true });
+  expect(await actions.loadPublicAuthPolicy({ force: true })).toEqual({
+    AllowSelfRegistration: true,
+    PasswordMinLength: 6,
+    UsernameMinLength: 3,
+  });
+});
+
+test('loadPublicAuthPolicy: accepts lowercase fields and caches until force', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState._recorders.GetPublicAuthPolicy.resolve({
+    allowSelfRegistration: false,
+    passwordMinLength: 8,
+    usernameMinLength: 4,
+  });
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, { isClient: true });
+  expect(await actions.loadPublicAuthPolicy({ force: true })).toEqual({
+    AllowSelfRegistration: false,
+    PasswordMinLength: 8,
+    UsernameMinLength: 4,
+  });
+  mockState._recorders.GetPublicAuthPolicy.resolve({
+    AllowSelfRegistration: true,
+    PasswordMinLength: 6,
+    UsernameMinLength: 3,
+  });
+  expect(await actions.loadPublicAuthPolicy()).toEqual({
+    AllowSelfRegistration: false,
+    PasswordMinLength: 8,
+    UsernameMinLength: 4,
+  });
+  expect(await actions.loadPublicAuthPolicy({ force: true })).toEqual({
+    AllowSelfRegistration: true,
+    PasswordMinLength: 6,
+    UsernameMinLength: 3,
+  });
 });
 
 test('register: wraps a Register RPC failure', async () => {
@@ -1494,12 +1696,12 @@ test('logout: sends the logout envelope', async () => {
   mockState._recorders.Logout.resolve(true);
 
   const actions = defineAuthActions(mockState as any, mockHelpers as any, { isClient: true });
-  const ok = await actions.logout('access-token', true, 'device-1');
+  const ok = await actions.logout('access-token', true, { label: 'device-1' });
   expect(ok).toBe(true);
   expect(mockState._recorders.Logout.calls[0].args[0]).toEqual({
     Token: 'access-token',
     AllDevices: true,
-    DeviceInfo: 'device-1',
+    DeviceInfo: { label: 'device-1' },
   });
 });
 
@@ -1747,6 +1949,7 @@ test('initAuth: hydrates currentUser from Browse after recovering persisted toke
   expect(mockState.initialized.value).toBe(true);
   expect(mockState._recorders.Browse.calls.length).toBe(1);
   expect((mockState.currentUser.value as any)?.Username).toBe('admin');
+  expect(mockState._recorders.GetPermissionState.calls.length).toBe(1);
 });
 
 test('initAuth: keeps session when profile Browse fails', async () => {
@@ -1809,3 +2012,69 @@ test('initAuth: clears stale tokens without RefreshTokens while setup is pending
   expect(mockState._recorders.RefreshTokens.calls.length).toBe(0);
   expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
 });
+
+test('login parses a JSON DeviceInfo override and ignores invalid JSON', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.authOptions.attachDeviceInfo = false;
+  mockState._recorders.Login.resolve({
+    accessToken: 'new-access',
+    refreshToken: 'new-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+  await actions.login('admin', 'secret', false, '{"label":"desk"}');
+  await actions.login('admin', 'secret', false, '["nope"]');
+  await actions.login('admin', 'secret', false, 'not-json');
+  expect(mockState._recorders.Login.calls.length).toBe(3);
+});
+
+
+test('loadPublicAuthPolicy reuses an in-flight probe', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  const pending: { release: ((value: unknown) => void) | null } = { release: null };
+  mockState.userStore.GetPublicAuthPolicy = () =>
+    new Promise((resolve) => {
+      pending.release = resolve;
+    });
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, { isClient: true });
+  const first = actions.loadPublicAuthPolicy({ force: true });
+  const second = actions.loadPublicAuthPolicy({ force: true });
+  pending.release?.({ AllowSelfRegistration: true, PasswordMinLength: 6, UsernameMinLength: 3 });
+  expect(await first).toEqual(await second);
+});
+
+test('initAuth: keeps session when permission-state load fails', async () => {
+  const prevWarn = console.warn;
+  console.warn = () => {};
+  try {
+    const mockState = buildMockState();
+    const mockHelpers = buildMockHelpers();
+    mockState.tokens.value = {
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      expiresAt: Date.now() + 3600_000,
+    };
+    mockState.shouldRefreshToken.value = false;
+    mockHelpers.updateTokenIdentity = () => {
+      mockState.identity.value = { userId: 'usr_1', tokenId: 'tok_1' } as any;
+      return true;
+    };
+    mockState._recorders.Browse.resolve({ Id: 'usr_1', Username: 'admin' });
+    mockState._recorders.GetPermissionState.reject(new Error('perm down'));
+    const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+      isClient: true,
+      clearAuthStorage: () => {},
+    });
+    await actions.ensureAuthReady();
+    expect(mockState.initialized.value).toBe(true);
+    expect(mockState.tokens.value?.refreshToken).toBe('refresh');
+  } finally {
+    console.warn = prevWarn;
+  }
+});
+

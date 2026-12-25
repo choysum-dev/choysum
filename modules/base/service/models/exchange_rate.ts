@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Decimal, Field, Model } from '@/core/service';
+import { BaseModel, Decimal, Field, Model, SqlCompute } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { normalizeRefId, assertDateString, toPositiveDecimal } from '@/core/service/utils/normalization';
 import { businessToday } from '@/core/service/utils/datetime';
@@ -12,6 +12,26 @@ import { fail, mapNormalizationToBase } from './_normalizers';
 
 @Model('ExchangeRate', { companyField: 'CompanyId' })
 export default class ExchangeRate extends BaseModel {
+  /**
+   * Chrome title: currency code · business date · company name.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'base.model.ExchangeRate.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<ExchangeRate>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(
+      ' · ',
+      this.$sql.field('CurrencyId.Code'),
+      this.$sql.field('Date'),
+      this.$sql.field('CompanyId.Name'),
+    );
+  }
+
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Currency },

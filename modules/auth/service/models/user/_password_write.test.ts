@@ -15,6 +15,8 @@ import {
 test('normalizeWirePassword: rejects empty and short plaintext', () => {
   expect(() => normalizeWirePassword('')).toThrow();
   expect(() => normalizeWirePassword('12345')).toThrow();
+  expect(() => normalizeWirePassword('1234567', 8)).toThrow();
+  expect(normalizeWirePassword('12345678', 8)).toBe('12345678');
 });
 
 test('normalizeWirePassword: accepts plaintext and valid $CH$ hash', () => {

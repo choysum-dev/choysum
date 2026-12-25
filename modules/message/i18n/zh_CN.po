@@ -1,82 +1,82 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/channel.ts:254
+#: service/models/channel.ts:263
 msgctxt "message.model.Channel.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/channel.ts:239
+#: service/models/channel.ts:248
 msgctxt "message.model.Channel.fields"
 msgid "Channel Type"
 msgstr "频道类型"
 
-#: service/models/channel.ts:267
+#: service/models/channel.ts:276
 msgctxt "message.model.Channel.fields"
 msgid "Chat Pair Key"
 msgstr "私聊配对键"
 
-#: service/models/channel.ts:277
+#: service/models/channel.ts:286
 msgctxt "message.model.Channel.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/channel.ts:245
+#: service/models/channel.ts:254
 msgctxt "message.model.Channel.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/channel.ts:313
+#: service/models/channel.ts:322
 msgctxt "message.model.Channel.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/channel.ts:288
+#: service/models/channel.ts:297
 msgctxt "message.model.Channel.fields"
 msgid "Member Count"
 msgstr "成员数"
 
-#: service/models/channel.ts:225
+#: service/models/channel.ts:234
 msgctxt "message.model.Channel.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/channel_member.ts:222
+#: service/models/channel_member.ts:230
 msgctxt "message.model.ChannelMember.fields"
 msgid "Channel"
 msgstr "频道"
 
-#: service/models/channel_member.ts:281
+#: service/models/channel_member.ts:289
 msgctxt "message.model.ChannelMember.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/channel_member.ts:292
+#: service/models/channel_member.ts:300
 msgctxt "message.model.ChannelMember.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/channel_member.ts:272
+#: service/models/channel_member.ts:280
 msgctxt "message.model.ChannelMember.fields"
 msgid "Folded"
 msgstr "折叠"
 
-#: service/models/channel_member.ts:264
+#: service/models/channel_member.ts:272
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Interest At"
 msgstr "最近关注时间"
 
-#: service/models/channel_member.ts:257
+#: service/models/channel_member.ts:265
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Seen Message"
 msgstr "最近已读消息"
 
-#: service/models/channel_member.ts:248
+#: service/models/channel_member.ts:256
 msgctxt "message.model.ChannelMember.fields"
 msgid "Role"
 msgstr "角色"
 
-#: service/models/channel_member.ts:233
+#: service/models/channel_member.ts:241
 msgctxt "message.model.ChannelMember.fields"
 msgid "User"
 msgstr "用户"
@@ -291,112 +291,127 @@ msgctxt "web/pages/NotificationList"
 msgid "Notifications"
 msgstr "通知"
 
-#: web/route/routes.ts:228
+#: web/route/routes.ts:253
 msgctxt "web/route/routes"
 msgid "Channel"
 msgstr "频道"
 
-#: web/route/routes.ts:281
+#: web/route/routes.ts:311
 msgctxt "web/route/routes"
 msgid "Channel Member"
 msgstr "频道成员"
 
-#: web/route/routes.ts:261
+#: web/route/routes.ts:289
 msgctxt "web/route/routes"
 msgid "Channel Members"
 msgstr "频道成员"
 
-#: web/route/routes.ts:213
+#: web/route/routes.ts:236
 msgctxt "web/route/routes"
 msgid "Channels"
 msgstr "频道"
 
-#: web/route/routes.ts:243
+#: web/route/routes.ts:270
 msgctxt "web/route/routes"
 msgid "Create Channel"
 msgstr "新建频道"
 
-#: web/route/routes.ts:296
+#: web/route/routes.ts:328
 msgctxt "web/route/routes"
 msgid "Create Channel Member"
 msgstr "新建频道成员"
 
-#: web/route/routes.ts:147
+#: web/route/routes.ts:164
 msgctxt "web/route/routes"
 msgid "Create Follower"
 msgstr "创建关注者"
 
-#: web/route/routes.ts:51
+#: web/route/routes.ts:58
 msgctxt "web/route/routes"
 msgid "Create Message"
 msgstr "创建消息"
 
-#: web/route/routes.ts:99
+#: web/route/routes.ts:111
 msgctxt "web/route/routes"
 msgid "Create Notification"
 msgstr "创建通知"
 
-#: web/route/routes.ts:195
+#: web/route/routes.ts:217
 msgctxt "web/route/routes"
 msgid "Create Subtype"
 msgstr "创建子类型"
 
-#: web/route/routes.ts:132
+#: web/route/routes.ts:147
 msgctxt "web/route/routes"
 msgid "Follower"
 msgstr "关注者"
 
-#: web/route/routes.ts:117
+#: web/route/routes.ts:130
 msgctxt "web/route/routes"
 msgid "Followers"
 msgstr "关注者"
 
-#: web/route/routes.ts:36
+#: web/route/routes.ts:41
 msgctxt "web/route/routes"
 msgid "Message"
 msgstr "消息"
 
-#: web/route/routes.ts:21
+#: web/route/routes.ts:24
 msgctxt "web/route/routes"
 msgid "Messages"
 msgstr "消息"
 
-#: web/route/routes.ts:84
+#: web/route/routes.ts:388
+msgctxt "web/route/routes"
+msgid "New Parameter"
+msgstr "新建参数"
+
+#: web/route/routes.ts:94
 msgctxt "web/route/routes"
 msgid "Notification"
 msgstr "通知"
 
-#: web/route/routes.ts:69
+#: web/route/routes.ts:77
 msgctxt "web/route/routes"
 msgid "Notifications"
 msgstr "通知"
 
-#: web/route/routes.ts:314
+#: web/route/routes.ts:403
+msgctxt "web/route/routes"
+msgid "Parameter"
+msgstr "参数"
+
+#: web/route/routes.ts:347
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:180
+#: web/route/routes.ts:200
 msgctxt "web/route/routes"
 msgid "Subtype"
 msgstr "子类型"
 
-#: web/route/routes.ts:165
+#: web/route/routes.ts:183
 msgctxt "web/route/routes"
 msgid "Subtypes"
 msgstr "子类型"
 
-#: web/route/routes.ts:330
+#: web/route/routes.ts:420
+msgctxt "web/route/routes"
+msgid "Translation Details"
+msgstr "翻译详情"
+
+#: web/route/routes.ts:370
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/views/ChannelFormView.vue:8 web/views/channel_actions.ts:11
+#: web/views/channel_actions.ts:11
 msgctxt "web/views/ChannelFormView"
 msgid "Channel"
 msgstr "频道"
 
-#: web/views/ChannelFormView.vue:31
+#: web/views/ChannelFormView.vue:37
 msgctxt "web/views/ChannelFormView"
 msgid "Chat"
 msgstr "私聊"
@@ -421,7 +436,7 @@ msgctxt "web/views/ChannelFormView"
 msgid "Edit Channel"
 msgstr "编辑频道"
 
-#: web/views/ChannelFormView.vue:27
+#: web/views/ChannelFormView.vue:31
 msgctxt "web/views/ChannelFormView"
 msgid "Required"
 msgstr "必填"
@@ -451,17 +466,12 @@ msgctxt "web/views/ChannelMemberFormView"
 msgid "Edit Channel Member"
 msgstr "编辑频道成员"
 
-#: web/views/ChannelMemberFormView.vue:8
-msgctxt "web/views/ChannelMemberFormView"
-msgid "Membership"
-msgstr "成员关系"
-
-#: web/views/ChannelMemberFormView.vue:28
+#: web/views/ChannelMemberFormView.vue:37
 msgctxt "web/views/ChannelMemberFormView"
 msgid "Read Cursor"
 msgstr "已读游标"
 
-#: web/views/ChannelMemberFormView.vue:22
+#: web/views/ChannelMemberFormView.vue:27
 msgctxt "web/views/ChannelMemberFormView"
 msgid "Required"
 msgstr "必填"
@@ -491,25 +501,10 @@ msgctxt "web/views/FollowerFormView"
 msgid "Follower"
 msgstr "关注者"
 
-#: web/views/FollowerFormView.vue:8
-msgctxt "web/views/FollowerFormView"
-msgid "Related Record"
-msgstr "关联记录"
-
-#: web/views/FollowerFormView.vue:20
+#: web/views/FollowerFormView.vue:23
 msgctxt "web/views/FollowerFormView"
 msgid "Required"
 msgstr "必填"
-
-#: web/views/FollowerFormView.vue:16
-msgctxt "web/views/FollowerFormView"
-msgid "Subscription"
-msgstr "订阅"
-
-#: web/views/MessageFormView.vue:33
-msgctxt "web/views/MessageFormView"
-msgid "Body"
-msgstr "正文"
 
 #: web/views/message_actions.ts:10
 msgctxt "web/views/MessageFormView"
@@ -531,17 +526,17 @@ msgctxt "web/views/MessageFormView"
 msgid "Edit Message"
 msgstr "编辑消息"
 
-#: web/views/MessageFormView.vue:8 web/views/message_actions.ts:11
+#: web/views/message_actions.ts:11
 msgctxt "web/views/MessageFormView"
 msgid "Message"
 msgstr "消息"
 
-#: web/views/MessageFormView.vue:25
+#: web/views/MessageFormView.vue:37
 msgctxt "web/views/MessageFormView"
 msgid "Related Record"
 msgstr "关联记录"
 
-#: web/views/MessageFormView.vue:23
+#: web/views/MessageFormView.vue:28
 msgctxt "web/views/MessageFormView"
 msgid "Required"
 msgstr "必填"
@@ -566,17 +561,17 @@ msgctxt "web/views/MessageSubtypeFormView"
 msgid "Edit Subtype"
 msgstr "编辑子类型"
 
-#: web/views/MessageSubtypeFormView.vue:26
+#: web/views/MessageSubtypeFormView.vue:28
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Platform seed subtype; Internal Name cannot be changed."
 msgstr "平台种子子类型；内部名称不可修改。"
 
-#: web/views/MessageSubtypeFormView.vue:25
+#: web/views/MessageSubtypeFormView.vue:27
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/MessageSubtypeFormView.vue:8 web/views/message_subtype_actions.ts:11
+#: web/views/message_subtype_actions.ts:11
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Subtype"
 msgstr "子类型"
@@ -601,47 +596,42 @@ msgctxt "web/views/NotificationFormView"
 msgid "Edit Notification"
 msgstr "编辑通知"
 
-#: web/views/NotificationFormView.vue:8 web/views/notification_actions.ts:11
+#: web/views/notification_actions.ts:11
 msgctxt "web/views/NotificationFormView"
 msgid "Notification"
 msgstr "通知"
 
-#: web/views/NotificationFormView.vue:42
-msgctxt "web/views/NotificationFormView"
-msgid "Preview"
-msgstr "预览"
-
-#: web/views/NotificationFormView.vue:34
+#: web/views/NotificationFormView.vue:46
 msgctxt "web/views/NotificationFormView"
 msgid "Related Record"
 msgstr "关联记录"
 
-#: web/views/NotificationFormView.vue:24
+#: web/views/NotificationFormView.vue:28
 msgctxt "web/views/NotificationFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/NotificationListView.vue:44
+#: web/views/NotificationListView.vue:55
 msgctxt "web/views/NotificationListView"
 msgid "All"
 msgstr "全部"
 
-#: web/views/NotificationListView.vue:46
+#: web/views/NotificationListView.vue:57
 msgctxt "web/views/NotificationListView"
 msgid "Chat"
 msgstr "聊天"
 
-#: web/views/NotificationListView.vue:45
+#: web/views/NotificationListView.vue:56
 msgctxt "web/views/NotificationListView"
 msgid "Comments"
 msgstr "评论"
 
-#: web/views/NotificationListView.vue:41
+#: web/views/NotificationListView.vue:40
 msgctxt "web/views/NotificationListView"
 msgid "Load more"
 msgstr "加载更多"
 
-#: web/views/NotificationListView.vue:20 web/views/NotificationListView.vue:38
+#: web/views/NotificationListView.vue:20 web/views/NotificationListView.vue:37 web/views/NotificationListView.vue:47
 msgctxt "web/views/NotificationListView"
 msgid "Loading..."
 msgstr "加载中…"
@@ -651,12 +641,12 @@ msgctxt "web/views/NotificationListView"
 msgid "Mark all read"
 msgstr "全部标为已读"
 
-#: web/views/NotificationListView.vue:114
+#: web/views/NotificationListView.vue:148
 msgctxt "web/views/NotificationListView"
 msgid "New notification"
 msgstr "新通知"
 
-#: web/views/NotificationListView.vue:25
+#: web/views/NotificationListView.vue:45
 msgctxt "web/views/NotificationListView"
 msgid "No notifications"
 msgstr "暂无通知"
@@ -666,12 +656,62 @@ msgctxt "web/views/NotificationListView"
 msgid "Notification source"
 msgstr "通知来源"
 
-#: web/views/NotificationListView.vue:40
+#: web/views/NotificationListView.vue:39
 msgctxt "web/views/NotificationListView"
 msgid "Retry"
 msgstr "重试"
 
-#: web/views/NotificationListView.vue:113
+#: web/views/NotificationListView.vue:147
 msgctxt "web/views/NotificationListView"
 msgid "Update on %s (%s)"
 msgstr "更新于 %s（%s）"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Copy Parameter"
+msgstr "复制参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Parameter"
+msgstr "创建参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Delete Parameter"
+msgstr "删除参数"
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Parameter"
+msgstr "编辑参数"
+
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Edit Translation Term"
+msgstr "编辑术语"
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Parameter"
+msgstr "参数"
+
+#~ msgctxt "web/views/ChannelMemberFormView"
+#~ msgid "Membership"
+#~ msgstr "成员关系"
+
+#~ msgctxt "web/views/FollowerFormView"
+#~ msgid "Related Record"
+#~ msgstr "关联记录"
+
+#~ msgctxt "web/views/FollowerFormView"
+#~ msgid "Subscription"
+#~ msgstr "订阅"
+
+#~ msgctxt "web/views/MessageFormView"
+#~ msgid "Body"
+#~ msgstr "正文"
+
+#~ msgctxt "web/views/NotificationFormView"
+#~ msgid "Preview"
+#~ msgstr "预览"

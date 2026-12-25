@@ -10,12 +10,12 @@ import { formatLoginError } from './login_form';
 const { _t: _tRegisterRule } = createTranslate('auth', { scope: 'web/pages/Register' });
 void [
   _tRegisterRule('Enter username'),
-  _tRegisterRule('Username must be at least 3 characters'),
+  _tRegisterRule('Username must be at least %s characters'),
   _tRegisterRule('Username can only contain letters, numbers, underscores, hyphens, and dots'),
   _tRegisterRule('Enter email address'),
   _tRegisterRule('Enter a valid email address'),
   _tRegisterRule('Enter password'),
-  _tRegisterRule('Password must be at least 6 characters'),
+  _tRegisterRule('Password must be at least %s characters'),
   _tRegisterRule('Re-enter password'),
   _tRegisterRule('Passwords do not match'),
   _tRegisterRule('You must agree to the Terms of Service and Privacy Policy'),
@@ -48,17 +48,24 @@ function ruleFromError(check: (value: unknown) => string): RegisterClientRule {
   };
 }
 
-export function registerUsernameError(value: unknown, t: (msg: string) => string): string {
+export type RegisterRuleTranslate = (msg: string, ...args: unknown[]) => string;
+
+export function registerUsernameError(
+  value: unknown,
+  t: RegisterRuleTranslate,
+  minLength = 3
+): string {
   const raw = String(value ?? '');
   if (!raw) return t('Enter username');
-  if (raw.length < 3) return t('Username must be at least 3 characters');
+  const min = Number.isInteger(minLength) && minLength > 0 ? minLength : 3;
+  if (raw.length < min) return t('Username must be at least %s characters', min);
   if (!/^[a-zA-Z0-9_\-\.]+$/.test(raw)) {
     return t('Username can only contain letters, numbers, underscores, hyphens, and dots');
   }
   return '';
 }
 
-export function registerEmailError(value: unknown, t: (msg: string) => string): string {
+export function registerEmailError(value: unknown, t: RegisterRuleTranslate): string {
   const raw = String(value ?? '');
   if (!raw) return t('Enter email address');
   if (!/^[\w-]+(\.[\w-]+)*@[\w-]+(\.[\w-]+)+$/.test(raw)) {
@@ -67,17 +74,22 @@ export function registerEmailError(value: unknown, t: (msg: string) => string): 
   return '';
 }
 
-export function registerPasswordError(value: unknown, t: (msg: string) => string): string {
+export function registerPasswordError(
+  value: unknown,
+  t: RegisterRuleTranslate,
+  minLength = 6
+): string {
   const raw = String(value ?? '');
   if (!raw) return t('Enter password');
-  if (raw.length < 6) return t('Password must be at least 6 characters');
+  const min = Number.isInteger(minLength) && minLength > 0 ? minLength : 6;
+  if (raw.length < min) return t('Password must be at least %s characters', min);
   return '';
 }
 
 export function registerConfirmPasswordError(
   value: unknown,
   password: unknown,
-  t: (msg: string) => string,
+  t: RegisterRuleTranslate,
 ): string {
   const raw = String(value ?? '');
   if (!raw) return t('Re-enter password');
@@ -85,41 +97,51 @@ export function registerConfirmPasswordError(
   return '';
 }
 
-export function registerAgreeTermsError(value: unknown, t: (msg: string) => string): string {
+export function registerAgreeTermsError(value: unknown, t: RegisterRuleTranslate): string {
   if (value !== true) {
     return t('You must agree to the Terms of Service and Privacy Policy');
   }
   return '';
 }
 
-export function registerUsernameRules(t: (msg: string) => string): RegisterClientRule[] {
-  return [ruleFromError(value => registerUsernameError(value, t))];
+export function registerUsernameRules(
+  t: RegisterRuleTranslate,
+  minLength = 3
+): RegisterClientRule[] {
+  return [ruleFromError(value => registerUsernameError(value, t, minLength))];
 }
 
-export function registerEmailRules(t: (msg: string) => string): RegisterClientRule[] {
+export function registerEmailRules(t: RegisterRuleTranslate): RegisterClientRule[] {
   return [ruleFromError(value => registerEmailError(value, t))];
 }
 
-export function registerPasswordRules(t: (msg: string) => string): RegisterClientRule[] {
-  return [ruleFromError(value => registerPasswordError(value, t))];
+export function registerPasswordRules(
+  t: RegisterRuleTranslate,
+  minLength = 6
+): RegisterClientRule[] {
+  return [ruleFromError(value => registerPasswordError(value, t, minLength))];
 }
 
 export function registerConfirmPasswordRules(
-  t: (msg: string) => string,
+  t: RegisterRuleTranslate,
   getPassword: () => unknown,
 ): RegisterClientRule[] {
   return [ruleFromError(value => registerConfirmPasswordError(value, getPassword(), t))];
 }
 
-export function registerAgreeTermsRules(t: (msg: string) => string): RegisterClientRule[] {
+export function registerAgreeTermsRules(t: RegisterRuleTranslate): RegisterClientRule[] {
   return [ruleFromError(value => registerAgreeTermsError(value, t))];
 }
 
-export function validateRegisterForm(form: RegisterFormFields, t: (msg: string) => string): string[] {
+export function validateRegisterForm(
+  form: RegisterFormFields,
+  t: RegisterRuleTranslate,
+  mins?: { usernameMinLength?: number; passwordMinLength?: number }
+): string[] {
   return [
-    registerUsernameError(form.username, t),
+    registerUsernameError(form.username, t, mins?.usernameMinLength),
     registerEmailError(form.email, t),
-    registerPasswordError(form.password, t),
+    registerPasswordError(form.password, t, mins?.passwordMinLength),
     registerConfirmPasswordError(form.confirmPassword, form.password, t),
     registerAgreeTermsError(form.agreeTerms, t),
   ].filter(Boolean);

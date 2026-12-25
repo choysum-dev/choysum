@@ -50,13 +50,10 @@ export function readStoredEnabledCompanyIds(user: UserCompanyScopeSource): strin
 }
 
 /**
- * Compute allowed company ids from User.CompanyId and User.CompanyIds.
+ * Compute allowed company ids from computed User.CompanyIds (company grants).
  */
 export function buildAllowedCompanyIds(user: UserCompanyScopeSource): string[] {
-  return uniqScopeIds([
-    normalizeScopeId(user?.CompanyId),
-    ...(Array.isArray(user?.CompanyIds) ? user.CompanyIds : []),
-  ]);
+  return uniqScopeIds(Array.isArray(user?.CompanyIds) ? user.CompanyIds : []);
 }
 
 /**

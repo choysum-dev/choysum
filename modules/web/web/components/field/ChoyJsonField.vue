@@ -24,7 +24,20 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
   >
     <template #edit="{ fieldValue, inputId, labelId, describedBy, invalid }">
+      <ChoyJsonPopupCell
+        v-if="popup"
+        :field-value="fieldValue"
+        :options="bufferOptions"
+        :placeholder="effectivePlaceholder"
+        :nullable="nullable"
+        :allow-array="allowArray"
+        :id="inputId"
+        :aria-labelledby="labelId || undefined"
+        :aria-describedby="describedBy || undefined"
+        :aria-invalid="invalid ? 'true' : undefined"
+      />
       <ChoyJsonCell
+        v-else
         :field-value="fieldValue"
         :options="bufferOptions"
         :placeholder="effectivePlaceholder"
@@ -40,7 +53,7 @@ SPDX-License-Identifier: Apache-2.0
     <template #display="{ fieldValue }">
       <pre
         v-if="isTableLike"
-        class="choy-json-display whitespace-pre-wrap wrap-break-word px-2 py-1 font-mono leading-snug"
+        class="choy-json-display whitespace-pre-wrap wrap-break-word px-2 py-1 font-mono text-[length:var(--choy-font-size-sm)] leading-snug"
         >{{ displayString(fieldValue().value) }}</pre
       >
       <div
@@ -54,7 +67,7 @@ SPDX-License-Identifier: Apache-2.0
         class="choy-json-pretty-wrap overflow-hidden rounded-md border border-border bg-muted/20"
       >
         <VueJsonPretty
-          class="choy-json-pretty w-full wrap-break-word px-3 py-2 text-[13px] leading-snug"
+          class="choy-json-pretty w-full wrap-break-word px-3 py-2"
           :data="normalizeIncoming(fieldValue().value)!"
           :deep="prettyDeep"
           :show-length="true"
@@ -80,6 +93,13 @@ import ChoyFieldBase, { type FieldStateExpr, type FormItemProps } from './ChoyFi
 import { useBufferedCommit, type CommitStrategy } from '@/web/web/composables/useBufferedCommit';
 import { createTranslate } from '@/web/web/i18n';
 import { mountJsonCodeMirror, type JsonCodeMirrorHandle } from './jsonCodeMirror';
+import {
+  ChoyDialog,
+  ChoyDialogContent,
+  ChoyDialogFooter,
+  ChoyDialogHeader,
+  ChoyDialogTitle,
+} from '@/web/web/components/layout/choyDialog';
 
 const { _t } = createTranslate('web', { scope: 'web/components/field/ChoyJsonField' });
 
@@ -91,6 +111,7 @@ void [
   _t('Unexpected character after JSON (position %s)'),
   _t('Invalid JSON near line %s, column %s'),
   _t('Invalid JSON at position %s'),
+  _t('Edit JSON'),
 ];
 
 defineOptions({ name: 'ChoyJsonField' });
@@ -111,6 +132,8 @@ const props = withDefaults(
     nullable?: boolean;
     allowArray?: boolean;
     placeholder?: string;
+    /** Table/cell edit: compact preview that opens a larger JSON dialog. */
+    popup?: boolean;
     /** @deprecated Ignored; CodeMirror sizes via CSS min-height. */
     autosize?: boolean | { minRows?: number; maxRows?: number };
     /** Collapse depth for form readonly vue-json-pretty tree. */
@@ -143,6 +166,7 @@ const props = withDefaults(
     nullable: true,
     allowArray: false,
     placeholder: '',
+    popup: false,
     prettyDeep: 3,
     required: false,
     readonly: false,
@@ -210,10 +234,21 @@ function normalizeIncoming(v: any): JsonVal {
   return null;
 }
 
+/** Compact JSON for table/inline cells; the popup editor keeps pretty text. */
+function compactStringify(v: any): string {
+  try {
+    if (v == null) return '';
+    if (Array.isArray(v)) return JSON.stringify(v);
+    return JSON.stringify(v, Object.keys(v || {}).sort());
+  } catch {
+    return '';
+  }
+}
+
 function displayString(v: any): string {
   if (v == null) return '';
   const norm = normalizeIncoming(v);
-  return norm == null ? '' : stableStringify(norm);
+  return norm == null ? '' : compactStringify(norm);
 }
 
 function tryParse(raw: string): { ok: boolean; val?: any; err?: string } {
@@ -276,8 +311,9 @@ const ChoyJsonCell = defineComponent({
     placeholder: String,
     nullable: Boolean,
     allowArray: Boolean,
+    minHeight: { type: String, default: '8rem' },
   },
-  setup(p, { attrs }) {
+  setup(p, { attrs, expose }) {
     const modelRef = computed<JsonVal>({
       get: () => (p.fieldValue as any)().value,
       set: v => {
@@ -408,6 +444,14 @@ const ChoyJsonCell = defineComponent({
       cm = null;
     });
 
+    expose({
+      /** Parse and commit the current editor text. Returns false when JSON is invalid. */
+      commit(): boolean {
+        onBlur();
+        return parseError.value == null;
+      },
+    });
+
     return () => {
       const controlId = attrs.id != null && String(attrs.id) !== '' ? String(attrs.id) : '';
       const parseErrorId = controlId ? `${controlId}-parse-error` : '';
@@ -457,7 +501,8 @@ const ChoyJsonCell = defineComponent({
             ],
           ),
           h('div', {
-            class: 'choy-json-cm-host min-h-[8rem] w-full',
+            class: 'choy-json-cm-host w-full',
+            style: { minHeight: p.minHeight || '8rem' },
             'data-placeholder': p.placeholder || '',
             'aria-describedby': describedBy || undefined,
             ref: ((el: Element | null) => {
@@ -480,4 +525,220 @@ const ChoyJsonCell = defineComponent({
     };
   },
 });
+
+const ChoyJsonPopupCell = defineComponent({
+  name: 'ChoyJsonPopupCell',
+  inheritAttrs: false,
+  props: {
+    fieldValue: { type: Function, required: true },
+    options: { type: Object, required: true },
+    placeholder: String,
+    nullable: Boolean,
+    allowArray: Boolean,
+  },
+  setup(p, { attrs }) {
+    const dialogOpen = ref(false);
+    const draftRef = ref<JsonVal>(null);
+    const editorRef = ref<{ commit?: () => boolean } | null>(null);
+
+    const modelRef = computed<JsonVal>({
+      get: () => (p.fieldValue as any)().value,
+      set: v => {
+        (p.fieldValue as any)().value = v as any;
+      },
+    });
+
+    function compactPreview(v: JsonVal): string {
+      const norm = normalizeIncoming(v);
+      if (norm == null) return '';
+      try {
+        return JSON.stringify(norm);
+      } catch {
+        return '';
+      }
+    }
+
+    function openPopup(): void {
+      draftRef.value = normalizeIncoming(modelRef.value);
+      dialogOpen.value = true;
+    }
+
+    function closePopup(): void {
+      dialogOpen.value = false;
+    }
+
+    function confirmPopup(): void {
+      const commit = editorRef.value?.commit;
+      if (typeof commit === 'function' && commit() === false) return;
+      modelRef.value = normalizeIncoming(draftRef.value);
+      closePopup();
+    }
+
+    function onOpenChange(next: boolean): void {
+      if (next) openPopup();
+      else closePopup();
+    }
+
+    return () => {
+      const controlId = attrs.id != null && String(attrs.id) !== '' ? String(attrs.id) : '';
+      const labelledBy = attrs['aria-labelledby'] != null ? String(attrs['aria-labelledby']) : '';
+      const describedBy = attrs['aria-describedby'] != null ? String(attrs['aria-describedby']) : '';
+      const formInvalid = attrs['aria-invalid'] === true || attrs['aria-invalid'] === 'true';
+      const preview = compactPreview(modelRef.value);
+      const empty = preview === '';
+      return h('div', { class: 'choy-json-popup min-w-0 w-full' }, [
+        h(
+          'button',
+          {
+            id: controlId || undefined,
+            type: 'button',
+            class: [
+              'choy-json-popup-trigger flex h-8 w-full min-w-0 items-center truncate rounded-md border bg-background px-2 text-left font-mono text-xs',
+              formInvalid ? 'border-destructive' : 'border-border',
+              empty ? 'text-muted-foreground' : 'text-foreground',
+            ],
+            'data-testid': 'choy-json-popup-trigger',
+            title: preview || p.placeholder || '',
+            'aria-labelledby': labelledBy || undefined,
+            'aria-describedby': describedBy || undefined,
+            'aria-invalid': formInvalid ? 'true' : undefined,
+            'aria-haspopup': 'dialog',
+            'aria-expanded': dialogOpen.value ? 'true' : 'false',
+            onClick: (e: Event) => {
+              e.preventDefault();
+              e.stopPropagation();
+              openPopup();
+            },
+          },
+          preview || p.placeholder || _t('Enter a JSON object'),
+        ),
+        h(
+          ChoyDialog,
+          {
+            open: dialogOpen.value,
+            'onUpdate:open': onOpenChange,
+          },
+          {
+            default: () =>
+              dialogOpen.value
+                ? h(
+                    ChoyDialogContent,
+                    {
+                      class:
+                        'choy-json-popup-dialog flex max-h-[min(85vh,40rem)] w-[min(90vw,48rem)] max-w-[min(90vw,48rem)] flex-col gap-3',
+                    },
+                    {
+                      default: () => [
+                        h(ChoyDialogHeader, { class: 'shrink-0 text-start' }, () =>
+                          h(ChoyDialogTitle, null, () => _t('Edit JSON')),
+                        ),
+                        h(ChoyJsonCell, {
+                          ref: editorRef,
+                          fieldValue: () => draftRef,
+                          options: p.options,
+                          placeholder: p.placeholder,
+                          nullable: p.nullable,
+                          allowArray: p.allowArray,
+                          minHeight: '20rem',
+                        }),
+                        h(ChoyDialogFooter, { class: 'mt-1 shrink-0' }, () => [
+                          h(
+                            'button',
+                            {
+                              type: 'button',
+                              class:
+                                'inline-flex h-9 items-center justify-center rounded-md border border-border bg-background px-4 text-sm font-medium hover:bg-muted',
+                              'data-testid': 'choy-json-popup-cancel',
+                              onClick: (e: Event) => {
+                                e.preventDefault();
+                                closePopup();
+                              },
+                            },
+                            _t('Cancel'),
+                          ),
+                          h(
+                            'button',
+                            {
+                              type: 'button',
+                              class:
+                                'inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90',
+                              'data-testid': 'choy-json-popup-ok',
+                              onClick: (e: Event) => {
+                                e.preventDefault();
+                                confirmPopup();
+                              },
+                            },
+                            _t('OK'),
+                          ),
+                        ]),
+                      ],
+                    },
+                  )
+                : null,
+          },
+        ),
+      ]);
+    };
+  },
+});
 </script>
+
+<style scoped>
+/* vue-json-pretty ships neon syntax colors; map them onto product tokens. */
+.choy-json-pretty-wrap :deep(.vjs-tree) {
+  font-family: var(--choy-font-family-mono);
+  font-size: var(--choy-font-size-sm);
+  line-height: 1.45;
+  color: var(--choy-color-foreground);
+}
+
+.choy-json-pretty-wrap :deep(.vjs-tree-node) {
+  line-height: 1.45;
+}
+
+.choy-json-pretty-wrap :deep(.vjs-key) {
+  color: var(--choy-color-muted-foreground);
+}
+
+.choy-json-pretty-wrap :deep(.vjs-value-string) {
+  color: color-mix(in oklch, var(--choy-color-primary) 70%, var(--choy-color-foreground));
+}
+
+.choy-json-pretty-wrap :deep(.vjs-value-boolean),
+.choy-json-pretty-wrap :deep(.vjs-value-number) {
+  color: color-mix(in oklch, var(--choy-color-info) 78%, var(--choy-color-foreground));
+}
+
+.choy-json-pretty-wrap :deep(.vjs-value-null),
+.choy-json-pretty-wrap :deep(.vjs-value-undefined),
+.choy-json-pretty-wrap :deep(.vjs-comment) {
+  color: var(--choy-color-muted-foreground);
+}
+
+.choy-json-pretty-wrap :deep(.vjs-tree-brackets:hover),
+.choy-json-pretty-wrap :deep(.vjs-carets:hover),
+.choy-json-pretty-wrap :deep(.vjs-tree-node-actions-item:hover) {
+  color: var(--choy-color-primary);
+}
+
+.choy-json-pretty-wrap :deep(.vjs-tree-node.is-highlight),
+.choy-json-pretty-wrap :deep(.vjs-tree-node:hover),
+.choy-json-pretty-wrap :deep(.vjs-tree-node.dark.is-highlight),
+.choy-json-pretty-wrap :deep(.vjs-tree-node.dark:hover) {
+  background-color: color-mix(in oklch, var(--choy-color-primary) 10%, var(--choy-color-muted));
+}
+
+.choy-json-pretty-wrap :deep(.vjs-tree-node .vjs-tree-node-actions),
+.choy-json-pretty-wrap :deep(.vjs-tree-node.dark .vjs-tree-node-actions) {
+  background-color: color-mix(in oklch, var(--choy-color-primary) 10%, var(--choy-color-muted));
+}
+
+.choy-json-pretty-wrap :deep(.vjs-tree-node .vjs-indent-unit.has-line) {
+  border-left-color: var(--choy-color-border);
+}
+
+.choy-json-pretty-wrap :deep(.vjs-carets),
+.choy-json-pretty-wrap :deep(.vjs-tree-brackets) {
+  color: var(--choy-color-muted-foreground);
+}
+</style>

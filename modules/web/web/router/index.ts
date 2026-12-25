@@ -21,11 +21,11 @@ import {
 import type { ComposerLike } from '../i18n';
 import { isConnectivityUnreachable } from '../stores/connectivityStore';
 import { resolveDocumentTitle } from './documentTitle';
-import { resolveNavLoadingPolicy } from './navLoadingPolicy';
+import { isSamePathLocationUpdate, resolveNavLoadingPolicy } from './navLoadingPolicy';
 import { clearViewLoadError, isRouteChunkLoadError, setViewLoadError } from './viewLoadError';
 
 export { resolveDocumentTitle, resolveRoutePageTitle } from './documentTitle';
-export { resolveNavLoadingPolicy } from './navLoadingPolicy';
+export { isSamePathLocationUpdate, resolveNavLoadingPolicy } from './navLoadingPolicy';
 export type { NavLoadingPolicy } from './navLoadingPolicy';
 
 function defaultAppName(env: ImportMetaEnv | undefined = import.meta.env): string {
@@ -69,14 +69,17 @@ export function createAppRouter(base = '/', composer?: ComposerLike): Router {
   /** Latest navigation ownership token — stale chunk errors must not blank a newer page. */
   let navOwnershipSeq = 0;
 
-  router.beforeEach(async to => {
+  router.beforeEach(async (to, from) => {
     titleRoute.value = to;
     const ownership = ++navOwnershipSeq;
     (to.meta as { __navOwnershipSeq?: number }).__navOwnershipSeq = ownership;
+    const inPage = isSamePathLocationUpdate(to, from);
+    (to.meta as { __navInPageLocation?: boolean }).__navInPageLocation = inPage;
+    // Query/hash updates stay on the mounted page; do not open a content nav ticket.
     // none: do not open a nav ticket; drop any stale generation marker on meta.
     // Unreachable: Connection lost pill already owns session truth — do not open a
     // 15s handoff that waits on chunks/RPC that will not complete.
-    if (resolveNavLoadingPolicy(to) === 'none' || isConnectivityUnreachable()) {
+    if (inPage || resolveNavLoadingPolicy(to) === 'none' || isConnectivityUnreachable()) {
       delete (to.meta as { __navLoadingGen?: number }).__navLoadingGen;
       return true;
     }
@@ -103,6 +106,11 @@ export function createAppRouter(base = '/', composer?: ComposerLike): Router {
     }
     // Successful navigation clears a prior chunk-load blank.
     clearViewLoadError();
+    // In-page query/hash updates must not settle or re-arm a prior content ticket.
+    if ((to.meta as { __navInPageLocation?: boolean }).__navInPageLocation) {
+      delete (to.meta as { __navInPageLocation?: boolean }).__navInPageLocation;
+      return;
+    }
     const policy = resolveNavLoadingPolicy(to);
     if (policy === 'none') {
       settleNavigationIfActive();

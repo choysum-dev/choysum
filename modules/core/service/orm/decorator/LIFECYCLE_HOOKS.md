@@ -51,10 +51,13 @@ seed and installs a resident `__choysum_hook__` dispatcher. Ready therefore
 when Dial is required, host `InternalKey` / mTLS may call a narrow allowlist
 (e.g. `task.Schedule/Search|Create|UpdateById`) — not interactive clients.
 
-Without a request session, ready / evolution JS context uses the bootstrap
-admin principal (`auth.user_admin` → real `User.Id` + company scope), not the
-Username literal `"admin"`. Record rules still apply (sys.admin global grant);
-this is not sudo / `recordRuleMode=skip`.
+Without a request session, ready / evolution / migration JS context uses the
+non-login system principal (`auth.user_choybot` → real `User.Id` + company
+scope). Authorization is request-level `ctx.sudo` plus `req.companyMode=skip`,
+so record rules, field rules, and company scope do not block system writes.
+`install_mode` stays reserved for install/upgrade seeds, terminology, and
+platform ACL. Hooks with a request session keep the session identity and are
+not elevated.
 
 ## Canonical sample (cross-app schedule ensure)
 

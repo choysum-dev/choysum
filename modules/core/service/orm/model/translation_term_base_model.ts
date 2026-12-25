@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Field } from '../decorator/field';
+import { SqlCompute } from '../decorator/sqlcompute';
 import { _lt } from '@/core/service/i18n_binder';
 import { MetadataStorage } from '../metadata/storage';
 import { raiseDomainError } from '@/core/service/error';
 import { withRecordRuleAndFieldRuleBypass } from '../repository/authz';
 import BaseModel from './model';
 import type { ModelCtor, RowOf } from './types';
-import { registerLogicalModelName } from './logical_model_registry';
 import type {
   Insertable,
   Updateable,
@@ -355,6 +355,21 @@ export function __applyOverrideSourceWhenValueEditedForTest(
 }
 
 export default class TranslationTermBaseModel extends BaseModel {
+  /**
+   * Chrome title: source text (no Name column).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'core.model.TranslationTerm.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<TranslationTermBaseModel>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.field('Src');
+  }
+
   @Field({
     type: 'varchar',
     size: 255,
@@ -379,6 +394,9 @@ export default class TranslationTermBaseModel extends BaseModel {
     notNull: true,
     index: true,
     string: _lt('Language', { scope: 'core.model.TranslationTerm.fields' }),
+    help: _lt('Language code such as zh_CN.', {
+      scope: 'core.model.TranslationTerm.fields',
+    }),
   })
   Lang!: string;
 
@@ -388,6 +406,9 @@ export default class TranslationTermBaseModel extends BaseModel {
     notNull: true,
     index: true,
     string: _lt('Scope', { scope: 'core.model.TranslationTerm.fields' }),
+    help: _lt('Where this source text is used. The same wording in two places is stored as two terms.', {
+      scope: 'core.model.TranslationTerm.fields',
+    }),
   })
   Scope!: string;
 
@@ -401,6 +422,10 @@ export default class TranslationTermBaseModel extends BaseModel {
   @Field({
     type: 'text',
     string: _lt('Translation', { scope: 'core.model.TranslationTerm.fields' }),
+    help: _lt(
+      'Translated text for this language. Editing a packaged translation keeps your wording, and a later PO import will not replace it.',
+      { scope: 'core.model.TranslationTerm.fields' },
+    ),
   })
   Value!: string;
 
@@ -412,6 +437,9 @@ export default class TranslationTermBaseModel extends BaseModel {
     // String literal required: parser stores @Field default as-is (identifiers are not resolved).
     default: 'literal',
     string: _lt('Kind', { scope: 'core.model.TranslationTerm.fields' }),
+    help: _lt('Kind of catalog entry. The user interface reads literal terms.', {
+      scope: 'core.model.TranslationTerm.fields',
+    }),
   })
   Kind!: string;
 
@@ -422,6 +450,10 @@ export default class TranslationTermBaseModel extends BaseModel {
     // String literal required: must match Go TranslationTerm SQL default + packaged Source.
     default: 'packaged',
     string: _lt('Source', { scope: 'core.model.TranslationTerm.fields' }),
+    help: _lt(
+      'packaged comes from a PO import. override means the translation was edited here, so a later import leaves it unchanged.',
+      { scope: 'core.model.TranslationTerm.fields' },
+    ),
   })
   Source!: string;
 
@@ -689,6 +721,3 @@ export default class TranslationTermBaseModel extends BaseModel {
 function hostApplication(ctor: ModelCtor): string {
   return String(storeMeta(ctor as ModelCtor<TranslationTermBaseModel>)?.application || '').trim();
 }
-
-// LogicalModel ACL eligibility (auth RoleMethodAccess / RoleFieldRule).
-registerLogicalModelName('TranslationTerm');

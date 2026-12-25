@@ -19,7 +19,9 @@ export function resolvePropertyDefinitionListApplication(route: {
 
 /** Resolve the PropertyDefinition host application for create/detail routes. */
 export function resolvePropertyDefinitionDetailApplication(route: {
+  meta?: Record<string, unknown> | null;
   params?: Record<string, unknown> | null;
+  path?: string;
 }): string {
-  return String(route.params?.application || '').trim();
+  return resolvePropertyDefinitionListApplication(route);
 }

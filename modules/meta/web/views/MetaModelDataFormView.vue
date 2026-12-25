@@ -12,10 +12,26 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     v-bind="{ store, recordId: props.recordId }"
     view-mode="display"
+    title-prop="DisplayName"
     v-on="$attrs"
   >
-    <div data-anchor="choy.form.sheet" class="flex min-h-full flex-col gap-8">
-      <ChoySection :title="_t('External ID')">
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div data-testid="meta-model-data-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="DisplayName"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              readonly
+              data-testid="meta-model-data-form-display-name"
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
         <ChoyGrid :cols="12">
           <ChoyCol :span="6">
             <ChoyVarcharField
@@ -28,11 +44,6 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyCol :span="6">
             <ChoyVarcharField :store="store" prop="Name" :label="_t('Name')" />
           </ChoyCol>
-        </ChoyGrid>
-      </ChoySection>
-
-      <ChoySection :title="_t('Target')">
-        <ChoyGrid :cols="12">
           <ChoyCol :span="6">
             <ChoyVarcharField :store="store" prop="Application" :label="_t('Application')" />
           </ChoyCol>
@@ -55,6 +66,11 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>
+      <ChoySection>
+        <ChoyTabs default-value="audit">
+          <ChoyFormAuditTab :store="store" data-testid="meta-model-data-form-audit-tab" />
+        </ChoyTabs>
+      </ChoySection>
     </div>
   </ChoyFormView>
 </template>
@@ -66,10 +82,13 @@ import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyBooleanField,
   ChoyCol,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyManyToOneField,
   ChoySection,
+  ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
 

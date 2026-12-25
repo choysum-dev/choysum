@@ -18,7 +18,7 @@ export type ExportTemplateListPageDeps = {
 
 /**
  * Settings → web Export Templates list: fixed web.ExportTemplate store (Owner B/web).
- * Primary template UX remains ExportPanel; this page is the sys.admin ledger.
+ * Primary template UX remains ExportPanel; this page is the auth.admin ledger.
  */
 export function useExportTemplateListPage(deps: ExportTemplateListPageDeps): {
   pageTitle: Ref<string>;

@@ -15,46 +15,67 @@ SPDX-License-Identifier: Apache-2.0
     }"
     v-on="$attrs"
   >
-    <ChoySection :title="_t('Membership')">
-      <ChoyGrid>
-        <ChoyCol>
-          <ChoyManyToOneIdField
-            :store="store"
-            prop="ChannelId"
-            :rules="requiredRules"
-            :readonly="({ record }) => !!record?.Id"
-          />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyManyToOneIdField
-            :store="store"
-            prop="UserId"
-            :rules="requiredRules"
-            :readonly="({ record }) => !!record?.Id"
-          />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoySelectionField :store="store" prop="Role" readonly />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyBooleanField :store="store" prop="Folded" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="CompanyId" readonly />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
-
-    <ChoySection :title="_t('Read Cursor')">
-      <ChoyGrid>
-        <ChoyCol>
-          <ChoyManyToOneIdField :store="store" prop="LastSeenMessageId" />
-        </ChoyCol>
-        <ChoyCol>
-          <ChoyDatetimeField :store="store" prop="LastInterestAt" mode="datetime" />
-        </ChoyCol>
-      </ChoyGrid>
-    </ChoySection>
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div data-testid="channel-member-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="DisplayName"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              readonly
+              data-testid="channel-member-form-display-name"
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
+        <ChoyGrid>
+          <ChoyCol>
+            <ChoyManyToOneIdField
+              :store="store"
+              prop="ChannelId"
+              :rules="requiredRules"
+              :readonly="({ record }) => !!record?.Id"
+            />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyManyToOneIdField
+              :store="store"
+              prop="UserId"
+              :rules="requiredRules"
+              :readonly="({ record }) => !!record?.Id"
+            />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoySelectionField :store="store" prop="Role" readonly />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyBooleanField :store="store" prop="Folded" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyManyToOneIdField :store="store" prop="CompanyId" readonly />
+          </ChoyCol>
+        </ChoyGrid>
+      </ChoySection>
+      <ChoySection>
+        <ChoyTabs default-value="read-cursor">
+          <ChoyTab :label="_t('Read Cursor')" value="read-cursor">
+            <ChoyGrid>
+              <ChoyCol>
+                <ChoyManyToOneIdField :store="store" prop="LastSeenMessageId" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyDatetimeField :store="store" prop="LastInterestAt" mode="datetime" />
+              </ChoyCol>
+            </ChoyGrid>
+          </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="channel-member-form-audit-tab" />
+        </ChoyTabs>
+      </ChoySection>
+    </div>
   </ChoyFormView>
 </template>
 
@@ -68,11 +89,16 @@ import {
   ChoyBooleanField,
   ChoyCol,
   ChoyDatetimeField,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
+  ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';
 import { channelMemberActions } from './channel_member_actions';

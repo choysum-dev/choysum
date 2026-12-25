@@ -104,6 +104,7 @@ export function applyCopyCompanyOwnership(
  */
 export function shouldSkipFieldForCopy(meta: ModelMetadata, fieldName: string, field: FieldMetadata): boolean {
   if (field.copy === false) return true;
+  if (field.secret === true) return true;
   if (field.column?.primaryKey === true) return true;
   if (meta.sqlComputeHandlers?.has(fieldName)) return true;
 

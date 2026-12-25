@@ -132,7 +132,9 @@ func BuildFrontendVueHostBundle(opts VueHostBundleOptions) (*BundleResult, error
 			CodeMirrorView:      filepath.Join(stubDir, "codemirror_view.js"),
 			CodeMirrorState:     filepath.Join(stubDir, "codemirror_state.js"),
 			CodeMirrorLangJSON:  filepath.Join(stubDir, "codemirror_lang_json.js"),
+			CodeMirrorLanguage:  filepath.Join(stubDir, "codemirror_language.js"),
 			CodeMirrorLint:      filepath.Join(stubDir, "codemirror_lint.js"),
+			LezerHighlight:      filepath.Join(stubDir, "lezer_highlight.js"),
 			UnovisVue:           filepath.Join(stubDir, "unovis_vue.js"),
 			UnovisTs:            filepath.Join(stubDir, "unovis_ts.js"),
 			RekaUI:              filepath.Join(stubDir, "reka_ui.js"),
@@ -142,7 +144,7 @@ func BuildFrontendVueHostBundle(opts VueHostBundleOptions) (*BundleResult, error
 		plugins = append(plugins, api.Plugin{
 			Name: "choysum-fe-unit-package-stubs",
 			Setup: func(build api.PluginBuild) {
-				build.OnResolve(api.OnResolveOptions{Filter: `^(vue-router|@choysum/page-mount|@tiptap/vue-3|@tiptap/starter-kit|@tiptap/extension-link|dompurify|codemirror|@codemirror/view|@codemirror/state|@codemirror/lang-json|@codemirror/lint|@unovis/vue|@unovis/ts|reka-ui|lucide-vue-next|vue-sonner)$`},
+				build.OnResolve(api.OnResolveOptions{Filter: `^(vue-router|@choysum/page-mount|@tiptap/vue-3|@tiptap/starter-kit|@tiptap/extension-link|dompurify|codemirror|@codemirror/view|@codemirror/state|@codemirror/lang-json|@codemirror/language|@codemirror/lint|@lezer/highlight|@unovis/vue|@unovis/ts|reka-ui|lucide-vue-next|vue-sonner)$`},
 					func(args api.OnResolveArgs) (api.OnResolveResult, error) {
 						// Filter and feUnitPackageStubPath must stay in sync; if they
 						// drifted, fall through instead of resolving to an empty path.
@@ -257,15 +259,14 @@ func BuildFrontendVueHostBundle(opts VueHostBundleOptions) (*BundleResult, error
 		},
 		Plugins: plugins,
 		Define: map[string]string{
-			"import.meta.env.MODE":                        "'test'",
-			"import.meta.env.PROD":                        "false",
-			"import.meta.env.DEV":                         "true",
-			"import.meta.env.SSR":                         "false",
-			"import.meta.env.CHOYSUM_ENABLE_REGISTRATION": "true",
-			"process.env.NODE_ENV":                        "'test'",
-			"__VUE_OPTIONS_API__":                         "true",
-			"__VUE_PROD_DEVTOOLS__":                       "false",
-			"__VUE_PROD_HYDRATION_MISMATCH_DETAILS__":     "false",
+			"import.meta.env.MODE":                    "'test'",
+			"import.meta.env.PROD":                    "false",
+			"import.meta.env.DEV":                     "true",
+			"import.meta.env.SSR":                     "false",
+			"process.env.NODE_ENV":                    "'test'",
+			"__VUE_OPTIONS_API__":                     "true",
+			"__VUE_PROD_DEVTOOLS__":                   "false",
+			"__VUE_PROD_HYDRATION_MISMATCH_DETAILS__": "false",
 		},
 	}
 	if opts.Sourcemap {

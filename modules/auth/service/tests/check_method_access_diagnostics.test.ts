@@ -10,6 +10,7 @@ import RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { evaluateUiDerivedMethodDecision } from '@/auth/service/models/user/_method_access';
 import { buildMethodAccessCacheKey } from '@/auth/service/models/_request_cache_invalidation';
 import { metaModelId } from './_meta_ids';
+import { dropBootstrapUserGrant } from './_request_context_fixtures';
 import { META_FIXTURE_RECORD_RULE_ALLOW } from './_meta_fixture_allow';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaServiceModel from '@/meta/service/models/service';
@@ -142,7 +143,7 @@ async function createRole(): Promise<string> {
       Code: uid('CODE'),
       Description: 'e5',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any
   );
@@ -204,6 +205,7 @@ test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', a
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id, c2.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
       setIdentity(userId);
       const roleId = await createRole();
       // Company-scoped role: present for c1 only.
@@ -220,10 +222,10 @@ test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', a
       const fullMethod = `/auth.User/${browse.name}`;
       disableAllowlist();
 
-      // No manual ACL and no UI grant => ui no match.
+      // No manual ACL => deny-default, even if a UI grant exists later.
       const noMatch = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
       expect(noMatch.allowed).toBe(false);
-      expect(noMatch.reason).toBe('method_access_ui_no_match');
+      expect(noMatch.reason).toBe('method_access_no_manual_rule');
 
       // Object cache hit returns the same decision envelope.
       const cached = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
@@ -247,7 +249,7 @@ test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', a
         hitRuleIds: [],
       });
 
-      // UI allow / deny paths (no manual ACL).
+      // UI allow / deny no longer authorize RPC.
       const originalRoleUiSearch = (RoleUiResource as any).Search;
       const originalIrUiSearch = (MetaUiResource as any).Search;
       const clearMethodAndUiCaches = () => {
@@ -257,7 +259,7 @@ test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', a
         }
       };
       (RoleUiResource as any).Search = async () => [
-        { MetaApplicationId: null, MetaUiResourceId: 'RES-E5-UI', Mode: 'allow' },
+        { MetaApplicationId: null, MetaUiResourceId: 'RES-E5-UI', Allow: true },
       ];
       (MetaUiResource as any).Search = async () => [
         {
@@ -270,12 +272,11 @@ test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', a
       try {
         clearMethodAndUiCaches();
         const uiAllow = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
-        expect(uiAllow.allowed).toBe(true);
-        expect(uiAllow.reason).toBe('method_access_ui_allow');
-        expect(uiAllow.hitRuleIds).toEqual(['RES-E5-UI']);
+        expect(uiAllow.allowed).toBe(false);
+        expect(uiAllow.reason).toBe('method_access_no_manual_rule');
 
         (RoleUiResource as any).Search = async () => [
-          { MetaApplicationId: null, MetaUiResourceId: 'RES-E5-UI-DENY', Mode: 'deny' },
+          { MetaApplicationId: null, MetaUiResourceId: 'RES-E5-UI-DENY', Allow: false },
         ];
         (MetaUiResource as any).Search = async () => [
           {
@@ -288,8 +289,7 @@ test('CheckMethodAccess covers cache, meta-miss, ui allow and internal_error', a
         clearMethodAndUiCaches();
         const uiDeny = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
         expect(uiDeny.allowed).toBe(false);
-        expect(uiDeny.reason).toBe('method_access_ui_deny');
-        expect(uiDeny.hitRuleIds).toEqual(['RES-E5-UI-DENY']);
+        expect(uiDeny.reason).toBe('method_access_no_manual_rule');
       } finally {
         (RoleUiResource as any).Search = originalRoleUiSearch;
         (MetaUiResource as any).Search = originalIrUiSearch;
@@ -344,7 +344,7 @@ test('evaluateUiDerivedMethodDecision covers empty inputs and empty requires', a
   const originalIrUiSearch = (MetaUiResource as any).Search;
 
   (RoleUiResource as any).Search = async () => [
-    { MetaApplicationId: null, MetaUiResourceId: null, Mode: 'deny' }, // global deny
+    { RoleId: 'ROLE-E5-EMPTY', MetaApplicationId: null, MetaUiResourceId: null, Allow: false }, // global deny
   ];
   (MetaUiResource as any).Search = async () => [
     { Id: 'RES-EMPTY', Name: 'empty', Requires: [] }, // skipped
@@ -386,7 +386,7 @@ test('evaluateUiDerivedMethodDecision covers Id allow and no-match resources', a
   const originalIrUiSearch = (MetaUiResource as any).Search;
 
   // Search rows use PascalCase Id (production ClientModel shape).
-  (RoleUiResource as any).Search = async () => [{ MetaApplicationId: null, MetaUiResourceId: 'res-1', Mode: 'allow' }];
+  (RoleUiResource as any).Search = async () => [{ RoleId: 'ROLE-E5-ID', MetaApplicationId: null, MetaUiResourceId: 'res-1', Allow: true }];
   (MetaUiResource as any).Search = async () => [{ Id: 'res-1', Name: 'lower', Requires: ['rpc:/auth.User/browse'] }];
   try {
     const allowed = await evaluateUiDerivedMethodDecision(['ROLE-E5-ID'], 'auth.User', 'browse');
@@ -403,7 +403,7 @@ test('evaluateUiDerivedMethodDecision covers Id allow and no-match resources', a
 
   // Resources exist but none match the requested method => final ui_no_match.
   resetRequestContext();
-  (RoleUiResource as any).Search = async () => [{ MetaApplicationId: null, MetaUiResourceId: 'RES-OTHER', Mode: 'allow' }];
+  (RoleUiResource as any).Search = async () => [{ RoleId: 'ROLE-E5-OTHER', MetaApplicationId: null, MetaUiResourceId: 'RES-OTHER', Allow: true }];
   (MetaUiResource as any).Search = async () => [
     { Id: 'RES-OTHER', Name: 'other', Requires: ['rpc:/auth.User/create'] },
   ];
@@ -430,13 +430,22 @@ test('CheckMethodAccess manual deny and allow expose hitRuleIds', async () => {
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
       setIdentity(userId);
       const roleId = await createRole();
       await UserRole.Create(
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: roleId } as any,
-          GrantCompanyId: null as any,
+          GrantCompanyId: c1.Id,
+        } as any,
+        ['Id'] as any
+      );
+      await UserRole.Create(
+        {
+          UserId: { Id: userId } as any,
+          RoleId: { Id: roleId } as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -448,7 +457,7 @@ test('CheckMethodAccess manual deny and allow expose hitRuleIds', async () => {
           MetaServiceId: browse.serviceId,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'deny',
+          Allow: false,
           Source: 'manual',
         } as any,
         ['Id'] as any
@@ -467,7 +476,7 @@ test('CheckMethodAccess manual deny and allow expose hitRuleIds', async () => {
           MetaServiceId: browse.serviceId,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
           Source: 'manual',
         } as any,
         ['Id'] as any

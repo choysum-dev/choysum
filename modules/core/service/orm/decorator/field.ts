@@ -90,9 +90,19 @@ type FieldDecoratorOptionBag = {
   /** When true, Write path dials audit.RecordEvent. */
   tracking?: unknown;
   /**
+   * When true, interactive ORM denies read/write for every role.
+   * Default copy:false; cannot combine with tracking.
+   */
+  secret?: unknown;
+  /**
    * Odoo-style check_company for ManyToOne / ManyToOneId (parent↔related CompanyId).
    */
   checkCompany?: unknown;
+  /**
+   * When false on a Company relation, the target may sit outside ctx.enabledCompanyIds.
+   * Omit to keep the default membership check.
+   */
+  checkEnabledCompany?: unknown;
   /** Prior TS field name for physical column rename. */
   renameFrom?: unknown;
   /** Module version hint for scripted leftover column drop. */
@@ -270,7 +280,7 @@ export function Field(
         ? false
         : optionBag.copy === true
           ? true
-          : companyDependent
+          : companyDependent || optionBag.secret === true
             ? false
             : undefined;
     if (optionBag.readonly !== undefined && typeof optionBag.readonly !== 'boolean') {
@@ -287,6 +297,22 @@ export function Field(
       throw new Error(`@Field(${name}) tracking is not supported on ${type} fields`);
     }
     const trackingFlag = optionBag.tracking === true;
+    if (optionBag.secret !== undefined && typeof optionBag.secret !== 'boolean') {
+      throw new Error(`@Field(${name}) secret must be a boolean`);
+    }
+    if (
+      optionBag.secret === true &&
+      (type === 'OneToMany' || type === 'ManyToMany' || type === 'properties' || type === 'comments')
+    ) {
+      throw new Error(`@Field(${name}) secret is not supported on ${type} fields`);
+    }
+    const secretFlag = optionBag.secret === true;
+    if (secretFlag && trackingFlag) {
+      throw new Error(`@Field(${name}) cannot combine secret and tracking`);
+    }
+    if (secretFlag && optionBag.copy === true) {
+      throw new Error(`@Field(${name}) secret cannot combine with copy: true`);
+    }
     if (optionBag.checkCompany !== undefined && typeof optionBag.checkCompany !== 'boolean') {
       throw new Error(`@Field(${name}) checkCompany must be a boolean`);
     }
@@ -294,6 +320,17 @@ export function Field(
       throw new Error(`@Field(${name}) checkCompany is only supported on ManyToOne / ManyToOneId fields`);
     }
     const checkCompany = optionBag.checkCompany === true;
+    if (optionBag.checkEnabledCompany !== undefined && typeof optionBag.checkEnabledCompany !== 'boolean') {
+      throw new Error(`@Field(${name}) checkEnabledCompany must be a boolean`);
+    }
+    if (
+      optionBag.checkEnabledCompany === false &&
+      type !== 'ManyToOne' &&
+      type !== 'ManyToOneId'
+    ) {
+      throw new Error(`@Field(${name}) checkEnabledCompany is only supported on ManyToOne / ManyToOneId fields`);
+    }
+    const checkEnabledCompany = optionBag.checkEnabledCompany === false ? false : undefined;
     let renameFrom: string | undefined;
     if (optionBag.renameFrom !== undefined) {
       if (typeof optionBag.renameFrom !== 'string' || !optionBag.renameFrom.trim()) {
@@ -785,7 +822,9 @@ export function Field(
     else if (copyFlag === true) meta.copy = true;
     if (readonlyFlag) meta.readonly = true;
     if (trackingFlag) meta.tracking = true;
+    if (secretFlag) meta.secret = true;
     if (checkCompany) meta.checkCompany = true;
+    if (checkEnabledCompany === false) meta.checkEnabledCompany = false;
     if (renameFrom) meta.renameFrom = renameFrom;
     if (dropAfter) meta.dropAfter = dropAfter;
     if (type === 'properties' && typeof optionBag.definition === 'string' && optionBag.definition.trim()) {

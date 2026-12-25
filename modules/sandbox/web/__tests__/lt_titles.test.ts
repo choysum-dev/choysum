@@ -18,6 +18,9 @@ const parametersRouteTitle = createTranslate('sandbox', { scope: 'web/route/rout
 const settingsRouteTitle = createTranslate('sandbox', { scope: 'web/route/routes' })._lt(
   'Settings: sandbox'
 );
+const tagListRouteTitle = createTranslate('sandbox', { scope: 'web/route/routes' })._lt(
+  'Sandbox Tag List'
+);
 
 test('sandbox menu titles: titles.ts registers shared TermReferences', () => {
   expect(sandboxRootMenuTitle.src).toBe('Sandbox');
@@ -58,4 +61,11 @@ test('sandbox route titles: Settings page pins pageTitleText', () => {
   expect(route).toBeTruthy();
   expect(route.meta?.pageTitle).toBe('Settings: sandbox');
   expect(route.meta?.pageTitleText).toEqual(settingsRouteTitle);
+});
+
+test('sandbox route titles: tag list pins pageTitleText', () => {
+  const route = sandboxRoutes.find(r => r.name === 'SandboxTagList') as any;
+  expect(route).toBeTruthy();
+  expect(route.meta?.pageTitle).toBe('Sandbox Tag List');
+  expect(route.meta?.pageTitleText).toEqual(tagListRouteTitle);
 });

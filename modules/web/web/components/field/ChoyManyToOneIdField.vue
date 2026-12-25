@@ -62,7 +62,7 @@ SPDX-License-Identifier: Apache-2.0
         :class="
           isDisplayOpenable(fieldValue().value)
             ? 'choy-field-display-text--clickable cursor-pointer text-primary transition-colors hover:text-primary-dark focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-muted'
-            : getDisplayLabel(fieldValue().value)
+            : getDisplayId(fieldValue().value) && displayLabelFor(fieldValue().value)
               ? 'text-foreground'
               : 'text-muted-foreground'
         "
@@ -361,7 +361,53 @@ function comboboxId(val: any): string | null {
 function selectedOptionFor(val: any): RelationOption | null {
   const id = comboboxId(val);
   if (!id) return null;
-  return { id, label: getDisplayLabel(val) || id, raw: typeof val === 'object' ? val : resolveDisplayItem(val) };
+  return {
+    id,
+    label: getDisplayLabel(val) || unresolvedIdLabel(id) || id,
+    raw: typeof val === 'object' ? val : resolveDisplayItem(val),
+  };
+}
+
+const hydratingIds = new Set<string>();
+const hydrateAttemptedIds = new Set<string>();
+/** Bumps after hydrate so cells re-render without treating Sets as reactive. */
+const hydrateEpoch = ref(0);
+
+/** Table/O2M cells read row values via fieldRefOf; setup watch only sees form-level fieldRef. */
+function ensureHydrated(id: string): void {
+  const key = String(id || '').trim();
+  if (!key || !relationStore.value || typeof relationStore.value.Browse !== 'function') return;
+  const opt = options.value.find(o => String((o.value as any)?.Id ?? '') === key);
+  if (opt?.label) return;
+  if (hydratingIds.has(key) || hydrateAttemptedIds.has(key)) return;
+  hydratingIds.add(key);
+  relationStore.value
+    .Browse(key, ['Id', 'DisplayName'] as any)
+    .then((res: any) => {
+      if (res) upsertOption(res);
+    })
+    .catch(() => {})
+    .finally(() => {
+      hydratingIds.delete(key);
+      hydrateAttemptedIds.add(key);
+      hydrateEpoch.value += 1;
+    });
+}
+
+/** Raw id after hydrate fails; blank while a Browse is still in flight. */
+function unresolvedIdLabel(id: string): string {
+  void hydrateEpoch.value;
+  const key = String(id || '').trim();
+  if (!key) return '';
+  if (hydratingIds.has(key)) return '';
+  if (
+    !hydrateAttemptedIds.has(key) &&
+    relationStore.value &&
+    typeof relationStore.value.Browse === 'function'
+  ) {
+    return '';
+  }
+  return key;
 }
 
 // Enhanced display-label resolution.
@@ -374,6 +420,7 @@ function getDisplayLabel(val: any): string {
     if (id) {
       const opt = options.value.find(o => String((o.value as any)?.Id ?? '') === id);
       if (opt?.label) return opt.label;
+      ensureHydrated(id);
     }
     return '';
   }
@@ -385,17 +432,20 @@ function getDisplayLabel(val: any): string {
     // Prefer a non-empty option label; empty labels must not hide the raw id.
     const opt = options.value.find(o => String((o.value as any)?.Id ?? '') === id);
     if (opt?.label) return opt.label;
-    // Fall back to the raw id and let the watcher hydrate it asynchronously.
-    return id;
+    // Hydrate from the value this cell actually renders; callers decide the id fallback.
+    ensureHydrated(id);
+    return '';
   }
 
   return '';
 }
 
-/** Display label, or emptyDisplay when the relation id is unset. */
+/** Display label, unresolved id after hydrate, or emptyDisplay when the relation id is unset. */
 function displayLabelFor(val: any): string {
   const label = getDisplayLabel(val);
   if (label) return label;
+  const id = getDisplayId(val);
+  if (id) return unresolvedIdLabel(id);
   const fallback = typeof props.emptyDisplay === 'string' ? props.emptyDisplay.trim() : '';
   return fallback;
 }
@@ -429,7 +479,7 @@ function onDisplayValueClick(val: any, event: MouseEvent) {
   const id = getDisplayId(val);
   if (!id) return;
   const item = resolveDisplayItem(val);
-  emit('value-click', { id, item, label: getDisplayLabel(val), source: 'display', event });
+  emit('value-click', { id, item, label: displayLabelFor(val), source: 'display', event });
   if (hasValueClickListener.value) return;
   tryOpenRelated(id, item as Record<string, unknown> | null);
 }
@@ -441,18 +491,16 @@ function onDisplayValueKeydown(val: any, event: KeyboardEvent) {
   const id = getDisplayId(val);
   if (!id) return;
   const item = resolveDisplayItem(val);
-  emit('value-click', { id, item, label: getDisplayLabel(val), source: 'display', event });
+  emit('value-click', { id, item, label: displayLabelFor(val), source: 'display', event });
   if (hasValueClickListener.value) return;
   tryOpenRelated(id, item as Record<string, unknown> | null);
 }
 
 // Cross-app: load DisplayName via relation store into local options only (do not rewrite draft).
+// Nested O2M cells can mount before useField resolves relationStore; retry when the store appears.
 watch(
-  () => {
-    const val = binding.fieldRef().value;
-    return val;
-  },
-  val => {
+  [() => binding.fieldRef().value, relationStore],
+  ([val]) => {
     if (!relationStore.value || !val) return;
     const id =
       typeof val === 'string'
@@ -464,19 +512,9 @@ watch(
     // Skip when DisplayName is on the value, or options already have a non-empty label.
     if (typeof val === 'object' && String((val as any).DisplayName ?? '').trim()) return;
     const label = getDisplayLabel(val);
-    if (typeof val === 'string') {
-      // Bare id: getDisplayLabel falls back to the id itself until options hydrate.
-      if (label !== id) return;
-    } else if (label) {
-      return;
-    }
+    if (label) return;
 
-    relationStore.value
-      .Browse(id, ['Id', 'DisplayName'] as any)
-      .then((res: any) => {
-        if (res) upsertOption(res);
-      })
-      .catch(() => {});
+    ensureHydrated(id);
   },
   { immediate: true }
 );

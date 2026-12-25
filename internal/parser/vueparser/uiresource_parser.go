@@ -5,6 +5,7 @@ package vueparser
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -53,7 +54,18 @@ type uiParseCtx struct {
 	sourceFile  *tsast.SourceFile
 	ownerModule string
 	bindings    map[string]parser.TranslateBinding
+	titleIdents map[string]parsedTitleIdent
+	titlesReady bool
 }
+
+type parsedTitleIdent struct {
+	title     string
+	titleText *meta.TermReference
+}
+
+var titleConstPattern = regexp.MustCompile(`(?m)(?:export\s+)?const\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([^;\n]+)`)
+var namedImportPattern = regexp.MustCompile(`(?s)import\s*\{([^}]+)\}\s*from\s*['"](\.[^'"]+)['"]`)
+var identPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 
 func collectUiResourceDecls(sourcePath string, source string) ([]*parser.UiResourceDecl, []*parser.UiResourceDeclIssue) {
 	normalized := tspath.NormalizePath(sourcePath)
@@ -461,20 +473,24 @@ func resolveModelActionTitle(op string, entityTitle string, overrides map[string
 }
 
 func requiresForModelAction(app string, modelName string, op string) []string {
-	method := ""
+	methods := []string{}
 	switch op {
 	case "create":
-		method = "Create"
+		methods = []string{"Create"}
 	case "edit":
-		method = "Update"
+		methods = []string{"UpdateById"}
 	case "delete":
-		method = "Delete"
+		methods = []string{"Delete", "DeleteById"}
 	case "restore":
-		method = "Restore"
+		methods = []string{"Restore", "RestoreById"}
 	default:
 		return nil
 	}
-	return []string{fmt.Sprintf("rpc:/%s.%s/%s", app, modelName, method)}
+	out := make([]string, 0, len(methods))
+	for _, method := range methods {
+		out = append(out, fmt.Sprintf("rpc:/%s.%s/%s", app, modelName, method))
+	}
+	return out
 }
 
 func (c *uiParseCtx) parseExcludeMap(options *tsast.Node) map[string]bool {
@@ -529,7 +545,7 @@ func (c *uiParseCtx) fillUiDeclFromOptions(decl *parser.UiResourceDecl, options 
 		switch name {
 		case "title":
 			valueExpr := strings.TrimSpace(parsePropertyValueExpr(propertyText))
-			if title, titleText, ok := parser.ParseResourceTitleExpr(valueExpr, c.ownerModule, c.bindings); ok {
+			if title, titleText, ok := c.resolveTitleExpr(valueExpr); ok {
 				decl.Title = title
 				decl.TitleText = titleText
 			}
@@ -616,6 +632,10 @@ func (c *uiParseCtx) fillUiDeclFromMeta(decl *parser.UiResourceDecl, metaPropert
 					decl.Title = v
 				}
 			}
+		case "pageKind":
+			decl.PageKind = parseFirstQuotedString(c.nodeText(property))
+		case "model":
+			decl.Model = parseFirstQuotedString(c.nodeText(property))
 		case "resource":
 			resourceProperty = property
 		}
@@ -661,7 +681,7 @@ func (c *uiParseCtx) fillUiDeclFromResourceContract(decl *parser.UiResourceDecl,
 		switch name {
 		case "title":
 			valueExpr := strings.TrimSpace(parsePropertyValueExpr(propertyText))
-			if title, titleText, ok := parser.ParseResourceTitleExpr(valueExpr, c.ownerModule, c.bindings); ok {
+			if title, titleText, ok := c.resolveTitleExpr(valueExpr); ok {
 				decl.Title = title
 				decl.TitleText = titleText
 			}
@@ -818,9 +838,16 @@ func (c *uiParseCtx) literalPropertyName(property *tsast.Node) string {
 	if nameNode == nil {
 		return ""
 	}
-	name := strings.TrimSpace(c.nodeText(nameNode))
-	if name == "" {
+	// Identifier/literal Text() omits leading comments. node.Pos() includes
+	// trivia, so nodeText would turn a commented `title` into a name the
+	// switch never matches and drop the menu title. Computed names panic in Text().
+	name := ""
+	switch nameNode.Kind {
+	case tsast.KindIdentifier, tsast.KindStringLiteral, tsast.KindNumericLiteral, tsast.KindNoSubstitutionTemplateLiteral:
 		name = strings.TrimSpace(nameNode.Text())
+	}
+	if name == "" {
+		name = strings.TrimSpace(c.nodeText(nameNode))
 	}
 	if name == "" {
 		return ""
@@ -951,6 +978,134 @@ func parseBooleanProperty(propertyText string, fallback bool) bool {
 	default:
 		return fallback
 	}
+}
+
+func (c *uiParseCtx) resolveTitleExpr(valueExpr string) (string, *meta.TermReference, bool) {
+	if title, titleText, ok := parser.ParseResourceTitleExpr(valueExpr, c.ownerModule, c.bindings); ok {
+		return title, titleText, true
+	}
+	ident := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(valueExpr), ","))
+	if !identPattern.MatchString(ident) {
+		return "", nil, false
+	}
+	c.loadTitleIdents()
+	parsed, ok := c.titleIdents[ident]
+	if !ok {
+		return "", nil, false
+	}
+	return parsed.title, parsed.titleText, true
+}
+
+func (c *uiParseCtx) loadTitleIdents() {
+	if c == nil || c.titlesReady {
+		return
+	}
+	c.titlesReady = true
+	c.titleIdents = map[string]parsedTitleIdent{}
+	ownerModule := c.ownerModule
+	if ownerModule == "" {
+		ownerModule = ownerModuleFromBindings(c.bindings)
+	}
+	collectTitleIdents(c.source, ownerModule, c.bindings, c.titleIdents)
+
+	sourcePath := strings.TrimSpace(c.sourcePath)
+	if sourcePath == "" {
+		return
+	}
+	if !filepath.IsAbs(sourcePath) {
+		if abs, err := uiResourceAbsPathFn(sourcePath); err == nil {
+			sourcePath = abs
+		}
+	}
+	dir := filepath.Dir(sourcePath)
+	for _, match := range namedImportPattern.FindAllStringSubmatch(c.source, -1) {
+		imported := resolveRelativeModuleFile(dir, match[2])
+		if imported == "" {
+			continue
+		}
+		raw, err := os.ReadFile(imported)
+		if err != nil {
+			continue
+		}
+		importedSource := string(raw)
+		importedBindings := parser.ParseTranslateBindings(importedSource)
+		importedOwner := parser.DeriveOwnerModuleFromSourcePath(imported)
+		if importedOwner == "" {
+			importedOwner = c.ownerModule
+		}
+		if importedOwner == "" {
+			importedOwner = ownerModuleFromBindings(importedBindings)
+		}
+		importedTitles := map[string]parsedTitleIdent{}
+		collectTitleIdents(importedSource, importedOwner, importedBindings, importedTitles)
+		for _, spec := range strings.Split(match[1], ",") {
+			local, exported := parseNamedImportSpec(spec)
+			if local == "" || exported == "" {
+				continue
+			}
+			if parsed, ok := importedTitles[exported]; ok {
+				c.titleIdents[local] = parsed
+			}
+		}
+	}
+}
+
+func ownerModuleFromBindings(bindings map[string]parser.TranslateBinding) string {
+	for _, binding := range bindings {
+		if moduleName := strings.TrimSpace(binding.Module); moduleName != "" {
+			return moduleName
+		}
+	}
+	return ""
+}
+
+func collectTitleIdents(source string, ownerModule string, bindings map[string]parser.TranslateBinding, into map[string]parsedTitleIdent) {
+	if into == nil {
+		return
+	}
+	for _, match := range titleConstPattern.FindAllStringSubmatch(source, -1) {
+		title, titleText, ok := parser.ParseResourceTitleExpr(strings.TrimSpace(match[2]), ownerModule, bindings)
+		if !ok {
+			continue
+		}
+		into[match[1]] = parsedTitleIdent{title: title, titleText: titleText}
+	}
+}
+
+func parseNamedImportSpec(spec string) (local string, exported string) {
+	spec = strings.TrimSpace(spec)
+	if spec == "" || strings.HasPrefix(spec, "type ") {
+		return "", ""
+	}
+	parts := strings.Split(spec, " as ")
+	exported = strings.TrimSpace(parts[0])
+	local = exported
+	if len(parts) == 2 {
+		local = strings.TrimSpace(parts[1])
+	}
+	if !identPattern.MatchString(exported) || !identPattern.MatchString(local) {
+		return "", ""
+	}
+	return local, exported
+}
+
+func resolveRelativeModuleFile(dir string, spec string) string {
+	spec = strings.TrimSpace(spec)
+	if spec == "" {
+		return ""
+	}
+	base := filepath.Clean(filepath.Join(dir, spec))
+	candidates := []string{base, base + ".ts", base + ".js"}
+	if strings.HasSuffix(base, ".ts") || strings.HasSuffix(base, ".js") {
+		candidates = []string{base}
+	}
+	for _, candidate := range candidates {
+		st, err := os.Stat(candidate)
+		if err == nil && !st.IsDir() {
+			return candidate
+		}
+	}
+	return ""
 }
 
 func parsePropertyValueExpr(propertyText string) string {

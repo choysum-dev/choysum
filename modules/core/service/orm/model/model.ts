@@ -403,18 +403,19 @@ class BaseModel {
    * Runs `fn` with RecordRule + FieldRule bypass while retaining company scope.
    *
    * Records a sudo audit enter (optional `opts.hint`). Does **not** bypass
-   * Method ACL or company-layer checks. Sync and async `fn` are both supported
-   * (required for virtual compute reads). Prefer this over silent authz bypass
-   * helpers, which are engine-only and never belong on BaseModel.
+   * Method ACL. Company-layer checks stay on unless `opts.skipCompany` is set
+   * in a trusted `ctx.sudo` or `install_mode` request. Sync and async `fn` are
+   * both supported (required for virtual compute reads). Prefer this over
+   * silent authz bypass helpers, which are engine-only and never belong on BaseModel.
    */
-  static sudo<R>(fn: () => R, opts?: { hint?: string }): R {
+  static sudo<R>(fn: () => R, opts?: { hint?: string; skipCompany?: boolean }): R {
     return withModelElevate(fn, opts);
   }
 
   /**
    * Same as {@link BaseModel.sudo} (static); instance form is convenience sugar.
    */
-  sudo<R>(fn: () => R, opts?: { hint?: string }): R {
+  sudo<R>(fn: () => R, opts?: { hint?: string; skipCompany?: boolean }): R {
     return withInstanceModelElevate(this, fn, opts);
   }
 

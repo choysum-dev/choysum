@@ -14,9 +14,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
 	modulegenerator "github.com/choysum-dev/choysum/internal/module/artifact/generate"
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
+	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	"github.com/choysum-dev/choysum/internal/testing/jsexecutortest"
 	"github.com/choysum-dev/choysum/pkg/config"
@@ -460,13 +460,13 @@ func TestLoadRegistryAndRunOneBuildJsContextErrors(t *testing.T) {
 	scripts := []*jsengine.JsScript{{FileName: "bundle.js", Content: "1"}}
 
 	_, err := runner.loadRegistry(context.Background(), scripts, "1.0.0", false)
-	if !errors.Is(err, systemidentity.ErrBootstrapAdminUnavailable) {
+	if !errors.Is(err, systemidentity.ErrSystemUserUnavailable) {
 		t.Fatalf("loadRegistry err=%v", err)
 	}
 
 	if err := runner.runOne(context.Background(), scripts, Migration{
 		ModuleName: "base", Version: "1.1.0", Phase: PhasePre, Name: "m1", Checksum: "c",
-	}, "1.0.0", false); !errors.Is(err, systemidentity.ErrBootstrapAdminUnavailable) {
+	}, "1.0.0", false); !errors.Is(err, systemidentity.ErrSystemUserUnavailable) {
 		t.Fatalf("runOne err=%v", err)
 	}
 }

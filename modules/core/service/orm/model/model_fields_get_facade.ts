@@ -286,7 +286,7 @@ function projectAttributes(meta: FieldsGetFieldMeta, attributes: string[] | unde
 /**
  * Build request-scoped field presentation metadata (translated titles / selection labels).
  *
- * - Filters deny-read fields (D11).
+ * - Filters deny-read fields (D11) and `@Field({ secret: true })` columns.
  * - Deny-write fields remain visible with `isReadonly: true` (P5).
  * - Declarative `@Field({ readonly: true })` also forces `isReadonly` (PR-P2-F2).
  * - Select-only computes (`store: false` / virtual / SQL without column) force `isReadonly`
@@ -323,11 +323,13 @@ export async function fieldsGetModels(
     for (const name of requested) {
       if (!allFields.has(name)) continue;
       if (denyRead.has(name)) continue;
+      if (allFields.get(name)?.secret === true) continue;
       names.push(name);
     }
   } else {
     for (const name of allFields.keys()) {
       if (denyRead.has(name)) continue;
+      if (allFields.get(name)?.secret === true) continue;
       names.push(name);
     }
     names.sort();

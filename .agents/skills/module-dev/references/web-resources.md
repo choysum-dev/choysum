@@ -150,8 +150,14 @@ Exemplars: `modules/sandbox/web/views/sandbox_record_actions.ts`,
 
 - Id `<module>.menu.<name>`; `path` points at an existing route; set `sequence`,
   `parentMenu`, `icon`, `defaultRoles` as needed.
+- **UI deny-default:** PermissionState lights a MENU/ROUTE/ACTION only when the
+  role pack has an explicit UI allow. `defaultRoles` is how install/upgrade
+  writes that allow. Empty `requires` does not open a resource.
+- **Admin surfaces:** access control, master data, Settings, partner, sandbox,
+  and module catalog declare `defaultRoles: ['auth.admin']`. Ordinary-user
+  entries such as Users declare `defaultRoles: ['auth.user']`.
 - **Settings:** `parentMenu: 'web.menu.settings'` with
-  `defaultRoles: ['sys.admin']`. Parameters / Translations may reuse platform
+  `defaultRoles: ['auth.admin']`. Parameters / Translations may reuse platform
   list components (`appSettingListComponent` / `terminologyListComponent`) like
   sandbox / audit / base.
 - Application row titles may stay as the application id string (sandbox Settings
@@ -267,8 +273,40 @@ Exemplar: sandbox `SandboxRecordKanbanView` / `SandboxRecordChartView` + routes.
 ### Form layout
 
 Prefer **`ChoySection` + `ChoyGrid`** over **`ChoyCard`** for record fields.
-Group by concern (one job per section). Default grid 421: one field per
-`ChoyCol`; `:span="12"` for full-bleed text / JSON / HTML.
+Default grid 421: one field per `ChoyCol`; `:span="12"` for full-bleed text /
+JSON / HTML.
+
+Full-page record Forms follow this sheet skeleton (exemplar: auth
+`RoleFormView.vue`):
+
+1. **`ChoyFormSheetHeader`** — identity field (`Name` / `Username` /
+   `DisplayName`) in `#title`. Optional avatar / stats stay in the header.
+2. **Untitled `ChoySection`** — primary business fields that belong on first
+   sight (codes, company, status, contact channels).
+3. **Tabs** — second groups, collections, and workspaces. Add a titled
+   `ChoySection` only when a second group must stay on the sheet (for example
+   an ACL scope editor with an inline hint). Do not stack titled sections or
+   Cards for groups that can be tabs.
+4. **Audit** — full-page Forms that inherit BaseModel audit fields use a
+   notebook: put `ChoyFormAuditTab` last. Forms with no business tabs open
+   a notebook whose only tab is Audit (`default-value="audit"`).
+   `ChoyFormAuditSection` hides Deleted At / Deleted By when the model sets
+   `softDelete: false`. Do not repeat CreatedAt / CreatedUid / UpdatedAt /
+   UpdatedUid on the primary sheet when the Audit tab already shows them.
+   Kitchen-sink `SandboxRecordFormView` may keep titled field families; its
+   Lines notebook sits last on the sheet with `ChoyFormAuditTab` as the last
+   tab.
+
+New Forms follow this skeleton. Existing Card / multi-title Forms align when
+they are touched. Nested dialog Forms (O2M Contact / Line / Bank Account)
+stay a compact grid: no sheet header and no audit notebook. Kitchen-sink
+demos (`SandboxRecordFormView.vue`) may keep titled sections per field
+family.
+
+`CreatedAt` on Message / Notification is a domain timestamp on the primary
+sheet (and Audit still shows BaseModel CreatedAt). RecordEvent Form keeps
+event identity on the sheet (Type, Record, Model, Field Name, Action,
+Actor, Company); CreatedAt lives on the List and in the Audit tab.
 
 Set **`title-prop`** on `ChoyFormView` to a root field used as chrome title
 (Browse companion):
@@ -289,8 +327,9 @@ Chrome `DisplayName` acceptance (product, not just “field exists”):
 Read-only browsers may fix `view-mode="display"`. Writable admin Forms keep
 create/edit/delete (and restore when soft delete).
 
-Exemplars: `SandboxRecordFormView.vue`, audit `RecordEventFormView.vue`,
-message `*FormView.vue`.
+Layout exemplars: auth `RoleFormView.vue`, `UserFormView.vue`,
+`SessionFormView.vue`. Kitchen-sink fields: `SandboxRecordFormView.vue`.
+Read-only browsers: audit `RecordEventFormView.vue`, message `*FormView.vue`.
 
 ### Form comments (`ChoyComments`)
 
@@ -303,14 +342,14 @@ Only when the service model **extends** `MessageThreadModel` (non-column
 
 | Do | Do not |
 | --- | --- |
-| Field mode on collaboration subjects (User, Partner, sandbox record, …) | List / Kanban / Chart chrome |
+| Field mode on collaboration subjects (Partner, sandbox record, …) | List / Kanban / Chart chrome |
 | Show after a persisted `Id` exists (unsaved drafts hide the footer) | Force a composer on create-before-save unless product explicitly needs it |
 | Keep the composer **in flow** after the ascending timeline (Form footer) | Sticky overlay composer that covers the record body by default |
 | | Hang comments on join/rule/token Forms — discuss on the parent subject |
 
 Chrome mode (props / emits without `store`+`prop`) is for tests and rare hosts;
-prefer field mode for product Forms. Exemplars: `UserFormView.vue`,
-`PartnerFormView.vue`, `SandboxRecordFormView.vue`.
+prefer field mode for product Forms. Exemplars: `PartnerFormView.vue`,
+`SandboxRecordFormView.vue`.
 
 ### XPath + Form anchors
 
@@ -319,6 +358,7 @@ Extend with **static**
 do not use `:expr` / dynamic `:data-anchor` (builder sees only static HTML AST).
 Partner tabs: `data-anchor="partner.detail.tab-panels"`; extenders
 (`partner_bank`, `partner_commercial`) copy that literal into `expr`.
+The audit tab sits after that host so extender tabs stay before audit.
 
 ---
 
@@ -326,14 +366,64 @@ Partner tabs: `data-anchor="partner.detail.tab-panels"`; extenders
 
 - Prefer platform field components (`ChoyReferenceField`,
   `ChoyManyToOneIdField`, …) over hand-rolled links.
+- Nested relation open is a **field** capability. Forms do not
+  `router.push` a related record from M2O / O2M / M2M chrome.
 - One field per cell; labels / Required / help via
   `createTranslate('<module>', { scope: 'web/views/…' })` — extract/sync rather
-  than empty `msgstr`.
+  than empty `msgstr`. Help copy itself lives on the model
+  ([model-and-imd](./model-and-imd.md) Field help). A Form or dialog may pass
+  an explicit `:help` only to stay aligned with that model text.
 - Presentation follows the **service model**; FE must not invent a second
   schema. Closed selection / XOR honesty is backed by backend Constraint /
   Onchange — do not “hide” invalid combos as the only guard.
 - Platform contract rows: lock delete and critical keys in the Form UI; add
   model-layer guards when List bulk delete must be blocked too.
+
+### Field help visibility
+
+FieldsGet supplies the tip unless the host sets `hide-help` or `hide-label`
+(`hide-label` also hides help). Decide per surface, not per model:
+
+| Surface | Help |
+| --- | --- |
+| Form fields whose invariant is easy to mix up (home company, XOR grant, rule condition/perms, token id vs secret, readonly audit source) | Show |
+| Compact identity bars, avatar, sheet titles, `DisplayName` | Hide (`hide-help` or `hide-label`) |
+| Theme / density and other self-explanatory selections | Hide |
+| List columns, stat buttons, audit tabs | Hide (lists do not render tips) |
+| Login / Register / Setup cards; password command dialogs | Hide; use labels, placeholders, dialog copy, and inline errors |
+| Custom grant trees and other hosts that do not render the raw field | Banner or caption, not the unused field `help` |
+| XOR / exclusive scope fields when the Form already has a banner | Hide the repeated field icons; keep the banner |
+| Tab that uses `hide-label` on a collection whose merge rule still matters | Add a short caption on the tab |
+
+Do not add a second help string on the Form just because the model omitted
+one. Add the model `help` first, then choose show vs hide on the surface.
+
+### Nested relation open (display)
+
+Display-mode click opens the related record when that model has a record
+route. Edit-mode click does not navigate. A row without `Id` stays put.
+
+| Surface | Default open | Opt out / override | Host takeover |
+| --- | --- | --- | --- |
+| `ChoyManyToOneField` / `ChoyManyToOneIdField` | ModelRouteIndex for the relation model | `valueClickable` true/false | `@value-click` |
+| `ChoyOneToManyField` / `ChoyManyToManyField` tables | `detailTo` omit → relation ModelRouteIndex | `false` = off; path / factory = override | `@row-click` |
+
+O2M / M2M `detailTo` matches List (`false` = off; omit = index; template /
+factory = override). History base is `/web`, so a path override is
+`/auth/sessions/:id`, not `/web/auth/sessions/:id`.
+
+Priority on a nested **table**:
+
+1. `formView` dialog
+2. host `@row-click`
+3. `detailTo === false`
+4. otherwise open the relation model-route detail
+
+Inline ACL / line editors that must stay on the Form set
+`:detail-to="false"` even when the child model has its own record pages
+(exemplar: auth `RoleDataRulesField.vue`). Related-record tables omit
+`detail-to` and let the index resolve (Token Sessions, Role Users, User
+Roles). Nested Kanban fields are outside this table contract.
 
 ---
 
@@ -364,15 +454,15 @@ sandbox / partner way — do not invent a parallel settings app.
 
 | Capability | Typical wiring | Notes |
 | --- | --- | --- |
-| App settings / Parameters | Settings menu → platform app-settings list for this application | `defaultRoles: ['sys.admin']`; exemplar sandbox Settings menus |
-| Translations / terminology | Settings → terminology list for the application | Same Settings parent; editing ACL is usually sys.admin |
+| App settings / Parameters | Settings menu → platform app-settings list for this application | `defaultRoles: ['auth.admin']`; exemplar sandbox Settings menus. Key inventory, seeds, and client delivery: [`app-setting`](../../app-setting/SKILL.md) |
+| Translations / terminology | Settings → terminology list for the application | Same Settings parent; editing ACL is usually auth.admin |
 | Property definitions / field defaults | Settings entries + platform list routes | Keep under Settings; do not duplicate as top-level app chrome unless product requires it |
 | Message / followers / subtypes | Depend on `message`; model `extends MessageThreadModel`; Form embeds `<ChoyComments :store prop="Comments" />` | Do not fork message List/Form into the domain module; see **Form comments** above |
 | Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)) |
 | Audit browsers | Read-only Form `view-mode="display"` when browsing events | Exemplar: audit `RecordEventFormView` |
 
-Initdata for LogicalModel defaults / cross-app packs stays under the ownership
-rules in [initdata](./initdata.md) (often auth for platform logical packs).
+Initdata for platform isomorphic packs stays under the ownership rules in
+[initdata](./initdata.md) (auth `platform_acl.json` + install/upgrade commit expansion).
 
 ## Copy, import, export (UI)
 
@@ -409,8 +499,8 @@ For Login / Register / Setup, guards, AppShell, and session stores — still pre
 | 1 Menu | path → real route; Settings roles; no store/logic in menu |
 | 2 Router | page component; collection/record meta; **literal** `actions`; restore on soft-delete |
 | 3 Page | ChoyPage + store + one view; shared collection `storeId`; `import type` only; name collision |
-| 4 View | Three gates; SearchView placement; Kanban/Chart field mapping; Form Section+Grid; `title-prop`; `ChoyComments` only with MessageThread; static XPath |
-| 5 Field | Choy*Field; no second schema; contract-row locks; i18n scope ↔ path |
+| 4 View | Three gates; SearchView placement; Kanban/Chart field mapping; Form sheet skeleton (SheetHeader, untitled primary section, tabs, audit last); `title-prop`; `ChoyComments` only with MessageThread; static XPath |
+| 5 Field | Choy*Field; no second schema; contract-row locks; i18n scope ↔ path; nested relation display open (omit = model index; ACL/line `:detail-to="false"`; no Form `router.push`) |
 | 6 Dialog | Dialog stack + embedded Form + dedicated submit; `data-testid`; no Update side-channel for secrets |
 | Shells / extenders | Guard vs ACL vs roles; Setup/Login thin; no shell fork; extenders = XPath + supporting views, not parent pages |
 | Platform hooks | Settings/chatter/attachments wired via platform hosts; Copy/import match model + ACL |
@@ -422,8 +512,14 @@ Report by layer (must-fix vs follow-up):
 - Wrong folder / file naming; CRUD state stuffed into `web/stores/`.
 - Missing / drifted ResourceIds; route `actions` not literals; wiring test stale.
 - Soft-delete without restore action / RMA / UI pairing.
-- Form Card-by-default; missing `title-prop`; value-import of `@Model`.
-- Invented List/Form framework; hand-rolled M2O links; Kanban groups not on the model.
+- Form Card-by-default; missing SheetHeader on a full-page record; titled
+  primary section; second groups stacked as Cards/sections instead of tabs;
+  audit not last on a tabbed Form; missing `title-prop`; value-import of
+  `@Model`.
+- Invented List/Form framework; hand-rolled M2O links; nested O2M/M2M
+  display click wired with Form `router.push` or a handwritten path when
+  the relation model-route index already resolves; inline ACL/line tables
+  missing `:detail-to="false"`; Kanban groups not on the model.
 - Dialog outside stack or submitting secrets via generic Update.
 - Guard / Setup / shell forks; extender copying whole parent pages.
 

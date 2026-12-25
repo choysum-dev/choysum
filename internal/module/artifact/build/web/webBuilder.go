@@ -93,13 +93,27 @@ type roleCodeRow struct {
 type roleUiResourceGrantRow struct {
 	meta.BaseModel
 	RoleId            sql.NullString `gorm:"type:char(20);not null;uniqueIndex:uidx_auth_role_ui_resource_role_resource;index"`
-	Mode              string         `gorm:"type:varchar(16);not null;default:allow;index"`
+	Allow             bool           `gorm:"type:boolean;not null;default:true;index"`
 	MetaApplicationId sql.NullString `gorm:"type:char(20);index"`
 	MetaUiResourceId  sql.NullString `gorm:"type:char(20);uniqueIndex:uidx_auth_role_ui_resource_role_resource;index"`
 }
 
 func (roleUiResourceGrantRow) TableName() string {
 	return "auth_role_ui_resource"
+}
+
+type roleMethodAccessGrantRow struct {
+	meta.BaseModel
+	RoleId            sql.NullString `gorm:"type:char(20);not null;index"`
+	Allow             bool           `gorm:"type:boolean;not null;default:false;index"`
+	Source            string         `gorm:"type:varchar(16);index"`
+	MetaApplicationId sql.NullString `gorm:"type:char(20);index"`
+	MetaModelId       sql.NullString `gorm:"type:char(20);index"`
+	MetaServiceId     sql.NullString `gorm:"type:char(20);index"`
+}
+
+func (roleMethodAccessGrantRow) TableName() string {
+	return "auth_role_method_access"
 }
 
 func (b *WebModuleBuilder) Build() (*module.BuildResult, error) {
@@ -1590,6 +1604,7 @@ func (b *WebModuleBuilder) persistModuleUiResources(moduleID string, uiResources
 				DoUpdates: clause.AssignmentColumns([]string{
 					"type",
 					"title",
+					"title_text",
 					"sequence",
 					"requires",
 					"module",
@@ -1928,7 +1943,6 @@ func (b *WebModuleBuilder) deleteUiResourceGrantsByIDs(resourceIDs []string) err
 }
 
 // deleteMenuRoutesForRouteIDs removes MENU→ROUTE rows for the given route ids.
-// Used before re-insert so soft-deleted ghosts and cross-module links cannot violate uniqueness.
 func deleteMenuRoutesForRouteIDs(sess *scope.Session, routeIDs []string) error {
 	if sess == nil || len(routeIDs) == 0 {
 		return nil
@@ -1974,8 +1988,6 @@ func (b *WebModuleBuilder) replaceUiResourceRelations(moduleResourceIDs []string
 
 	menuRouteRows := make([]*meta.UiResourceMenuRoute, 0, len(menuRoutes))
 	seenMenuRoutes := make(map[string]bool, len(menuRoutes))
-	seenRouteIDs := make(map[string]bool, len(menuRoutes))
-	routeIDsToReplace := make([]string, 0, len(menuRoutes))
 	for _, ref := range menuRoutes {
 		menuName := strings.TrimSpace(ref.MenuName)
 		routeName := strings.TrimSpace(ref.RouteName)
@@ -1994,22 +2006,11 @@ func (b *WebModuleBuilder) replaceUiResourceRelations(moduleResourceIDs []string
 		if seenMenuRoutes[key] {
 			continue
 		}
-		// DB enforces unique(route_ui_resource_id); keep the first MENU→ROUTE winner.
-		if seenRouteIDs[routeID] {
-			continue
-		}
 		seenMenuRoutes[key] = true
-		seenRouteIDs[routeID] = true
-		routeIDsToReplace = append(routeIDsToReplace, routeID)
 		menuRouteRows = append(menuRouteRows, &meta.UiResourceMenuRoute{
 			MenuUiResourceId:  sql.NullString{String: menuID, Valid: true},
 			RouteUiResourceId: sql.NullString{String: routeID, Valid: true},
 		})
-	}
-	// Clear any leftover MENU→ROUTE rows for these routes (including soft-deleted
-	// ghosts or links from menus outside this module_id set) before insert.
-	if err := deleteMenuRoutesForRouteIDsFn(b.runtimeScope.Session(), routeIDsToReplace); err != nil {
-		return err
 	}
 
 	routeActionRows := make([]*meta.UiResourceRouteAction, 0, len(routeActions))
@@ -2251,7 +2252,7 @@ func collectUiResourceDefaultRoleRows(
 
 			rows = append(rows, roleUiResourceGrantRow{
 				RoleId:           sql.NullString{String: roleID, Valid: true},
-				Mode:             "allow",
+				Allow:            true,
 				MetaUiResourceId: sql.NullString{String: resource.Id.String, Valid: true},
 			})
 		}
@@ -2322,7 +2323,7 @@ func (b *WebModuleBuilder) persistUiResourceDefaultRoles(uiResources []*meta.UiR
 			Select("role_id").
 			Where("role_id IN ?", roleIDs).
 			Where("deleted_at IS NULL").
-			Where("mode = ?", "allow").
+			Where("allow = ?", true).
 			Where("meta_ui_resource_id IS NULL").
 			Where("meta_application_id IS NULL").
 			Find(&globalRows); result.Error != nil {
@@ -2340,64 +2341,252 @@ func (b *WebModuleBuilder) persistUiResourceDefaultRoles(uiResources []*meta.UiR
 	if err != nil {
 		return err
 	}
-	if len(grantRows) == 0 {
+	if len(grantRows) > 0 {
+		// Soft-deleted rows still occupy the unique pair; clear only the exact pairs
+		// we are about to insert so unrelated tombstones stay intact.
+		pairClauses := make([]clause.Expression, 0, len(grantRows))
+		for _, row := range grantRows {
+			rid := strings.TrimSpace(row.RoleId.String)
+			uid := strings.TrimSpace(row.MetaUiResourceId.String)
+			if rid == "" || uid == "" {
+				continue
+			}
+			pairClauses = append(pairClauses, clause.And(
+				clause.Eq{Column: "role_id", Value: rid},
+				clause.Eq{Column: "meta_ui_resource_id", Value: uid},
+			))
+		}
+		// Batch OR chains so SQLite's expression-depth limit (~1000) is not exceeded
+		// when a module seeds many defaultRoles pairs.
+		const purgePairBatchSize = 500
+		for start := 0; start < len(pairClauses); start += purgePairBatchSize {
+			end := start + purgePairBatchSize
+			if end > len(pairClauses) {
+				end = len(pairClauses)
+			}
+			if result := session.
+				Unscoped().
+				Table("auth_role_ui_resource").
+				Where("deleted_at IS NOT NULL").
+				Where(clause.Or(pairClauses[start:end]...)).
+				Delete(&roleUiResourceGrantRow{}); result.Error != nil {
+				return xfmt.Errorf("purge soft-deleted defaultRoles grants failed: %w", result.Error)
+			}
+		}
+
+		insert := session.Table("auth_role_ui_resource")
+		if session.Migrator().HasIndex("auth_role_ui_resource", "uidx_auth_role_ui_resource_role_resource") {
+			insert = insert.Clauses(clause.OnConflict{
+				Columns:   []clause.Column{{Name: "role_id"}, {Name: "meta_ui_resource_id"}},
+				DoNothing: true,
+			})
+			if result := insert.Create(&grantRows); result.Error != nil {
+				return xfmt.Errorf("insert defaultRoles role UI resources failed: %w", result.Error)
+			}
+		} else {
+			// Without the unique index, ON CONFLICT is unavailable — skip live pairs
+			// so re-seeding does not duplicate grants (including conflicting allows).
+			grantRows, err = filterNewUiResourceDefaultRoleRowsFn(session, grantRows)
+			if err != nil {
+				return err
+			}
+			if len(grantRows) > 0 {
+				if result := insert.Create(&grantRows); result.Error != nil {
+					return xfmt.Errorf("insert defaultRoles role UI resources failed: %w", result.Error)
+				}
+			}
+		}
+	}
+
+	return b.persistUiResourceDefaultRoleMethods(uiResources, roleIDByCode)
+}
+
+// persistUiResourceDefaultRoleMethods writes Method allows for defaultRoles resources
+// whose Requires list is non-empty. Roles with a global Method allow are skipped.
+func (b *WebModuleBuilder) persistUiResourceDefaultRoleMethods(
+	uiResources []*meta.UiResource,
+	roleIDByCode map[string]string,
+) error {
+	session := b.runtimeScope.Session()
+	if session == nil || session.DB == nil {
+		return nil
+	}
+	if !session.Migrator().HasTable("auth_role_method_access") ||
+		!session.Migrator().HasTable("meta_model") ||
+		!session.Migrator().HasTable("meta_service") ||
+		!session.Migrator().HasTable("meta_application") {
 		return nil
 	}
 
-	// Soft-deleted rows still occupy the unique pair; clear only the exact pairs
-	// we are about to insert so unrelated tombstones stay intact.
-	pairClauses := make([]clause.Expression, 0, len(grantRows))
-	for _, row := range grantRows {
-		rid := strings.TrimSpace(row.RoleId.String)
-		uid := strings.TrimSpace(row.MetaUiResourceId.String)
-		if rid == "" || uid == "" {
+	roleIDs := make([]string, 0, len(roleIDByCode))
+	for _, id := range roleIDByCode {
+		id = strings.TrimSpace(id)
+		if id != "" {
+			roleIDs = append(roleIDs, id)
+		}
+	}
+	skipRoleIDs := make(map[string]bool)
+	if len(roleIDs) > 0 {
+		type globalAllowRow struct {
+			RoleId string
+		}
+		globalRows := make([]globalAllowRow, 0)
+		if result := session.
+			Table("auth_role_method_access").
+			Select("role_id").
+			Where("role_id IN ?", roleIDs).
+			Where("deleted_at IS NULL").
+			Where("allow = ?", true).
+			Where("meta_service_id IS NULL").
+			Where("meta_model_id IS NULL").
+			Where("meta_application_id IS NULL").
+			Find(&globalRows); result.Error != nil {
+			return xfmt.Errorf("query global Method allows failed: %w", result.Error)
+		}
+		for _, row := range globalRows {
+			id := strings.TrimSpace(row.RoleId)
+			if id != "" {
+				skipRoleIDs[id] = true
+			}
+		}
+	}
+
+	type modelRow struct {
+		Id          string
+		Name        string
+		Application string
+	}
+	models := make([]modelRow, 0)
+	if result := session.Table("meta_model").Select("id", "name", "application").Where("deleted_at IS NULL").Find(&models); result.Error != nil {
+		return xfmt.Errorf("query meta models for defaultRoles Method seed failed: %w", result.Error)
+	}
+	modelByKey := make(map[string]modelRow, len(models))
+	for _, row := range models {
+		key := strings.TrimSpace(row.Application) + "." + strings.TrimSpace(row.Name)
+		if key != "." {
+			modelByKey[key] = row
+		}
+	}
+
+	type serviceRow struct {
+		Id      string
+		Name    string
+		ModelId string
+	}
+	services := make([]serviceRow, 0)
+	if result := session.Table("meta_service").Select("id", "name", "model_id").Where("deleted_at IS NULL").Find(&services); result.Error != nil {
+		return xfmt.Errorf("query meta services for defaultRoles Method seed failed: %w", result.Error)
+	}
+	serviceByModelMethod := make(map[string]string, len(services))
+	for _, row := range services {
+		modelID := strings.TrimSpace(row.ModelId)
+		name := strings.ToLower(strings.TrimSpace(row.Name))
+		id := strings.TrimSpace(row.Id)
+		if modelID == "" || name == "" || id == "" {
 			continue
 		}
-		pairClauses = append(pairClauses, clause.And(
-			clause.Eq{Column: "role_id", Value: rid},
-			clause.Eq{Column: "meta_ui_resource_id", Value: uid},
-		))
+		serviceByModelMethod[modelID+"::"+name] = id
 	}
-	// Batch OR chains so SQLite's expression-depth limit (~1000) is not exceeded
-	// when a module seeds many defaultRoles pairs.
-	const purgePairBatchSize = 500
-	for start := 0; start < len(pairClauses); start += purgePairBatchSize {
-		end := start + purgePairBatchSize
-		if end > len(pairClauses) {
-			end = len(pairClauses)
-		}
+
+	existing := make([]existingDefaultRoleMethodRow, 0)
+	if len(roleIDs) > 0 {
 		if result := session.
-			Unscoped().
-			Table("auth_role_ui_resource").
-			Where("deleted_at IS NOT NULL").
-			Where(clause.Or(pairClauses[start:end]...)).
-			Delete(&roleUiResourceGrantRow{}); result.Error != nil {
-			return xfmt.Errorf("purge soft-deleted defaultRoles grants failed: %w", result.Error)
+			Table("auth_role_method_access").
+			Select("role_id", "allow", "meta_service_id", "meta_model_id", "meta_application_id").
+			Where("role_id IN ?", roleIDs).
+			Where("deleted_at IS NULL").
+			Find(&existing); result.Error != nil {
+			return xfmt.Errorf("query existing defaultRoles Method rows failed: %w", result.Error)
 		}
 	}
 
-	insert := session.Table("auth_role_ui_resource")
-	if session.Migrator().HasIndex("auth_role_ui_resource", "uidx_auth_role_ui_resource_role_resource") {
-		insert = insert.Clauses(clause.OnConflict{
-			Columns:   []clause.Column{{Name: "role_id"}, {Name: "meta_ui_resource_id"}},
-			DoNothing: true,
-		})
-	} else {
-		// Without the unique index, ON CONFLICT is unavailable — skip live pairs
-		// so re-seeding does not duplicate grants (including conflicting modes).
-		grantRows, err = filterNewUiResourceDefaultRoleRowsFn(session, grantRows)
-		if err != nil {
-			return err
+	insertRows := make([]roleMethodAccessGrantRow, 0)
+	seen := make(map[string]bool)
+	for _, resource := range uiResources {
+		if resource == nil {
+			continue
 		}
-		if len(grantRows) == 0 {
-			return nil
+		requires := parseJSONStrings(resource.Requires)
+		if len(requires) == 0 {
+			continue
+		}
+		for _, roleCode := range parseJSONStrings(resource.DefaultRoles) {
+			roleID := strings.TrimSpace(roleIDByCode[strings.TrimSpace(roleCode)])
+			if roleID == "" || skipRoleIDs[roleID] {
+				continue
+			}
+			for _, raw := range requires {
+				modelKey, method, ok := parseRpcRequire(raw)
+				if !ok {
+					continue
+				}
+				model, found := modelByKey[modelKey]
+				if !found {
+					continue
+				}
+				grant := roleMethodAccessGrantRow{
+					RoleId: sql.NullString{String: roleID, Valid: true},
+					Allow:  true,
+					Source: "manual",
+				}
+				coverKey := ""
+				if method == "*" {
+					grant.MetaModelId = sql.NullString{String: model.Id, Valid: true}
+					coverKey = roleID + "/model/" + model.Id
+				} else {
+					serviceID := serviceByModelMethod[model.Id+"::"+strings.ToLower(method)]
+					if serviceID == "" {
+						continue
+					}
+					grant.MetaServiceId = sql.NullString{String: serviceID, Valid: true}
+					coverKey = roleID + "/service/" + serviceID
+				}
+				if seen[coverKey] {
+					continue
+				}
+				if defaultRoleMethodAlreadyCovered(existing, roleID, grant) {
+					continue
+				}
+				seen[coverKey] = true
+				insertRows = append(insertRows, grant)
+			}
 		}
 	}
-	if result := insert.Create(&grantRows); result.Error != nil {
-		return xfmt.Errorf("insert defaultRoles role UI resources failed: %w", result.Error)
+	if len(insertRows) == 0 {
+		return nil
 	}
-
+	if result := session.Table("auth_role_method_access").Create(&insertRows); result.Error != nil {
+		return xfmt.Errorf("insert defaultRoles Method allows failed: %w", result.Error)
+	}
 	return nil
+}
+
+type existingDefaultRoleMethodRow struct {
+	RoleId            string
+	Allow             bool
+	MetaServiceId     sql.NullString
+	MetaModelId       sql.NullString
+	MetaApplicationId sql.NullString
+}
+
+func defaultRoleMethodAlreadyCovered(existing []existingDefaultRoleMethodRow, roleID string, grant roleMethodAccessGrantRow) bool {
+	wantService := strings.TrimSpace(grant.MetaServiceId.String)
+	wantModel := strings.TrimSpace(grant.MetaModelId.String)
+	for _, row := range existing {
+		if strings.TrimSpace(row.RoleId) != roleID {
+			continue
+		}
+		serviceID := strings.TrimSpace(row.MetaServiceId.String)
+		modelID := strings.TrimSpace(row.MetaModelId.String)
+		appID := strings.TrimSpace(row.MetaApplicationId.String)
+		if wantService != "" && serviceID == wantService && modelID == "" && appID == "" {
+			return true
+		}
+		if wantModel != "" && serviceID == "" && modelID == wantModel && appID == "" {
+			return true
+		}
+	}
+	return false
 }
 
 // Overridable in tests to force the no-index filter error path.

@@ -127,27 +127,27 @@ msgctxt "web/components/comments/ChoyCommentComposer"
 msgid "⌘+Enter to post"
 msgstr ""
 
-#: web/components/comments/ChoyComments.vue:310
+#: web/components/comments/ChoyComments.vue:350
 msgctxt "web/components/comments/ChoyComments"
 msgid "%s changed from %s to %s"
 msgstr ""
 
-#: web/components/comments/ChoyComments.vue:315
+#: web/components/comments/ChoyComments.vue:355
 msgctxt "web/components/comments/ChoyComments"
 msgid "%s minutes ago"
 msgstr ""
 
-#: web/components/comments/ChoyComments.vue:312
+#: web/components/comments/ChoyComments.vue:352
 msgctxt "web/components/comments/ChoyComments"
 msgid "Action: %s"
 msgstr ""
 
-#: web/components/comments/ChoyComments.vue:82
+#: web/components/comments/ChoyComments.vue:115
 msgctxt "web/components/comments/ChoyComments"
 msgid "Comments"
 msgstr ""
 
-#: web/components/comments/ChoyComments.vue:313
+#: web/components/comments/ChoyComments.vue:353
 msgctxt "web/components/comments/ChoyComments"
 msgid "Field"
 msgstr ""
@@ -176,32 +176,32 @@ msgctxt "web/components/comments/ChoyComments"
 msgid "No comments yet"
 msgstr ""
 
-#: web/components/comments/ChoyComments.vue:308
+#: web/components/comments/ChoyComments.vue:348
 msgctxt "web/components/comments/ChoyComments"
 msgid "Record created"
 msgstr ""
 
-#: web/components/comments/ChoyComments.vue:309
+#: web/components/comments/ChoyComments.vue:349
 msgctxt "web/components/comments/ChoyComments"
 msgid "Record removed"
 msgstr ""
 
-#: web/components/comments/ChoyComments.vue:316
+#: web/components/comments/ChoyComments.vue:356
 msgctxt "web/components/comments/ChoyComments"
 msgid "Show %s more fields"
 msgstr ""
 
-#: web/components/comments/ChoyComments.vue:317
+#: web/components/comments/ChoyComments.vue:357
 msgctxt "web/components/comments/ChoyComments"
 msgid "Show fewer fields"
 msgstr ""
 
-#: web/components/comments/ChoyComments.vue:325
+#: web/components/comments/ChoyComments.vue:365
 msgctxt "web/components/comments/ChoyComments"
 msgid "System"
 msgstr ""
 
-#: web/components/comments/ChoyComments.vue:314
+#: web/components/comments/ChoyComments.vue:354
 msgctxt "web/components/comments/ChoyComments"
 msgid "just now"
 msgstr ""
@@ -354,27 +354,27 @@ msgctxt "web/components/field/ChoyDecimalField"
 msgid "Total digits must not exceed %s"
 msgstr ""
 
-#: web/components/field/ChoyFieldBase.vue:326
+#: web/components/field/ChoyFieldBase.vue:339
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Company values"
 msgstr ""
 
-#: web/components/field/ChoyFieldBase.vue:326
+#: web/components/field/ChoyFieldBase.vue:339
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Company values: %s"
 msgstr ""
 
-#: web/components/field/ChoyFieldBase.vue:739
+#: web/components/field/ChoyFieldBase.vue:772
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Required"
 msgstr ""
 
-#: web/components/field/ChoyFieldBase.vue:319
+#: web/components/field/ChoyFieldBase.vue:332
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Translate field"
 msgstr ""
 
-#: web/components/field/ChoyFieldBase.vue:319
+#: web/components/field/ChoyFieldBase.vue:332
 msgctxt "web/components/field/ChoyFieldBase"
 msgid "Translate: %s"
 msgstr ""
@@ -465,8 +465,8 @@ msgctxt "web/components/field/ChoyHtmlField"
 msgid "Write rich text…"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:115
-#: web/components/field/ChoyImageField.vue:414
+#: web/components/field/ChoyImageField.vue:119
+#: web/components/field/ChoyImageField.vue:418
 msgctxt "web/components/field/ChoyImageField"
 msgid "Document module is not installed; image upload is unavailable."
 msgstr ""
@@ -477,7 +477,7 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Download"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:251
+#: web/components/field/ChoyImageField.vue:255
 msgctxt "web/components/field/ChoyImageField"
 msgid "Drop image here or click to upload"
 msgstr ""
@@ -492,9 +492,9 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Image height exceeds maximum (%s px)"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:136
 #: web/components/field/ChoyImageField.vue:14
-#: web/components/field/ChoyImageField.vue:260
+#: web/components/field/ChoyImageField.vue:140
+#: web/components/field/ChoyImageField.vue:264
 msgctxt "web/components/field/ChoyImageField"
 msgid "Image preview"
 msgstr ""
@@ -504,7 +504,7 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Image width exceeds maximum (%s px)"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:239
+#: web/components/field/ChoyImageField.vue:243
 msgctxt "web/components/field/ChoyImageField"
 msgid "Only raster image files are supported."
 msgstr ""
@@ -515,12 +515,12 @@ msgctxt "web/components/field/ChoyImageField"
 msgid "Remove"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:253
+#: web/components/field/ChoyImageField.vue:257
 msgctxt "web/components/field/ChoyImageField"
 msgid "Replace image"
 msgstr ""
 
-#: web/components/field/ChoyImageField.vue:249
+#: web/components/field/ChoyImageField.vue:253
 msgctxt "web/components/field/ChoyImageField"
 msgid "Upload image"
 msgstr ""
@@ -540,72 +540,89 @@ msgctxt "web/components/field/ChoyIntField"
 msgid "Range %s ~ %s"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:157
-#: web/components/field/ChoyJsonField.vue:188
+#: web/components/field/ChoyJsonField.vue:179
+#: web/components/field/ChoyJsonField.vue:210
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Arrays are not allowed"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:185
-#: web/components/field/ChoyJsonField.vue:268
-#: web/components/field/ChoyJsonField.vue:296
+#: web/components/field/ChoyJsonField.vue:575
+msgctxt "web/components/field/ChoyJsonField"
+msgid "Cancel"
+msgstr ""
+
+#: web/components/field/ChoyJsonField.vue:207
+#: web/components/field/ChoyJsonField.vue:291
+#: web/components/field/ChoyJsonField.vue:319
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Cannot be empty"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:93
+#: web/components/field/ChoyJsonField.vue:32
+#: web/components/field/ChoyJsonField.vue:552
+msgctxt "web/components/field/ChoyJsonField"
+msgid "Edit JSON"
+msgstr ""
+
+#: web/components/field/ChoyJsonField.vue:104
+#: web/components/field/ChoyJsonField.vue:532
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Enter a JSON object"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:352
+#: web/components/field/ChoyJsonField.vue:383
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Format"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:19
+#: web/components/field/ChoyJsonField.vue:26
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Invalid JSON"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:24
+#: web/components/field/ChoyJsonField.vue:31
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Invalid JSON at position %s"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:23
+#: web/components/field/ChoyJsonField.vue:30
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Invalid JSON near line %s, column %s"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:161
+#: web/components/field/ChoyJsonField.vue:183
 msgctxt "web/components/field/ChoyJsonField"
 msgid "JSON parse failed"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:158
-#: web/components/field/ChoyJsonField.vue:187
+#: web/components/field/ChoyJsonField.vue:180
+#: web/components/field/ChoyJsonField.vue:209
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Must be an object"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:274
-#: web/components/field/ChoyJsonField.vue:301
+#: web/components/field/ChoyJsonField.vue:589
+msgctxt "web/components/field/ChoyJsonField"
+msgid "OK"
+msgstr ""
+
+#: web/components/field/ChoyJsonField.vue:297
+#: web/components/field/ChoyJsonField.vue:324
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Parse failed"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:21
+#: web/components/field/ChoyJsonField.vue:28
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Unexpected character after JSON (line %s, column %s)"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:22
+#: web/components/field/ChoyJsonField.vue:29
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Unexpected character after JSON (position %s)"
 msgstr ""
 
-#: web/components/field/ChoyJsonField.vue:20
+#: web/components/field/ChoyJsonField.vue:27
 msgctxt "web/components/field/ChoyJsonField"
 msgid "Unexpected end of JSON"
 msgstr ""
@@ -640,7 +657,7 @@ msgctxt "web/components/field/ChoyManyToManyField"
 msgid "Picker is not configured"
 msgstr ""
 
-#: web/components/field/ChoyManyToManyField.vue:128
+#: web/components/field/ChoyManyToManyField.vue:141
 msgctxt "web/components/field/ChoyManyToManyField"
 msgid "Select related items"
 msgstr ""
@@ -860,25 +877,68 @@ msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Add a line…"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:251
+#: web/components/field/ChoyOneToManyField.vue:366
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Are you sure you want to delete this record? This action cannot be undone."
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:256
+#: web/components/field/ChoyOneToManyField.vue:371
+#: web/components/field/ChoyOneToManyField.vue:509
+#: web/components/field/ChoyOneToManyField.vue:60
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/field/ChoyOneToManyField.vue:252
+#: web/components/field/ChoyOneToManyField.vue:367
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Confirm delete"
 msgstr ""
 
 #: web/components/field/ChoyOneToManyField.vue:14
-#: web/components/field/ChoyOneToManyField.vue:255
+#: web/components/field/ChoyOneToManyField.vue:370
+#: web/components/field/ChoyOneToManyField.vue:57
 msgctxt "web/components/field/ChoyOneToManyField"
 msgid "Delete"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:508
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Discard"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:193
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Edit record"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:192
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "New record"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:53
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Provide a child record editor via the formView prop."
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:61
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Save"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:505
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "Unsaved changes"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:194
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "View record"
+msgstr ""
+
+#: web/components/field/ChoyOneToManyField.vue:504
+msgctxt "web/components/field/ChoyOneToManyField"
+msgid "You have unsaved changes. Discard them?"
 msgstr ""
 
 #: web/components/field/ChoyOneToManyKanbanField.vue:202
@@ -1294,32 +1354,32 @@ msgctxt "web/components/field/ChoyTimeField"
 msgid "Select time"
 msgstr ""
 
-#: web/components/field/ChoyVarcharField.vue:176
+#: web/components/field/ChoyVarcharField.vue:180
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Copied"
 msgstr ""
 
-#: web/components/field/ChoyVarcharField.vue:146
+#: web/components/field/ChoyVarcharField.vue:150
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Copy"
 msgstr ""
 
-#: web/components/field/ChoyVarcharField.vue:178
+#: web/components/field/ChoyVarcharField.vue:182
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Copy failed"
 msgstr ""
 
-#: web/components/field/ChoyVarcharField.vue:318
+#: web/components/field/ChoyVarcharField.vue:322
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Length must not exceed %s"
 msgstr ""
 
-#: web/components/field/ChoyVarcharField.vue:312
+#: web/components/field/ChoyVarcharField.vue:316
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Value is required"
 msgstr ""
 
-#: web/components/field/ChoyVarcharField.vue:314
+#: web/components/field/ChoyVarcharField.vue:318
 msgctxt "web/components/field/ChoyVarcharField"
 msgid "Value must be a string"
 msgstr ""
@@ -1652,7 +1712,7 @@ msgctxt "web/components/layout/ChoyGuestMobileNav"
 msgid "Menu"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:512
+#: web/components/layout/ChoyMessagePanel.vue:546
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s h ago"
 msgstr ""
@@ -1662,12 +1722,12 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s members"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:511
+#: web/components/layout/ChoyMessagePanel.vue:545
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s min ago"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:254
+#: web/components/layout/ChoyMessagePanel.vue:256
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s unread"
 msgstr ""
@@ -1707,7 +1767,7 @@ msgid "Cancel"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:137
-#: web/components/layout/ChoyMessagePanel.vue:235
+#: web/components/layout/ChoyMessagePanel.vue:237
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Channel"
 msgstr ""
@@ -1758,7 +1818,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Conversation"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:1213
+#: web/components/layout/ChoyMessagePanel.vue:1246
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Conversation is not available"
 msgstr ""
@@ -1773,7 +1833,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Creating…"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:233
+#: web/components/layout/ChoyMessagePanel.vue:235
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Direct"
 msgstr ""
@@ -1785,7 +1845,7 @@ msgid "Filter conversations…"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:144
-#: web/components/layout/ChoyMessagePanel.vue:234
+#: web/components/layout/ChoyMessagePanel.vue:236
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Group"
 msgstr ""
@@ -1796,7 +1856,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Invite"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:510
+#: web/components/layout/ChoyMessagePanel.vue:544
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Just now"
 msgstr ""
@@ -1842,7 +1902,7 @@ msgid "Members"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:15
-#: web/components/layout/ChoyMessagePanel.vue:253
+#: web/components/layout/ChoyMessagePanel.vue:255
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Messages"
 msgstr ""
@@ -1888,7 +1948,7 @@ msgid "No members"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:282
-#: web/components/layout/ChoyMessagePanel.vue:892
+#: web/components/layout/ChoyMessagePanel.vue:925
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "No messages yet"
 msgstr ""
@@ -1957,8 +2017,8 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Type a name or username to find a teammate"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:569
-#: web/components/layout/ChoyMessagePanel.vue:883
+#: web/components/layout/ChoyMessagePanel.vue:603
+#: web/components/layout/ChoyMessagePanel.vue:916
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Unknown"
 msgstr ""
@@ -1982,9 +2042,19 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "You cannot start a chat with yourself"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:895
+#: web/components/layout/ChoyMessagePanel.vue:928
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "You: "
+msgstr ""
+
+#: web/components/layout/ChoyModelTree.vue:75
+msgctxt "web/components/layout/ChoyModelTree"
+msgid "All"
+msgstr ""
+
+#: web/components/layout/ChoyModelTree.vue:74
+msgctxt "web/components/layout/ChoyModelTree"
+msgid "No data"
 msgstr ""
 
 #: web/components/layout/ChoyPageIoMenu.vue:147
@@ -2036,6 +2106,31 @@ msgstr ""
 #: web/components/layout/ChoySidebarNav.vue:66
 msgctxt "web/components/layout/ChoySidebarNav"
 msgid "No menus available"
+msgstr ""
+
+#: web/components/layout/ChoyTree.vue:146
+msgctxt "web/components/layout/ChoyTree"
+msgid "Collapse"
+msgstr ""
+
+#: web/components/layout/ChoyTree.vue:145
+msgctxt "web/components/layout/ChoyTree"
+msgid "Expand"
+msgstr ""
+
+#: web/components/layout/ChoyTree.vue:144
+msgctxt "web/components/layout/ChoyTree"
+msgid "Loading…"
+msgstr ""
+
+#: web/components/layout/ChoyTree.vue:143
+msgctxt "web/components/layout/ChoyTree"
+msgid "No data"
+msgstr ""
+
+#: web/components/layout/ChoyTreeLayout.vue:48
+msgctxt "web/components/layout/ChoyTreeLayout"
+msgid "Resize navigation"
 msgstr ""
 
 #: web/components/layout/ChoyViewLoadError.vue:25
@@ -2203,23 +2298,23 @@ msgctxt "web/components/terminology/TerminologyExportMenu"
 msgid "PO download failed"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:788
+#: web/components/view/ChoyChartView.vue:820
 msgctxt "web/components/view/ChartView"
 msgid "Bar"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:87
+#: web/components/view/ChoyChartView.vue:91
 msgctxt "web/components/view/ChartView"
 msgid "Chart type"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:379
+#: web/components/view/ChoyChartView.vue:400
 msgctxt "web/components/view/ChartView"
 msgid "Count"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:57
-#: web/components/view/ChoyChartView.vue:58
+#: web/components/view/ChoyChartView.vue:61
+#: web/components/view/ChoyChartView.vue:62
 msgctxt "web/components/view/ChartView"
 msgid "Cumulative"
 msgstr ""
@@ -2229,69 +2324,69 @@ msgctxt "web/components/view/ChartView"
 msgid "Failed to load"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:789
+#: web/components/view/ChoyChartView.vue:821
 msgctxt "web/components/view/ChartView"
 msgid "Line"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:363
-#: web/components/view/ChoyChartView.vue:40
+#: web/components/view/ChoyChartView.vue:384
+#: web/components/view/ChoyChartView.vue:44
 msgctxt "web/components/view/ChartView"
 msgid "Metric"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:40
+#: web/components/view/ChoyChartView.vue:44
 msgctxt "web/components/view/ChartView"
 msgid "Metric selection"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:251
+#: web/components/view/ChoyChartView.vue:272
 msgctxt "web/components/view/ChartView"
 msgid "New"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:254
+#: web/components/view/ChoyChartView.vue:275
 msgctxt "web/components/view/ChartView"
 msgid "No data or grouping not configured"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:794
+#: web/components/view/ChoyChartView.vue:826
 msgctxt "web/components/view/ChartView"
 msgid "No sort"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:790
+#: web/components/view/ChoyChartView.vue:822
 msgctxt "web/components/view/ChartView"
 msgid "Pie"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:252
+#: web/components/view/ChoyChartView.vue:273
 msgctxt "web/components/view/ChartView"
 msgid "Refresh"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:72
+#: web/components/view/ChoyChartView.vue:76
 msgctxt "web/components/view/ChartView"
 msgid "Sort"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:795
+#: web/components/view/ChoyChartView.vue:827
 msgctxt "web/components/view/ChartView"
 msgid "Sort ascending"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:796
+#: web/components/view/ChoyChartView.vue:828
 msgctxt "web/components/view/ChartView"
 msgid "Sort descending"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:65
-#: web/components/view/ChoyChartView.vue:66
+#: web/components/view/ChoyChartView.vue:69
+#: web/components/view/ChoyChartView.vue:70
 msgctxt "web/components/view/ChartView"
 msgid "Stack"
 msgstr ""
 
-#: web/components/view/ChoyChartView.vue:1356
+#: web/components/view/ChoyChartView.vue:1388
 msgctxt "web/components/view/ChartView"
 msgid "Total"
 msgstr ""
@@ -2299,6 +2394,16 @@ msgstr ""
 #: web/components/view/ChoyBreadcrumb.vue:40
 msgctxt "web/components/view/ChoyBreadcrumb"
 msgid "More"
+msgstr ""
+
+#: web/components/view/ChoyFormAuditSection.vue:25
+msgctxt "web/components/view/ChoyFormAuditSection"
+msgid "Audit Information"
+msgstr ""
+
+#: web/components/view/ChoyFormAuditTab.vue:2
+msgctxt "web/components/view/ChoyFormAuditTab"
+msgid "Audit Information"
 msgstr ""
 
 #: web/components/view/ChoyFormPager.vue:71
@@ -2326,18 +2431,18 @@ msgctxt "web/components/view/ChoySearchFit"
 msgid "Show search"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:430
+#: web/composables/useFormViewLifecycle.ts:436
 msgctxt "web/components/view/FormView"
 msgid "Are you sure you want to restore the current record?"
 msgstr ""
 
 #: web/components/view/ChoyFormView.vue:36
-#: web/composables/useFormViewLifecycle.ts:435
+#: web/composables/useFormViewLifecycle.ts:440
 msgctxt "web/components/view/FormView"
 msgid "Cancel"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:431
+#: web/composables/useFormViewLifecycle.ts:437
 msgctxt "web/components/view/FormView"
 msgid "Confirm restore"
 msgstr ""
@@ -2358,12 +2463,12 @@ msgctxt "web/components/view/FormView"
 msgid "Delete"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:85
+#: web/components/view/ChoyFormView.vue:90
 msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:737
+#: web/components/view/ChoyFormView.vue:742
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr ""
@@ -2399,17 +2504,17 @@ msgctxt "web/components/view/FormView"
 msgid "Please fix the errors in the form first"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:444
+#: web/composables/useFormViewLifecycle.ts:449
 msgctxt "web/components/view/FormView"
 msgid "Record restored"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:358
+#: web/composables/useFormViewLifecycle.ts:365
 msgctxt "web/components/view/FormView"
 msgid "Refresh failed"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:355
+#: web/composables/useFormViewLifecycle.ts:362
 msgctxt "web/components/view/FormView"
 msgid "Refreshed"
 msgstr ""
@@ -2420,18 +2525,18 @@ msgid "Reset"
 msgstr ""
 
 #: web/components/view/ChoyFormView.vue:71
-#: web/composables/useFormViewLifecycle.ts:434
+#: web/composables/useFormViewLifecycle.ts:439
 msgctxt "web/components/view/FormView"
 msgid "Restore"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:449
+#: web/composables/useFormViewLifecycle.ts:454
 msgctxt "web/components/view/FormView"
 msgid "Restore failed"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:728
-#: web/components/view/ChoyFormView.vue:735
+#: web/components/view/ChoyFormView.vue:733
+#: web/components/view/ChoyFormView.vue:740
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr ""
@@ -2442,8 +2547,8 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:728
-#: web/components/view/ChoyFormView.vue:735
+#: web/components/view/ChoyFormView.vue:733
+#: web/components/view/ChoyFormView.vue:740
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr ""
@@ -2458,8 +2563,8 @@ msgctxt "web/components/view/FormView"
 msgid "View switcher"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:107
-#: web/components/view/ChoyKanbanView.vue:74
+#: web/components/view/ChoyKanbanView.vue:111
+#: web/components/view/ChoyKanbanView.vue:78
 msgctxt "web/components/view/KanbanView"
 msgid "%s more"
 msgstr ""
@@ -2469,40 +2574,40 @@ msgctxt "web/components/view/KanbanView"
 msgid "Failed to load"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:57
-#: web/components/view/ChoyKanbanView.vue:81
+#: web/components/view/ChoyKanbanView.vue:61
+#: web/components/view/ChoyKanbanView.vue:85
 msgctxt "web/components/view/KanbanView"
 msgid "Kanban board"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:93
+#: web/components/view/ChoyKanbanView.vue:97
 msgctxt "web/components/view/KanbanView"
 msgid "Move to %s"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:93
+#: web/components/view/ChoyKanbanView.vue:97
 msgctxt "web/components/view/KanbanView"
 msgid "Move to lane"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:330
+#: web/components/view/ChoyKanbanView.vue:381
 msgctxt "web/components/view/KanbanView"
 msgid "New"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:100
-#: web/components/view/ChoyKanbanView.vue:66
-#: web/components/view/ChoyKanbanView.vue:93
+#: web/components/view/ChoyKanbanView.vue:104
+#: web/components/view/ChoyKanbanView.vue:70
+#: web/components/view/ChoyKanbanView.vue:97
 msgctxt "web/components/view/KanbanView"
 msgid "No cards"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:114
+#: web/components/view/ChoyKanbanView.vue:118
 msgctxt "web/components/view/KanbanView"
 msgid "No lanes"
 msgstr ""
 
-#: web/components/view/ChoyKanbanView.vue:47
+#: web/components/view/ChoyKanbanView.vue:51
 msgctxt "web/components/view/KanbanView"
 msgid "Select lane"
 msgstr ""
@@ -2517,13 +2622,13 @@ msgctxt "web/components/view/ListView"
 msgid "Are you sure you want to delete the selected %s record(s)? This action cannot be undone."
 msgstr ""
 
-#: web/composables/useListViewActions.ts:132
+#: web/composables/useListViewActions.ts:133
 msgctxt "web/components/view/ListView"
 msgid "Are you sure you want to restore the selected %s record(s)?"
 msgstr ""
 
-#: web/composables/useListViewActions.ts:137
-#: web/composables/useListViewActions.ts:95
+#: web/composables/useListViewActions.ts:138
+#: web/composables/useListViewActions.ts:98
 msgctxt "web/components/view/ListView"
 msgid "Cancel"
 msgstr ""
@@ -2533,28 +2638,28 @@ msgctxt "web/components/view/ListView"
 msgid "Clear selection"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:96
+#: web/components/view/ChoyListView.vue:100
 msgctxt "web/components/view/ListView"
 msgid "Click to load more (%s remaining)"
 msgstr ""
 
-#: web/composables/useListViewActions.ts:91
+#: web/composables/useListViewActions.ts:94
 msgctxt "web/components/view/ListView"
 msgid "Confirm delete"
 msgstr ""
 
-#: web/composables/useListViewActions.ts:133
+#: web/composables/useListViewActions.ts:134
 msgctxt "web/components/view/ListView"
 msgid "Confirm restore"
 msgstr ""
 
 #: web/components/view/ChoyListView.vue:30
-#: web/composables/useListViewActions.ts:94
+#: web/composables/useListViewActions.ts:97
 msgctxt "web/components/view/ListView"
 msgid "Delete"
 msgstr ""
 
-#: web/composables/useListViewActions.ts:122
+#: web/composables/useListViewActions.ts:124
 msgctxt "web/components/view/ListView"
 msgid "Delete failed"
 msgstr ""
@@ -2564,18 +2669,18 @@ msgctxt "web/components/view/ListView"
 msgid "Discard"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:408
+#: web/components/view/ChoyListView.vue:446
 msgctxt "web/components/view/ListView"
 msgid "Editing was discarded because the row is no longer visible."
 msgstr ""
 
 #: web/components/view/ChoyListView.vue:2
-#: web/components/view/ChoyListView.vue:787
+#: web/components/view/ChoyListView.vue:823
 msgctxt "web/components/view/ListView"
 msgid "Failed to load list"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:474
+#: web/components/view/ChoyListView.vue:512
 msgctxt "web/components/view/ListView"
 msgid "Failed to refresh after reorder"
 msgstr ""
@@ -2585,7 +2690,7 @@ msgctxt "web/components/view/ListView"
 msgid "Failed to refresh list"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:474
+#: web/components/view/ChoyListView.vue:512
 msgctxt "web/components/view/ListView"
 msgid "Failed to reorder rows"
 msgstr ""
@@ -2595,19 +2700,19 @@ msgctxt "web/components/view/ListView"
 msgid "List data refreshed"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:110
+#: web/components/view/ChoyListView.vue:114
 #: web/components/view/ChoyListView.vue:48
 msgctxt "web/components/view/ListView"
 msgid "New"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:105
+#: web/components/view/ChoyListView.vue:109
 msgctxt "web/components/view/ListView"
 msgid "No data"
 msgstr ""
 
 #: web/components/view/ChoyListView.vue:35
-#: web/composables/useListViewActions.ts:136
+#: web/composables/useListViewActions.ts:137
 msgctxt "web/components/view/ListView"
 msgid "Restore"
 msgstr ""
@@ -2622,7 +2727,7 @@ msgctxt "web/components/view/ListView"
 msgid "Save"
 msgstr ""
 
-#: web/composables/useListViewActions.ts:103
+#: web/composables/useListViewActions.ts:105
 #: web/composables/useListViewActions.ts:142
 msgctxt "web/components/view/ListView"
 msgid "Selected records are missing valid IDs"
@@ -2638,7 +2743,7 @@ msgctxt "web/components/view/ListView"
 msgid "Selection includes soft-deleted records. Clear deleted rows from the selection before deleting."
 msgstr ""
 
-#: web/composables/useListViewActions.ts:113
+#: web/composables/useListViewActions.ts:115
 msgctxt "web/components/view/ListView"
 msgid "Successfully deleted %s record(s)"
 msgstr ""
@@ -2648,7 +2753,7 @@ msgctxt "web/components/view/ListView"
 msgid "Successfully restored %s record(s)"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:89
+#: web/components/view/ChoyListView.vue:93
 msgctxt "web/components/view/ListView"
 msgid "Toggle group %s"
 msgstr ""
@@ -2673,12 +2778,12 @@ msgctxt "web/components/view/SearchView"
 msgid "Search..."
 msgstr ""
 
-#: web/components/view/ChoyViewBase.vue:109
+#: web/components/view/ChoyViewBase.vue:111
 msgctxt "web/components/view/ViewBase"
 msgid "Primary actions"
 msgstr ""
 
-#: web/components/view/ChoyViewBase.vue:110
+#: web/components/view/ChoyViewBase.vue:112
 msgctxt "web/components/view/ViewBase"
 msgid "Secondary actions"
 msgstr ""
@@ -2703,13 +2808,13 @@ msgctxt "web/components/view/ViewSurfaceError"
 msgid "Retry"
 msgstr ""
 
-#: web/components/view/search/Search.vue:754
+#: web/components/view/search/Search.vue:767
 msgctxt "web/components/view/search/Search"
 msgid "Add at least one complete condition before confirming"
 msgstr ""
 
 #: web/components/view/search/Search.vue:185
-#: web/components/view/search/Search.vue:404
+#: web/components/view/search/Search.vue:416
 msgctxt "web/components/view/search/Search"
 msgid "Cancel"
 msgstr ""
@@ -2729,7 +2834,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Clear grouping"
 msgstr ""
 
-#: web/components/view/search/Search.vue:400
+#: web/components/view/search/Search.vue:412
 msgctxt "web/components/view/search/Search"
 msgid "Confirm delete"
 msgstr ""
@@ -2754,12 +2859,12 @@ msgctxt "web/components/view/search/Search"
 msgid "Day"
 msgstr ""
 
-#: web/components/view/search/Search.vue:403
+#: web/components/view/search/Search.vue:415
 msgctxt "web/components/view/search/Search"
 msgid "Delete"
 msgstr ""
 
-#: web/components/view/search/Search.vue:399
+#: web/components/view/search/Search.vue:411
 msgctxt "web/components/view/search/Search"
 msgid "Delete favorite \"%s\"? This cannot be undone."
 msgstr ""
@@ -2769,7 +2874,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Delete favorite %s"
 msgstr ""
 
-#: web/components/view/search/Search.vue:300
+#: web/components/view/search/Search.vue:312
 msgctxt "web/components/view/search/Search"
 msgid "Edit favorite"
 msgstr ""
@@ -2784,7 +2889,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Edit filter"
 msgstr ""
 
-#: web/components/view/search/Search.vue:458
+#: web/components/view/search/Search.vue:470
 msgctxt "web/components/view/search/Search"
 msgid "Enter a favorite name"
 msgstr ""
@@ -2794,7 +2899,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Failed to load favorites"
 msgstr ""
 
-#: web/components/view/search/Search.vue:416
+#: web/components/view/search/Search.vue:428
 msgctxt "web/components/view/search/Search"
 msgid "Favorite deleted"
 msgstr ""
@@ -2804,12 +2909,12 @@ msgctxt "web/components/view/search/Search"
 msgid "Favorite name"
 msgstr ""
 
-#: web/components/view/search/Search.vue:477
+#: web/components/view/search/Search.vue:489
 msgctxt "web/components/view/search/Search"
 msgid "Favorite saved"
 msgstr ""
 
-#: web/components/view/search/Search.vue:470
+#: web/components/view/search/Search.vue:482
 msgctxt "web/components/view/search/Search"
 msgid "Favorite updated"
 msgstr ""
@@ -2834,7 +2939,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Month"
 msgstr ""
 
-#: web/components/view/search/Search.vue:321
+#: web/components/view/search/Search.vue:333
 msgctxt "web/components/view/search/Search"
 msgid "Name"
 msgstr ""
@@ -2884,7 +2989,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Save"
 msgstr ""
 
-#: web/components/view/search/Search.vue:300
+#: web/components/view/search/Search.vue:312
 msgctxt "web/components/view/search/Search"
 msgid "Save current filters"
 msgstr ""
@@ -2894,7 +2999,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Save current filters…"
 msgstr ""
 
-#: web/components/view/search/Search.vue:244
+#: web/components/view/search/Search.vue:256
 msgctxt "web/components/view/search/Search"
 msgid "Search..."
 msgstr ""
@@ -2904,7 +3009,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Select a field…"
 msgstr ""
 
-#: web/components/view/search/Search.vue:323
+#: web/components/view/search/Search.vue:335
 msgctxt "web/components/view/search/Search"
 msgid "Share with all users"
 msgstr ""
@@ -2919,7 +3024,7 @@ msgctxt "web/components/view/search/Search"
 msgid "Toggle search menu"
 msgstr ""
 
-#: web/components/view/search/Search.vue:322
+#: web/components/view/search/Search.vue:334
 msgctxt "web/components/view/search/Search"
 msgid "Use by default"
 msgstr ""
@@ -3194,22 +3299,22 @@ msgctxt "web/composables/useChoyMessage"
 msgid "Warning"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:148
+#: web/composables/useFormViewLifecycle.ts:150
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Cancel"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:147
+#: web/composables/useFormViewLifecycle.ts:149
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Discard"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:144
+#: web/composables/useFormViewLifecycle.ts:146
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "Unsaved changes"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:143
+#: web/composables/useFormViewLifecycle.ts:145
 msgctxt "web/composables/useFormViewLifecycle@confirmDiscardIfDirty"
 msgid "You have unsaved changes. Discard them?"
 msgstr ""
@@ -3665,6 +3770,11 @@ msgctxt "web/pages/FieldDefaultList"
 msgid "Field Defaults: %s"
 msgstr ""
 
+#: web/pages/LandRedirect.vue:2
+msgctxt "web/pages/LandRedirect"
+msgid "Loading"
+msgstr ""
+
 #: web/pages/property_definition_list_page.ts:38
 msgctxt "web/pages/PropertyDefinitionList"
 msgid "Property Definitions: %s"
@@ -3764,22 +3874,22 @@ msgctxt "web/query/utils/filter/operators"
 msgid "Not in"
 msgstr ""
 
-#: web/route/appSettingRoutes.ts:47
+#: web/route/appSettingRoutes.ts:34
 msgctxt "web/route/appSettingRoutes"
 msgid "New Parameter"
 msgstr ""
 
-#: web/route/appSettingRoutes.ts:62
+#: web/route/appSettingRoutes.ts:49
 msgctxt "web/route/appSettingRoutes"
 msgid "Parameter"
 msgstr ""
 
-#: web/route/appSettingRoutes.ts:31
+#: web/route/appSettingRoutes.ts:17
 msgctxt "web/route/appSettingRoutes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/exportTemplateRoutes.ts:57
+#: web/route/exportTemplateRoutes.ts:58
 msgctxt "web/route/exportTemplateRoutes"
 msgid "Export Template"
 msgstr ""
@@ -3789,58 +3899,59 @@ msgctxt "web/route/exportTemplateRoutes"
 msgid "Export Templates"
 msgstr ""
 
-#: web/route/exportTemplateRoutes.ts:42
+#: web/route/exportTemplateRoutes.ts:43
 msgctxt "web/route/exportTemplateRoutes"
 msgid "New Export Template"
 msgstr ""
 
-#: web/route/fieldDefaultRoutes.ts:62
+#: web/route/fieldDefaultRoutes.ts:49
 msgctxt "web/route/fieldDefaultRoutes"
 msgid "Field Default"
 msgstr ""
 
-#: web/route/fieldDefaultRoutes.ts:31
+#: web/route/fieldDefaultRoutes.ts:17
 msgctxt "web/route/fieldDefaultRoutes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/fieldDefaultRoutes.ts:47
+#: web/route/fieldDefaultRoutes.ts:34
 msgctxt "web/route/fieldDefaultRoutes"
 msgid "New Field Default"
 msgstr ""
 
-#: web/route/propertyDefinitionRoutes.ts:47
+#: web/route/propertyDefinitionRoutes.ts:34
 msgctxt "web/route/propertyDefinitionRoutes"
 msgid "New Property Definition"
 msgstr ""
 
-#: web/route/propertyDefinitionRoutes.ts:62
+#: web/route/propertyDefinitionRoutes.ts:49
 msgctxt "web/route/propertyDefinitionRoutes"
 msgid "Property Definition"
 msgstr ""
 
-#: web/route/propertyDefinitionRoutes.ts:31
+#: web/route/propertyDefinitionRoutes.ts:17
 msgctxt "web/route/propertyDefinitionRoutes"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/route/terminologyRoutes.ts:43
+#: web/route/terminologyRoutes.ts:40
+#: web/route/terminologyRoutes.ts:52
 msgctxt "web/route/terminologyRoutes"
 msgid "Translation Details"
 msgstr ""
 
-#: web/route/terminologyRoutes.ts:25
-#: web/route/terminologyRoutes.ts:34
+#: web/route/terminologyRoutes.ts:17
+#: web/route/terminologyRoutes.ts:28
 msgctxt "web/route/terminologyRoutes"
 msgid "Translations"
 msgstr ""
 
-#: web/route/userFilterRoutes.ts:43
+#: web/route/userFilterRoutes.ts:44
 msgctxt "web/route/userFilterRoutes"
 msgid "New Saved Filter"
 msgstr ""
 
-#: web/route/userFilterRoutes.ts:58
+#: web/route/userFilterRoutes.ts:59
 msgctxt "web/route/userFilterRoutes"
 msgid "Saved Filter"
 msgstr ""
@@ -3865,63 +3976,62 @@ msgctxt "web/stores/connectivityStore"
 msgid "Connection restored"
 msgstr ""
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Copy Parameter"
 msgstr ""
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Create Parameter"
 msgstr ""
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Delete Parameter"
 msgstr ""
 
-#: web/views/app_setting_actions.ts:14
+#: web/views/app_setting_actions.ts:13
 msgctxt "web/views/AppSettingFormView"
 msgid "Edit Parameter"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:12
+#: web/views/AppSettingFormView.vue:14
 msgctxt "web/views/AppSettingFormView"
 msgid "Key"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:9
-#: web/views/app_setting_actions.ts:15
+#: web/views/app_setting_actions.ts:14
 msgctxt "web/views/AppSettingFormView"
 msgid "Parameter"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:19
+#: web/views/AppSettingFormView.vue:22
 msgctxt "web/views/AppSettingFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/AppSettingFormView.vue:15
+#: web/views/AppSettingFormView.vue:17
 msgctxt "web/views/AppSettingFormView"
 msgid "Value"
 msgstr ""
 
-#: web/views/AppSettingListView.vue:11
+#: web/views/AppSettingListView.vue:8
 msgctxt "web/views/AppSettingListView"
 msgid "Key"
 msgstr ""
 
-#: web/views/AppSettingListView.vue:12
+#: web/views/AppSettingListView.vue:9
 msgctxt "web/views/AppSettingListView"
 msgid "Value"
 msgstr ""
 
-#: web/views/AppSettingListView.vue:7
+#: web/views/AppSettingListView.vue:4
 msgctxt "web/views/AppSettingListView"
 msgid "View switcher"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:19
+#: web/views/ExportTemplateFormView.vue:23
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Application"
 msgstr ""
@@ -3956,29 +4066,14 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Fields"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:13
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Identity"
-msgstr ""
-
-#: web/views/ExportTemplateFormView.vue:30
+#: web/views/ExportTemplateFormView.vue:29
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Import Compatible"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:22
+#: web/views/ExportTemplateFormView.vue:26
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Model Name"
-msgstr ""
-
-#: web/views/ExportTemplateFormView.vue:16
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Name"
-msgstr ""
-
-#: web/views/ExportTemplateFormView.vue:27
-msgctxt "web/views/ExportTemplateFormView"
-msgid "Options"
 msgstr ""
 
 #: web/views/ExportTemplateFormView.vue:38
@@ -3991,7 +4086,7 @@ msgctxt "web/views/ExportTemplateFormView"
 msgid "Payload"
 msgstr ""
 
-#: web/views/ExportTemplateFormView.vue:20
+#: web/views/ExportTemplateFormView.vue:24
 msgctxt "web/views/ExportTemplateFormView"
 msgid "Required"
 msgstr ""
@@ -4026,192 +4121,147 @@ msgctxt "web/views/ExportTemplateListView"
 msgid "User"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:26
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Company Id"
-msgstr ""
-
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Copy Field Default"
 msgstr ""
 
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Create Field Default"
 msgstr ""
 
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Delete Field Default"
 msgstr ""
 
-#: web/views/field_default_actions.ts:14
+#: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Edit Field Default"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:15
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Field"
-msgstr ""
-
-#: web/views/field_default_actions.ts:15
+#: web/views/field_default_actions.ts:14
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Field Default"
 msgstr ""
 
-#: web/views/FieldDefaultFormView.vue:12
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Model"
-msgstr ""
-
-#: web/views/FieldDefaultFormView.vue:19
+#: web/views/FieldDefaultFormView.vue:22
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Required"
-msgstr ""
-
-#: web/views/FieldDefaultFormView.vue:20
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Scope"
-msgstr ""
-
-#: web/views/FieldDefaultFormView.vue:9
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Target"
-msgstr ""
-
-#: web/views/FieldDefaultFormView.vue:23
-msgctxt "web/views/FieldDefaultFormView"
-msgid "User Id"
-msgstr ""
-
-#: web/views/FieldDefaultFormView.vue:31
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Value"
-msgstr ""
-
-#: web/views/FieldDefaultListView.vue:11
-msgctxt "web/views/FieldDefaultListView"
-msgid "Company Id"
-msgstr ""
-
-#: web/views/FieldDefaultListView.vue:9
-msgctxt "web/views/FieldDefaultListView"
-msgid "Field"
 msgstr ""
 
 #: web/views/FieldDefaultListView.vue:8
 msgctxt "web/views/FieldDefaultListView"
+msgid "Company Id"
+msgstr ""
+
+#: web/views/FieldDefaultListView.vue:6
+msgctxt "web/views/FieldDefaultListView"
+msgid "Field"
+msgstr ""
+
+#: web/views/FieldDefaultListView.vue:5
+msgctxt "web/views/FieldDefaultListView"
 msgid "Model"
 msgstr ""
 
-#: web/views/FieldDefaultListView.vue:10
+#: web/views/FieldDefaultListView.vue:7
 msgctxt "web/views/FieldDefaultListView"
 msgid "User Id"
 msgstr ""
 
-#: web/views/FieldDefaultListView.vue:12
+#: web/views/FieldDefaultListView.vue:9
 msgctxt "web/views/FieldDefaultListView"
 msgid "Value"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:21
+#: web/views/PropertyDefinitionFormView.vue:23
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Container Id"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:18
+#: web/views/PropertyDefinitionFormView.vue:20
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Container Model"
 msgstr ""
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Copy Property Definition"
 msgstr ""
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Create Property Definition"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:26
+#: web/views/PropertyDefinitionFormView.vue:29
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Definition"
 msgstr ""
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Delete Property Definition"
 msgstr ""
 
-#: web/views/property_definition_actions.ts:14
+#: web/views/property_definition_actions.ts:13
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Edit Property Definition"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:15
+#: web/views/PropertyDefinitionFormView.vue:17
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Properties Field"
 msgstr ""
 
-#: web/views/property_definition_actions.ts:15
+#: web/views/property_definition_actions.ts:14
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Property Definition"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:19
+#: web/views/PropertyDefinitionFormView.vue:31
+msgctxt "web/views/PropertyDefinitionFormView"
+msgid "Property items for this scope: each row is a name, type, and label. This list is the schema, not the values stored on a record."
+msgstr ""
+
+#: web/views/PropertyDefinitionFormView.vue:23
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/PropertyDefinitionFormView.vue:9
-msgctxt "web/views/PropertyDefinitionFormView"
-msgid "Scope"
-msgstr ""
-
-#: web/views/PropertyDefinitionFormView.vue:12
+#: web/views/PropertyDefinitionFormView.vue:14
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Target Model"
-msgstr ""
-
-#: web/views/PropertyDefinitionListView.vue:11
-msgctxt "web/views/PropertyDefinitionListView"
-msgid "Container Id"
-msgstr ""
-
-#: web/views/PropertyDefinitionListView.vue:10
-msgctxt "web/views/PropertyDefinitionListView"
-msgid "Container Model"
-msgstr ""
-
-#: web/views/PropertyDefinitionListView.vue:12
-msgctxt "web/views/PropertyDefinitionListView"
-msgid "Definition"
-msgstr ""
-
-#: web/views/PropertyDefinitionListView.vue:9
-msgctxt "web/views/PropertyDefinitionListView"
-msgid "Properties Field"
 msgstr ""
 
 #: web/views/PropertyDefinitionListView.vue:8
 msgctxt "web/views/PropertyDefinitionListView"
+msgid "Container Id"
+msgstr ""
+
+#: web/views/PropertyDefinitionListView.vue:7
+msgctxt "web/views/PropertyDefinitionListView"
+msgid "Container Model"
+msgstr ""
+
+#: web/views/PropertyDefinitionListView.vue:9
+msgctxt "web/views/PropertyDefinitionListView"
+msgid "Definition"
+msgstr ""
+
+#: web/views/PropertyDefinitionListView.vue:6
+msgctxt "web/views/PropertyDefinitionListView"
+msgid "Properties Field"
+msgstr ""
+
+#: web/views/PropertyDefinitionListView.vue:5
+msgctxt "web/views/PropertyDefinitionListView"
 msgid "Target Model"
 msgstr ""
 
-#: web/views/TranslationTermFormView.vue:30
-msgctxt "web/views/TranslationTermFormView"
-msgid "Edit Translation Term"
-msgstr ""
-
-#: web/views/TranslationTermFormView.vue:4
-msgctxt "web/views/TranslationTermFormView"
-msgid "Term"
-msgstr ""
-
-#: web/views/UserFilterFormView.vue:23
+#: web/views/UserFilterFormView.vue:27
 msgctxt "web/views/UserFilterFormView"
 msgid "Application"
 msgstr ""
@@ -4241,7 +4291,7 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Edit Saved Filter"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:34
+#: web/views/UserFilterFormView.vue:33
 msgctxt "web/views/UserFilterFormView"
 msgid "Empty means shared with all logged-in users. Cannot assign another user."
 msgstr ""
@@ -4251,24 +4301,14 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Group By"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:14
-msgctxt "web/views/UserFilterFormView"
-msgid "Identity"
-msgstr ""
-
-#: web/views/UserFilterFormView.vue:37
+#: web/views/UserFilterFormView.vue:36
 msgctxt "web/views/UserFilterFormView"
 msgid "Is Default"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:26
+#: web/views/UserFilterFormView.vue:30
 msgctxt "web/views/UserFilterFormView"
 msgid "Model Name"
-msgstr ""
-
-#: web/views/UserFilterFormView.vue:17
-msgctxt "web/views/UserFilterFormView"
-msgid "Name"
 msgstr ""
 
 #: web/views/UserFilterFormView.vue:42
@@ -4276,7 +4316,7 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Payload"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:20
+#: web/views/UserFilterFormView.vue:24
 msgctxt "web/views/UserFilterFormView"
 msgid "Required"
 msgstr ""
@@ -4286,17 +4326,12 @@ msgctxt "web/views/UserFilterFormView"
 msgid "Saved Filter"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:20
+#: web/views/UserFilterFormView.vue:24
 msgctxt "web/views/UserFilterFormView"
 msgid "Scope Key"
 msgstr ""
 
-#: web/views/UserFilterFormView.vue:31
-msgctxt "web/views/UserFilterFormView"
-msgid "Sharing"
-msgstr ""
-
-#: web/views/UserFilterFormView.vue:34
+#: web/views/UserFilterFormView.vue:33
 msgctxt "web/views/UserFilterFormView"
 msgid "User"
 msgstr ""
@@ -4329,5 +4364,11 @@ msgstr ""
 #: web/views/UserFilterListView.vue:17
 msgctxt "web/views/UserFilterListView"
 msgid "User"
+msgstr ""
+
+#: web/views/translation_term_actions.ts:11
+#: web/views/translation_term_actions.ts:16
+msgctxt "web/views/translation_term_actions"
+msgid "Edit Translation Term"
 msgstr ""
 

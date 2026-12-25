@@ -362,22 +362,26 @@ func (r *Runner) buildJsContext(ctx context.Context, opts RunOptions) (execCtxPa
 		return execCtxPayload{}, err
 	}
 
+	reqMeta := map[string]any{
+		"requestId": spanId,
+		"traceId":   traceId,
+		"depth":     0,
+		"kind":      "grpc",
+	}
 	payload := map[string]any{
 		"ctx": systemidentity.CompanyContextPayload(companyID),
 		"identity": map[string]any{
 			"userId": userId,
 		},
-		"req": map[string]any{
-			"requestId": spanId,
-			"traceId":   traceId,
-			"depth":     0,
-			"kind":      "grpc",
-		},
+		"req": reqMeta,
 		"module": map[string]any{
 			"name":        r.module.Name,
 			"version":     r.module.Version,
 			"fromVersion": opts.FromVersion,
 		},
+	}
+	if sessionUserID == "" {
+		systemidentity.ApplySystemExecutionPolicy(payload)
 	}
 	return execCtxPayload{requestId: spanId, payload: payload}, nil
 }

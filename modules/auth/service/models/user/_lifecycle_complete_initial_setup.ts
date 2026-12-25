@@ -13,6 +13,11 @@ import Session from '../session';
 import Token from '../token';
 import { hashPassword, withPermissionGraphBypass } from './_authz_shared';
 import { SETUP_COMPLETED_AT_KEY } from './setup_completed_at_key';
+import {
+  DEFAULT_PASSWORD_MIN_LENGTH,
+  DEFAULT_USERNAME_MIN_LENGTH,
+  readPublicAuthPolicy,
+} from './_auth_app_settings';
 import type User from './user';
 import { withTrustPasswordWrite } from './_password_write_trust_context';
 import type { CompleteInitialSetupOrganization } from './_session_envelopes';
@@ -147,7 +152,11 @@ function mapOrganizationError(err: unknown): unknown {
 /**
  * Validate CompleteInitialSetup username/password and return a store-ready hash.
  */
-export function validateAndHashSetupPassword(username: string, password: string): string {
+export function validateAndHashSetupPassword(
+  username: string,
+  password: string,
+  opts?: { usernameMinLength?: number; passwordMinLength?: number }
+): string {
   if (!username) {
     throw setupFieldError(
       'Admin.Username',
@@ -160,11 +169,41 @@ export function validateAndHashSetupPassword(username: string, password: string)
       _t('Username and password are required', { scope: 'service/models/user/_lifecycle_complete_initial_setup' })
     );
   }
+  const usernameMin =
+    Number.isInteger(opts?.usernameMinLength) && (opts?.usernameMinLength as number) > 0
+      ? (opts?.usernameMinLength as number)
+      : DEFAULT_USERNAME_MIN_LENGTH;
+  if (username.length < usernameMin) {
+    throw setupFieldError(
+      'Admin.Username',
+      _t(
+        'Username must be at least %s characters',
+        { scope: 'service/models/user/_lifecycle_complete_initial_setup' },
+        usernameMin
+      )
+    );
+  }
   if (username.length > SETUP_USERNAME_MAX_LEN) {
     throw setupFieldError(
       'Admin.Username',
       _t('Username is too long', { scope: 'service/models/user/_lifecycle_complete_initial_setup' })
     );
+  }
+  if (!password.startsWith('$CH$')) {
+    const passwordMin =
+      Number.isInteger(opts?.passwordMinLength) && (opts?.passwordMinLength as number) > 0
+        ? (opts?.passwordMinLength as number)
+        : DEFAULT_PASSWORD_MIN_LENGTH;
+    if (password.length < passwordMin) {
+      throw setupFieldError(
+        'Admin.Password',
+        _t(
+          'Password must be at least %s characters',
+          { scope: 'service/models/user/_lifecycle_complete_initial_setup' },
+          passwordMin
+        )
+      );
+    }
   }
   return hashPassword(password);
 }
@@ -260,7 +299,11 @@ export async function runCompleteInitialSetup(
 ): Promise<CompleteInitialSetupResult> {
   const username = normalizeSetupUsername(params.Admin?.Username);
   const password = typeof params.Admin?.Password === 'string' ? params.Admin.Password : '';
-  const passwordHash = validateAndHashSetupPassword(username, password);
+  const policy = await readPublicAuthPolicy();
+  const passwordHash = validateAndHashSetupPassword(username, password, {
+    usernameMinLength: policy.UsernameMinLength,
+    passwordMinLength: policy.PasswordMinLength,
+  });
   const email = normalizeSetupEmail(params.Admin?.Email);
   const adminLanguageCode = String(params.Admin?.LanguageCode ?? '').trim();
   if (!adminLanguageCode) {

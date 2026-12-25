@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/rs/xid"
 	"google.golang.org/grpc"
@@ -109,6 +110,10 @@ func (a taskWorkerAdapter) unaryHandler() grpc.UnaryHandler {
 			ctxMap["schedulerUserId"] = jobReq.SchedulerUserId
 			ctxMap["triggeredByUserId"] = jobReq.TriggeredByUserId
 			ctxMap["jobId"] = jobReq.JobId
+		}
+		if jobReq != nil && strings.TrimSpace(jobReq.SchedulerUserId) != "" &&
+			strings.TrimSpace(jobReq.SchedulerUserId) == systemidentity.LookupSystemUserID(ctx, runtimeScope) {
+			systemidentity.ApplySystemExecutionPolicy(jsCtx)
 		}
 
 		routing, err := a.guard.authorizeExecuteJobMethod(ctx, runtimeScope, jsCtx, jobReq, internalCaller)

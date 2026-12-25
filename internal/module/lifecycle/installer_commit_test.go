@@ -1061,3 +1061,308 @@ func TestRestoreModuleIfSoftDeletedStandalone(t *testing.T) {
 		t.Fatal("expected restored")
 	}
 }
+
+func seedFailingSystemUserEnsure(t *testing.T, session *scope.Session) {
+	t.Helper()
+	modelID := xid.New().String()
+	if err := session.Create(&meta.Model{
+		BaseModel:   meta.BaseModel{Id: sql.NullString{String: modelID, Valid: true}},
+		Name:        "User",
+		Application: "auth",
+		ModelTable:  "auth_user_ensure_fail",
+		Path:        "@/auth/service/models/user.ts",
+	}).Error; err != nil {
+		t.Fatalf("auth.User model: %v", err)
+	}
+	if err := session.Exec(`CREATE TABLE auth_user_ensure_fail (
+		id TEXT PRIMARY KEY,
+		created_at DATETIME,
+		updated_at DATETIME,
+		username TEXT UNIQUE,
+		password_hash TEXT,
+		has_usable_password BOOLEAN,
+		is_active BOOLEAN,
+		created_uid TEXT,
+		updated_uid TEXT,
+		company_id TEXT
+	)`).Error; err != nil {
+		t.Fatalf("user table: %v", err)
+	}
+	if err := session.Exec(`INSERT INTO auth_user_ensure_fail (id, username) VALUES ('taken', 'choybot')`).Error; err != nil {
+		t.Fatalf("seed choybot username: %v", err)
+	}
+}
+
+func seedWorkingSystemUserEnsure(t *testing.T, session *scope.Session) {
+	t.Helper()
+	modelID := xid.New().String()
+	if err := session.Create(&meta.Model{
+		BaseModel:   meta.BaseModel{Id: sql.NullString{String: modelID, Valid: true}},
+		Name:        "User",
+		Application: "auth",
+		ModelTable:  "auth_user_ensure_ok",
+		Path:        "@/auth/service/models/user.ts",
+	}).Error; err != nil {
+		t.Fatalf("auth.User model: %v", err)
+	}
+	if err := session.Exec(`CREATE TABLE auth_user_ensure_ok (
+		id TEXT PRIMARY KEY,
+		created_at DATETIME,
+		updated_at DATETIME,
+		username TEXT,
+		password_hash TEXT,
+		has_usable_password BOOLEAN,
+		is_active BOOLEAN,
+		created_uid TEXT,
+		updated_uid TEXT,
+		company_id TEXT
+	)`).Error; err != nil {
+		t.Fatalf("user table: %v", err)
+	}
+}
+
+func TestAssertDependenciesPresent_guards(t *testing.T) {
+	runtimeScope := newLifecycleCommitTestScope(t)
+	installer := &moduleInstaller{
+		module:        &meta.Module{Name: "demo"},
+		runtimeScope:  runtimeScope,
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope},
+	}
+	if err := installer.assertDependenciesPresent(); err != nil {
+		t.Fatalf("empty depends: %v", err)
+	}
+
+	installer.module.DependsStr = []byte(`not-json`)
+	if err := installer.assertDependenciesPresent(); err == nil || !strings.Contains(err.Error(), "unmarshal depends") {
+		t.Fatalf("bad json: %v", err)
+	}
+
+	installer.module.DependsStr = []byte(`["", "  "]`)
+	if err := installer.assertDependenciesPresent(); err != nil {
+		t.Fatalf("blank dep: %v", err)
+	}
+
+	installer.module.DependsStr = []byte(`["ghost"]`)
+	if err := installer.assertDependenciesPresent(); err == nil || !strings.Contains(err.Error(), "dependency ghost is not present") {
+		t.Fatalf("missing dep: %v", err)
+	}
+
+	installer.moduleManager = nil
+	if err := installer.assertDependenciesPresent(); err == nil || !strings.Contains(err.Error(), "runtime scope is nil") {
+		t.Fatalf("load error: %v", err)
+	}
+}
+
+func TestInstallSchemaOnly_alreadyInstalledAndErrorStrings(t *testing.T) {
+	runtimeScope := newLifecycleCommitTestScope(t)
+	mod := &meta.Module{
+		Name: "schema_only_installed", Version: "1.0.0", Status: meta.Installed,
+		Path: t.TempDir(), ApplicationStr: "auth",
+	}
+	mod.Id = sql.NullString{String: xid.New().String(), Valid: true}
+	if err := runtimeScope.Session().Create(mod).Error; err != nil {
+		t.Fatal(err)
+	}
+	installer := &moduleInstaller{
+		module:        &meta.Module{Name: mod.Name, Version: mod.Version, Status: meta.ToInstall, Path: mod.Path, ApplicationStr: "auth"},
+		runtimeScope:  runtimeScope,
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
+		ctx:           newOpContext(),
+	}
+	if err := installer.installSchemaOnly(); err != nil {
+		t.Fatalf("already installed: %v", err)
+	}
+
+	bad := &moduleInstaller{
+		module: &meta.Module{
+			Name: "schema_only_bad_dep", Version: "1.0.0", Status: meta.ToInstall,
+			Path: t.TempDir(), ApplicationStr: "auth", DependsStr: []byte(`not-json`),
+		},
+		runtimeScope:  runtimeScope,
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
+		ctx:           newOpContext(),
+	}
+	if err := bad.installSchemaOnly(); err == nil || !strings.Contains(err.Error(), "error validating schema-only module") {
+		t.Fatalf("validate wrap: %v", err)
+	}
+
+	buildFail := &moduleInstaller{
+		module: &meta.Module{
+			Name: "schema_only_build_fail", Version: "1.0.0", Status: meta.ToInstall,
+			Path: t.TempDir(), ApplicationStr: "auth",
+		},
+		runtimeScope:  runtimeScope,
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
+		ctx:           newOpContext(),
+		builder:       &commitStubSplitBuilder{buildErr: errors.New("schema build boom")},
+	}
+	if err := buildFail.installSchemaOnly(); err == nil || !strings.Contains(err.Error(), "error building module") {
+		t.Fatalf("build wrap: %v", err)
+	}
+}
+
+func TestCommitInstall_ensureSystemUserErrorStrings(t *testing.T) {
+	runtimeScope := newLifecycleCommitTestScope(t)
+	seedFailingSystemUserEnsure(t, runtimeScope.Session())
+	mod, _ := lifecycleCommitModule(t, "demo_sysuser_schema")
+	if err := runtimeScope.Session().Create(mod).Error; err != nil {
+		t.Fatal(err)
+	}
+	installer := &moduleInstaller{
+		module:        mod,
+		runtimeScope:  runtimeScope,
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
+		ctx:           newOpContext(),
+	}
+	_, err := installer.commitInstall(nil, false)
+	if err == nil || !strings.Contains(err.Error(), "error ensuring system user after schema") {
+		t.Fatalf("schema ensure: %v", err)
+	}
+
+	runtimeScope = newLifecycleCommitTestScope(t)
+	seedWorkingSystemUserEnsure(t, runtimeScope.Session())
+	mod, _ = lifecycleCommitModule(t, "demo_sysuser_data")
+	if err := runtimeScope.Session().Create(mod).Error; err != nil {
+		t.Fatal(err)
+	}
+	prev := expandPlatformAclFn
+	expandPlatformAclFn = func(rs scope.Scope, _ jsexecutor.ScriptExecutor, _ *meta.Module) error {
+		return rs.Session().Exec(`UPDATE meta_model SET id = '' WHERE application = ? AND name = ?`, "auth", "User").Error
+	}
+	t.Cleanup(func() { expandPlatformAclFn = prev })
+	installer = &moduleInstaller{
+		module:        mod,
+		runtimeScope:  runtimeScope,
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
+		ctx:           newOpContext(),
+	}
+	_, err = installer.commitInstall(nil, false)
+	if err == nil || !strings.Contains(err.Error(), "error ensuring system user after data") {
+		t.Fatalf("data ensure: %v", err)
+	}
+}
+
+func TestCommitInstall_schemaOnlySaveError(t *testing.T) {
+	runtimeScope := newLifecycleCommitTestScope(t)
+	mod := &meta.Module{
+		Name: "demo_schema_only_save", Version: "1.0.0", Status: meta.ToInstall, Path: t.TempDir(),
+	}
+	mod.Id = sql.NullString{String: xid.New().String(), Valid: true}
+	if err := runtimeScope.Session().Create(mod).Error; err != nil {
+		t.Fatal(err)
+	}
+	origDeps := replaceModuleDependenciesFn
+	t.Cleanup(func() { replaceModuleDependenciesFn = origDeps })
+	replaceModuleDependenciesFn = func(*scope.Session, *meta.Module) error { return nil }
+	if err := runtimeScope.Session().Exec(`
+CREATE TRIGGER block_schema_only_save
+BEFORE UPDATE ON meta_module
+BEGIN
+  SELECT RAISE(ABORT, 'schema-only save blocked');
+END`).Error; err != nil {
+		t.Fatalf("create trigger: %v", err)
+	}
+	installer := &moduleInstaller{
+		module:        mod,
+		runtimeScope:  runtimeScope,
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
+		ctx:           newOpContext(),
+		schemaOnly:    true,
+	}
+	_, err := installer.commitInstall(nil, false)
+	if err == nil || !strings.Contains(err.Error(), "error saving schema-only module") {
+		t.Fatalf("schema-only save: %v", err)
+	}
+}
+
+func TestCommitInstall_schemaOnlyDependencySaveError(t *testing.T) {
+	runtimeScope := newLifecycleCommitTestScope(t)
+	mod := &meta.Module{
+		Name: "demo_schema_only_deps", Version: "1.0.0", Status: meta.ToInstall, Path: t.TempDir(),
+	}
+	mod.Id = sql.NullString{String: xid.New().String(), Valid: true}
+	if err := runtimeScope.Session().Create(mod).Error; err != nil {
+		t.Fatal(err)
+	}
+	origDeps := replaceModuleDependenciesFn
+	t.Cleanup(func() { replaceModuleDependenciesFn = origDeps })
+	replaceModuleDependenciesFn = func(*scope.Session, *meta.Module) error {
+		return errors.New("schema-only deps boom")
+	}
+	installer := &moduleInstaller{
+		module:        mod,
+		runtimeScope:  runtimeScope,
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
+		ctx:           newOpContext(),
+		schemaOnly:    true,
+	}
+	_, err := installer.commitInstall(nil, false)
+	if err == nil || !strings.Contains(err.Error(), "error saving schema-only module dependencies") {
+		t.Fatalf("schema-only deps: %v", err)
+	}
+}
+
+func TestCommitUpgrade_ensureSystemUserErrorStrings(t *testing.T) {
+	runtimeScope := newLifecycleCommitTestScope(t)
+	seedFailingSystemUserEnsure(t, runtimeScope.Session())
+	mod, modulePath := lifecycleCommitModule(t, "demo_upgrade_sysuser")
+	mod.Status = meta.Installed
+	if err := runtimeScope.Session().Create(mod).Error; err != nil {
+		t.Fatal(err)
+	}
+	target := &meta.Module{
+		Name: mod.Name, Version: "2.0.0", Status: meta.Installed,
+		Path: modulePath, ApplicationStr: mod.ApplicationStr,
+	}
+	target.Id = mod.Id
+	upgrader := &moduleUpgrader{
+		runtimeScope:  runtimeScope,
+		module:        mod,
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
+		ctx:           newOpContext(),
+	}
+	installer := &moduleInstaller{
+		module:        target,
+		runtimeScope:  runtimeScope,
+		moduleManager: upgrader.moduleManager,
+		ctx:           upgrader.ctx,
+	}
+	_, err := upgrader.commitUpgrade(installer, "1.0.0", nil, false)
+	if err == nil || !strings.Contains(err.Error(), "error ensuring system user after upgrade schema") {
+		t.Fatalf("upgrade schema ensure: %v", err)
+	}
+
+	runtimeScope = newLifecycleCommitTestScope(t)
+	seedWorkingSystemUserEnsure(t, runtimeScope.Session())
+	mod, modulePath = lifecycleCommitModule(t, "demo_upgrade_sysuser_data")
+	mod.Status = meta.Installed
+	if err := runtimeScope.Session().Create(mod).Error; err != nil {
+		t.Fatal(err)
+	}
+	target = &meta.Module{
+		Name: mod.Name, Version: "2.0.0", Status: meta.Installed,
+		Path: modulePath, ApplicationStr: mod.ApplicationStr,
+	}
+	target.Id = mod.Id
+	prev := expandPlatformAclFn
+	expandPlatformAclFn = func(rs scope.Scope, _ jsexecutor.ScriptExecutor, _ *meta.Module) error {
+		return rs.Session().Exec(`UPDATE meta_model SET id = '' WHERE application = ? AND name = ?`, "auth", "User").Error
+	}
+	t.Cleanup(func() { expandPlatformAclFn = prev })
+	upgrader = &moduleUpgrader{
+		runtimeScope:  runtimeScope,
+		module:        mod,
+		moduleManager: &ModuleManager{runtimeScope: runtimeScope, compilerExecutor: &moduleManagerNoopScriptExecutor{}},
+		ctx:           newOpContext(),
+	}
+	installer = &moduleInstaller{
+		module:        target,
+		runtimeScope:  runtimeScope,
+		moduleManager: upgrader.moduleManager,
+		ctx:           upgrader.ctx,
+	}
+	_, err = upgrader.commitUpgrade(installer, "1.0.0", nil, false)
+	if err == nil || !strings.Contains(err.Error(), "error ensuring system user after upgrade data") {
+		t.Fatalf("upgrade data ensure: %v", err)
+	}
+}

@@ -30,6 +30,7 @@
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/lint": "^6.8.5",
     "@codemirror/language": "^6.11.3",
+    "@lezer/highlight": "^1.2.3",
     "vue-json-pretty": "^2.6.0",
     "reka-ui": "2.10.4",
     "lucide-vue-next": "0.542.0",

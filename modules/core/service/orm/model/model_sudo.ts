@@ -5,7 +5,12 @@ import { getRuntimeComputeAuditBucketValue, getRuntimeEnvBoolean, setRuntimeComp
 import { asObjectRecord } from '@/core/utils/object';
 import type { ObjectRecord } from '../../../utils/types';
 import { getCurrentReq, getOrInitReqServiceState } from '../../runtime/context';
-import { withRecordRuleAndFieldRuleBypass } from '../repository/authz';
+import { isInstallModeContext, isSudoContext, withRecordRuleAndFieldRuleBypass } from '../repository/authz';
+
+export type ModelSudoOptions = {
+  hint?: string;
+  skipCompany?: boolean;
+};
 
 type SudoAuditEntry = {
   version: 1;
@@ -57,11 +62,56 @@ export function recordSudoEnterAudit(hint?: string): void {
   bucket.sudoHits.push(entry);
 }
 
+function isPromiseLike<T = unknown>(value: unknown): value is Promise<T> {
+  return !!value && typeof (value as { then?: unknown }).then === 'function';
+}
+
+function skipCompanyAllowed(): boolean {
+  return isSudoContext() || isInstallModeContext();
+}
+
 /**
- * Runs `fn` with RecordRule + FieldRule bypass (company scope retained).
+ * Temporarily sets req.companyMode=skip for the duration of `fn`.
+ * Restores the previous value after sync or async completion.
+ */
+function withCompanyModeSkip<R>(fn: () => R): R {
+  const req = asObjectRecord(getCurrentReq());
+  if (!req) {
+    throw new Error('sudo skipCompany requires a request context');
+  }
+  const hadCompanyMode = Object.prototype.hasOwnProperty.call(req, 'companyMode');
+  const prevCompanyMode = req.companyMode;
+  req.companyMode = 'skip';
+  const restore = () => {
+    if (hadCompanyMode) req.companyMode = prevCompanyMode;
+    else delete req.companyMode;
+  };
+  try {
+    const result = fn();
+    if (isPromiseLike(result)) {
+      return Promise.resolve(result).finally(restore) as unknown as R;
+    }
+    restore();
+    return result;
+  } catch (error) {
+    restore();
+    throw error;
+  }
+}
+
+/**
+ * Runs `fn` with RecordRule + FieldRule bypass (company scope retained by default).
+ * `opts.skipCompany` is allowed only in ctx.sudo or install_mode and skips the company layer.
  * Sync and async `fn` are both supported for compute read paths.
  */
-export function withModelSudo<R>(fn: () => R, opts?: { hint?: string }): R {
+export function withModelSudo<R>(fn: () => R, opts?: ModelSudoOptions): R {
   recordSudoEnterAudit(opts?.hint);
-  return withRecordRuleAndFieldRuleBypass(fn);
+  const run = () => withRecordRuleAndFieldRuleBypass(fn);
+  if (opts?.skipCompany !== true) {
+    return run();
+  }
+  if (!skipCompanyAllowed()) {
+    throw new Error('sudo skipCompany is only allowed in sudo or install_mode context');
+  }
+  return withCompanyModeSkip(run);
 }

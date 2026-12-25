@@ -232,6 +232,11 @@ export type PlanCacheEntry = {
 export type WebModelMetadata = {
   /** Explicit @Model({ orderBy }); omitted when undeclared (never Id-desc fallback). */
   orderBy?: ReadonlyArray<{ field: string; order: 'asc' | 'desc' }>;
+  /**
+   * Explicit `@Model({ softDelete: false })`. Omitted when undeclared or true;
+   * ChoyFormAuditSection treats omission as soft-delete enabled.
+   */
+  softDelete?: boolean;
   fields: Record<string, WebFieldMetadata>;
 };
 

@@ -20,7 +20,10 @@ const messages = {
   sameAsCurrent: 'same',
 };
 
-const t = (msg: string) => msg;
+const t = (msg: string, ...args: unknown[]) => {
+  let i = 0;
+  return msg.replace(/%s/g, () => String(args[i++] ?? ''));
+};
 
 test('changePassword field errors: required / length / mismatch / same-as-current', () => {
   expect(changePasswordCurrentError('', t)).toBe('Current password is required');

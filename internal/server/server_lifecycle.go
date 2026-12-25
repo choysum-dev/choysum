@@ -6,6 +6,7 @@ package server
 import (
 	"log/slog"
 
+	"github.com/choysum-dev/choysum/internal/clientip"
 	"github.com/choysum-dev/choysum/internal/server/middleware/accesslog"
 	"github.com/choysum-dev/choysum/internal/server/transport"
 	"github.com/choysum-dev/choysum/pkg/scope"
@@ -93,11 +94,15 @@ func (s *GRPCWebServer) grpcServerOptions() transport.GRPCServerOptions {
 	var authStream grpc.StreamServerInterceptor
 	unaryInterceptors, authStream = s.applyAuthGRPCInterceptors(unaryInterceptors)
 	unaryInterceptors = append(
-		[]grpc.UnaryServerInterceptor{accesslog.UnaryInterceptor(accessOpts, accessLogger)},
+		[]grpc.UnaryServerInterceptor{
+			accesslog.UnaryInterceptor(accessOpts, accessLogger),
+			clientip.UnaryInterceptor(),
+		},
 		unaryInterceptors...,
 	)
 	streamInterceptors := []grpc.StreamServerInterceptor{
 		accesslog.StreamInterceptor(accessOpts, accessLogger),
+		clientip.StreamInterceptor(),
 	}
 	if authStream != nil {
 		streamInterceptors = append(streamInterceptors, authStream)

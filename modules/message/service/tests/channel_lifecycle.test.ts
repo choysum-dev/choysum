@@ -6,11 +6,77 @@ import ChannelMember, { writeChannelMemberRole } from '../models/channel_member'
 import Follower from '../models/follower';
 import { MessageErrCode, isMessageError } from '../error';
 import { withUser } from '@/core/service/api/context';
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { dial } from '@/core/service/orm/model/model_pool';
+
+async function mainCompanyId(): Promise<string> {
+  return await withPermissionGraphBypass(async () => {
+    const Company = dial('base.Company') as any;
+    const rows = await Company.Search(['Code', '=', 'MAIN'], { fields: ['Id'], limit: 1 });
+    const id = String(rows?.[0]?.Id || '').trim();
+    if (!id) throw new Error('MAIN company missing');
+    return id;
+  });
+}
+
+async function ensureCompany(code: string): Promise<string> {
+  return await withPermissionGraphBypass(async () => {
+    const Company = dial('base.Company') as any;
+    const Currency = dial('base.Currency') as any;
+    const existing = await Company.Search(['Code', '=', code], { fields: ['Id'], limit: 1 });
+    if (existing?.[0]?.Id) return String(existing[0].Id);
+    const currency = await Currency.Search([], { fields: ['Id'], limit: 1 });
+    const created = await Company.Create(
+      {
+        Name: code,
+        Code: code,
+        Timezone: 'UTC',
+        CurrencyId: currency?.[0]?.Id,
+        IsActive: true,
+      },
+      ['Id']
+    );
+    return String(created.Id);
+  });
+}
+
+async function grantHomeCompany(userId: string, companyId: string): Promise<void> {
+  const User = dial('auth.User') as any;
+  const UserRole = dial('auth.UserRole') as any;
+  const Role = dial('auth.Role') as any;
+  await withPermissionGraphBypass(async () => {
+    const roles = await Role.Search(['Code', '=', 'auth.user'], { fields: ['Id'], limit: 1 });
+    const roleId = String(roles?.[0]?.Id || '').trim();
+    const existing = await UserRole.Search(
+      {
+        And: [
+          ['UserId', '=', userId],
+          ['RoleId', '=', roleId],
+          ['GrantAllCompanies', '=', false],
+          ['GrantCompanyId', '=', companyId],
+        ],
+      },
+      { fields: ['Id'], limit: 1 }
+    );
+    if (!Array.isArray(existing) || existing.length === 0) {
+      await UserRole.Create(
+        {
+          UserId: { Id: userId },
+          RoleId: { Id: roleId },
+          GrantAllCompanies: false,
+          GrantCompanyId: companyId,
+        },
+        ['Id']
+      );
+    }
+    await User.UpdateById(userId, { CompanyId: companyId }, ['Id']);
+  });
+}
 
 async function ensureAuthUsers(ids: string[]): Promise<void> {
   const User = dial('auth.User') as any;
-  await Channel.sudo(async () => {
+  const companyId = await mainCompanyId();
+  await withPermissionGraphBypass(async () => {
     for (const id of ids) {
       const existing = await User.Search(['Id', '=', id], { fields: ['Id'], limit: 1 });
       if (Array.isArray(existing) && existing.length > 0) continue;
@@ -22,11 +88,12 @@ async function ensureAuthUsers(ids: string[]): Promise<void> {
           PasswordHash: 'test',
           FirstName: 'Peer',
           LastName: 'User',
+          CompanyId: companyId,
         },
         ['Id']
       );
     }
-  }, { hint: 'test.ensureAuthUsers' });
+  });
 }
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
@@ -177,11 +244,6 @@ test('message.Channel.GetOrCreateChat: rejects unresolved opaque PeerUserId', as
 test('message.Channel.SearchChatPeers: returns directory fields and excludes self', async () => {
   resetRequestContext(USER_A);
   await ensureAuthUsers([USER_A, USER_B]);
-  await Channel.sudo(async () => {
-    const User = dial('auth.User') as any;
-    await User.UpdateById(USER_A, { CompanyId: 'cmp_chat_a' }, ['Id']);
-    await User.UpdateById(USER_B, { CompanyId: 'cmp_chat_a' }, ['Id']);
-  }, { hint: 'test.SearchChatPeers.directoryCompany' });
   const rows = await Channel.SearchChatPeers({ Query: 'Peer', Limit: 12 });
   expect(rows.every(row => row.Id !== USER_A)).toBe(true);
   expect(rows.some(row => row.Id === USER_B)).toBe(true);
@@ -204,7 +266,7 @@ test('message.Channel.SearchChatPeers: caller without home company cannot list o
         Id: foreign,
         Username: 'dir_hasco_peer',
         Email: 'dir_hasco_peer@example.com',
-        CompanyId: 'cmp_chat_a',
+        CompanyId: await mainCompanyId(),
         FirstName: 'Peer',
         LastName: 'HasCo',
       },
@@ -223,11 +285,12 @@ test('message.Channel.SearchChatPeers: caller without home company cannot list o
 test('message.Channel.SearchChatPeers: hides users outside the caller company scope', async () => {
   resetRequestContext(USER_A);
   await ensureAuthUsers([USER_A, USER_B, USER_C]);
-  const User = dial('auth.User') as any;
+  const companyA = await ensureCompany('CHATA');
+  const companyB = await ensureCompany('CHATB');
   await Channel.sudo(async () => {
-    await User.UpdateById(USER_A, { CompanyId: 'cmp_chat_a' }, ['Id']);
-    await User.UpdateById(USER_B, { CompanyId: 'cmp_chat_a' }, ['Id']);
-    await User.UpdateById(USER_C, { CompanyId: 'cmp_chat_b' }, ['Id']);
+    await grantHomeCompany(USER_A, companyA);
+    await grantHomeCompany(USER_B, companyA);
+    await grantHomeCompany(USER_C, companyB);
   }, { hint: 'test.SearchChatPeers.companyScope' });
   const rows = await Channel.SearchChatPeers({ Query: 'Peer', Limit: 12 });
   expect(rows.some(row => row.Id === USER_B)).toBe(true);
@@ -252,7 +315,7 @@ test('message.Channel.GetOrCreateChat: rejects peer when caller has no home comp
     const User = dial('auth.User') as any;
     for (const spec of [
       { Id: caller, Username: 'noco_caller', Email: 'noco_caller@example.com' },
-      { Id: peer, Username: 'hasco_peer', Email: 'hasco_peer@example.com', CompanyId: 'cmp_chat_a' },
+      { Id: peer, Username: 'hasco_peer', Email: 'hasco_peer@example.com', CompanyId: await mainCompanyId() },
     ]) {
       const existing = await User.Search(['Id', '=', spec.Id], { fields: ['Id'], limit: 1 });
       if (Array.isArray(existing) && existing.length > 0) continue;
@@ -303,7 +366,7 @@ test('message.Channel.SearchChatPeers: ilike query matches underscore and backsl
   await Channel.sudo(async () => {
     const User = dial('auth.User') as any;
     for (const spec of [
-      { Id: USER_UNDER, Username: 'alice_smith', Email: 'alice_smith@example.com', CompanyId: 'cmp_chat_a' },
+      { Id: USER_UNDER, Username: 'alice_smith', Email: 'alice_smith@example.com', CompanyId: await mainCompanyId() },
     ]) {
       const existing = await User.Search(['Id', '=', spec.Id], { fields: ['Id'], limit: 1 });
       if (Array.isArray(existing) && existing.length > 0) continue;
@@ -314,10 +377,7 @@ test('message.Channel.SearchChatPeers: ilike query matches underscore and backsl
     }
   }, { hint: 'test.SearchChatPeers.specialUsernames' });
   await ensureAuthUsers([USER_A]);
-  await Channel.sudo(async () => {
-    const User = dial('auth.User') as any;
-    await User.UpdateById(USER_A, { CompanyId: 'cmp_chat_a' }, ['Id']);
-  }, { hint: 'test.SearchChatPeers.specialUsernames.callerCompany' });
+  await grantHomeCompany(USER_A, await mainCompanyId());
   const underRows = await Channel.SearchChatPeers({ Query: 'alice_smith', Limit: 12 });
   expect(underRows.some(row => row.Id === USER_UNDER)).toBe(true);
 });
@@ -329,8 +389,8 @@ test('message.Channel.SearchChatPeers: query underscore is literal substring not
   await Channel.sudo(async () => {
     const User = dial('auth.User') as any;
     for (const spec of [
-      { Id: USER_UNDER, Username: 'alice_smith_literal', Email: 'alice_smith_literal@example.com', CompanyId: 'cmp_chat_a' },
-      { Id: USER_FALSE, Username: 'aliceXsmith_literal', Email: 'aliceXsmith_literal@example.com', CompanyId: 'cmp_chat_a' },
+      { Id: USER_UNDER, Username: 'alice_smith_literal', Email: 'alice_smith_literal@example.com', CompanyId: await mainCompanyId() },
+      { Id: USER_FALSE, Username: 'aliceXsmith_literal', Email: 'aliceXsmith_literal@example.com', CompanyId: await mainCompanyId() },
     ]) {
       const existing = await User.Search(['Id', '=', spec.Id], { fields: ['Id'], limit: 1 });
       if (Array.isArray(existing) && existing.length > 0) continue;
@@ -341,10 +401,7 @@ test('message.Channel.SearchChatPeers: query underscore is literal substring not
     }
   }, { hint: 'test.SearchChatPeers.underscoreLiteral' });
   await ensureAuthUsers([USER_A]);
-  await Channel.sudo(async () => {
-    const User = dial('auth.User') as any;
-    await User.UpdateById(USER_A, { CompanyId: 'cmp_chat_a' }, ['Id']);
-  }, { hint: 'test.SearchChatPeers.underscoreLiteral.callerCompany' });
+  await grantHomeCompany(USER_A, await mainCompanyId());
   const rows = await Channel.SearchChatPeers({ Query: 'alice_smith_literal', Limit: 12 });
   expect(rows.some(row => row.Id === USER_UNDER)).toBe(true);
   expect(rows.some(row => row.Id === USER_FALSE)).toBe(false);
@@ -400,6 +457,10 @@ test('message.Channel.CreateChannel: channel/group + invite/kick/leave gates', a
 test('message.Channel lifecycle: chat forbids Join/Invite/Kick', async () => {
   resetRequestContext(USER_A);
   await ensureAuthUsers([USER_A, USER_B, USER_C]);
+  const mainId = await mainCompanyId();
+  await grantHomeCompany(USER_A, mainId);
+  await grantHomeCompany(USER_B, mainId);
+  await grantHomeCompany(USER_C, mainId);
   const chat = await Channel.GetOrCreateChat({ PeerUserId: USER_B }, ['Id'] as any);
   const channelId = String((chat as any).Id);
 
@@ -443,13 +504,12 @@ test('message.Channel.CreateChannel: rejects chat type', async () => {
 test('message.Channel CreateChannel/Invite: reject missing or cross-company members', async () => {
   resetRequestContext(USER_A);
   await ensureAuthUsers([USER_A, USER_B, USER_C]);
-  const companyA = 'cmp_life_inv_a________';
-  const companyB = 'cmp_life_inv_b________';
-  const User = dial('auth.User') as any;
+  const companyA = await ensureCompany('INVA');
+  const companyB = await ensureCompany('INVB');
   await Channel.sudo(async () => {
-    await User.UpdateById(USER_A, { CompanyId: companyA }, ['Id']);
-    await User.UpdateById(USER_B, { CompanyId: companyA }, ['Id']);
-    await User.UpdateById(USER_C, { CompanyId: companyB }, ['Id']);
+    await grantHomeCompany(USER_A, companyA);
+    await grantHomeCompany(USER_B, companyA);
+    await grantHomeCompany(USER_C, companyB);
   }, { hint: 'test.CreateChannel.memberCompany' });
   const jsCtx = ensureRequestContext();
   const setActiveCompany = (companyId: string) => {

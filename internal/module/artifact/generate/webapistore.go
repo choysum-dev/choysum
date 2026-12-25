@@ -548,19 +548,21 @@ func (g *webApiStoreGenerator) generate(ctx context.Context, app *meta.Applicati
 
 			// Build the template data.
 			data := struct {
-				App            string
-				Model          *meta.Model
-				OrderBy        []ModelOrderBySpec
-				FieldsMetadata []FieldMetadata
-				RelationFields []RelationFieldInfo
-				ImportModels   []string
+				App             string
+				Model           *meta.Model
+				OrderBy         []ModelOrderBySpec
+				SoftDeleteFalse bool
+				FieldsMetadata  []FieldMetadata
+				RelationFields  []RelationFieldInfo
+				ImportModels    []string
 			}{
-				App:            app.Name,
-				Model:          model,
-				OrderBy:        parseModelOrderByJSON(model.OrderBy),
-				FieldsMetadata: fieldsMetadata,
-				RelationFields: relationFields,
-				ImportModels:   importModels,
+				App:             app.Name,
+				Model:           model,
+				OrderBy:         parseModelOrderByJSON(model.OrderBy),
+				SoftDeleteFalse: model.SoftDelete != nil && !*model.SoftDelete,
+				FieldsMetadata:  fieldsMetadata,
+				RelationFields:  relationFields,
+				ImportModels:    importModels,
 			}
 
 			// Execute the template.

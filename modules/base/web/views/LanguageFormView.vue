@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyFormView
     ref="formViewRef"
     v-bind="{ store, recordId, viewMode }"
+    title-prop="Name"
     :action-ids="{ create: languageActions.create, edit: languageActions.edit, copy: languageActions.copy, delete: languageActions.delete }"
     v-on="$attrs"
     @update-success="reloadActiveLanguagesAfterLanguageSave"
@@ -48,13 +49,24 @@ SPDX-License-Identifier: Apache-2.0
     </template>
 
     <template #default="{ viewMode: mode }">
-      <div data-anchor="choy.form.sheet" class="min-h-full space-y-8">
-        <section class="space-y-4" data-testid="language-form-identity">
-          <h3 class="text-base font-semibold tracking-tight text-foreground">{{ _t('Language Information') }}</h3>
+      <div data-anchor="choy.form.sheet" class="min-h-full">
+        <div data-testid="language-form-identity">
+          <ChoyFormSheetHeader>
+            <template #title>
+              <ChoyVarcharField
+                :store="store"
+                prop="Name"
+                :rules="requiredRules"
+                hide-label
+                hide-help
+                :show-word-limit="false"
+                fit-width
+              />
+            </template>
+          </ChoyFormSheetHeader>
+        </div>
+        <ChoySection>
           <ChoyGrid :cols="12">
-            <ChoyCol :span="4">
-              <ChoyVarcharField :store="store" prop="Name" :rules="requiredRules" />
-            </ChoyCol>
             <ChoyCol :span="4">
               <ChoyVarcharField
                 v-if="mode === 'create'"
@@ -82,72 +94,71 @@ SPDX-License-Identifier: Apache-2.0
                 :help="_t('Controls text direction (dir) for UI that follows this language.')"
               />
             </ChoyCol>
-          </ChoyGrid>
-          <ChoyGrid :cols="12">
             <ChoyCol :span="4">
               <ChoyBooleanField
                 :store="store"
                 prop="IsActive"
+                widget="switch"
                 :readonly="mode !== 'create'"
                 :help="_t('Enabling a language makes it selectable. It does not install PO / terminology packs. Use Activate / Deactivate in the header after create.')"
               />
             </ChoyCol>
           </ChoyGrid>
-        </section>
+        </ChoySection>
 
-        <section class="space-y-4" data-testid="language-form-number">
-          <h3 class="text-base font-semibold tracking-tight text-foreground">{{ _t('Number Format') }}</h3>
-          <ChoyGrid :cols="12">
-            <ChoyCol :span="4">
-              <ChoyVarcharField :store="store" prop="DecimalSeparator" />
-            </ChoyCol>
-            <ChoyCol :span="4">
-              <ChoyVarcharField :store="store" prop="ThousandSeparator" />
-            </ChoyCol>
-            <ChoyCol :span="4">
-              <ChoySelectionField :store="store" prop="Grouping" />
-            </ChoyCol>
-          </ChoyGrid>
-        </section>
-
-        <section class="space-y-4" data-testid="language-form-datetime">
-          <h3 class="text-base font-semibold tracking-tight text-foreground">{{ _t('Date & Time') }}</h3>
-          <ChoyGrid :cols="12">
-            <ChoyCol :span="4">
-              <ChoyVarcharField :store="store" prop="DateFormat" />
-            </ChoyCol>
-            <ChoyCol :span="4">
-              <ChoyVarcharField :store="store" prop="TimeFormat" />
-            </ChoyCol>
-            <ChoyCol :span="4">
-              <ChoySelectionField
-                :store="store"
-                prop="FirstDayOfWeek"
-                data-testid="language-first-day"
-              />
-            </ChoyCol>
-          </ChoyGrid>
-        </section>
-
-        <section class="space-y-4" data-testid="language-form-currency-name">
-          <h3 class="text-base font-semibold tracking-tight text-foreground">{{ _t('Currency & Person Name') }}</h3>
-          <ChoyGrid :cols="12">
-            <ChoyCol :span="4">
-              <ChoySelectionField :store="store" prop="CurrencySymbolPosition" />
-            </ChoyCol>
-            <ChoyCol :span="4">
-              <ChoyBooleanField :store="store" prop="CurrencySymbolSpacing" />
-            </ChoyCol>
-            <ChoyCol :span="4">
-              <ChoyVarcharField
-                :store="store"
-                prop="PersonNameFormat"
-                :rules="personNameFormatRules"
-                placeholder="{FirstName} {LastName}"
-              />
-            </ChoyCol>
-          </ChoyGrid>
-        </section>
+        <ChoySection>
+          <ChoyTabs default-value="number">
+            <ChoyTab :label="_t('Number Format')" value="number" data-testid="language-form-number">
+              <ChoyGrid :cols="12">
+                <ChoyCol :span="4">
+                  <ChoyVarcharField :store="store" prop="DecimalSeparator" />
+                </ChoyCol>
+                <ChoyCol :span="4">
+                  <ChoyVarcharField :store="store" prop="ThousandSeparator" />
+                </ChoyCol>
+                <ChoyCol :span="4">
+                  <ChoySelectionField :store="store" prop="Grouping" />
+                </ChoyCol>
+              </ChoyGrid>
+            </ChoyTab>
+            <ChoyTab :label="_t('Date & Time')" value="datetime" data-testid="language-form-datetime">
+              <ChoyGrid :cols="12">
+                <ChoyCol :span="4">
+                  <ChoyVarcharField :store="store" prop="DateFormat" />
+                </ChoyCol>
+                <ChoyCol :span="4">
+                  <ChoyVarcharField :store="store" prop="TimeFormat" />
+                </ChoyCol>
+                <ChoyCol :span="4">
+                  <ChoySelectionField
+                    :store="store"
+                    prop="FirstDayOfWeek"
+                    data-testid="language-first-day"
+                  />
+                </ChoyCol>
+              </ChoyGrid>
+            </ChoyTab>
+            <ChoyTab :label="_t('Currency & Person Name')" value="currency-name" data-testid="language-form-currency-name">
+              <ChoyGrid :cols="12">
+                <ChoyCol :span="4">
+                  <ChoySelectionField :store="store" prop="CurrencySymbolPosition" />
+                </ChoyCol>
+                <ChoyCol :span="4">
+                  <ChoyBooleanField :store="store" prop="CurrencySymbolSpacing" />
+                </ChoyCol>
+                <ChoyCol :span="4">
+                  <ChoyVarcharField
+                    :store="store"
+                    prop="PersonNameFormat"
+                    :rules="personNameFormatRules"
+                    placeholder="{FirstName} {LastName}"
+                  />
+                </ChoyCol>
+              </ChoyGrid>
+            </ChoyTab>
+            <ChoyFormAuditTab :store="store" data-testid="language-form-audit-tab" />
+          </ChoyTabs>
+        </ChoySection>
       </div>
     </template>
   </ChoyFormView>
@@ -168,9 +179,14 @@ import {
   ChoyAction,
   ChoyBooleanField,
   ChoyCol,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
+  ChoySection,
   ChoySelectionField,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
   useFormWorkflowAction,
 } from '@/web';

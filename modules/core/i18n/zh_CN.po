@@ -1,135 +1,260 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/orm/model/model.ts:456
+#: service/orm/model/app_setting_base_model.ts:141
+msgctxt "core.model.AppSetting.fields"
+msgid "Always stored as text. Delete the row to clear the parameter; later reads then use the default for that parameter."
+msgstr "始终按文本保存。删除这一行即清除该参数；之后读取会使用该参数的默认值。"
+
+#: service/orm/model/app_setting_base_model.ts:114
+msgctxt "core.model.AppSetting.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/orm/model/app_setting_base_model.ts:129
+msgctxt "core.model.AppSetting.fields"
+msgid "Key"
+msgstr "键"
+
+#: service/orm/model/app_setting_base_model.ts:130
+msgctxt "core.model.AppSetting.fields"
+msgid "Parameter name inside this application. Do not prefix it with the application name. Each key can appear only once."
+msgstr "本应用内的参数名。不要加上应用名前缀。每个键只能出现一次。"
+
+#: service/orm/model/app_setting_base_model.ts:140
+msgctxt "core.model.AppSetting.fields"
+msgid "Value"
+msgstr "值"
+
+#: service/orm/model/model.ts:457
 msgctxt "core.model.BaseModel.fields"
 msgid "Created At"
 msgstr "创建时间"
 
-#: service/orm/model/model.ts:492
+#: service/orm/model/model.ts:493
 msgctxt "core.model.BaseModel.fields"
 msgid "Created By"
 msgstr "创建人"
 
-#: service/orm/model/model.ts:478
+#: service/orm/model/model.ts:479
 msgctxt "core.model.BaseModel.fields"
 msgid "Deleted At"
 msgstr "删除时间"
 
-#: service/orm/model/model.ts:520
+#: service/orm/model/model.ts:521
 msgctxt "core.model.BaseModel.fields"
 msgid "Deleted By"
 msgstr "删除人"
 
-#: service/orm/model/model.ts:434
+#: service/orm/model/model.ts:435
 msgctxt "core.model.BaseModel.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/orm/metadata/storage.ts:599
+#: service/orm/metadata/storage.ts:613
 msgctxt "core.model.BaseModel.fields"
 msgid "Parent Path"
 msgstr "父级路径"
 
-#: service/orm/model/model.ts:467
+#: service/orm/model/model.ts:468
 msgctxt "core.model.BaseModel.fields"
 msgid "Updated At"
 msgstr "更新时间"
 
-#: service/orm/model/model.ts:506
+#: service/orm/model/model.ts:507
 msgctxt "core.model.BaseModel.fields"
 msgid "Updated By"
 msgstr "更新人"
 
-#: service/orm/model/property_definition_base_model.ts:226
+#: service/orm/model/field_default_base_model.ts:364
+msgctxt "core.model.FieldDefault.fields"
+msgid "Company Id"
+msgstr "公司 Id"
+
+#: service/orm/model/field_default_base_model.ts:314
+msgctxt "core.model.FieldDefault.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/orm/model/field_default_base_model.ts:340
+msgctxt "core.model.FieldDefault.fields"
+msgid "Field"
+msgstr "字段"
+
+#: service/orm/model/field_default_base_model.ts:341
+msgctxt "core.model.FieldDefault.fields"
+msgid "Field name on that model. One-to-many, many-to-many, binary, and image fields cannot have a default."
+msgstr "该模型上的字段名。一对多、多对多、二进制和图片字段不能设置默认值。"
+
+#: service/orm/model/field_default_base_model.ts:376
+msgctxt "core.model.FieldDefault.fields"
+msgid "JSON value for that field. A many-to-one default stores the related record id."
+msgstr "该字段的 JSON 值。多对一默认值保存关联记录的 id。"
+
+#: service/orm/model/field_default_base_model.ts:365
+msgctxt "core.model.FieldDefault.fields"
+msgid "Leave empty to apply in every company. When several rows match, the user-and-company row wins, then user only, then company only, then the global row."
+msgstr "留空则对每家公司生效。多行同时匹配时，先取同时限定用户和公司的行，再取仅限用户，再取仅限公司，最后取全局行。"
+
+#: service/orm/model/field_default_base_model.ts:353
+msgctxt "core.model.FieldDefault.fields"
+msgid "Leave empty to apply to every user. A user-specific row is preferred over company-only and global defaults."
+msgstr "留空则对每个用户生效。限定到某一用户的行优先于仅限公司和全局默认值。"
+
+#: service/orm/model/field_default_base_model.ts:328
+msgctxt "core.model.FieldDefault.fields"
+msgid "Model"
+msgstr "模型"
+
+#: service/orm/model/field_default_base_model.ts:329
+msgctxt "core.model.FieldDefault.fields"
+msgid "Short model name in this application."
+msgstr "本应用内的模型短名。"
+
+#: service/orm/model/field_default_base_model.ts:352
+msgctxt "core.model.FieldDefault.fields"
+msgid "User Id"
+msgstr "用户 Id"
+
+#: service/orm/model/field_default_base_model.ts:375
+msgctxt "core.model.FieldDefault.fields"
+msgid "Value"
+msgstr "值"
+
+#: service/mixins/message_thread_model.ts:66
+msgctxt "core.model.MessageThreadModel.fields"
+msgid "Comments"
+msgstr "注释"
+
+#: service/orm/model/property_definition_base_model.ts:246
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Container Id"
 msgstr "容器 ID"
 
-#: service/orm/model/property_definition_base_model.ts:213
+#: service/orm/model/property_definition_base_model.ts:233
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Container Model"
 msgstr "容器模型"
 
-#: service/orm/model/property_definition_base_model.ts:238
+#: service/orm/model/property_definition_base_model.ts:258
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Definition"
 msgstr "定义"
 
-#: service/orm/model/property_definition_base_model.ts:214
-msgctxt "core.model.PropertyDefinition.fields"
-msgid "Leave empty for app-level scope; set to the parent model short name for record-scoped definitions."
-msgstr "应用级作用域请留空；记录级定义则填写父模型短名。"
-
-#: service/orm/model/property_definition_base_model.ts:227
-msgctxt "core.model.PropertyDefinition.fields"
-msgid "Leave empty for app-level scope; set with Container Model to bind this definition to one parent record."
-msgstr "应用级作用域请留空；与「容器模型」一起填写以绑定到一条父记录。"
-
 #: service/orm/model/property_definition_base_model.ts:191
 msgctxt "core.model.PropertyDefinition.fields"
-msgid "Model that owns the properties column (e.g. SandboxRecord)."
-msgstr "拥有属性列的业务模型（例如 SandboxRecord）。"
+msgid "Display Name"
+msgstr "显示名称"
 
-#: service/orm/model/property_definition_base_model.ts:203
+#: service/orm/model/property_definition_base_model.ts:234
 msgctxt "core.model.PropertyDefinition.fields"
-msgid "Name of the properties field on the target model (e.g. Properties)."
-msgstr "目标模型上的属性字段名（例如 Properties）。"
+msgid "Leave empty together with Container Id for an application-wide definition. For one parent record, set this to the parent model short name and fill Container Id."
+msgstr "与「容器 ID」一起留空，表示应用级定义。若只针对一条父记录，填写父模型短名，并同时填写容器 ID。"
 
-#: service/orm/model/property_definition_base_model.ts:202
+#: service/orm/model/property_definition_base_model.ts:247
+msgctxt "core.model.PropertyDefinition.fields"
+msgid "Leave empty together with Container Model for an application-wide definition. For one parent record, set this to that record id. A record-scoped definition applies only to that parent and does not use the application-wide list."
+msgstr "与「容器模型」一起留空，表示应用级定义。若只针对一条父记录，填写该记录的 id。记录级定义只作用于该父记录，不会使用应用级清单。"
+
+#: service/orm/model/property_definition_base_model.ts:221
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Properties Field"
 msgstr "属性字段"
 
-#: service/orm/model/property_definition_base_model.ts:190
+#: service/orm/model/property_definition_base_model.ts:222
+msgctxt "core.model.PropertyDefinition.fields"
+msgid "Properties field name on the target model. Only one definition may exist for the same target model, this field, and container."
+msgstr "目标模型上的属性字段名。同一目标模型、该字段和容器只能有一条定义。"
+
+#: service/orm/model/property_definition_base_model.ts:259
+msgctxt "core.model.PropertyDefinition.fields"
+msgid "Property items for this scope: each row is a name, type, and label. This list is the schema, not the values stored on a record."
+msgstr "本作用域的属性项：每行是名称、类型和标签。这里是结构定义，不是某条记录上保存的值。"
+
+#: service/orm/model/property_definition_base_model.ts:210
+msgctxt "core.model.PropertyDefinition.fields"
+msgid "Short name of the model in this application that owns the properties field."
+msgstr "本应用内拥有该属性字段的模型短名。"
+
+#: service/orm/model/property_definition_base_model.ts:209
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Target Model"
 msgstr "目标模型"
 
-#: service/orm/model/translation_term_base_model.ts:363
+#: service/orm/model/translation_term_base_model.ts:378
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/orm/model/translation_term_base_model.ts:430
+#: service/orm/model/translation_term_base_model.ts:462
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Comments"
 msgstr "注释"
 
-#: service/orm/model/translation_term_base_model.ts:414
+#: service/orm/model/translation_term_base_model.ts:364
+msgctxt "core.model.TranslationTerm.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/orm/model/translation_term_base_model.ts:439
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Kind"
 msgstr "类型"
 
-#: service/orm/model/translation_term_base_model.ts:381
+#: service/orm/model/translation_term_base_model.ts:440
+msgctxt "core.model.TranslationTerm.fields"
+msgid "Kind of catalog entry. The user interface reads literal terms."
+msgstr "术语目录中的类型。界面读取 literal 术语。"
+
+#: service/orm/model/translation_term_base_model.ts:396
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Language"
 msgstr "语言"
 
-#: service/orm/model/translation_term_base_model.ts:372
+#: service/orm/model/translation_term_base_model.ts:397
+msgctxt "core.model.TranslationTerm.fields"
+msgid "Language code such as zh_CN."
+msgstr "语言代码，例如 zh_CN。"
+
+#: service/orm/model/translation_term_base_model.ts:387
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Module"
 msgstr "模块"
 
-#: service/orm/model/translation_term_base_model.ts:390
+#: service/orm/model/translation_term_base_model.ts:408
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Scope"
 msgstr "作用域"
 
-#: service/orm/model/translation_term_base_model.ts:424
+#: service/orm/model/translation_term_base_model.ts:452
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source"
 msgstr "来源"
 
-#: service/orm/model/translation_term_base_model.ts:397
+#: service/orm/model/translation_term_base_model.ts:418
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source text"
 msgstr "源文"
 
-#: service/orm/model/translation_term_base_model.ts:403
+#: service/orm/model/translation_term_base_model.ts:425
+msgctxt "core.model.TranslationTerm.fields"
+msgid "Translated text for this language. Editing a packaged translation keeps your wording, and a later PO import will not replace it."
+msgstr "该语言下的译文。修改打包译文后会保留你的措辞，之后再导入 PO 也不会覆盖。"
+
+#: service/orm/model/translation_term_base_model.ts:424
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Translation"
 msgstr "译文"
+
+#: service/orm/model/translation_term_base_model.ts:409
+msgctxt "core.model.TranslationTerm.fields"
+msgid "Where this source text is used. The same wording in two places is stored as two terms."
+msgstr "这段源文的使用位置。同一句话出现在两处时，会存成两条术语。"
+
+#: service/orm/model/translation_term_base_model.ts:453
+msgctxt "core.model.TranslationTerm.fields"
+msgid "packaged comes from a PO import. override means the translation was edited here, so a later import leaves it unchanged."
+msgstr "packaged 表示来自 PO 导入。override 表示译文已在此修改，之后导入会保持不变。"
 
 #: service/orm/model/model.ts:309
 msgctxt "service/orm/model/model"
@@ -201,17 +326,17 @@ msgctxt "service/orm/repository/authz/company_scope"
 msgid "ownership field cannot be null on private company-isolated model"
 msgstr "私有公司隔离模型上 ownership 字段不能为空"
 
-#: service/orm/repository/authz/field_rule_helpers.ts:184
+#: service/orm/repository/authz/field_rule_helpers.ts:222
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "failed to fetch field rule spec"
 msgstr "获取字段规则规格失败"
 
-#: service/orm/repository/authz/field_rule_helpers.ts:237
+#: service/orm/repository/authz/field_rule_helpers.ts:276
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "field rule readonly violation"
 msgstr "字段规则只读约束冲突"
 
-#: service/orm/repository/authz/field_rule_helpers.ts:195
+#: service/orm/repository/authz/field_rule_helpers.ts:233
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "invalid field rule spec"
 msgstr "字段规则规格无效"
@@ -236,37 +361,37 @@ msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "entry record rule allowlist miss"
 msgstr "记录规则白名单未命中"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:131
+#: service/orm/repository/authz/record_rule_helpers.ts:133
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "failed to fetch record rule condition"
 msgstr "获取记录规则条件失败"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:212
+#: service/orm/repository/authz/record_rule_helpers.ts:214
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "invalid JSON in record rule condition"
 msgstr "记录规则条件中的 JSON 无效"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:237
+#: service/orm/repository/authz/record_rule_helpers.ts:239
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "invalid record rule condition shape (type=%s, isArray=%s, preview=%s)"
 msgstr "记录规则条件形状无效（type=%s, isArray=%s, preview=%s）"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:163
+#: service/orm/repository/authz/record_rule_helpers.ts:165
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing ctx.activeCompanyId for $companyId token"
 msgstr "$companyId 令牌缺少 ctx.activeCompanyId"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:175
+#: service/orm/repository/authz/record_rule_helpers.ts:177
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing ctx.enabledCompanyIds for $companyIds token"
 msgstr "$companyIds 令牌缺少 ctx.enabledCompanyIds"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:261
+#: service/orm/repository/authz/record_rule_helpers.ts:263
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing identity.userId for $userId token"
 msgstr "$userId 令牌缺少 identity.userId"
 
-#: service/orm/repository/authz/record_rule_helpers.ts:275
+#: service/orm/repository/authz/record_rule_helpers.ts:277
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "unknown token in record rule condition"
 msgstr "记录规则条件中存在未知令牌"
@@ -331,17 +456,17 @@ msgctxt "service/runtime/validation/engine"
 msgid "model \"%s\" is readonly and cannot be written"
 msgstr "模型 \"%s\" 为只读，不能写入"
 
-#: service/runtime/validation/engine.ts:383
+#: service/runtime/validation/engine.ts:384
 msgctxt "service/runtime/validation/engine"
 msgid "reference \"%s\" belongs to company \"%s\", which is incompatible with parent company \"%s\""
 msgstr "引用 \"%s\" 属于公司 \"%s\"，与父记录公司 \"%s\" 不兼容"
 
-#: service/runtime/validation/engine.ts:284 service/runtime/validation/engine.ts:308 service/runtime/validation/engine.ts:364
+#: service/runtime/validation/engine.ts:285 service/runtime/validation/engine.ts:309 service/runtime/validation/engine.ts:365
 msgctxt "service/runtime/validation/engine"
 msgid "reference \"%s\" points to company \"%s\", which is outside ctx.enabledCompanyIds"
 msgstr "引用 \"%s\" 指向公司 \"%s\"，不在 ctx.enabledCompanyIds 中"
 
-#: service/runtime/validation/engine.ts:340
+#: service/runtime/validation/engine.ts:341
 msgctxt "service/runtime/validation/engine"
 msgid "reference \"%s\" with id \"%s\" is not visible in current company scope"
 msgstr "引用 \"%s\"（id \"%s\"）在当前公司范围内不可见"
@@ -385,3 +510,27 @@ msgstr "意外错误"
 msgctxt "web/rpc/errors"
 msgid "Unknown API error"
 msgstr "未知 API 错误"
+
+#~ msgctxt "core.model.AppSetting.fields"
+#~ msgid "Parameter name inside this application. Do not prefix it with the application name."
+#~ msgstr "本应用内的参数名。不要加上应用名前缀。"
+
+#~ msgctxt "core.model.AppSetting.fields"
+#~ msgid "Stored as text in the format expected by this parameter."
+#~ msgstr "按该参数约定的文本格式存储。"
+
+#~ msgctxt "core.model.PropertyDefinition.fields"
+#~ msgid "Leave empty for app-level scope; set to the parent model short name for record-scoped definitions."
+#~ msgstr "应用级作用域请留空；记录级定义则填写父模型短名。"
+
+#~ msgctxt "core.model.PropertyDefinition.fields"
+#~ msgid "Leave empty for app-level scope; set with Container Model to bind this definition to one parent record."
+#~ msgstr "应用级作用域请留空；与「容器模型」一起填写以绑定到一条父记录。"
+
+#~ msgctxt "core.model.PropertyDefinition.fields"
+#~ msgid "Model that owns the properties column (e.g. SandboxRecord)."
+#~ msgstr "拥有属性列的业务模型（例如 SandboxRecord）。"
+
+#~ msgctxt "core.model.PropertyDefinition.fields"
+#~ msgid "Name of the properties field on the target model (e.g. Properties)."
+#~ msgstr "目标模型上的属性字段名（例如 Properties）。"

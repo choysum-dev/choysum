@@ -33,8 +33,9 @@ export const exportTemplateRoutes: RouteRecordRaw[] = [
       'web.action.export_template_delete',
       'web.action.export_template_copy',
     ],
-    defaultRoles: ['sys.admin'],
-    meta: { requiresAuth: true },
+    requires: [{ model: 'web.ExportTemplate', method: 'Search' }, { model: 'web.ExportTemplate', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'web.ExportTemplate', viewKind: 'list' },
   }),
   // Register /new before /:id so "new" is not captured as an id.
   defineRoute('web.route.export_template_create', {
@@ -49,7 +50,7 @@ export const exportTemplateRoutes: RouteRecordRaw[] = [
       'web.action.export_template_delete',
       'web.action.export_template_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'create', model: 'web.ExportTemplate',},
   }),
   defineRoute('web.route.export_template_detail', {
@@ -64,7 +65,8 @@ export const exportTemplateRoutes: RouteRecordRaw[] = [
       'web.action.export_template_delete',
       'web.action.export_template_copy',
     ],
-    defaultRoles: ['sys.admin'],
+    requires: [{ model: 'web.ExportTemplate', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'web.ExportTemplate',},
   }),
 ];

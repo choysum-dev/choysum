@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import { ChoysumError, GrpcCode } from '@/core/service/error';
 import { _lt, _t } from '../i18n';
 import MetaModel from './model';
@@ -48,6 +48,21 @@ export function parseMetaModelDataKey(xmlId: string): { module: string; name: st
   orderBy: { field: 'Id', order: 'asc' },
 })
 export default class MetaModelData extends BaseModel {
+  /**
+   * Chrome title: Module.Name external id key.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'meta.model.MetaModelData.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<MetaModelData>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!('.', this.$sql.field('Module'), this.$sql.field('Name'));
+  }
+
   @Field({ type: 'varchar', size: 255, notNull: true, index: true, string: _lt('Application', { scope: 'meta.model.MetaModelData.fields' }) })
   Application!: string;
 
@@ -93,8 +108,8 @@ export default class MetaModelData extends BaseModel {
   /**
    * Ensure a stable external id for import-compatible export.
    * Reuses any existing mapping for the row; otherwise registers `import.<resId>`.
-   * auth.role_base_user holds this verb so a signed-in user can mint an external id
-   * while importing rows they already write. It does not grant admin catalog access.
+   * Interactive callers need an explicit method grant. auth.admin is covered by the
+   * global method allow. The verb does not grant catalog read or target-row write.
    */
   static async EnsureImportExternalId(params: EnsureImportExternalIdParams): Promise<EnsureImportExternalIdResult> {
     const resId = String(params?.ResId ?? '').trim();

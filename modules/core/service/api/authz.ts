@@ -4,4 +4,4 @@
 export type { RecordRuleOp, UntypedQueryCondition, ConditionEnvelope } from '../orm/repository/types';
 export { parseConditionEnvelopeFromUnknown, parseFieldRuleSpecFromUnknown, normalizeHitRuleIds, replaceConditionExprTokens } from './authz_helpers';
 export type { ConditionTokenValues, FieldRuleSpec } from './authz_helpers';
-export { isInstallModeContext } from '../orm/repository/authz';
+export { isInstallModeContext, isSudoContext } from '../orm/repository/authz';

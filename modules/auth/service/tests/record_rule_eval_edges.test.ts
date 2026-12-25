@@ -713,7 +713,13 @@ test('buildCompanyGateExpr covers disabled, empty ownership, and global scope', 
   expect(buildCompanyGateExpr({ global: false, companies: ['c1'] }, { enabled: false })).toBeNull();
   expect(buildCompanyGateExpr({ global: false, companies: ['c1'] }, { enabled: true, ownershipField: '  ' })).toBeNull();
   expect(buildCompanyGateExpr({ global: false, companies: ['c1'] }, { enabled: true })).toBeNull();
-  expect(buildCompanyGateExpr({ global: true, companies: ['c1'] }, { enabled: true, ownershipField: 'CompanyId' })).toBeNull();
+  expect(buildCompanyGateExpr({ global: true, companies: ['c1'] }, { enabled: true, ownershipField: 'CompanyId' })).toEqual({
+    Or: [
+      ['CompanyId', 'in', ['c1']],
+      ['CompanyId', 'is', null],
+    ],
+  });
+  expect(buildCompanyGateExpr({ global: true, companies: [] }, { enabled: true, ownershipField: 'CompanyId' })).toBeNull();
   expect(buildCompanyGateExpr({ global: false, companies: ['c1'] }, { enabled: true, ownershipField: 'CompanyId' })).toEqual({
     Or: [
       ['CompanyId', 'in', ['c1']],

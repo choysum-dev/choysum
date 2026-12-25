@@ -6,20 +6,34 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, initialValues, viewMode }"
+    title-prop="Name"
     :action-ids="{ create: partnerActions.create, edit: partnerActions.edit, copy: partnerActions.copy, delete: partnerActions.delete }"
     v-on="$attrs"
   >
-    <div data-region="partner-detail-root">
+    <div data-anchor="choy.form.sheet" data-region="partner-detail-root" class="min-h-full">
+      <div data-testid="partner-form-identity" data-region="partner-section-basic">
+        <ChoyFormSheetHeader>
+          <template #title>
+            <ChoyVarcharField
+              :store="store"
+              prop="Name"
+              :rules="requiredRules"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              fit-width
+            />
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+
       <div data-region="partner-primary-form">
-        <ChoyCard :title="_t('Basic Information')" class="mb-3.5" data-region="partner-section-basic">
-          <ChoyGrid :cols="12">
-            <ChoyCol :span="3">
-              <ChoyVarcharField :store="store" prop="Name" :rules="requiredRules" />
-            </ChoyCol>
-            <ChoyCol :span="3">
+        <ChoySection data-region="partner-section-contact-channel">
+          <ChoyGrid>
+            <ChoyCol>
               <ChoyVarcharField :store="store" prop="Code" :rules="requiredRules" />
             </ChoyCol>
-            <ChoyCol :span="3">
+            <ChoyCol>
               <ChoyManyToOneIdField
                 :store="store"
                 prop="CompanyId"
@@ -28,181 +42,166 @@ SPDX-License-Identifier: Apache-2.0
                 :rules="requiredRules"
               />
             </ChoyCol>
-            <ChoyCol :span="3">
+            <ChoyCol>
               <ChoyBooleanField :store="store" prop="IsCompany" widget="switch" />
             </ChoyCol>
-          </ChoyGrid>
-          <ChoyGrid :cols="12">
-            <ChoyCol :span="3">
+            <ChoyCol>
               <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
             </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyDatetimeField :store="store" prop="CreatedAt" />
-            </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyDatetimeField :store="store" prop="UpdatedAt" />
-            </ChoyCol>
-          </ChoyGrid>
-        </ChoyCard>
-
-        <ChoyCard :title="_t('Commercial Basics')" class="mb-3.5" data-region="partner-section-commercial-basics">
-          <ChoyGrid :cols="12">
-            <ChoyCol :span="3">
-              <ChoyIntField :store="store" prop="CustomerRank" />
-            </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyIntField :store="store" prop="SupplierRank" />
-            </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyManyToOneIdField
-                :store="store"
-                prop="LanguageId"
-                :searchView="LanguageListView"
-                :search-view-title="_t('Select Language')"
-              />
-            </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyManyToOneIdField
-                :store="store"
-                prop="CurrencyId"
-                :searchView="CurrencyListView"
-                :search-view-title="_t('Select Currency')"
-              />
-            </ChoyCol>
-          </ChoyGrid>
-          <ChoyGrid :cols="12">
-            <ChoyCol :span="3">
-              <ChoyManyToOneIdField
-                :store="store"
-                prop="CountryId"
-                :searchView="CountryListView"
-                :search-view-title="_t('Select Country')"
-              />
-            </ChoyCol>
-          </ChoyGrid>
-        </ChoyCard>
-
-        <ChoyCard :title="_t('Contact Details')" class="mb-3.5" data-region="partner-section-contact-channel">
-          <ChoyGrid :cols="12">
-            <ChoyCol :span="3">
+            <ChoyCol>
               <ChoyVarcharField :store="store" prop="Email" />
             </ChoyCol>
-            <ChoyCol :span="3">
+            <ChoyCol>
               <ChoyVarcharField :store="store" prop="Phone" />
             </ChoyCol>
-            <ChoyCol :span="3">
+            <ChoyCol>
               <ChoyVarcharField :store="store" prop="Mobile" />
             </ChoyCol>
-            <ChoyCol :span="3">
+            <ChoyCol>
               <ChoyVarcharField :store="store" prop="Reference" />
             </ChoyCol>
           </ChoyGrid>
-        </ChoyCard>
-
-        <ChoyCard :title="_t('Default Entries')" class="mb-3.5" data-region="partner-section-default-entry">
-          <ChoyGrid :cols="12">
-            <ChoyCol :span="4">
-              <ChoyManyToOneField
-                :store="store"
-                prop="DefaultContactId"
-                :readonly="true"
-              >
-                <ChoyVarcharField :store="store" prop="DefaultContactId.Name" />
-              </ChoyManyToOneField>
-            </ChoyCol>
-            <ChoyCol :span="4">
-              <ChoyManyToOneField
-                :store="store"
-                prop="DefaultBillingAddressId"
-                :readonly="true"
-              >
-                <ChoyVarcharField :store="store" prop="DefaultBillingAddressId.Name" />
-              </ChoyManyToOneField>
-            </ChoyCol>
-            <ChoyCol :span="4">
-              <ChoyManyToOneField
-                :store="store"
-                prop="DefaultShippingAddressId"
-                :readonly="true"
-              >
-                <ChoyVarcharField :store="store" prop="DefaultShippingAddressId.Name" />
-              </ChoyManyToOneField>
-            </ChoyCol>
-          </ChoyGrid>
-        </ChoyCard>
+        </ChoySection>
       </div>
 
-      <ChoyCard :title="_t('Related Data')" class="mb-3.5" data-region="partner-detail-tabs">
-        <!-- IMD: static data-anchor only; extenders use expr="//*[@data-anchor='partner.detail.tab-panels']". -->
+      <ChoySection data-region="partner-detail-tabs">
         <ChoyTabs
           v-model="activeTab"
-          class="mt-0"
-          data-anchor="partner.detail.tab-panels"
           default-value="contacts"
         >
-          <ChoyTab value="contacts" :label="_t('Contacts and Addresses')" data-region="partner-tab-contacts">
-            <div data-region="partner-panel-contacts">
-              <ChoyOneToManyKanbanField
-                :store="store"
-                prop="Contacts"
-                hide-label
-                :default-record="defaultContactRecord"
-                :editable="canEditContacts()"
-                :removable="canEditContacts()"
-                :add-button-text="_t('Add Contact')"
-                :form-view="PartnerContactFormView"
-                :create-dialog-title="_t('New Contact')"
-                :edit-dialog-title="_t('Edit Contact')"
-                :display-dialog-title="_t('View Contact')"
-              >
-                <template #card="{ item, editable, removable, edit, remove }">
-                  <div class="flex h-full min-h-0 flex-col gap-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                      <div class="truncate text-sm font-medium text-foreground">{{ item?.Name || _t('Unnamed Contact') }}</div>
-                      <div class="inline-flex shrink-0 gap-1">
-                        <ChoyBadge
-                          v-if="item?.IsDefault"
-                          variant="secondary"
-                          class="px-1.5 py-0 text-[10px] font-normal"
+          <ChoyTab value="commercial" :label="_t('Commercial')" data-region="partner-section-commercial-basics">
+            <ChoyGrid>
+              <ChoyCol>
+                <ChoyIntField :store="store" prop="CustomerRank" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyIntField :store="store" prop="SupplierRank" />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneIdField
+                  :store="store"
+                  prop="LanguageId"
+                  :searchView="LanguageListView"
+                  :search-view-title="_t('Select Language')"
+                />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneIdField
+                  :store="store"
+                  prop="CurrencyId"
+                  :searchView="CurrencyListView"
+                  :search-view-title="_t('Select Currency')"
+                />
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneIdField
+                  :store="store"
+                  prop="CountryId"
+                  :searchView="CountryListView"
+                  :search-view-title="_t('Select Country')"
+                />
+              </ChoyCol>
+            </ChoyGrid>
+          </ChoyTab>
+          <ChoyTab value="defaults" :label="_t('Defaults')" data-region="partner-section-default-entry">
+            <ChoyGrid>
+              <ChoyCol>
+                <ChoyManyToOneField
+                  :store="store"
+                  prop="DefaultContactId"
+                  :readonly="true"
+                >
+                  <ChoyVarcharField :store="store" prop="DefaultContactId.Name" />
+                </ChoyManyToOneField>
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneField
+                  :store="store"
+                  prop="DefaultBillingAddressId"
+                  :readonly="true"
+                >
+                  <ChoyVarcharField :store="store" prop="DefaultBillingAddressId.Name" />
+                </ChoyManyToOneField>
+              </ChoyCol>
+              <ChoyCol>
+                <ChoyManyToOneField
+                  :store="store"
+                  prop="DefaultShippingAddressId"
+                  :readonly="true"
+                >
+                  <ChoyVarcharField :store="store" prop="DefaultShippingAddressId.Name" />
+                </ChoyManyToOneField>
+              </ChoyCol>
+            </ChoyGrid>
+          </ChoyTab>
+          <!-- IMD: static data-anchor only; extenders use expr="//*[@data-anchor='partner.detail.tab-panels']". -->
+          <!-- Extenders append inside this host so the audit tab stays last. -->
+          <div data-anchor="partner.detail.tab-panels" style="display: contents">
+            <ChoyTab value="contacts" :label="_t('Contacts and Addresses')" data-region="partner-tab-contacts">
+              <div data-region="partner-panel-contacts">
+                <ChoyOneToManyKanbanField
+                  :store="store"
+                  prop="Contacts"
+                  hide-label
+                  :default-record="defaultContactRecord"
+                  :editable="canEditContacts()"
+                  :removable="canEditContacts()"
+                  :add-button-text="_t('Add Contact')"
+                  :form-view="PartnerContactFormView"
+                  :create-dialog-title="_t('New Contact')"
+                  :edit-dialog-title="_t('Edit Contact')"
+                  :display-dialog-title="_t('View Contact')"
+                >
+                  <template #card="{ item, editable, removable, edit, remove }">
+                    <div class="flex h-full min-h-0 flex-col gap-1.5">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="truncate text-sm font-medium text-foreground">{{ item?.Name || _t('Unnamed Contact') }}</div>
+                        <div class="inline-flex shrink-0 gap-1">
+                          <ChoyBadge
+                            v-if="item?.IsDefault"
+                            variant="secondary"
+                            class="px-1.5 py-0 text-[10px] font-normal"
+                          >
+                            {{ _t('Default') }}
+                          </ChoyBadge>
+                          <ChoyBadge
+                            v-if="item?.IsActive === false"
+                            variant="outline"
+                            class="px-1.5 py-0 text-[10px] font-normal"
+                          >
+                            {{ _t('Inactive') }}
+                          </ChoyBadge>
+                        </div>
+                      </div>
+                      <div class="truncate text-xs text-muted-foreground">
+                        {{ _t('Role') }} {{ getContactRoleLabel(item?.ContactRole) }}
+                        <span class="text-muted-foreground/60"> · </span>
+                        {{ _t('Address Type') }} {{ getAddressTypeLabel(item?.AddressType) }}
+                      </div>
+                      <div v-if="item?.Email" class="truncate text-xs text-muted-foreground">{{ _t('Email') }} {{ item.Email }}</div>
+                      <div v-if="item?.Phone" class="truncate text-xs text-muted-foreground">{{ _t('Phone') }} {{ item.Phone }}</div>
+                      <div v-if="editable || removable" class="mt-auto inline-flex gap-1 pt-1">
+                        <ChoyAction v-if="editable" variant="ghost" size="sm" :requires-connectivity="false" @execute="edit">{{ _t('Edit') }}</ChoyAction>
+                        <ChoyAction
+                          v-if="removable"
+                          variant="ghost"
+                          size="sm"
+                          class="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          :requires-connectivity="false"
+                          @execute="remove"
                         >
-                          {{ _t('Default') }}
-                        </ChoyBadge>
-                        <ChoyBadge
-                          v-if="item?.IsActive === false"
-                          variant="outline"
-                          class="px-1.5 py-0 text-[10px] font-normal"
-                        >
-                          {{ _t('Inactive') }}
-                        </ChoyBadge>
+                          {{ _t('Delete') }}
+                        </ChoyAction>
                       </div>
                     </div>
-                    <div class="truncate text-xs text-muted-foreground">
-                      {{ _t('Role') }} {{ getContactRoleLabel(item?.ContactRole) }}
-                      <span class="text-muted-foreground/60"> · </span>
-                      {{ _t('Address Type') }} {{ getAddressTypeLabel(item?.AddressType) }}
-                    </div>
-                    <div v-if="item?.Email" class="truncate text-xs text-muted-foreground">{{ _t('Email') }} {{ item.Email }}</div>
-                    <div v-if="item?.Phone" class="truncate text-xs text-muted-foreground">{{ _t('Phone') }} {{ item.Phone }}</div>
-                    <div v-if="editable || removable" class="mt-auto inline-flex gap-1 pt-1">
-                      <ChoyAction v-if="editable" variant="ghost" size="sm" :requires-connectivity="false" @execute="edit">{{ _t('Edit') }}</ChoyAction>
-                      <ChoyAction
-                        v-if="removable"
-                        variant="ghost"
-                        size="sm"
-                        class="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        :requires-connectivity="false"
-                        @execute="remove"
-                      >
-                        {{ _t('Delete') }}
-                      </ChoyAction>
-                    </div>
-                  </div>
-                </template>
-              </ChoyOneToManyKanbanField>
-            </div>
-          </ChoyTab>
+                  </template>
+                </ChoyOneToManyKanbanField>
+              </div>
+            </ChoyTab>
+          </div>
+          <ChoyFormAuditTab :store="store" data-testid="partner-form-audit-tab" />
         </ChoyTabs>
-      </ChoyCard>
+      </ChoySection>
     </div>
 
     <template #footer>
@@ -227,16 +226,17 @@ import {
   ChoyBadge,
   ChoyBooleanField,
   ChoyAction,
-  ChoyCard,
   ChoyComments,
   ChoyCol,
-  ChoyDatetimeField,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyIntField,
   ChoyManyToOneField,
   ChoyManyToOneIdField,
   ChoyOneToManyKanbanField,
+  ChoySection,
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
@@ -325,4 +325,3 @@ function getContactRoleLabel(value?: string) {
   }
 }
 </script>
-

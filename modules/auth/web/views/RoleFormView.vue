@@ -5,15 +5,22 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
+    ref="formViewRef"
     v-bind="{ store, recordId, viewMode }"
     title-prop="DisplayName"
     :action-ids="{ create: roleActions.create, edit: roleActions.edit, copy: roleActions.copy, delete: roleActions.delete }"
     :can-action="canRoleFormAction"
+    :submit-handler="onRoleSubmit"
     v-on="$attrs"
     @mode-change="onFormModeChange"
   >
     <template #default="{ formData }">
-      <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div
+        ref="sheetEl"
+        data-anchor="choy.form.sheet"
+        class="min-h-full"
+        :data-form-id="bindFormDraft(formData)"
+      >
         <!-- Sheet chrome (outside ChoySection); action-bar title stays DisplayName. -->
         <div data-testid="role-form-identity">
           <ChoyFormSheetHeader>
@@ -53,213 +60,45 @@ SPDX-License-Identifier: Apache-2.0
         </ChoySection>
 
         <ChoySection>
-          <ChoyTabs v-model="activeTab">
+          <ChoyTabs
+            v-model="activeTab"
+            :class="workspaceActive() ? 'role-form-tabs--workspace' : undefined"
+          >
             <ChoyTab :label="_t('Users')" value="users">
-              <ChoyManyToManyField
+              <RoleGrantUsersField
+                v-if="existingRecordId"
                 :store="store"
-                prop="Users"
-                hide-label
-                :search-list="UserListView"
-                :search-view-title="_t('Select User')"
-              >
-                <ChoyVarcharField :store="store" prop="Users.Username" />
-                <ChoyVarcharField :store="store" prop="Users.FullName" />
-              </ChoyManyToManyField>
+              />
             </ChoyTab>
-            <ChoyTab :label="_t('Included Roles')" value="included_roles">
+            <ChoyTab :label="_t('Inherited Roles')" value="inherited_roles">
+              <p class="mb-3 text-sm text-foreground/70">
+                {{ _t('Permissions from inherited roles are merged into this role.') }}
+              </p>
               <ChoyManyToManyField
                 :store="store"
-                prop="IncludedRoles"
+                prop="InheritedRoles"
                 hide-label
                 :search-list="RoleListView"
                 :search-view-title="_t('Select Role')"
               >
-                <ChoyVarcharField :store="store" prop="IncludedRoles.Name" />
-                <ChoyVarcharField :store="store" prop="IncludedRoles.Code" />
+                <ChoyVarcharField :store="store" prop="InheritedRoles.Name" />
+                <ChoyVarcharField :store="store" prop="InheritedRoles.Code" />
               </ChoyManyToManyField>
             </ChoyTab>
-            <ChoyTab :label="_t('Data rules')" value="advanced">
-              <p class="mb-3 text-sm leading-relaxed text-foreground/70">
-                {{
-                  _t(
-                    'Configure record, field, and RPC grants under deny-by-default. The UI resource tree does not derive record or field rules; use this tab for data and method access.'
-                  )
-                }}
-              </p>
-              <div class="rfv-advanced mt-1 space-y-2">
-                <ChoyCollapsible
-                  class="rounded-md border border-border px-3 py-1"
-                  :title="_t('Record Rules')"
-                  :open="advancedPanels === 'record_rules'"
-                  @update:open="(open: boolean) => onAdvancedOpen('record_rules', open)"
-                >
-                  <div
-                    class="mb-2.5 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
-                    role="alert"
-                  >
-                    <p class="font-medium text-foreground">{{ _t('This form only edits rules for this role') }}</p>
-                    <p class="mt-1 text-foreground/80">
-                      {{
-                        _t(
-                          'OneToMany rows are always bound to the current role. All-users or cross-role Record/Field/Method/UI rules belong under Access Control → Access Rules, not here. Empty Application/Model means global scope (all models), which is not the same as all-users audience.'
-                        )
-                      }}
-                    </p>
-                  </div>
-                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                    {{
-                      _t(
-                        'Without a matching grant, records are invisible or not writable (deny by default).'
-                      )
-                    }}
-                  </p>
-                  <ChoyOneToManyField :store="store" prop="RecordRules" hide-label :default-record="defaultRecordRule">
-                    <ChoySelectionField :store="store" prop="RecordRules.Kind" />
-                    <ChoyManyToOneIdField
-                      :store="store"
-                      prop="RecordRules.MetaApplicationId"
-                      :empty-display="_t('Global')"
-                    />
-                    <ChoyManyToOneIdField
-                      :store="store"
-                      prop="RecordRules.MetaModelId"
-                      :empty-display="_t('Global')"
-                    />
-                    <ChoyJsonField :store="store" prop="RecordRules.Condition" :allow-array="true" />
-                    <ChoyBooleanField :store="store" prop="RecordRules.PermRead" />
-                    <ChoyBooleanField :store="store" prop="RecordRules.PermWrite" />
-                    <ChoyBooleanField :store="store" prop="RecordRules.PermCreate" />
-                    <ChoyBooleanField :store="store" prop="RecordRules.PermDelete" />
-                  </ChoyOneToManyField>
-                </ChoyCollapsible>
-
-                <ChoyCollapsible
-                  class="rounded-md border border-border px-3 py-1"
-                  :title="_t('Field Rules')"
-                  :open="advancedPanels === 'field_rules'"
-                  @update:open="(open: boolean) => onAdvancedOpen('field_rules', open)"
-                >
-                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                    {{
-                      _t(
-                        'Field visibility under deny by default. Leave Application/Model/Field empty for wider (global) scopes.'
-                      )
-                    }}
-                  </p>
-                  <ChoyOneToManyField :store="store" prop="FieldRules" hide-label>
-                    <ChoyManyToOneIdField
-                      :store="store"
-                      prop="FieldRules.MetaApplicationId"
-                      :empty-display="_t('Global')"
-                    />
-                    <ChoyManyToOneIdField
-                      :store="store"
-                      prop="FieldRules.MetaModelId"
-                      :empty-display="_t('Global')"
-                    />
-                    <ChoyManyToOneIdField
-                      :store="store"
-                      prop="FieldRules.MetaFieldId"
-                      :empty-display="_t('Global')"
-                    />
-                    <ChoySelectionField :store="store" prop="FieldRules.PermRead" />
-                    <ChoySelectionField :store="store" prop="FieldRules.PermWrite" />
-                  </ChoyOneToManyField>
-                </ChoyCollapsible>
-
-                <ChoyCollapsible
-                  class="rounded-md border border-border px-3 py-1"
-                  :title="_t('Method Access')"
-                  :open="advancedPanels === 'method_accesses'"
-                  @update:open="(open: boolean) => onAdvancedOpen('method_accesses', open)"
-                >
-                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                    {{
-                      _t(
-                        'RPC allow/deny under deny by default. New rows default to allow; use deny as an explicit brake.'
-                      )
-                    }}
-                  </p>
-                  <ChoyOneToManyField :store="store" prop="MethodAccesses" hide-label :default-record="defaultMethodAccess">
-                    <ChoyManyToOneIdField
-                      :store="store"
-                      prop="MethodAccesses.MetaApplicationId"
-                      :empty-display="_t('Global')"
-                    />
-                    <ChoyManyToOneIdField
-                      :store="store"
-                      prop="MethodAccesses.MetaModelId"
-                      :empty-display="_t('Global')"
-                    />
-                    <ChoyManyToOneIdField
-                      :store="store"
-                      prop="MethodAccesses.MetaServiceId"
-                      :empty-display="_t('Global')"
-                    />
-                    <ChoySelectionField :store="store" prop="MethodAccesses.Mode" />
-                  </ChoyOneToManyField>
-                </ChoyCollapsible>
-
-                <ChoyCollapsible
-                  class="rounded-md border border-border px-3 py-1"
-                  :title="_t('UI Resource Details (manual bypass)')"
-                  :open="advancedPanels === 'ui_resources'"
-                  @update:open="(open: boolean) => onAdvancedOpen('ui_resources', open)"
-                >
-                  <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                    {{ _t('Secondary to the UI Resource Access tree above. Prefer the tree for day-to-day grants.') }}
-                  </p>
-                  <ChoyOneToManyField :store="store" prop="UiResources" hide-label>
-                    <ChoySelectionField :store="store" prop="UiResources.Mode" />
-                    <ChoyManyToOneIdField
-                      :store="store"
-                      prop="UiResources.MetaApplicationId"
-                      :empty-display="_t('Global')"
-                    />
-                    <ChoyManyToOneIdField :store="store" prop="UiResources.MetaUiResourceId" />
-                  </ChoyOneToManyField>
-                </ChoyCollapsible>
-              </div>
-            </ChoyTab>
-            <ChoyTab :label="_t('UI Resource Access')" value="ui_permissions">
+            <ChoyTab :label="_t('UI Permissions')" value="ui_permissions" :force-mount="uiAccessPaneMounted">
               <div
-                v-if="uiAccessBannerKind(formData) === 'empty_system'"
-                class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
-                role="status"
-                data-testid="role-form-ui-access-system-banner"
-              >
-                <p class="font-medium text-foreground">
-                  {{ _t('Built-in role: UI tree is optional') }}
-                </p>
-                <p class="mt-1 text-foreground/80">
-                  {{
-                    _t(
-                      'This system role typically grants access through Data rules rather than menu checks. Review Data rules if needed, or check menus here for day-to-day UI visibility.'
-                    )
-                  }}
-                </p>
-                <button
-                  type="button"
-                  class="mt-2 inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
-                  data-testid="role-form-ui-access-open-data-rules"
-                  @click="openDataRulesTab"
-                >
-                  {{ _t('Open Data rules') }}
-                </button>
-              </div>
-              <div
-                v-else-if="uiAccessBannerKind(formData) === 'empty_with_bypass'"
+                v-if="uiAccessBannerKind(formData) === 'empty_with_bypass'"
                 class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
                 role="status"
                 data-testid="role-form-ui-access-bypass-banner"
               >
                 <p class="font-medium text-foreground">
-                  {{ _t('No menus checked; Data rules may still apply') }}
+                  {{ _t('No UI resource grants; Service permissions may still apply') }}
                 </p>
                 <p class="mt-1 text-foreground/80">
                   {{
                     _t(
-                      'This role has no UI tree grants, but record/field/method or UI Resource Detail rules are present and can still grant access. Open Data rules to review, or check menus here for day-to-day UI visibility.'
+                      'This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Service Permissions to review, or select a menu here to turn on UI access switches.'
                     )
                   }}
                 </p>
@@ -269,8 +108,68 @@ SPDX-License-Identifier: Apache-2.0
                   data-testid="role-form-ui-access-open-data-rules"
                   @click="openDataRulesTab"
                 >
-                  {{ _t('Open Data rules') }}
+                  {{ _t('Open Service Permissions') }}
                 </button>
+              </div>
+              <div
+                v-else-if="uiAccessBannerKind(formData) === 'empty_with_ui_grants'"
+                class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+                role="status"
+                data-testid="role-form-ui-access-ui-grants-banner"
+              >
+                <p class="font-medium text-foreground">
+                  {{ _t('No menus checked; UI resource grants may still apply') }}
+                </p>
+                <p class="mt-1 text-foreground/80">
+                  {{
+                    _t(
+                      'This role has UI resource grants editable on this tree. Select a menu to review switches, or open Access Rules → UI Resources for the cross-role ledger.'
+                    )
+                  }}
+                </p>
+                <button
+                  type="button"
+                  class="mt-2 inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                  data-testid="role-form-ui-access-open-ui-grants"
+                  @click="openUiResourceGrants"
+                >
+                  {{ _t('Open UI resource grants') }}
+                </button>
+              </div>
+              <div
+                v-else-if="uiAccessBannerKind(formData) === 'empty_with_bypass_and_ui_grants'"
+                class="mb-3 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm"
+                role="status"
+                data-testid="role-form-ui-access-bypass-ui-grants-banner"
+              >
+                <p class="font-medium text-foreground">
+                  {{ _t('No menus checked; Service permissions or UI resource grants may still apply') }}
+                </p>
+                <p class="mt-1 text-foreground/80">
+                  {{
+                    _t(
+                      'This role has service permissions or UI resource grants. Review those grants, or select a menu here to turn on UI access switches.'
+                    )
+                  }}
+                </p>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                    data-testid="role-form-ui-access-open-data-rules"
+                    @click="openDataRulesTab"
+                  >
+                    {{ _t('Open Service Permissions') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+                    data-testid="role-form-ui-access-open-ui-grants"
+                    @click="openUiResourceGrants"
+                  >
+                    {{ _t('Open UI resource grants') }}
+                  </button>
+                </div>
               </div>
               <div
                 v-else-if="uiAccessBannerKind(formData) === 'empty'"
@@ -279,136 +178,155 @@ SPDX-License-Identifier: Apache-2.0
                 data-testid="role-form-ui-access-empty-banner"
               >
                 <p class="font-medium text-foreground">
-                  {{ _t('No menus checked in this tree') }}
+                  {{ _t('No UI resource grants in this tree') }}
                 </p>
                 <p class="mt-1 text-foreground/80">
                   {{
                     _t(
-                      'Check menus and actions this role should see. Until something is checked, the UI tree does not grant menu or action visibility.'
+                      'Select Global, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility.'
                     )
                   }}
                 </p>
               </div>
-              <p v-else class="mb-3 text-sm leading-relaxed text-foreground/70">
-                {{
-                  _t(
-                    'Check menus and actions this role can open. Checking a resource also allows the related service calls listed under Requires. Use Data rules for record/field access, or UI Resource Details only as a manual override.'
-                  )
-                }}
-              </p>
-              <p class="mb-2 text-sm leading-relaxed text-foreground/70">
-                {{ _t('Click a node label to inspect Requires → derived RPCs (checkbox still controls the grant).') }}
-              </p>
-              <ChoyManyToManyIdsTreeField
-                :store="store"
-                prop="AccessUiResourceIds"
-                :label="_t('Accessible UI Resources')"
-                :lazy="false"
-                :max-depth="0"
-                children-field="Childs"
-                :root-condition="{
-                  And: [
-                    ['Type', '=', 'MENU'],
-                    ['ParentId', 'is', null],
-                  ],
-                }"
-                :fields="['Type', 'Requires']"
-                :default-expand-all="false"
-                :check-strictly="false"
-              >
-                <template #node="{ row, label }">
-                  <button
-                    type="button"
-                    class="rfv-ui-resource-node inline-flex items-center gap-1.5 cursor-pointer rounded px-1 m-0 border-0 bg-transparent font-[inherit] text-inherit leading-[inherit] text-start"
-                    :class="{ 'is-inspected bg-primary/10 text-primary': isInspectedUiResourceRow(inspectedUiResourceId, row) }"
-                    @click.stop="inspectUiResource(row)"
-                  >
-                    <component
-                      :is="resolveUiResourceTypeIcon(row?.Type)"
-                      class="size-3.5 shrink-0 text-foreground/60"
-                      aria-hidden="true"
-                    />
-                    <span class="rfv-ui-resource-node__label">{{ resolveUiResourceLabel(row, label) }}</span>
-                  </button>
-                </template>
-              </ChoyManyToManyIdsTreeField>
-              <div
-                v-if="inspectedUiResource"
-                class="rfv-ui-requires mt-3 rounded-md border border-border bg-background px-3 py-2.5"
-              >
-                <div class="rfv-ui-requires__title mb-1.5 text-[13px] font-semibold">
-                  {{ _t('Requires → derived Method RPCs') }}
-                  <span class="rfv-ui-requires__resource ms-2 font-medium text-foreground">{{
-                    inspectedUiResourceLabel
-                  }}</span>
-                </div>
-                <p class="mb-2 text-sm leading-relaxed text-foreground/70">
+              <template v-if="uiAccessPaneMounted">
+                <RoleUiAccessField :store="store" />
+                <p
+                  class="mt-2 text-sm leading-relaxed text-foreground/70"
+                  data-testid="role-ui-access-hint"
+                >
                   {{
                     _t(
-                      'When this resource is granted, these service calls are allowed unless a Method Access deny blocks them. Record and field rules are not derived from the UI tree.'
+                      'Explicit deny stays on Access Rules → UI Resources.',
                     )
                   }}
                 </p>
-                <ul
-                  v-if="inspectedRequires.length > 0"
-                  class="rfv-ui-requires__list m-0 list-disc ps-[18px] text-[13px] leading-relaxed"
-                >
-                  <li v-for="req in inspectedRequires" :key="req">
-                    <code>{{ req }}</code>
-                  </li>
-                </ul>
-                <p v-else class="rfv-ui-requires__empty m-0 text-[13px] text-foreground/70">
-                  {{ _t('No Requires on this resource — granting it does not derive Method access.') }}
-                </p>
-              </div>
+              </template>
             </ChoyTab>
+            <ChoyTab :label="_t('Service Permissions')" value="advanced" :force-mount="dataRulesPaneMounted">
+              <template v-if="dataRulesPaneMounted">
+                <RoleDataRulesField :store="store" />
+                <p
+                  class="mt-2 text-sm leading-relaxed text-foreground/70"
+                  data-testid="role-data-rules-deny-hint"
+                >
+                  {{ _t('Record, field, and method grants are deny-by-default.') }}
+                </p>
+              </template>
+            </ChoyTab>
+            <ChoyFormAuditTab :store="store" data-testid="role-form-audit-tab" />
           </ChoyTabs>
+          <div
+            v-if="workspaceActive()"
+            data-testid="role-tree-workspace-spacer"
+            aria-hidden="true"
+          />
         </ChoySection>
       </div>
     </template>
   </ChoyFormView>
+  <ChoyDialog :open="wizardOpen" @update:open="onWizardOpenChange">
+    <ChoyDialogContent class="max-w-lg" data-testid="role-authz-save-wizard">
+      <ChoyDialogHeader>
+        <ChoyDialogTitle>{{ _t('Permissions are incomplete') }}</ChoyDialogTitle>
+      </ChoyDialogHeader>
+      <div class="space-y-3 text-sm leading-relaxed">
+        <p class="text-foreground/80">
+          {{ _t('Checked features still depend on the items below.') }}
+        </p>
+        <div v-for="group in missingUiGroups" :key="group.type || 'other'">
+          <p class="font-medium">{{ missingUiGroupTitle(group.type) }}</p>
+          <ul class="mt-1 list-disc ps-5">
+            <li v-for="item in group.items" :key="item.resourceId">{{ item.name }}</li>
+          </ul>
+        </div>
+        <div v-if="wizardAnalysis?.missingMethods.length">
+          <p class="font-medium">{{ _t('Missing methods') }}</p>
+          <ul class="mt-1 list-disc ps-5">
+            <li v-for="item in wizardAnalysis.missingMethods" :key="item.requireKey">
+              <code>{{ item.requireKey }}</code>
+            </li>
+          </ul>
+        </div>
+        <div v-if="wizardAnalysis?.methodConflicts.length">
+          <p class="font-medium">{{ _t('Methods already denied') }}</p>
+          <p class="mt-1 text-foreground/70">
+            {{ _t('Completing will not change these denies.') }}
+          </p>
+          <ul class="mt-1 list-disc ps-5">
+            <li v-for="item in wizardAnalysis.methodConflicts" :key="item.requireKey">
+              <code>{{ item.requireKey }}</code>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <ChoyDialogFooter class="mt-3">
+        <button
+          type="button"
+          class="inline-flex items-center rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium hover:bg-muted"
+          data-testid="role-authz-save-wizard-skip"
+          @click="resolveWizard('save')"
+        >
+          {{ _t('Save without completing') }}
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+          data-testid="role-authz-save-wizard-apply"
+          @click="resolveWizard('apply')"
+        >
+          {{ _t('Complete and save') }}
+        </button>
+      </ChoyDialogFooter>
+    </ChoyDialogContent>
+  </ChoyDialog>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, defineComponent, h, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { computed, defineAsyncComponent, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
 import { roleActions } from './role_actions';
 
-import { CircleHelp, GitBranch, Menu, Settings } from 'lucide-vue-next';
-
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
-import { useI18n } from 'vue-i18n';
 import {
   ChoyBooleanField,
-  ChoyCollapsible,
+  ChoyDialog,
+  ChoyDialogContent,
+  ChoyDialogFooter,
+  ChoyDialogHeader,
+  ChoyDialogTitle,
   ChoySection,
   ChoyFormSheetHeader,
   ChoyCol,
+  ChoyFormAuditTab,
   ChoyFormView,
   ChoyGrid,
-  ChoyJsonField,
   ChoyManyToManyField,
-  ChoyOneToManyField,
-  ChoySelectionField,
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
-  ChoyManyToOneIdField,
-  ChoyManyToManyIdsTreeField,
 } from '@/web';
+import type { FormSubmitHandler } from '@/web/web/components/view/formViewTypes';
 import type { ChoyViewMode as ViewMode } from '@/web';
-import { createTranslate, translateTerm } from '@/web/web/i18n';
-import type { TermReference } from '@/core/service/i18n';
-import {
-  selectInspectedUiResource,
-  getInspectedUiResourceId,
-  getInspectedUiResourceRequires,
-  isInspectedUiResourceRow,
-} from '@/auth/web/views/role_ui_requires_explain';
+import { createTranslate } from '@/web/web/i18n';
 import { resolveRoleUiAccessBanner } from '@/auth/web/views/role_ui_access_banner';
+import { registerFieldPath, unregisterFieldPath } from '@/web/web/query/utils/registry/field';
+import RoleDataRulesField from './RoleDataRulesField.vue';
+import RoleUiAccessField from './RoleUiAccessField.vue';
+import RoleGrantUsersField from './RoleGrantUsersField.vue';
+import { useFormTreeWorkspace } from './useFormTreeWorkspace';
+import {
+  analysisFromSaveAuthzResp,
+  analysisNeedsWizard,
+  groupMissingUiByType,
+  roleSaveAuthzValues,
+  type MissingUiResourceType,
+  type RoleAuthzSaveAnalysis,
+  type SaveRoleAuthzClientResp,
+} from './role_authz_save_wizard';
+import { formCreateSuccessPath } from '@/web/web/composables/useFormViewSubmit';
 
 defineOptions({ name: 'RoleFormView', inheritAttrs: true });
 const { _t } = createTranslate('auth', { scope: 'web/views/RoleFormView' });
@@ -447,14 +365,81 @@ const props = defineProps<{
 const store = resolvePageStore(props.store, 'RoleFormView');
 const { recordId, viewMode } = props;
 const route = useRoute();
+const router = useRouter();
 const { canAction } = usePermission();
-const composer = useI18n({ useScope: 'global' });
 
-/** Existing-record browse of IsSystem: pending until known (fail closed for system locks). */
-const systemLookup = ref<'pending' | 'ready'>('pending');
-const loadedIsSystem = ref(false);
+/**
+ * Heavy tabs mount on first visit. Keep these collections on Browse/Save so
+ * banners and later pane mounts still see the same Role payload.
+ */
+const HEAVY_TAB_COMPANION_PATHS = [
+  'RecordRules.Id',
+  'RecordRules.Kind',
+  'RecordRules.Condition',
+  'RecordRules.PermRead',
+  'RecordRules.PermWrite',
+  'RecordRules.PermCreate',
+  'RecordRules.PermDelete',
+  'RecordRules.MetaApplicationId',
+  'RecordRules.MetaModelId',
+  'FieldRules.Id',
+  'FieldRules.MetaFieldId',
+  'FieldRules.MetaFieldId.DisplayName',
+  'FieldRules.Op',
+  'FieldRules.Allow',
+  'FieldRules.MetaApplicationId',
+  'FieldRules.MetaModelId',
+  'MethodAccesses.Id',
+  'MethodAccesses.MetaServiceId',
+  'MethodAccesses.MetaServiceId.DisplayName',
+  'MethodAccesses.Allow',
+  'MethodAccesses.MetaApplicationId',
+  'MethodAccesses.MetaModelId',
+  'AccessUiResourceIds',
+  'UiResources.Id',
+  'UiResources.Allow',
+  'UiResources.MetaApplicationId',
+  'UiResources.MetaUiResourceId',
+  'IsBuiltIn',
+] as const;
+let registeredHeavyTabStoreId = '';
+/** Drop companion Browse paths registered for deferred Role form tabs. */
+function unregisterHeavyTabCompanions(storeId: string) {
+  for (const path of HEAVY_TAB_COMPANION_PATHS) {
+    unregisterFieldPath(storeId, path);
+  }
+}
+/** Register deferred-tab companion paths on the current form store. */
+function syncHeavyTabCompanionRegistration() {
+  const nextStoreId = String((store as { storeId?: string } | undefined)?.storeId || '').trim();
+  if (registeredHeavyTabStoreId === nextStoreId) return;
+  if (registeredHeavyTabStoreId) {
+    unregisterHeavyTabCompanions(registeredHeavyTabStoreId);
+    registeredHeavyTabStoreId = '';
+  }
+  if (!nextStoreId) return;
+  for (const path of HEAVY_TAB_COMPANION_PATHS) {
+    registerFieldPath(nextStoreId, path, { companion: true });
+  }
+  registeredHeavyTabStoreId = nextStoreId;
+}
+syncHeavyTabCompanionRegistration();
+watch(
+  () => (store as { storeId?: string } | undefined)?.storeId,
+  () => {
+    syncHeavyTabCompanionRegistration();
+  },
+);
+onBeforeUnmount(() => {
+  if (registeredHeavyTabStoreId) {
+    unregisterHeavyTabCompanions(registeredHeavyTabStoreId);
+    registeredHeavyTabStoreId = '';
+  }
+});
+
+/** Form draft from ChoyFormView; IsBuiltIn comes from the main Browse companion. */
+const formDraft = ref<Record<string, unknown>>({});
 const formControllerMode = ref<ViewMode | undefined>(undefined);
-let browseSeq = 0;
 
 function onFormModeChange(payload: { mode: ViewMode }) {
   formControllerMode.value = payload.mode;
@@ -466,35 +451,36 @@ const existingRecordId = computed(() => {
   return id;
 });
 
-async function refreshSystemFlag() {
-  const id = existingRecordId.value;
-  const seq = ++browseSeq;
-  if (!id) {
-    systemLookup.value = 'ready';
-    loadedIsSystem.value = false;
-    return;
+/** Keep Id/IsBuiltIn from the form draft; return Id for a template bind. */
+function bindFormDraft(formData: unknown): string {
+  const row = formData && typeof formData === 'object' ? (formData as Record<string, unknown>) : {};
+  const next = {
+    Id: row.Id,
+    IsBuiltIn: row.IsBuiltIn,
+  };
+  const prev = formDraft.value;
+  if (prev.Id !== next.Id || prev.IsBuiltIn !== next.IsBuiltIn) {
+    formDraft.value = next;
   }
-  systemLookup.value = 'pending';
-  loadedIsSystem.value = false;
-  try {
-    const row = (await store.Browse(id, ['Id', 'IsSystem'])) as Partial<Role> | null;
-    if (seq !== browseSeq) return;
-    loadedIsSystem.value = row?.IsSystem === true;
-    systemLookup.value = 'ready';
-  } catch {
-    if (seq !== browseSeq) return;
-    systemLookup.value = 'pending';
-    loadedIsSystem.value = false;
-  }
+  return String(next.Id ?? '').trim();
 }
 
-watch(
-  () => [props.recordId, route.params.id, props.viewMode] as const,
-  () => {
-    void refreshSystemFlag();
-  },
-  { immediate: true },
-);
+const draftMatchesRecord = computed(() => {
+  const id = existingRecordId.value;
+  if (!id) return false;
+  const draftId = String(formDraft.value.Id ?? '').trim();
+  return !draftId || draftId === id;
+});
+
+/** Existing-record IsBuiltIn: pending until the main form draft carries a boolean. */
+const systemLookup = computed<'pending' | 'ready'>(() => {
+  if (!existingRecordId.value) return 'ready';
+  if (!draftMatchesRecord.value) return 'pending';
+  const flag = formDraft.value.IsBuiltIn;
+  return flag === true || flag === false ? 'ready' : 'pending';
+});
+
+const loadedIsBuiltIn = computed(() => formDraft.value.IsBuiltIn === true && draftMatchesRecord.value);
 
 const effectiveFormMode = computed<ViewMode>(
   () => formControllerMode.value ?? (viewMode as ViewMode | undefined) ?? 'display',
@@ -505,20 +491,22 @@ const lockSystemRole = computed(() => {
   if (effectiveFormMode.value === 'create') return false;
   if (!existingRecordId.value) return false;
   if (systemLookup.value !== 'ready') return true;
-  return loadedIsSystem.value;
+  return loadedIsBuiltIn.value;
 });
 
+
 /**
- * Built-in chip next to Name; only after Browse confirms a stored built-in role.
- * Pending/failed lookup keeps the chip hidden (lock stays fail-closed separately).
- * Create/copy drafts exclude create so they do not inherit source IsSystem chrome.
+ * Built-in chip next to Name; only after the form draft confirms a stored built-in role.
+ * Pending lookup keeps the chip hidden (lock stays fail-closed separately).
+ * Create/copy drafts exclude create so they do not inherit source IsBuiltIn chrome.
  */
 const showBuiltInBadge = computed(
   () =>
     systemLookup.value === 'ready' &&
-    loadedIsSystem.value &&
+    loadedIsBuiltIn.value &&
     effectiveFormMode.value !== 'create',
 );
+
 
 function canRoleFormAction(actionId: string | undefined): boolean {
   if (!canAction(actionId)) return false;
@@ -526,64 +514,48 @@ function canRoleFormAction(actionId: string | undefined): boolean {
   return true;
 }
 
-type UiResourceRow = {
-  Title?: string;
-  TitleText?: TermReference | null;
-  Name?: string;
-  Id?: string;
-};
-
-function resolveUiResourceLabel(row?: UiResourceRow, label?: string) {
-  const fallback = String(label || row?.Title || row?.Name || row?.Id || '');
-  return translateTerm(composer, row?.TitleText ?? undefined, fallback);
-}
-
-/**
- * Resolve the icon used for a UI resource node.
- */
-function resolveUiResourceTypeIcon(type?: string) {
-  switch (type) {
-    case 'MENU':
-      return Menu;
-    case 'ROUTE':
-      return GitBranch;
-    case 'ACTION':
-      return Settings;
-    default:
-      return CircleHelp;
-  }
-}
-
-const inspectedUiResource = ref<Record<string, any> | null>(null);
-
-const inspectedUiResourceId = computed(() => getInspectedUiResourceId(inspectedUiResource.value));
-
-const inspectedUiResourceLabel = computed(() =>
-  resolveUiResourceLabel(inspectedUiResource.value as UiResourceRow | undefined),
+/** Existing roles open on Users; create/copy drafts open on UI Permissions. */
+const activeTab = ref(
+  (viewMode as ViewMode | undefined) === 'create' || !existingRecordId.value
+    ? 'ui_permissions'
+    : 'users',
 );
-
-const inspectedRequires = computed(() => getInspectedUiResourceRequires(inspectedUiResource.value));
-
-function inspectUiResource(row: any) {
-  inspectedUiResource.value = selectInspectedUiResource(row);
+/** Keep the data-rules pane after the first visit so leaf selection survives tab switches. */
+const dataRulesPaneMounted = ref(false);
+/** Keep the UI-access pane after the first visit so menu selection survives tab switches. */
+const uiAccessPaneMounted = ref(activeTab.value === 'ui_permissions');
+/** Mount a heavy tab the first time it becomes active. */
+function rememberHeavyTab(tab: string): void {
+  if (tab === 'advanced') dataRulesPaneMounted.value = true;
+  if (tab === 'ui_permissions') uiAccessPaneMounted.value = true;
 }
+const sheetEl = ref<HTMLElement | null>(null);
+const TREE_WORKSPACE_TABS = new Set(['users', 'advanced', 'ui_permissions']);
+const { workspaceActive, scheduleTreeWorkspaceHeight } = useFormTreeWorkspace({
+  sheetEl,
+  activeTab,
+  workspaceTabs: TREE_WORKSPACE_TABS,
+  layoutClassNames: [
+    'role-grant-users-field__layout',
+    'role-data-rules-field__layout',
+    'role-ui-access-field__layout',
+  ],
+  hintTestIds: ['role-data-rules-deny-hint', 'role-ui-access-hint'],
+  spacerTestId: 'role-tree-workspace-spacer',
+});
 
-/** New RecordRule rows default to grant (RoleId is always this role via O2M inverse). */
-const defaultRecordRule: Record<string, any> = { Kind: 'grant' };
+watch(activeTab, (tab) => {
+  rememberHeavyTab(String(tab || ''));
+  scheduleTreeWorkspaceHeight();
+});
 
-/** New MethodAccess rows default to allow (deny is an explicit brake). */
-const defaultMethodAccess: Record<string, any> = { Mode: 'allow' };
-
-const activeTab = ref('users');
-const advancedPanels = ref('');
-
-/** Empty-tree / data-rule bypass banner for the UI Resource Access tab. */
+/** Empty-tree / service-permission / UI-grant banner for the UI Permissions tab. */
 function uiAccessBannerKind(formData: Record<string, unknown> | undefined) {
-  // Wait for IsSystem browse on existing records so built-ins never flash empty/bypass.
+  // Wait for IsBuiltIn on the main form draft so built-ins never flash empty/bypass.
   if (existingRecordId.value && systemLookup.value === 'pending') return 'none';
-  // Copy/create drafts are not stored built-ins even if Browse still holds source IsSystem.
+  // Copy/create drafts are not stored built-ins even if the source draft still has IsBuiltIn.
   const isStoredSystem =
-    loadedIsSystem.value && effectiveFormMode.value !== 'create';
+    loadedIsBuiltIn.value && effectiveFormMode.value !== 'create';
   return resolveRoleUiAccessBanner({
     accessUiResourceIds: formData?.AccessUiResourceIds,
     recordRules: formData?.RecordRules,
@@ -594,34 +566,110 @@ function uiAccessBannerKind(formData: Record<string, unknown> | undefined) {
   });
 }
 
-function onAdvancedOpen(name: string, open: boolean) {
-  advancedPanels.value = open ? name : advancedPanels.value === name ? '' : advancedPanels.value;
-}
-
-function toggleAdvancedPanel(name: string) {
-  advancedPanels.value = advancedPanels.value === name ? '' : name;
-}
-
 function openDataRulesTab() {
   activeTab.value = 'advanced';
-  advancedPanels.value = '';
 }
 
+function openUiResourceGrants() {
+  void router.push('/auth/ui-resource-grants');
+}
+
+const formViewRef = ref<{
+  syncAfterExternalSave?: (id?: string, saved?: Record<string, unknown> | null) => Promise<void>;
+} | null>(null);
+const wizardOpen = ref(false);
+const wizardAnalysis = ref<RoleAuthzSaveAnalysis | null>(null);
+const missingUiGroups = computed(() => groupMissingUiByType(wizardAnalysis.value?.missingUi));
+let wizardWait: ((choice: 'apply' | 'save' | 'cancel') => void) | null = null;
+
+function missingUiGroupTitle(type: MissingUiResourceType): string {
+  if (type === 'MENU') return _t('Missing menus');
+  if (type === 'ROUTE') return _t('Missing routes');
+  if (type === 'ACTION') return _t('Missing actions');
+  return _t('Missing menus, routes, or actions');
+}
+
+function resolveWizard(choice: 'apply' | 'save' | 'cancel') {
+  wizardOpen.value = false;
+  const wait = wizardWait;
+  wizardWait = null;
+  wait?.(choice);
+}
+
+function onWizardOpenChange(open: boolean) {
+  wizardOpen.value = open;
+  if (!open && wizardWait) resolveWizard('cancel');
+}
+
+function askWizard(analysis: RoleAuthzSaveAnalysis): Promise<'apply' | 'save' | 'cancel'> {
+  wizardAnalysis.value = analysis;
+  wizardOpen.value = true;
+  return new Promise((resolve) => {
+    wizardWait = resolve;
+  });
+}
+
+async function callSaveAuthz(
+  draft: Record<string, unknown>,
+  gapAction?: 'complete' | 'keep',
+): Promise<SaveRoleAuthzClientResp> {
+  const id = String(draft?.Id || recordId || route.params.id || '').trim();
+  const payload: Record<string, unknown> = {
+    Values: roleSaveAuthzValues(draft),
+  };
+  if (id && id !== 'new') payload.Id = id;
+  if (gapAction) payload.GapAction = gapAction;
+  return (await (store as any).SaveAuthz(payload)) as SaveRoleAuthzClientResp;
+}
+
+async function syncSavedRole(record: Record<string, unknown> | undefined, mode: 'create' | 'edit') {
+  const id = String(record?.Id || '').trim();
+  if (!id) return record || null;
+  await formViewRef.value?.syncAfterExternalSave?.(id, record || null);
+  if (mode === 'create') {
+    const currentRoute = route;
+    const newPath = formCreateSuccessPath(currentRoute.path, id, String(currentRoute.params.id || ''));
+    if (newPath && newPath !== currentRoute.path) {
+      await router.replace(newPath);
+    }
+  }
+  return record || null;
+}
+
+/** Save-time wizard: backend SaveAuthz reports gaps; complete/keep are confirmed here. */
+const onRoleSubmit: FormSubmitHandler<Role> = async (ctx) => {
+  const draft = ctx.formData as Record<string, any>;
+  let resp = await callSaveAuthz(draft);
+  if (String(resp?.Status || '') === 'incomplete') {
+    const analysis = analysisFromSaveAuthzResp(resp);
+    if (analysisNeedsWizard(analysis)) {
+      const choice = await askWizard(analysis);
+      if (choice === 'cancel') return { handled: true, skipSuccessMessage: true };
+      resp = await callSaveAuthz(draft, choice === 'apply' ? 'complete' : 'keep');
+    }
+  }
+  if (String(resp?.Status || '') !== 'saved') {
+    throw new Error('Role.SaveAuthz did not save the role');
+  }
+  const record = await syncSavedRole(resp.Role, ctx.mode);
+  return { handled: true, record };
+};
+
 defineExpose({
-  inspectUiResource,
-  inspectedUiResource,
-  inspectedUiResourceId,
-  inspectedUiResourceLabel,
-  inspectedRequires,
   activeTab,
-  advancedPanels,
   openDataRulesTab,
-  toggleAdvancedPanel,
-  onAdvancedOpen,
+  openUiResourceGrants,
   lockSystemRole,
   showBuiltInBadge,
-  resolveUiResourceTypeIcon,
-  resolveUiResourceLabel,
   uiAccessBannerKind,
 });
 </script>
+
+<style scoped>
+.role-form-tabs--workspace.choy-tabs[data-variant='line'] :deep([data-slot='tabs-list'].choy-tabs__list--line) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background-color: var(--color-card);
+}
+</style>

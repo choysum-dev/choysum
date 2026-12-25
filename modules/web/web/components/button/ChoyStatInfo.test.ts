@@ -20,6 +20,11 @@ describe('statInfoHelpers', () => {
     expect(resolveStatDisplayValue({ relationValue: [] })).toBe(0);
   });
 
+  test('uses a numeric field value when value is absent', () => {
+    expect(resolveStatDisplayValue({ relationValue: 12 })).toBe(12);
+    expect(resolveStatDisplayValue({ relationValue: 0 })).toBe(0);
+  });
+
   test('falls back to blank (not 0) when unloaded', () => {
     expect(resolveStatDisplayValue({})).toBe('');
     expect(resolveStatDisplayValue({ relationValue: null })).toBe('');

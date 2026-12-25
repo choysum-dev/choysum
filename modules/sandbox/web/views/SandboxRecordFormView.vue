@@ -68,6 +68,21 @@ SPDX-License-Identifier: Apache-2.0
       Use :span="12" for full-bleed; object span for custom bands; :responsive="false" to freeze.
       Label gutter is per ChoyCol (contents + max-content); keep one field per Col for 421 demos.
     -->
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+    <div data-testid="sandbox-record-form-identity">
+      <ChoyFormSheetHeader>
+        <template #title>
+          <ChoyVarcharField
+            :store="store"
+            prop="Title"
+            hide-label
+            hide-help
+            :show-word-limit="false"
+            fit-width
+          />
+        </template>
+      </ChoyFormSheetHeader>
+    </div>
     <ChoySection :title="_t('Identity')">
       <ChoyGrid>
         <ChoyCol>
@@ -285,19 +300,38 @@ SPDX-License-Identifier: Apache-2.0
       </ChoyGrid>
     </ChoySection>
 
-    <ChoySection :title="_t('Lines')">
+    <aside
+      class="mt-8 rounded-md border border-border bg-muted/40 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground"
+      data-testid="sandbox-onchange-hint"
+    >
+      {{
+        _t(
+          'Onchange: Active/State warn → toast; State disables Progress statusbar clicks (options stay visible); Currency/Category rewrite values; negative Int Value → field error; Line Quantity silently clamps to 1…999 (no toast).',
+        )
+      }}
+    </aside>
+    <ChoySection>
       <div class="flex flex-col gap-4">
         <SandboxLinesVirtTools :store="store" />
         <ChoyTabs v-model="linesTab">
-          <ChoyTab :label="_t('Lines (table)')" value="lines-table">
-            <ChoyOneToManyField :store="store" prop="Lines" hide-label>
+          <ChoyTab :label="_t('Lines (table)')" value="lines-table" data-testid="sandbox-record-form-lines-table-tab">
+            <ChoyOneToManyField
+              :store="store"
+              prop="Lines"
+              hide-label
+              :default-record="defaultLineRecord"
+              :form-view="SandboxLineFormView"
+              :create-dialog-title="_t('New Line')"
+              :edit-dialog-title="_t('Edit Line')"
+              :display-dialog-title="_t('View Line')"
+            >
               <ChoyVarcharField :store="store" prop="Lines.Name" />
               <ChoyIntField :store="store" prop="Lines.Quantity" />
               <ChoySelectionField :store="store" prop="Lines.State" />
               <ChoyIntField :store="store" prop="Lines.Sequence" />
             </ChoyOneToManyField>
           </ChoyTab>
-          <ChoyTab :label="_t('Lines (kanban)')" value="lines-kanban">
+          <ChoyTab :label="_t('Lines (kanban)')" value="lines-kanban" data-testid="sandbox-record-form-lines-kanban-tab">
             <ChoyOneToManyKanbanField
               :store="store"
               prop="Lines"
@@ -323,20 +357,11 @@ SPDX-License-Identifier: Apache-2.0
               </template>
             </ChoyOneToManyKanbanField>
           </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="sandbox-record-form-audit-tab" />
         </ChoyTabs>
       </div>
     </ChoySection>
-
-    <aside
-      class="mt-8 rounded-md border border-border bg-muted/40 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground"
-      data-testid="sandbox-onchange-hint"
-    >
-      {{
-        _t(
-          'Onchange: Active/State warn → toast; State disables Progress statusbar clicks (options stay visible); Currency/Category rewrite values; negative Int Value → field error; Line Quantity silently clamps to 1…999 (no toast).',
-        )
-      }}
-    </aside>
+    </div>
 
     <template #footer>
       <ChoyComments :store="store" prop="Comments" />
@@ -371,6 +396,8 @@ import {
   ChoyDateField,
   ChoyDatetimeField,
   ChoyDecimalField,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyHtmlField,

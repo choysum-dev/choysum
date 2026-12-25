@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { getRouteActionsFromMeta } from '@/core/web/resource';
+import { getResourceDeclaration, getRouteActionsFromMeta } from '@/core/web/resource';
 import { appRoutes } from '../route/routes';
 import { fieldRuleActions } from './role_field_rule_actions';
 import { methodAccessActions } from './role_method_access_actions';
@@ -16,12 +16,21 @@ import {
   tokenFormActionIds,
 } from './token_actions';
 import { userActions, userSetPasswordAction } from './user_actions';
+import { userRoleActions } from './user_role_actions';
 
 test('auth view action wiring: defineModelActions yields ids for User', () => {
   expect(userActions.create).toBeTruthy();
   expect(userActions.delete).toBeTruthy();
   expect(userActions.edit).toBeTruthy();
   expect(userActions.restore).toBe('auth.action.user_restore');
+  expect(getResourceDeclaration('auth.action.user_edit')?.defaultRoles).toEqual(['auth.user']);
+});
+
+test('auth resource wiring: registered users get user list and detail routes', () => {
+  const byName = Object.fromEntries(appRoutes.map(route => [String(route.name), route]));
+  expect((byName.UserList?.meta as any)?.resource?.defaultRoles).toEqual(['auth.admin', 'auth.user']);
+  expect((byName.UserDetail?.meta as any)?.resource?.defaultRoles).toEqual(['auth.admin', 'auth.user']);
+  expect((byName.UserCreate?.meta as any)?.resource?.defaultRoles).toEqual(['auth.admin']);
 });
 
 test('auth view action wiring: defineModelActions yields ids for Role', () => {
@@ -140,6 +149,17 @@ test('auth resource wiring: soft-delete routes include restore', () => {
       restore: methodAccessActions.restore,
     },
     {
+      names: ['UserRoleList', 'UserRoleDetail', 'UserRoleCreate'],
+      actions: [
+        'auth.action.user_role_create',
+        'auth.action.user_role_edit',
+        'auth.action.user_role_delete',
+        'auth.action.user_role_restore',
+        'auth.action.user_role_copy',
+      ],
+      restore: userRoleActions.restore,
+    },
+    {
       names: ['UiResourceGrantList', 'UiResourceGrantDetail', 'UiResourceGrantCreate'],
       actions: [
         'auth.action.role_ui_resource_create',
@@ -166,6 +186,7 @@ test('auth resource wiring: soft-delete routes include restore', () => {
   expect(fieldRuleActions.restore).toBe('auth.action.role_field_rule_restore');
   expect(methodAccessActions.restore).toBe('auth.action.role_method_access_restore');
   expect(uiResourceGrantActions.restore).toBe('auth.action.role_ui_resource_restore');
+  expect(userRoleActions.restore).toBe('auth.action.user_role_restore');
   expect(getRouteActionsFromMeta(byName.SessionList?.meta as any)).not.toContain('auth.action.session_copy');
   expect(getRouteActionsFromMeta(byName.TokenList?.meta as any)).not.toContain('auth.action.token_copy');
 });

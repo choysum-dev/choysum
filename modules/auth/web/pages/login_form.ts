@@ -209,7 +209,7 @@ export async function runLoginSubmit(opts: {
   password: string;
   rememberMe: boolean;
   loginFailedMessage: string;
-  login: (username: string, password: string, csrf: string, device: string, rememberMe: boolean) => Promise<void>;
+  login: (username: string, password: string, rememberMe: boolean) => Promise<void>;
   setError: (message: string) => void;
 }): Promise<boolean> {
   if (opts.loading) return false;
@@ -219,7 +219,7 @@ export async function runLoginSubmit(opts: {
   if (!String(opts.username ?? '').trim() || !opts.password) return false;
   try {
     // Trim username only; password whitespace can be intentional.
-    await opts.login(String(opts.username).trim(), opts.password, '', '', opts.rememberMe);
+    await opts.login(String(opts.username).trim(), opts.password, opts.rememberMe);
     return true;
   } catch (err) {
     opts.setError(formatLoginError(err, opts.loginFailedMessage));

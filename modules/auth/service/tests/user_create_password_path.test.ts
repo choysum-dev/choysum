@@ -54,35 +54,34 @@ test('User.Create: password path seeds PasswordHash then finishes remaining colu
   });
 });
 
-test('User.Create: password path rejects CompanyIds entry outside enabled companies', async () => {
+test('User.Create: password path ignores writable CompanyIds and keeps computed grants', async () => {
   await withPermissionGraphBypass(async () => {
     const companyId = await mainCompanyId();
     expect(companyId).toBeTruthy();
     const outOfScope = uid('c_extra');
     const username = uid('pwscope_ids');
     const transport = clientTransportPasswordHash('secret1', username);
-    let err: unknown;
-    try {
-      await withContext({ activeCompanyId: companyId, enabledCompanyIds: [companyId] } as any, () =>
-        User.Create(
-          {
-            Username: username,
-            Email: `${username}@example.com`,
-            Password: transport,
-            FirstName: 'Extra',
-            LastName: 'Company',
-            CompanyId: companyId,
-            CompanyIds: [companyId, outOfScope],
-            IsActive: true,
-          } as any,
-          ['Id'] as any,
-        ),
-      );
-    } catch (e) {
-      err = e;
-    }
-    expect(err instanceof ChoysumError).toBe(true);
-    expect((err as ChoysumError).code).toBe('company_scope_violation');
+    const created = await withContext({ activeCompanyId: companyId, enabledCompanyIds: [companyId] } as any, () =>
+      User.Create(
+        {
+          Username: username,
+          Email: `${username}@example.com`,
+          Password: transport,
+          FirstName: 'Extra',
+          LastName: 'Company',
+          CompanyId: companyId,
+          CompanyIds: [companyId, outOfScope],
+          IsActive: true,
+        } as any,
+        ['Id'] as any,
+      ),
+    );
+    const id = String((created as any)?.Id || '').trim();
+    expect(id).toBeTruthy();
+    const row = await User.Browse(id, ['CompanyIds'] as any);
+    const ids = Array.isArray((row as any)?.CompanyIds) ? (row as any).CompanyIds.map(String) : [];
+    expect(ids.includes(companyId)).toBe(true);
+    expect(ids.includes(outOfScope)).toBe(false);
   });
 });
 

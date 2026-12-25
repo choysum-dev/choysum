@@ -1186,6 +1186,8 @@ func TestInjectMethodMetaAndEntryPolicy(t *testing.T) {
 }
 
 func TestEnforceMethodAccessShortCircuitsAndErrors(t *testing.T) {
+	loader.Global().RegisterProto("google/protobuf/struct.proto", googleProtobufStructProto)
+	loader.Global().RegisterProto("auth/check_method_access.proto", guardACLTestProto)
 	runtimeScope := newHelperScope(t.TempDir())
 	runtimeScope.cfg.Auth.Enabled = true
 	runtimeScope.cfg.Auth.GrpcMethodAccess = true

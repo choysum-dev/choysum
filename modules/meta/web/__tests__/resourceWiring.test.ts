@@ -66,20 +66,23 @@ test('meta resource wiring: Modules app root exposes Catalog leaf at /meta/modul
   expect(metaMenus[0]?.children?.[0]?.path).toBe('/meta/modules');
   expect(getResourceDeclaration('meta.menu.root')).toBeTruthy();
   expect(getResourceDeclaration('meta.menu.modules')?.requires).toEqual([
-    { kind: 'rpc', model: 'meta.MetaModuleCatalog' },
+    { kind: 'rpc', model: 'meta.MetaModuleCatalog', method: 'Search' },
   ]);
   expect(getResourceDeclaration('meta.route.module_catalog')?.requires).toEqual([
-    { kind: 'rpc', model: 'meta.MetaModuleCatalog' },
+    { kind: 'rpc', model: 'meta.MetaModuleCatalog', method: 'Search' },
+    { kind: 'rpc', model: 'meta.MetaModuleCatalog', method: 'Count' },
   ]);
   expect(getResourceDeclaration('meta.route.module_catalog_list')?.requires).toEqual([
-    { kind: 'rpc', model: 'meta.MetaModuleCatalog' },
+    { kind: 'rpc', model: 'meta.MetaModuleCatalog', method: 'Search' },
+    { kind: 'rpc', model: 'meta.MetaModuleCatalog', method: 'Count' },
   ]);
   expect(getResourceDeclaration('meta.route.module_show')?.requires).toEqual([
-    { kind: 'rpc', model: 'meta.MetaModuleCatalog' },
+    { kind: 'rpc', model: 'meta.MetaModuleCatalog', method: 'Search' },
+    { kind: 'rpc', model: 'meta.MetaModuleCatalog', method: 'Browse' },
   ]);
   expect(getResourceDeclaration('meta.route.module_operation')?.requires).toEqual([
-    { kind: 'rpc', model: 'meta.MetaModuleCatalog' },
-    { kind: 'rpc', model: 'meta.MetaModuleOperation' },
+    { kind: 'rpc', model: 'meta.MetaModuleCatalog', method: 'Search' },
+    { kind: 'rpc', model: 'meta.MetaModuleOperation', method: 'Browse' },
   ]);
   expect(getResourceDeclaration('meta.menu.module_board')).toBeUndefined();
   expect(getResourceDeclaration('meta.menu.module_list')).toBeUndefined();

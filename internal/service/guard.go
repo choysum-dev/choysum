@@ -11,16 +11,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/choysum-dev/choysum/internal/auth/methodaccess"
 	"github.com/choysum-dev/choysum/internal/jwtauth"
 	"github.com/choysum-dev/choysum/pkg/auth"
-	authgrpcclient "github.com/choysum-dev/choysum/pkg/auth/grpcclient"
 	"github.com/choysum-dev/choysum/pkg/grpc/client"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/oerrors"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/rs/xid"
-	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
@@ -321,41 +320,24 @@ func parseCheckMethodAccessResult(result any) (allowed bool, diag methodAccessDi
 }
 
 func (g serviceGuard) checkMethodAccess(ctx context.Context, runtimeScope scope.Scope, jsCtx map[string]interface{}, fullMethod string, companyID string) (bool, *jsengine.JsExecutionRouting, methodAccessDiagnostics, error) {
-	if g.hasGrpcMethod != nil && g.hasGrpcMethod("/auth.User/CheckMethodAccess") {
-		execCtx := scope.ContextWithScope(ctx, runtimeScope)
-		aclReq := &jsengine.JsRequest{
-			Id:      fmt.Sprintf("%s:acl", trace.SpanFromContext(ctx).SpanContext().SpanID().String()),
-			Service: "auth.User.CheckMethodAccess",
-			Context: jsCtx,
-			// Single Req envelope (CompanyId + ServiceFullName); matches auth.User.CheckMethodAccess.
-			Args: []any{map[string]any{
-				"CompanyId":        companyID,
-				"ServiceFullName":  fullMethod,
-			}},
-		}
-		aclResp, err := g.jsExecutor.Execute(execCtx, aclReq)
-		if err != nil {
-			return false, nil, methodAccessDiagnostics{}, err
-		}
-
-		allowed, diag, parseErr := parseCheckMethodAccessResult(aclResp.Result)
-		if parseErr != nil {
-			return false, nil, methodAccessDiagnostics{}, parseErr
-		}
-		if aclResp.Routing != nil {
-			routing := *aclResp.Routing
-			return allowed, &routing, diag, nil
-		}
-		return allowed, nil, diag, nil
+	var hasLocalMethod func() bool
+	if g.hasGrpcMethod != nil {
+		hasLocalMethod = func() bool { return g.hasGrpcMethod(methodaccess.FullMethod) }
 	}
-
-	decision, err := authgrpcclient.CheckMethodAccess(ctx, companyID, fullMethod)
+	result, err := methodaccess.Check(ctx, methodaccess.Options{
+		RuntimeScope:    runtimeScope,
+		JSExecutor:      g.jsExecutor,
+		HasLocalMethod:  hasLocalMethod,
+		JSCtx:           jsCtx,
+		CompanyID:       companyID,
+		ServiceFullName: fullMethod,
+	})
 	if err != nil {
 		return false, nil, methodAccessDiagnostics{}, err
 	}
-	return decision.Allowed, nil, methodAccessDiagnostics{
-		reason:     decision.Reason,
-		hitRuleIds: append([]string(nil), decision.HitRuleIds...),
+	return result.Allowed, result.Routing, methodAccessDiagnostics{
+		reason:     result.Reason,
+		hitRuleIds: append([]string(nil), result.HitRuleIds...),
 	}, nil
 }
 

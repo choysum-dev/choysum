@@ -9,6 +9,8 @@
 import { basicSetup } from 'codemirror';
 import { EditorView } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { tags } from '@lezer/highlight';
 import { json } from '@codemirror/lang-json';
 import { linter, lintGutter, type Diagnostic } from '@codemirror/lint';
 import {
@@ -41,12 +43,12 @@ export type MountJsonCodeMirrorOpts = {
 /** Product-light CM theme using CSS variables (avoid dark one-dark skin). */
 const choyJsonCmTheme = EditorView.theme({
   '&': {
-    fontSize: '13px',
+    fontSize: 'var(--choy-font-size-sm)',
     backgroundColor: 'transparent',
   },
   '.cm-content': {
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-    lineHeight: '1.375',
+    fontFamily: 'var(--choy-font-family-mono)',
+    lineHeight: '1.45',
     padding: '0.5rem 0.75rem',
     minHeight: '8rem',
     caretColor: 'var(--choy-color-foreground)',
@@ -71,6 +73,27 @@ const choyJsonCmTheme = EditorView.theme({
     backgroundColor: 'color-mix(in oklab, var(--choy-color-primary) 22%, transparent) !important',
   },
 });
+
+/** Same token mix as ChoyJsonField display (vue-json-pretty) syntax colors. */
+const choyJsonHighlightStyle = HighlightStyle.define([
+  { tag: tags.propertyName, color: 'var(--choy-color-muted-foreground)' },
+  {
+    tag: tags.string,
+    color: 'color-mix(in oklch, var(--choy-color-primary) 70%, var(--choy-color-foreground))',
+  },
+  {
+    tag: [tags.number, tags.bool],
+    color: 'color-mix(in oklch, var(--choy-color-info) 78%, var(--choy-color-foreground))',
+  },
+  {
+    tag: [tags.null, tags.lineComment, tags.blockComment],
+    color: 'var(--choy-color-muted-foreground)',
+  },
+  {
+    tag: [tags.brace, tags.squareBracket, tags.separator, tags.punctuation],
+    color: 'var(--choy-color-muted-foreground)',
+  },
+]);
 
 /** Lint source: JSON.parse + localized tip (no CM locale pack). */
 export function choyJsonParseLinter(translate: JsonLintTranslate) {
@@ -107,6 +130,7 @@ export function mountJsonCodeMirror(opts: MountJsonCodeMirrorOpts): JsonCodeMirr
   const extensions: unknown[] = [
     basicSetup,
     json(),
+    syntaxHighlighting(choyJsonHighlightStyle),
     lintGutter(),
     linter(choyJsonParseLinter(translate) as any),
     choyJsonCmTheme,

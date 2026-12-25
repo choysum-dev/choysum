@@ -259,6 +259,36 @@ func TestField_GetResolvedSpec(t *testing.T) {
 	})
 }
 
+func TestFieldIsSecret(t *testing.T) {
+	var nilField *Field
+	if nilField.IsSecret() {
+		t.Fatal("nil field")
+	}
+	if (&Field{Name: "Name"}).IsSecret() {
+		t.Fatal("missing spec")
+	}
+	secret := &Field{Name: "PasswordHash"}
+	if err := secret.SetResolvedSpec(&FieldResolvedSpec{
+		FieldName:  "PasswordHash",
+		Structural: FieldStructuralSpec{Name: "PasswordHash", Secret: ptr(true)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !secret.IsSecret() {
+		t.Fatal("expected secret")
+	}
+	plain := &Field{Name: "Username"}
+	if err := plain.SetResolvedSpec(&FieldResolvedSpec{
+		FieldName:  "Username",
+		Structural: FieldStructuralSpec{Name: "Username", Secret: ptr(false)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if plain.IsSecret() {
+		t.Fatal("secret false")
+	}
+}
+
 func ptr[T any](v T) *T {
 	return &v
 }

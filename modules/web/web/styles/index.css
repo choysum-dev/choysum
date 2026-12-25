@@ -582,8 +582,9 @@ html[dir='rtl'] .choy-message-panel.choy-message-panel[data-state='closed'] {
 }
 
 /*
- * Label row sizes to its text (max-content track contribution). width:100% would
- * cyclic-size against the grid area and defeat max-content on Col/standalone tracks.
+ * Label row sizes to its text (max-content track contribution) and stays one
+ * line until max-width. width:100% would cyclic-size against the grid area
+ * and defeat max-content on Col/standalone tracks.
  */
 [data-slot='field'].choy-field-base[data-orientation='horizontal'] .choy-field-base__label-row {
   min-width: 0;

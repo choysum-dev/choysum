@@ -200,7 +200,7 @@ func TestExportFieldNodeResolvedSpecBadRelationType(t *testing.T) {
 func TestDescribeFieldsJSONRoundTripFields(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedPartnerModelFields(t, runtimeScope.Session().DB)
-	h := New(Deps{RuntimeScope: runtimeScope})
+	h := New(withAllowACL(Deps{RuntimeScope: runtimeScope}))
 	ctx := authCtx(t)
 	resp, err := h.DescribeFields(ctx, &exportpb.DescribeFieldsRequest{Model: "partner.Partner"})
 	if err != nil {
@@ -221,6 +221,17 @@ func TestShouldSkipExportFieldEdgeCases(t *testing.T) {
 	}
 	if !shouldSkipExportField(&meta.Field{Name: "Payload", FieldType: "jsonb"}, false) {
 		t.Fatal("jsonb should skip")
+	}
+	secret := &meta.Field{Name: "PasswordHash", FieldType: "varchar"}
+	trueVal := true
+	if err := secret.SetResolvedSpec(&meta.FieldResolvedSpec{
+		FieldName:  "PasswordHash",
+		Structural: meta.FieldStructuralSpec{Name: "PasswordHash", FieldType: "varchar", Secret: &trueVal},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if !shouldSkipExportField(secret, false) {
+		t.Fatal("secret should skip export")
 	}
 }
 
@@ -292,7 +303,7 @@ func TestHubDescribeFieldsUnsupportedExportModel(t *testing.T) {
 	if err := db.Create(&meta.Field{Name: "Name", FieldType: "varchar", ModelId: model.Id, FieldString: "Name"}).Error; err != nil {
 		t.Fatal(err)
 	}
-	h := New(Deps{RuntimeScope: runtimeScope})
+	h := New(withAllowACL(Deps{RuntimeScope: runtimeScope}))
 	ctx := authCtx(t)
 	resp, err := h.DescribeFields(ctx, &exportpb.DescribeFieldsRequest{Model: "base.Currency"})
 	if err != nil {

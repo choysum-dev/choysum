@@ -49,7 +49,7 @@ const props = withDefaults(
     disabled?: boolean;
     /** When false, the button is not rendered (D9). */
     visible?: boolean;
-    /** Shown when neither `value` nor a relation array is available. Default blank. */
+    /** Shown when neither `value` nor a numeric/relation field is available. Default blank. */
     emptyValue?: number | string;
   }>(),
   {
@@ -71,7 +71,7 @@ const resolvedIcon = computed(() => {
   return icon ? markRaw(toRaw(icon as object)) : null;
 });
 
-// Optional relation binding for Array.length; never auto-registers into form fields (D7).
+// Optional field binding for a count or relation length; never auto-registers into form fields (D7).
 const relationBinding =
   props.store != null && props.prop != null
     ? useField<T, string, unknown>({ store: props.store, prop: String(props.prop), autoRegister: false })

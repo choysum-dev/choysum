@@ -19,10 +19,10 @@ import {
 const { _t: _tSetupRule } = createTranslate('auth', { scope: 'web/pages/Setup' });
 void [
   _tSetupRule('Enter username'),
-  _tSetupRule('Username must be at least 3 characters'),
+  _tSetupRule('Username must be at least %s characters'),
   _tSetupRule('Username can only contain letters, numbers, underscores, hyphens, and dots'),
   _tSetupRule('Enter password'),
-  _tSetupRule('Password must be at least 6 characters'),
+  _tSetupRule('Password must be at least %s characters'),
   _tSetupRule('Re-enter password'),
   _tSetupRule('Passwords do not match'),
   _tSetupRule('Enter a valid email address'),
@@ -37,7 +37,10 @@ void [
  * Translator for setup rule messages. Step components must build rules with this
  * (not their own scope) because the msgids are registered under `web/pages/Setup`.
  */
-export const setupRuleTranslate = (msg: string): string => _tSetupRule(msg);
+export const setupRuleTranslate = (msg: string, ...args: unknown[]): string => {
+  if (args.length === 0) return _tSetupRule(msg);
+  return _tSetupRule(msg, args[0] as string | number | boolean | null | undefined, ...args.slice(1));
+};
 
 export type SetupClientRule = RegisterClientRule;
 
@@ -135,12 +138,18 @@ function ruleFromError(check: (value: unknown) => string): SetupClientRule {
   };
 }
 
-export function setupUsernameRules(t: (msg: string) => string): SetupClientRule[] {
-  return registerUsernameRules(t);
+export function setupUsernameRules(
+  t: (msg: string, ...args: unknown[]) => string,
+  minLength = 3
+): SetupClientRule[] {
+  return registerUsernameRules(t, minLength);
 }
 
-export function setupPasswordRules(t: (msg: string) => string): SetupClientRule[] {
-  return registerPasswordRules(t);
+export function setupPasswordRules(
+  t: (msg: string, ...args: unknown[]) => string,
+  minLength = 6
+): SetupClientRule[] {
+  return registerPasswordRules(t, minLength);
 }
 
 export function setupConfirmPasswordRules(
@@ -150,12 +159,20 @@ export function setupConfirmPasswordRules(
   return registerConfirmPasswordRules(t, getPassword);
 }
 
-export function setupUsernameError(value: unknown, t: (msg: string) => string): string {
-  return registerUsernameError(value, t);
+export function setupUsernameError(
+  value: unknown,
+  t: (msg: string, ...args: unknown[]) => string,
+  minLength = 3
+): string {
+  return registerUsernameError(value, t, minLength);
 }
 
-export function setupPasswordError(value: unknown, t: (msg: string) => string): string {
-  return registerPasswordError(value, t);
+export function setupPasswordError(
+  value: unknown,
+  t: (msg: string, ...args: unknown[]) => string,
+  minLength = 6
+): string {
+  return registerPasswordError(value, t, minLength);
 }
 
 export function setupConfirmPasswordError(

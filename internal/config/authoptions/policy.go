@@ -79,13 +79,22 @@ func defaultGrpcEntryPolicy() map[string]*EntryMethodConfig {
 			SkipRecordRule:     true,
 			SkipFieldRule:      true,
 		},
+		// Anonymous public auth policy for login/register/setup and password forms.
+		"auth.User/GetPublicAuthPolicy": {
+			SkipAuthentication: true,
+			SkipMethodAccess:   true,
+			SkipCompanyFilter:  true,
+			SkipRecordRule:     true,
+			SkipFieldRule:      true,
+		},
 		"auth.User/Login": {
 			SkipAuthentication: true,
 			SkipCompanyFilter:  true,
 			SkipMethodAccess:   true,
 			RecordRuleAllow: []EntryRecordRuleAllow{
 				{Model: "auth.User", Ops: []string{"read", "write"}},
-				{Model: "auth.Token", Ops: []string{"create", "read"}},
+				// Login creates the token pair, then stamps sessionId onto those rows.
+				{Model: "auth.Token", Ops: []string{"create", "read", "write"}},
 				{Model: "auth.Session", Ops: []string{"create", "read"}},
 				{Model: "base.Company", Ops: []string{"read"}},
 				// extractUserMetadata resolves User.LanguageId → terminology Code.
@@ -100,13 +109,21 @@ func defaultGrpcEntryPolicy() map[string]*EntryMethodConfig {
 			SkipMethodAccess:   true,
 			RecordRuleAllow: []EntryRecordRuleAllow{
 				{Model: "auth.User", Ops: []string{"read"}},
-				{Model: "auth.Token", Ops: []string{"create", "read"}},
+				// Refresh creates replacement tokens, then restamps sessionId and session expiry.
+				{Model: "auth.Token", Ops: []string{"create", "read", "write"}},
+				{Model: "auth.Session", Ops: []string{"read", "write"}},
 				{Model: "base.Company", Ops: []string{"read"}},
 				// Same LanguageId → Code enrichment as Login.
 				{Model: "base.Language", Ops: []string{"read"}},
 				{Model: "document.AttachmentBinding", Ops: []string{"read"}},
 			},
 			SkipFieldRule: true,
+		},
+		// Session teardown stays authenticated; any signed-in user may revoke
+		// their own tokens without a RoleMethodAccess grant or company scope.
+		"auth.User/Logout": {
+			SkipMethodAccess:  true,
+			SkipCompanyFilter: true,
 		},
 		"auth.User/CheckMethodAccess": {
 			SkipMethodAccess:  true,

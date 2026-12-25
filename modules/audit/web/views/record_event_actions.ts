@@ -9,5 +9,5 @@ const { _lt } = createTranslate('audit', { scope: 'web/views/RecordEventListView
 /** Open a RecordEvent row (read-only). */
 export const recordEventOpenDetailAction = defineAction('audit.action.record_event_open_detail', {
   title: _lt('Open Record Event'),
-  requires: [{ model: 'audit.RecordEvent' }],
+  requires: [{ model: 'audit.RecordEvent', method: 'Browse' }],
 });

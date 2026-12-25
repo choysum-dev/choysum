@@ -19,7 +19,9 @@ export function resolveAppSettingListApplication(route: {
 
 /** Resolve the AppSetting host application for create/detail routes. */
 export function resolveAppSettingDetailApplication(route: {
+  meta?: Record<string, unknown> | null;
   params?: Record<string, unknown> | null;
+  path?: string;
 }): string {
-  return String(route.params?.application || '').trim();
+  return resolveAppSettingListApplication(route);
 }

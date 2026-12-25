@@ -1,6 +1,6 @@
 {
   "name": "@choysum-dev/auth",
-  "version": "0.0.0-20260626031438",
+  "version": "0.0.0-20261225111000",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/choysum-dev/choysum.git"
@@ -23,7 +23,8 @@
     "depends": [
       "core",
       "base",
-      "meta"
+      "meta",
+      "task"
     ],
     "cli": ">=0.0.0-0 <0.0.0",
     "entryPoints": {

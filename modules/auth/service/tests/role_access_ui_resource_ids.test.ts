@@ -4,6 +4,7 @@
 import { withContext as withModelContext } from '@/core/service/api/context';
 import Role from '@/auth/service/models/role';
 import RoleUiResource from '@/auth/service/models/role_ui_resource';
+import RoleMethodAccess from '@/auth/service/models/role_method_access';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaApplicationModel from '@/meta/service/models/application';
 import type MetaUiResourceModel from '@/meta/service/models/ui_resource';
@@ -83,10 +84,33 @@ function setupAllowlistForFixtures(): void {
       'RoleUiResource:create',
       'RoleUiResource:delete',
 
+      'auth.RoleMethodAccess:read',
+      'auth.RoleMethodAccess:write',
+      'auth.RoleMethodAccess:create',
+      'auth.RoleMethodAccess:delete',
+      'RoleMethodAccess:read',
+      'RoleMethodAccess:write',
+      'RoleMethodAccess:create',
+      'RoleMethodAccess:delete',
+
       ...META_FIXTURE_RECORD_RULE_ALLOW,
       ...META_FIXTURE_RECORD_RULE_ALLOW_UI_MUTATE,
     ],
   });
+}
+
+/** App/global UI allows make every matching resource evaluate as allowed, so Requires need Method allows. */
+async function grantGlobalMethodAllow(roleId: string): Promise<void> {
+  await RoleMethodAccess.Create(
+    {
+      RoleId: { Id: roleId } as any,
+      Allow: true,
+      MetaServiceId: null,
+      MetaModelId: null,
+      MetaApplicationId: null,
+    } as any,
+    ['Id'] as any,
+  );
 }
 
 async function createRole(code: string): Promise<{ id: string }> {
@@ -96,7 +120,7 @@ async function createRole(code: string): Promise<{ id: string }> {
       Code: code,
       Description: 'role access resource fixture',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any
   );
@@ -172,18 +196,18 @@ async function resolveApplicationId(applicationName: string): Promise<string> {
   return id;
 }
 
-async function listRoleUiGrants(roleId: string): Promise<Array<{ MetaApplicationId: string; MetaUiResourceId: string; Mode: string }>> {
+async function listRoleUiGrants(roleId: string): Promise<Array<{ MetaApplicationId: string; MetaUiResourceId: string; Allow: boolean }>> {
   const rows = await RoleUiResource.Search(
     {
       And: [['RoleId', '=', roleId]],
     } as any,
-    { fields: ['MetaApplicationId', 'MetaUiResourceId', 'Mode'], limit: 200 } as any
+    { fields: ['MetaApplicationId', 'MetaUiResourceId', 'Allow'], limit: 200 } as any
   );
 
   return (rows || []).map((row: any) => ({
     MetaApplicationId: String(row?.MetaApplicationId || '').trim(),
     MetaUiResourceId: String(row?.MetaUiResourceId || '').trim(),
-    Mode: String(row?.Mode || '').trim(),
+    Allow: row?.Allow !== false,
   }));
 }
 
@@ -216,7 +240,7 @@ test('Role.Create with AccessUiResourceIds writes allow resource-scope grants', 
     const grants = await listRoleUiGrants(roleId);
 
     const allowResourceIds = grants
-      .filter(g => g.Mode === 'allow' && g.MetaUiResourceId && !g.MetaApplicationId)
+      .filter(g => g.Allow === true && g.MetaUiResourceId && !g.MetaApplicationId)
       .map(g => g.MetaUiResourceId)
       .sort();
 
@@ -379,25 +403,25 @@ test('Role.UpdateById with AccessUiResourceIds replaces allow resource-scope onl
       [
         {
           RoleId: { Id: role.id } as any,
-          Mode: 'allow',
+          Allow: true,
           MetaApplicationId: null,
           MetaUiResourceId: allowOld,
         },
         {
           RoleId: { Id: role.id } as any,
-          Mode: 'deny',
+          Allow: false,
           MetaApplicationId: null,
           MetaUiResourceId: denyKeep,
         },
         {
           RoleId: { Id: role.id } as any,
-          Mode: 'allow',
+          Allow: true,
           MetaApplicationId: appId,
           MetaUiResourceId: null,
         },
         {
           RoleId: { Id: role.id } as any,
-          Mode: 'deny',
+          Allow: false,
           MetaApplicationId: null,
           MetaUiResourceId: null,
         },
@@ -405,6 +429,7 @@ test('Role.UpdateById with AccessUiResourceIds replaces allow resource-scope onl
       ['Id'] as any
     );
 
+    await grantGlobalMethodAllow(role.id);
     await Role.UpdateById(
       role.id,
       {
@@ -415,11 +440,11 @@ test('Role.UpdateById with AccessUiResourceIds replaces allow resource-scope onl
 
     const grants = await listRoleUiGrants(role.id);
 
-    const hasAllowOld = grants.some(g => g.Mode === 'allow' && g.MetaUiResourceId === allowOld && !g.MetaApplicationId);
-    const hasAllowNew = grants.some(g => g.Mode === 'allow' && g.MetaUiResourceId === allowNew && !g.MetaApplicationId);
-    const hasDenyKeep = grants.some(g => g.Mode === 'deny' && g.MetaUiResourceId === denyKeep && !g.MetaApplicationId);
-    const hasAppScope = grants.some(g => g.Mode === 'allow' && !g.MetaUiResourceId && g.MetaApplicationId === appId);
-    const hasGlobalDeny = grants.some(g => g.Mode === 'deny' && !g.MetaUiResourceId && !g.MetaApplicationId);
+    const hasAllowOld = grants.some(g => g.Allow === true && g.MetaUiResourceId === allowOld && !g.MetaApplicationId);
+    const hasAllowNew = grants.some(g => g.Allow === true && g.MetaUiResourceId === allowNew && !g.MetaApplicationId);
+    const hasDenyKeep = grants.some(g => g.Allow === false && g.MetaUiResourceId === denyKeep && !g.MetaApplicationId);
+    const hasAppScope = grants.some(g => g.Allow === true && !g.MetaUiResourceId && g.MetaApplicationId === appId);
+    const hasGlobalDeny = grants.some(g => g.Allow === false && !g.MetaUiResourceId && !g.MetaApplicationId);
 
     expect(hasAllowOld).toBe(false);
     expect(hasAllowNew).toBe(true);
@@ -450,19 +475,19 @@ test('Role.UpdateById returns refreshed UiResources after clearing AccessUiResou
       [
         {
           RoleId: { Id: role.id } as any,
-          Mode: 'allow',
+          Allow: true,
           MetaApplicationId: null,
           MetaUiResourceId: allowA,
         },
         {
           RoleId: { Id: role.id } as any,
-          Mode: 'allow',
+          Allow: true,
           MetaApplicationId: null,
           MetaUiResourceId: allowB,
         },
         {
           RoleId: { Id: role.id } as any,
-          Mode: 'allow',
+          Allow: true,
           MetaApplicationId: null,
           MetaUiResourceId: null,
         },
@@ -470,12 +495,13 @@ test('Role.UpdateById returns refreshed UiResources after clearing AccessUiResou
       ['Id'] as any
     );
 
+    await grantGlobalMethodAllow(role.id);
     const updated = (await Role.UpdateById(
       role.id,
       {
         AccessUiResourceIds: [],
       } as any,
-      ['Id', 'AccessUiResourceIds', { UiResources: ['Mode', 'MetaApplicationId', 'MetaUiResourceId'] }] as any
+      ['Id', 'AccessUiResourceIds', { UiResources: ['Allow', 'MetaApplicationId', 'MetaUiResourceId'] }] as any
     )) as any;
 
     const updatedAccess = Array.isArray(updated?.AccessUiResourceIds) ? updated.AccessUiResourceIds : [];
@@ -486,20 +512,14 @@ test('Role.UpdateById returns refreshed UiResources after clearing AccessUiResou
     );
 
     const hasAllowResourceScope = rows.some((row: any) => {
-      const mode = String(row?.Mode || '')
-        .trim()
-        .toLowerCase();
       const uiId = String(row?.MetaUiResourceId || '').trim();
       const appId = String(row?.MetaApplicationId || '').trim();
-      return mode === 'allow' && !!uiId && !appId;
+      return row?.Allow !== false && !!uiId && !appId;
     });
     const hasGlobalAllow = rows.some((row: any) => {
-      const mode = String(row?.Mode || '')
-        .trim()
-        .toLowerCase();
       const uiId = String(row?.MetaUiResourceId || '').trim();
       const appId = String(row?.MetaApplicationId || '').trim();
-      return mode === 'allow' && !uiId && !appId;
+      return row?.Allow !== false && !uiId && !appId;
     });
 
     expect(hasAllowResourceScope).toBe(false);

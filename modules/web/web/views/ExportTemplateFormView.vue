@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
   -->
   <ChoyFormView
     v-bind="{ store, recordId, initialValues, viewMode }"
+    title-prop="Name"
     :action-ids="{
       create: exportTemplateActions.create,
       edit: exportTemplateActions.edit,
@@ -18,17 +19,24 @@ SPDX-License-Identifier: Apache-2.0
     }"
     v-on="$attrs"
   >
-    <div data-anchor="choy.form.sheet" class="flex min-h-full flex-col gap-8">
-      <ChoySection :title="_t('Identity')">
-        <ChoyGrid :cols="12">
-          <ChoyCol :span="6">
+    <div data-anchor="choy.form.sheet" class="min-h-full">
+      <div data-testid="export-template-form-identity">
+        <ChoyFormSheetHeader>
+          <template #title>
             <ChoyVarcharField
               :store="store"
               prop="Name"
-              :label="_t('Name')"
               :rules="requiredRules"
+              hide-label
+              hide-help
+              :show-word-limit="false"
+              fit-width
             />
-          </ChoyCol>
+          </template>
+        </ChoyFormSheetHeader>
+      </div>
+      <ChoySection>
+        <ChoyGrid :cols="12">
           <ChoyCol :span="6">
             <ChoyVarcharField
               :store="store"
@@ -45,11 +53,6 @@ SPDX-License-Identifier: Apache-2.0
               :rules="requiredRules"
             />
           </ChoyCol>
-        </ChoyGrid>
-      </ChoySection>
-
-      <ChoySection :title="_t('Options')">
-        <ChoyGrid :cols="12">
           <ChoyCol :span="6">
             <ChoyBooleanField
               :store="store"
@@ -60,20 +63,24 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>
-
-      <ChoySection :title="_t('Payload')">
-        <ChoyGrid :cols="12">
-          <ChoyCol :span="12">
-            <ChoyJsonField
-              :store="store"
-              prop="Fields"
-              :label="_t('Fields')"
-              :rules="requiredRules"
-              :allow-array="true"
-              :help="_t('Ordered export field paths (slash-separated). Prefer ExportPanel to pick fields.')"
-            />
-          </ChoyCol>
-        </ChoyGrid>
+      <ChoySection>
+        <ChoyTabs default-value="payload">
+          <ChoyTab :label="_t('Payload')" value="payload" data-testid="export-template-form-payload-tab">
+            <ChoyGrid :cols="12">
+              <ChoyCol :span="12">
+                <ChoyJsonField
+                  :store="store"
+                  prop="Fields"
+                  :label="_t('Fields')"
+                  :rules="requiredRules"
+                  :allow-array="true"
+                  :help="_t('Ordered export field paths (slash-separated). Prefer ExportPanel to pick fields.')"
+                />
+              </ChoyCol>
+            </ChoyGrid>
+          </ChoyTab>
+          <ChoyFormAuditTab :store="store" data-testid="export-template-form-audit-tab" />
+        </ChoyTabs>
       </ChoySection>
     </div>
   </ChoyFormView>
@@ -87,10 +94,14 @@ import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyBooleanField,
   ChoyCol,
+  ChoyFormAuditTab,
+  ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
   ChoyJsonField,
   ChoySection,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';

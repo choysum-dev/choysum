@@ -264,6 +264,42 @@ describe('createAppRouter', () => {
     resetLoadingRegistryForTests();
   });
 
+  test('same-path query updates do not open a navigation ticket', async () => {
+    resetLoadingRegistryForTests();
+    const router = createAppRouter('/');
+    await router.isReady().catch(() => undefined);
+    await router.push({ path: '/__nav_b__', query: { page: '1' } } as any).catch(() => undefined);
+    settleNavigationIfActive();
+    expect(getLoadingRegistryDebugState().navTicketActive).toBe(false);
+
+    await router.push({ path: '/__nav_b__', query: { page: '2' } } as any).catch(() => undefined);
+    expect(String((router.currentRoute.value.query as { page?: string })?.page || '')).toBe('2');
+    expect(getLoadingRegistryDebugState().navTicketActive).toBe(false);
+    resetLoadingRegistryForTests();
+  });
+
+  test('same-path query updates leave an already-open content ticket alone', async () => {
+    resetLoadingRegistryForTests();
+    const router = createAppRouter('/');
+    await router.isReady().catch(() => undefined);
+    await router
+      .push({ path: '/__nav_content_policy__', meta: { navLoading: 'content' } } as any)
+      .catch(() => undefined);
+    expect(getLoadingRegistryDebugState().navTicketActive).toBe(true);
+    const gen = getLoadingRegistryDebugState().navTicketGeneration;
+
+    await router
+      .push({
+        path: '/__nav_content_policy__',
+        query: { category: 'root' },
+        meta: { navLoading: 'content' },
+      } as any)
+      .catch(() => undefined);
+    expect(getLoadingRegistryDebugState().navTicketActive).toBe(true);
+    expect(getLoadingRegistryDebugState().navTicketGeneration).toBe(gen);
+    resetLoadingRegistryForTests();
+  });
+
   test('navLoading content keeps the nav ticket through idle grace', async () => {
     resetLoadingRegistryForTests();
     const router = createAppRouter('/');

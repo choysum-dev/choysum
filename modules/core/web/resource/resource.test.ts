@@ -17,7 +17,7 @@ test('resource declaration helpers: defineRoute maps title to pageTitle and inje
   clearResourceDeclarations();
   const route = defineRoute('auth.route.user_list', {
     actions: ['auth.action.user_create'],
-    defaultRoles: ['base.user', ' base.user '],
+    defaultRoles: ['auth.user', ' auth.user '],
     override: true,
     requires: [{ model: 'auth.User' }, { model: 'auth.User', method: 'Browse' }],
     sequence: 30,
@@ -42,7 +42,7 @@ test('resource declaration helpers: defineRoute maps title to pageTitle and inje
       { kind: 'rpc', model: 'auth.User' },
       { kind: 'rpc', model: 'auth.User', method: 'Browse' },
     ],
-    defaultRoles: ['base.user'],
+    defaultRoles: ['auth.user'],
     override: true,
   });
   expect(getResourceDeclaration('auth.route.user_list')).toEqual(getResourceDeclarationFromMeta((route as any).meta));
@@ -129,7 +129,7 @@ test('resource declaration helpers: defineMenu maps sequence to order and inject
   clearResourceDeclarations();
   const menu = defineMenu('auth.menu.user_list', {
     title: 'User List',
-    defaultRoles: ['base.user'],
+    defaultRoles: ['auth.user'],
     requires: [{ model: 'auth.User' }],
     sequence: 30,
     path: '/auth/users',
@@ -145,7 +145,7 @@ test('resource declaration helpers: defineMenu maps sequence to order and inject
     sequence: 30,
     path: '/auth/users',
     requires: [{ kind: 'rpc', model: 'auth.User' }],
-    defaultRoles: ['base.user'],
+    defaultRoles: ['auth.user'],
     override: false,
   });
 });
@@ -153,7 +153,7 @@ test('resource declaration helpers: defineMenu maps sequence to order and inject
 test('resource declaration helpers: defineAction returns stable id and registers explicit action declaration', () => {
   clearResourceDeclarations();
   const action = defineAction('auth.action.user_export', {
-    defaultRoles: ['base.user'],
+    defaultRoles: ['auth.user'],
     requires: [{ model: 'auth.User', method: 'Export' }],
     title: 'Export Users',
   });
@@ -165,7 +165,7 @@ test('resource declaration helpers: defineAction returns stable id and registers
     title: 'Export Users',
     sequence: undefined,
     requires: [{ kind: 'rpc', model: 'auth.User', method: 'Export' }],
-    defaultRoles: ['base.user'],
+    defaultRoles: ['auth.user'],
     override: false,
   });
 });
@@ -283,7 +283,7 @@ test('resource declaration helpers: throws on invalid resource requires, default
   expect(() =>
     defineRoute('demo.route.invalid_roles', {
       path: '/demo',
-      defaultRoles: 'base.user' as any,
+      defaultRoles: 'auth.user' as any,
     } as any)
   ).toThrow('invalid_resource_default_roles');
 

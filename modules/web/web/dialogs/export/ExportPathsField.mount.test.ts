@@ -85,7 +85,7 @@ describe('ExportPathsField mount', () => {
     // Selected Name/Email hide +; Id + Code + Parent remain addable.
     expect(mounted.qa('[data-testid=export-paths-add]').length).toBe(3);
     // Expandable Parent (lazy stub) shows the expand chevron.
-    expect(mounted.qa('.choy-relation-tree__expand').length).toBe(1);
+    expect(mounted.qa('.choy-tree__expand').length).toBe(1);
     mounted.unmount();
   });
 
@@ -106,9 +106,9 @@ describe('ExportPathsField mount', () => {
     // Name selected → + hidden; Id, Email, Code, Parent still show +.
     expect(mounted.qa('[data-testid=export-paths-add]').length).toBe(4);
 
-    const rows = mounted.qa('.choy-relation-tree__row');
+    const rows = mounted.qa('.choy-tree__row');
     const parentRow = rows.find(
-      el => (el.textContent || '').includes('Parent') && el.querySelector('.choy-relation-tree__expand'),
+      el => (el.textContent || '').includes('Parent') && el.querySelector('.choy-tree__expand'),
     );
     expect(parentRow).toBeTruthy();
     const expandClick = new Event('click', { bubbles: true, cancelable: true });
@@ -117,16 +117,16 @@ describe('ExportPathsField mount', () => {
     await flushPromises();
     await nextTick();
     expect(loads).toEqual(['Parent']);
-    expect(parentRow!.querySelector('.choy-relation-tree__expand')?.getAttribute('aria-expanded')).toBe(
+    expect(parentRow!.querySelector('.choy-tree__expand')?.getAttribute('aria-expanded')).toBe(
       'true',
     );
     expect(mounted.qa('[data-testid=export-paths-ordered-row]').length).toBe(1);
     // Lazy children include Extra (not only Name/Code).
-    const labels = mounted.qa('.choy-relation-tree__row').map(el => String(el.textContent || ''));
+    const labels = mounted.qa('.choy-tree__row').map(el => String(el.textContent || ''));
     expect(labels.some(t => t.includes('Extra'))).toBe(true);
 
     const emailRow = mounted
-      .qa('.choy-relation-tree__row')
+      .qa('.choy-tree__row')
       .find(el => (el.textContent || '').trim().startsWith('Email'));
     expect(emailRow).toBeTruthy();
     expect(rowHasAdd(emailRow!)).toBe(true);
@@ -135,7 +135,7 @@ describe('ExportPathsField mount', () => {
     expect(store.getField('FieldPaths')).toEqual(['Name', 'Email']);
     expect(mounted.qa('[data-testid=export-paths-ordered-row]').length).toBe(2);
     const emailRowAfter = mounted
-      .qa('.choy-relation-tree__row')
+      .qa('.choy-tree__row')
       .find(el => (el.textContent || '').trim().startsWith('Email'));
     expect(rowHasAdd(emailRowAfter!)).toBe(false);
     mounted.unmount();
@@ -149,7 +149,7 @@ describe('ExportPathsField mount', () => {
     search!.value = 'email';
     search!.dispatchEvent(new Event('input', { bubbles: true }));
     await flushPromises();
-    const labels = mounted.qa('.choy-relation-tree__row').map(el => String(el.textContent || ''));
+    const labels = mounted.qa('.choy-tree__row').map(el => String(el.textContent || ''));
     expect(labels.some(t => t.includes('Email'))).toBe(true);
     expect(labels.some(t => t.includes('Code'))).toBe(false);
     mounted.unmount();
@@ -168,7 +168,7 @@ describe('ExportPathsField mount', () => {
 
     const rows = mounted.qa('[data-testid=export-paths-ordered-row]');
     const codeRow = mounted
-      .qa('.choy-relation-tree__row')
+      .qa('.choy-tree__row')
       .find(el => (el.textContent || '').trim().startsWith('Code'));
     codeRow?.dispatchEvent(new Event('dblclick', { bubbles: true, cancelable: true }));
     await flushPromises();
@@ -198,7 +198,7 @@ describe('ExportPathsField mount', () => {
     const { mounted, store } = mountExportPaths(['Name']);
     await flushPromises();
     const codeRow = mounted
-      .qa('.choy-relation-tree__row')
+      .qa('.choy-tree__row')
       .find(el => (el.textContent || '').trim().startsWith('Code'));
     const add = codeRow?.querySelector('[data-testid=export-paths-add]') as HTMLElement | null;
     expect(add).toBeTruthy();
@@ -317,7 +317,7 @@ describe('ExportPathsField mount', () => {
     await flushPromises();
     const before = store.getField('FieldPaths');
     const codeRow = mounted
-      .qa('.choy-relation-tree__row')
+      .qa('.choy-tree__row')
       .find(el => (el.textContent || '').trim().startsWith('Code'));
     codeRow?.dispatchEvent(new Event('dblclick', { bubbles: true, cancelable: true }));
     await flushPromises();
@@ -351,14 +351,14 @@ describe('ExportPathsField mount', () => {
     const { mounted } = mountExportPaths(['Name'], { loadChildren: undefined });
     await flushPromises();
     const parentRow = mounted
-      .qa('.choy-relation-tree__row')
-      .find(el => (el.textContent || '').includes('Parent') && el.querySelector('.choy-relation-tree__expand'));
+      .qa('.choy-tree__row')
+      .find(el => (el.textContent || '').includes('Parent') && el.querySelector('.choy-tree__expand'));
     const expandClick = new Event('click', { bubbles: true, cancelable: true });
     Object.defineProperty(expandClick, 'detail', { value: 1 });
     parentRow?.dispatchEvent(expandClick);
     await flushPromises();
     await nextTick();
-    expect(parentRow?.querySelector('.choy-relation-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
+    expect(parentRow?.querySelector('.choy-tree__expand')?.getAttribute('aria-expanded')).toBe('true');
     mounted.unmount();
   });
 

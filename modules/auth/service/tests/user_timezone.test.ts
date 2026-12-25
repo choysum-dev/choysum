@@ -5,6 +5,8 @@ import User from '@/auth/service/models/user/user';
 import { ChoysumError } from '@/core/service/error';
 import { persistBrowserTimezoneIfEmpty, resolveTimezoneToPersist } from '@/auth/service/models/user/_lifecycle_auth';
 import { withContext } from '@/core/service/api/context';
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
+import { pool, type AppSettingModelCtor } from '@/core/service';
 
 function hostWithTimezone(timezone: string | null | undefined): User {
   return Object.assign(Object.create(User.prototype), { Timezone: timezone }) as User;
@@ -151,6 +153,25 @@ test('persistBrowserTimezoneIfEmpty mutates user when reloadUser omitted', async
   });
   expect(next.Timezone).toBe('Europe/Berlin');
   expect(user.Timezone).toBe('Europe/Berlin');
+});
+
+test('persistBrowserTimezoneIfEmpty skips write when persist_browser_timezone is off', async () => {
+  await withPermissionGraphBypass(async () => {
+    await pool<AppSettingModelCtor>('auth', 'AppSetting').Set('persist_browser_timezone', '0');
+  });
+  const updates: Array<{ userId: string; timezone: string }> = [];
+  const user = { Id: 'U5', Timezone: null as string | null };
+  const next = await persistBrowserTimezoneIfEmpty(user, {
+    clientTimezone: 'Europe/Berlin',
+    updateTimezone: async (userId, timezone) => {
+      updates.push({ userId, timezone });
+    },
+  });
+  expect(updates).toEqual([]);
+  expect(next.Timezone).toBe(null);
+  await withPermissionGraphBypass(async () => {
+    await pool<AppSettingModelCtor>('auth', 'AppSetting').Set('persist_browser_timezone', null);
+  });
 });
 
 test('persistBrowserTimezoneIfEmpty no-ops when user id missing', async () => {

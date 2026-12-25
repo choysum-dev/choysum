@@ -23,6 +23,10 @@ field graph is coherent. Do not “fix” UI or envelopes on a muddy schema.
 - Annotate the class with `@Model('ShortName', options?)`.
 - Fields use `@Field({ type, string, … })`; computed fields pair `@Field` with
   `@Compute`.
+- Secrets and hashes use `@Field({ secret: true })`. Interactive ORM denies
+  read and write for every role; Login / install / explicit field-rule skip or
+  bypass still reach the column. Do not seed per-role `RoleFieldRule` denies
+  for those columns. `secret` cannot combine with `tracking` or `copy: true`.
 - User-visible `string` / `help` use service `_lt` with a stable scope
   (e.g. `partner.model.Partner.fields`). Dual-track i18n details:
   [i18n-and-tests](./i18n-and-tests.md).
@@ -85,17 +89,55 @@ keep at most one narrow bridge helper file when needed.
   home company, do not reuse `CompanyId` on a join row for “optional grant
   scope” without a qualifier (`ScopeCompanyId`, `GrantCompanyId`, …).
 - Align M2M / collection property names with the UI `string` (e.g. label
-  “Included Roles” ↔ `IncludedRoles`, not a conflicting `ImpliedRoles`).
+  “Inherited Roles” ↔ `InheritedRoles`, not a conflicting `ImpliedRoles`).
 
 ### Labels and domains
 
-- `string` is the short UI label; use `help` for invariants (subset rules,
-  XOR scopes, “not a FK”).
+- `string` is the short UI label; use `help` for invariants the label cannot
+  carry. Details: [Field help](#field-help).
 - Closed value sets use `selection` (static list or callable), not free
   `varchar`, unless the set is truly open-ended.
 - Computed display mirrors (`DisplayName` = another column) need labels that
   say what is shown; avoid calling a JTI mirror a generic “Display Name”
   without `help`.
+
+### Field help
+
+User-visible `help` is the operator-facing invariant, not a second label and
+not a developer note. Author it with `_lt` on the same stable
+`<module>.model.<Model>.fields` scope as `string`.
+
+Write help when the field has a rule an admin can get wrong:
+
+| Put in `help` | Example |
+| --- | --- |
+| Empty / omit meaning | Empty language uses the session default; empty role on a record rule means every user |
+| Uniqueness and identity | Username stays unique among deleted rows; email can also sign in; phone cannot |
+| XOR / exclusive scopes | Grant company required unless global grant; pick only one rule scope level |
+| Subset / membership | Home company must stay in accessible companies; enabled companies are a subset |
+| Computed or readonly source | Accessible companies come from company-specific grants; global grants do not add companies; session IP is recorded by the server |
+| Off / deny / revoke effect | Inactive user cannot sign in and the row is kept; revoked token cannot request or refresh |
+| Count / collection semantics | Session count includes expired and revoked non-deleted rows; token count includes unrevoked refresh tokens |
+| Default and combine rule | Record-rule grant combines with OR; restrict combines with AND; default is grant |
+| Not a secret / not a FK | Token ID is the JTI in the payload, not the bearer secret |
+
+Do **not** write help that:
+
+- Restates the label (`Theme` → “UI color theme”)
+- Names an RPC, table, or internal flag (`SwitchCompanyScope`, `deleted_at`)
+- Talks like an API validator (“other values are rejected”)
+- Describes a type the admin never sees (`base.Language` row)
+- Overclaims product behavior (a global grant “adds companies”)
+
+Leave help off when the label and options already say enough: first/last name,
+avatar, free-text description, `DisplayName` titles, audit columns, internal
+metadata, theme/density selections.
+
+Keep `help` truthful to the live query or constraint. If Search, a SQL count,
+or a grant rule changes, update the help in the same change. Where a Form
+already shows a banner for the same XOR, the model may still carry the help
+for FieldsGet and other surfaces; the Form hides the repeated icons
+([web-resources](./web-resources.md) field help visibility).
 
 ### Review output (fields)
 
@@ -105,6 +147,8 @@ When reviewing fields, report:
   missing XOR / `onDelete`, projection mistaken for storage.
 - Naming issues: overloaded `*Id`, duty unclear from the name, property ≠
   label, enum stored as free text.
+- Help issues: missing invariant, tautology, outdated claim, RPC/API wording,
+  or UI that shows/hides the tip on the wrong surface.
 - Recommended rename or split (and whether a data migration is required).
 
 ## Backend behavior (after fields + RPC)
@@ -170,7 +214,7 @@ to know who changed this value and when?*
 
 | Use `tracking: true` | Do **not** track |
 | --- | --- |
-| Identity / contact that affects sign-in or trust (Username, Email, Phone) | Secrets and hashes (`PasswordHash`, token secrets) |
+| Identity / contact that affects sign-in or trust (Username, Email, Phone) | Secrets and hashes (`PasswordHash`, token secrets) — mark those columns `secret: true` instead |
 | Account / document **state** that gates access (`IsActive`, soft lifecycle flags that are product-visible) | Session / write-context **working set** (`ActiveCompanyId`, `EnabledCompanyIds`, `LastLogin`) |
 | Permission / ownership boundaries (primary/additional companies, role identity fields, ACL rule axes) | Pure UI prefs unless the product explicitly wants an audit trail (Theme / Density / Timezone are optional — prefer omit when noise > value) |
 | Stable scalar config that changes rarely and matters for compliance | Relation **collections** as fields (`OneToMany` / `ManyToMany` / `properties` / `comments`) — tracking skips these types; track id-like scalars / `*Ids` when needed |
@@ -194,8 +238,9 @@ the Odoo `mail.thread`-style opt-in: dials `message.Message` /
 
 | Extend `MessageThreadModel` | Do **not** extend |
 | --- | --- |
-| Collaboration **subjects** people discuss on (User, Partner, business documents) | Join / inheritance edges (`UserRole`, `RoleInheritance`, …) |
+| Collaboration **subjects** people discuss on (Partner, business documents) | Join / inheritance edges (`UserRole`, `RoleInheritance`, …) |
 | Rare: a policy parent that needs approval notes (e.g. **Role** — optional product call) | Rule **rows** (`RoleFieldRule`, `RoleRecordRule`, …) — discuss on the parent Role if anywhere |
+| | Identity / account rows (`User`) |
 | | Ephemeral / credential rows (`Token`, `Session`) |
 | | App settings / projection-only models |
 
@@ -204,7 +249,7 @@ Composition:
 - Prefer `extends MessageThreadModel` when the model’s primary collaboration
   surface is messages. Attachment bind/unbind stay on `AttachmentOwnerMixin`;
   if both are needed, inherit one and **forward** the other’s static facades
-  (see `auth.User`).
+  (see `partner.Partner`).
 - Cross-app: only `extends` from core mixins; never value-import another app’s
   model as a base ([service-api](./service-api.md) P8).
 - Form UI for `Comments`: [web-resources](./web-resources.md) (`ChoyComments`).
@@ -273,7 +318,7 @@ Conventions:
 - Messages use the module service translator (`_t` / `_lt`); do not hardcode user-facing English in throw sites when a catalog path exists.
 - Attach `withMetadata` for operators (ids, scope) — never put secrets / password hashes / raw tokens in metadata.
 - Map to `GrpcCode` (or the module’s HTTP status table) consistently with sibling codes; do not invent ad-hoc status integers at throw sites.
-- Role-rule CRUD validators (`Kind` / `Mode` / XOR scope / logical model name) are **user-visible** — use domain errors, not bare `Error`.
+- Role-rule CRUD validators (`Kind` / exclusive Meta scope) are **user-visible** — use domain errors, not bare `Error`.
 
 ### Fixtures and comments
 

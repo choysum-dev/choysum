@@ -83,3 +83,43 @@ test('parse-json-results plugin covers sparse rows, empty json hint, key migrati
   expect(out.rows[2].$rel$).toBe('');
   expect(out.rows[3].$rel$OwnerProfile).toEqual({ Id: 'u2', DisplayName: 'U2' });
 });
+
+test('parse-json-results plugin keeps nested translate lang map keys', async () => {
+  const plugin = new ChoysumParseJSONResultsPlugin();
+  const result = {
+    rows: [
+      {
+        $rel$role_id: {
+          id: 'r1',
+          name: { en_US: 'System Admin', zh_CN: '系统管理员' },
+          display_name: 'System Admin',
+        },
+      },
+    ],
+  } as any;
+
+  const out = await plugin.transformResult({ result } as any);
+  expect(out.rows[0].$rel$RoleId).toEqual({
+    Id: 'r1',
+    Name: { en_US: 'System Admin', zh_CN: '系统管理员' },
+    DisplayName: 'System Admin',
+  });
+});
+
+test('parse-json-results plugin still camelizes nested keys that only look snake_case', async () => {
+  const plugin = new ChoysumParseJSONResultsPlugin();
+  const result = {
+    rows: [
+      {
+        $rel$_owner_profile: '{"id":"u1","tags":[{"tag_id":1}],"name":{"en_US":"Owner"}}',
+      },
+    ],
+  } as any;
+
+  const out = await plugin.transformResult({ result } as any);
+  expect(out.rows[0].$rel$OwnerProfile).toEqual({
+    Id: 'u1',
+    Tags: [{ TagId: 1 }],
+    Name: { en_US: 'Owner' },
+  });
+});

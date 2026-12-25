@@ -45,7 +45,7 @@ func (failMarshalResult) MarshalJSON() ([]byte, error) {
 func TestRunAsync_CreatesDataTransferJobAndTaskJob(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	ctx := authCtx(t)
-	h := New(Deps{
+	h := New(withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		JSExecutor: stubEnqueueExecutor{
 			result: map[string]any{
@@ -53,7 +53,7 @@ func TestRunAsync_CreatesDataTransferJobAndTaskJob(t *testing.T) {
 				"taskJobId":         "tj-1",
 			},
 		},
-	})
+	}))
 
 	resp, err := h.RunAsync(ctx, &importpb.ImportRunAsyncRequest{
 		Run: &importpb.ImportRunRequest{

@@ -11,7 +11,6 @@ import (
 
 	"github.com/choysum-dev/choysum/internal/export/proto/exportpb"
 	"github.com/choysum-dev/choysum/internal/i18n/langcode"
-	"github.com/choysum-dev/choysum/pkg/auth/grpcclient"
 	exportpkg "github.com/choysum-dev/choysum/pkg/export"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
@@ -39,7 +38,7 @@ func toTermSpec(req *exportpb.ExportRunRequest) (exportpkg.Spec, error) {
 	}, nil
 }
 
-func checkTerminologyExportAccess(ctx context.Context, runtimeScope scope.Scope, application, module, lang string) error {
+func checkTerminologyExportAccess(ctx context.Context, deps Deps, application, module, lang string) error {
 	application = strings.TrimSpace(application)
 	module = strings.TrimSpace(module)
 	lang = strings.TrimSpace(lang)
@@ -56,7 +55,7 @@ func checkTerminologyExportAccess(ctx context.Context, runtimeScope scope.Scope,
 		return status.Error(codes.InvalidArgument, "invalid lang format")
 	}
 
-	byApp, err := installedModulesByApp(runtimeScope)
+	byApp, err := installedModulesByApp(deps.RuntimeScope)
 	if err != nil {
 		return status.Errorf(codes.Internal, "module catalog lookup failed: %v", err)
 	}
@@ -68,14 +67,7 @@ func checkTerminologyExportAccess(ctx context.Context, runtimeScope scope.Scope,
 	}
 
 	serviceName := fmt.Sprintf("/%s.TranslationTerm/Search", application)
-	decision, err := grpcclient.CheckMethodAccess(ctx, "", serviceName)
-	if err != nil {
-		return status.Errorf(codes.PermissionDenied, "terminology export access check failed: %v", err)
-	}
-	if !decision.Allowed {
-		return status.Error(codes.PermissionDenied, "terminology export access denied")
-	}
-	return nil
+	return checkHubMethodAccess(ctx, deps, "", serviceName, "terminology export")
 }
 
 func installedModulesByApp(runtimeScope scope.Scope) (map[string][]string, error) {

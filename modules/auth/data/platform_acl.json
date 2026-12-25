@@ -1,0 +1,17 @@
+{
+  "roles": [
+    { "xmlId": "auth.role_user", "key": "user" },
+    { "xmlId": "auth.role_admin", "key": "admin" }
+  ],
+  "records": [
+    { "role": "user", "model": "PropertyDefinition", "op": "read", "allow": true }
+  ],
+  "fields": [
+    { "role": "user", "model": "FieldDefault", "op": "read", "allow": true },
+    { "role": "user", "model": "PropertyDefinition", "op": "read", "allow": true }
+  ],
+  "methods": [
+    { "role": "user", "model": "FieldDefault", "methods": ["Get"], "allow": true },
+    { "role": "user", "model": "PropertyDefinition", "methods": ["Search"], "allow": true }
+  ]
+}

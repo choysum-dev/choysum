@@ -136,28 +136,56 @@ func resolveBootstrapAdmin(ctx context.Context, runtimeScope scope.Scope) (out B
 // auth.user_admin cannot be resolved (no Username literal "admin" fallback).
 var ErrBootstrapAdminUnavailable = errors.New("bootstrap admin identity unavailable (auth.user_admin)")
 
+// ErrSystemUserUnavailable is returned when auth is Installed but
+// auth.user_choybot cannot be resolved.
+var ErrSystemUserUnavailable = errors.New("system user identity unavailable (auth.user_choybot)")
+
 // ResolvePrincipalUserID returns a session identity UserID when present, otherwise
-// ResolveBootstrapAdmin. Never returns the Username literal "admin".
+// the non-login system user auth.user_choybot. Never returns the Username literal "admin".
 //
 // When auth is not installed (or the scope cannot see it), empty ids are returned
 // without error so auth-free CLI/fixtures can still run lifecycle hooks. When auth
-// is Installed but the seed is missing, ErrBootstrapAdminUnavailable is returned.
+// is Installed but the system user seed is missing, ErrSystemUserUnavailable is returned.
 func ResolvePrincipalUserID(ctx context.Context, runtimeScope scope.Scope, sessionUserID string) (userID string, companyID string, err error) {
 	sessionUserID = strings.TrimSpace(sessionUserID)
 	if sessionUserID != "" {
 		return sessionUserID, "", nil
 	}
-	admin, ok, installed, resolveErr := resolveBootstrapAdmin(ctx, runtimeScope)
+	sys, ok, installed, resolveErr := resolveSystemUser(ctx, runtimeScope)
 	if resolveErr != nil {
 		return "", "", resolveErr
 	}
 	if ok {
-		return admin.UserID, admin.CompanyID, nil
+		return sys.UserID, sys.CompanyID, nil
 	}
 	if installed {
-		return "", "", ErrBootstrapAdminUnavailable
+		return "", "", ErrSystemUserUnavailable
 	}
 	return "", "", nil
+}
+
+// ApplySystemExecutionPolicy lets lifecycle hooks, migration scripts, and system
+// cron write as the non-login system user without granting that user interactive
+// roles. Record and field rules bypass through ctx.sudo. Company scope is skipped
+// via req.companyMode=skip.
+func ApplySystemExecutionPolicy(jsCtx map[string]any) {
+	if jsCtx == nil {
+		return
+	}
+	ctxMap, _ := jsCtx["ctx"].(map[string]any)
+	if ctxMap == nil {
+		ctxMap = map[string]any{}
+		jsCtx["ctx"] = ctxMap
+	}
+	delete(ctxMap, "install_mode")
+	ctxMap["sudo"] = true
+	reqMeta, _ := jsCtx["req"].(map[string]any)
+	if reqMeta == nil {
+		reqMeta = map[string]any{}
+		jsCtx["req"] = reqMeta
+	}
+	reqMeta["companyMode"] = "skip"
+	reqMeta["fieldRuleMode"] = "skip"
 }
 
 // CompanyContextPayload builds the JS ctx map for active/enabled company scope.

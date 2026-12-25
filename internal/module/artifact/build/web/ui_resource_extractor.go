@@ -41,14 +41,13 @@ type collectedUiDecls struct {
 }
 
 const (
-	uiRuleDuplicateWithoutOverride   = "UI_VAL_002"
-	uiRuleOverrideIncompatible       = "UI_VAL_003"
-	uiRuleActionDefaultRolesRequires = "UI_VAL_004"
-	uiRuleDanglingParentFallback     = "UI_VAL_005"
-	uiRuleMenuPathNoRoute            = "UI_VAL_006"
-	uiRuleRouteActionTargetInvalid   = "UI_VAL_007"
-	uiRuleMenuPathAmbiguousRoute     = "UI_VAL_008"
-	uiRuleMenuPathDuplicateMenus     = "UI_VAL_009"
+	uiRuleDuplicateWithoutOverride = "UI_VAL_002"
+	uiRuleOverrideIncompatible     = "UI_VAL_003"
+	uiRuleDanglingParentFallback   = "UI_VAL_005"
+	uiRuleMenuPathNoRoute          = "UI_VAL_006"
+	uiRuleRouteActionTargetInvalid = "UI_VAL_007"
+	uiRuleMenuPathAmbiguousRoute   = "UI_VAL_008"
+	uiRuleRouteMissingRequires     = "UI_VAL_010"
 )
 
 func collectFinalUiResourceDecls(parseResults []*parser.ParserResult) (*collectedUiDecls, error) {
@@ -208,18 +207,20 @@ func buildUiResources(module *meta.Module, decls *collectedUiDecls) ([]*meta.UiR
 			v.ModuleId = module.Id
 		}
 
-		if v.Type == meta.UiResourceTypeAction {
-			hasDefaultRoles := len(parseJSONStrings(v.DefaultRoles)) > 0
-			hasRequires := len(parseJSONStrings(v.Requires)) > 0
-			if hasDefaultRoles && hasRequires {
-				return nil, nil, newUiRuleError(
-					uiRuleActionDefaultRolesRequires,
-					decl,
-					v.Name,
-					fmt.Sprintf("action %q with non-empty requires cannot declare defaultRoles", v.Name),
-					"remove defaultRoles or make requires empty for pure-frontend actions",
-				)
-			}
+		pageKind := strings.TrimSpace(decl.PageKind)
+		modelName := strings.TrimSpace(decl.Model)
+		if v.Type == meta.UiResourceTypeRoute && (pageKind == "collection" || pageKind == "record") && modelName != "" && len(parseJSONStrings(v.Requires)) == 0 {
+			sourcePath, sourceLine, sourceColumn := declLocation(decl)
+			hint := "declare host-model Requires such as Search/Count for collection routes or Browse for record routes"
+			warnings = append(warnings, uiResourceValidationWarning{
+				resourceID: v.Name,
+				sourcePath: sourcePath,
+				line:       sourceLine,
+				column:     sourceColumn,
+				code:       uiRuleRouteMissingRequires,
+				hint:       hint,
+				message:    formatUiRuleDiagnostic(uiRuleRouteMissingRequires, decl, v.Name, fmt.Sprintf("route %q has pageKind %q and model %q but empty Requires", v.Name, pageKind, modelName), hint),
+			})
 		}
 
 		resourceByID[id] = v
@@ -350,8 +351,6 @@ func buildUiResourceRelations(decls *collectedUiDecls, uiResources []*meta.UiRes
 	menuRoutes := make([]uiResourceMenuRouteRef, 0)
 	routeActions := make([]uiResourceRouteActionRef, 0)
 	seenMenuRoutes := make(map[string]bool)
-	// meta_ui_resource_menu_route.route_ui_resource_id is unique: one route → one menu.
-	menuByRouteName := make(map[string]string)
 	seenRouteActions := make(map[string]bool)
 
 	for _, id := range decls.orderedIDs {
@@ -388,22 +387,7 @@ func buildUiResourceRelations(decls *collectedUiDecls, uiResources []*meta.UiRes
 				)
 			}
 			routeName := routeNames[0]
-			key := id + "/" + routeName
-			if seenMenuRoutes[key] {
-				continue
-			}
-			if prevMenu, exists := menuByRouteName[routeName]; exists && prevMenu != id {
-				return nil, nil, newUiRuleError(
-					uiRuleMenuPathDuplicateMenus,
-					decl,
-					id,
-					fmt.Sprintf("menus %q and %q both map to route %q (path %q); route_ui_resource_id must be unique", prevMenu, id, routeName, path),
-					"keep a single MENU leaf per route path (e.g. only web.menu.terminology_core for /web/terminology/core)",
-				)
-			}
-			seenMenuRoutes[key] = true
-			menuByRouteName[routeName] = id
-			menuRoutes = append(menuRoutes, uiResourceMenuRouteRef{MenuName: id, RouteName: routeName})
+			appendUiResourceMenuRoute(&menuRoutes, seenMenuRoutes, id, routeName)
 		case parser.UiResourceTypeRoute:
 			resource := resourceByName[id]
 			if resource == nil || resource.Type != meta.UiResourceTypeRoute {
@@ -424,7 +408,133 @@ func buildUiResourceRelations(decls *collectedUiDecls, uiResources []*meta.UiRes
 		}
 	}
 
+	prefixMenus := make([]prefixMenuCandidate, 0)
+	for _, id := range decls.orderedIDs {
+		decl := decls.declByID[id]
+		if decl == nil || decl.Type != parser.UiResourceTypeMenu {
+			continue
+		}
+		resource := resourceByName[id]
+		if resource == nil || resource.Type != meta.UiResourceTypeMenu {
+			continue
+		}
+		if isExternalLink(resource.UiPath) {
+			continue
+		}
+		path := normalizeUiPath(resource.UiPath)
+		if path == "" || path == "/" {
+			continue
+		}
+		prefixMenus = append(prefixMenus, prefixMenuCandidate{id: id, path: path})
+	}
+
+	for _, id := range decls.orderedIDs {
+		decl := decls.declByID[id]
+		if decl == nil || decl.Type != parser.UiResourceTypeRoute {
+			continue
+		}
+		resource := resourceByName[id]
+		if resource == nil || resource.Type != meta.UiResourceTypeRoute {
+			continue
+		}
+		routePath := normalizeUiPath(resource.UiPath)
+		if routePath == "" {
+			continue
+		}
+
+		candidates := make([]string, 0)
+		for _, menu := range prefixMenus {
+			if routePathHasMenuPrefix(menu.path, routePath) {
+				candidates = append(candidates, menu.id)
+			}
+		}
+		if len(candidates) == 0 {
+			for _, menu := range prefixMenus {
+				if routePathBelongsToMenu(menu.path, routePath) {
+					candidates = append(candidates, menu.id)
+				}
+			}
+		}
+		if len(candidates) == 0 {
+			continue
+		}
+		sort.Strings(candidates)
+		for _, menuName := range candidates {
+			appendUiResourceMenuRoute(&menuRoutes, seenMenuRoutes, menuName, id)
+		}
+	}
+
 	return menuRoutes, routeActions, nil
+}
+
+type prefixMenuCandidate struct {
+	id   string
+	path string
+}
+
+func appendUiResourceMenuRoute(menuRoutes *[]uiResourceMenuRouteRef, seen map[string]bool, menuName, routeName string) {
+	key := menuName + "/" + routeName
+	if seen[key] {
+		return
+	}
+	seen[key] = true
+	*menuRoutes = append(*menuRoutes, uiResourceMenuRouteRef{MenuName: menuName, RouteName: routeName})
+}
+
+func uiPathSegments(path string) []string {
+	normalized := normalizeUiPath(path)
+	if normalized == "" || normalized == "/" {
+		return nil
+	}
+	return strings.Split(normalized[1:], "/")
+}
+
+func isUiPathParam(segment string) bool {
+	return strings.HasPrefix(segment, ":") && len(segment) > 1
+}
+
+// routePathHasMenuPrefix matches stored `:param` segments as literals, so
+// `/auth/users/:id` belongs to `/auth/users` and not to a sibling menu such as
+// `/auth/users/admin`.
+func routePathHasMenuPrefix(menuPathRaw, routePathRaw string) bool {
+	menuPath := normalizeUiPath(menuPathRaw)
+	routePath := normalizeUiPath(routePathRaw)
+	if menuPath == "" || menuPath == "/" || routePath == "" {
+		return false
+	}
+	return routePath == menuPath || strings.HasPrefix(routePath, menuPath+"/")
+}
+
+// routePathBelongsToMenu reports whether a route is the menu page or a child page.
+// `:param` segments match one concrete segment so shared create/detail routes
+// attach to every matching menu prefix.
+func routePathBelongsToMenu(menuPathRaw, routePathRaw string) bool {
+	menuPath := normalizeUiPath(menuPathRaw)
+	routePath := normalizeUiPath(routePathRaw)
+	if menuPath == "" || menuPath == "/" || routePath == "" {
+		return false
+	}
+	if routePath == menuPath || strings.HasPrefix(routePath, menuPath+"/") {
+		return true
+	}
+
+	menuSegs := uiPathSegments(menuPath)
+	routeSegs := uiPathSegments(routePath)
+	if len(menuSegs) == 0 || len(routeSegs) < len(menuSegs) {
+		return false
+	}
+	for i := 0; i < len(menuSegs); i++ {
+		menuSeg := menuSegs[i]
+		routeSeg := routeSegs[i]
+		if menuSeg == routeSeg {
+			continue
+		}
+		if isUiPathParam(routeSeg) || isUiPathParam(menuSeg) {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 func equivalentUiDecl(a *parser.UiResourceDecl, b *parser.UiResourceDecl) bool {
@@ -585,7 +695,7 @@ func hintForParserIssueCode(code parser.UiResourceIssueCode) string {
 	case parser.UiResourceIssueCodeDeclRequiresNotLiteral:
 		return "use a static object array for requires, for example [{ model: 'auth.User' }] or [{ model: 'auth.User', method: 'Browse' }]"
 	case parser.UiResourceIssueCodeDeclDefaultRolesNotLiteral:
-		return "use a static string array for defaultRoles, for example ['base.user']"
+		return "use a static string array for defaultRoles, for example ['auth.user']"
 	case parser.UiResourceIssueCodeDeclIDNamingSuggested:
 		return "prefer [application].[type].[name] with lowercase snake_case segments, for example auth.route.user_list"
 	case parser.UiResourceIssueCodeModelIDNotLiteral:

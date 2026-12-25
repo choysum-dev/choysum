@@ -161,12 +161,7 @@ export function getRepositoryCompanyScopeFacts(requestContext: unknown, enabledC
   };
 }
 
-/**
- * Lifecycle / packaged ORM seeds set ctx.install_mode via Go MergeInstallContext.
- * When set, RecordRule and FieldRule behave as bypassed for the request.
- */
-export function isInstallModeContext(): boolean {
-  const raw = getCtxValue<unknown>('install_mode');
+function isTruthyContextFlag(raw: unknown): boolean {
   if (raw === true || raw === 1) return true;
   if (typeof raw === 'string') {
     const normalized = raw.trim().toLowerCase();
@@ -175,8 +170,29 @@ export function isInstallModeContext(): boolean {
   return false;
 }
 
+/**
+ * Lifecycle / packaged ORM seeds set ctx.install_mode via Go MergeInstallContext.
+ * When set, RecordRule and FieldRule behave as bypassed for the request.
+ */
+export function isInstallModeContext(): boolean {
+  return isTruthyContextFlag(getCtxValue<unknown>('install_mode'));
+}
+
+/**
+ * System hook / cron / migration entry sets ctx.sudo.
+ * When set, RecordRule and FieldRule behave as bypassed for the request.
+ * Company scope is not skipped by this flag; callers use req.companyMode=skip.
+ */
+export function isSudoContext(): boolean {
+  return isTruthyContextFlag(getCtxValue<unknown>('sudo'));
+}
+
+function requestAuthzBypassed(): boolean {
+  return isInstallModeContext() || isSudoContext();
+}
+
 export function getRecordRuleBypassDepth(): number {
-  if (isInstallModeContext()) return 1;
+  if (requestAuthzBypassed()) return 1;
   const req = getRepositoryCurrentReq();
   const state = getOrInitRepositoryReqServiceState(req);
   const value = state?.recordRuleBypassDepth;
@@ -224,7 +240,7 @@ export function withRecordRuleBypass<T>(fn: () => T): T {
 }
 
 export function getFieldRuleBypassDepth(): number {
-  if (isInstallModeContext()) return 1;
+  if (requestAuthzBypassed()) return 1;
   const req = getRepositoryCurrentReq();
   const state = getOrInitRepositoryReqServiceState(req);
   const value = state?.fieldRuleBypassDepth;

@@ -20,7 +20,7 @@ type Service struct {
 
 	TypeParameters []*TypeParameter `gorm:"foreignKey:ServiceId;constraint:OnDelete:CASCADE;" json:"type_parameters"`
 	Parameters     []*Parameter     `gorm:"foreignKey:ServiceId;constraint:OnDelete:CASCADE;" json:"parameters"`
-	ModelId        sql.NullString   `gorm:"type:char(20);index:idx_model_service_name,unique" json:"model_id"`
+	ModelId        sql.NullString   `gorm:"type:char(20);index:idx_model_service_name,unique;index" json:"model_id"`
 	Model          *Model           `gorm:"foreignKey:ModelId" json:"model"`
 
 	Decorators []*Decorator `gorm:"foreignKey:ServiceId;constraint:OnDelete:CASCADE;" json:"decorators"`

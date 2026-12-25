@@ -4,17 +4,20 @@
 import { newAuthError, AuthErrCode, GrpcCode } from '../../error';
 import { _t } from '../../i18n';
 import { hashPassword, verifyPassword } from './_authz_shared';
+import { DEFAULT_PASSWORD_MIN_LENGTH } from './_auth_app_settings';
 
-const MIN_PASSWORD_LENGTH = 6;
 const CLIENT_HASH_RE = /^\$CH\$[0-9a-f]{64}$/;
 
 /**
  * Validate ChangePassword envelope strings and return trimmed values.
  */
-export function normalizeChangePasswordInput(req: {
-  CurrentPassword?: unknown;
-  NewPassword?: unknown;
-}): { currentPassword: string; newPassword: string } {
+export function normalizeChangePasswordInput(
+  req: {
+    CurrentPassword?: unknown;
+    NewPassword?: unknown;
+  },
+  minLength: number = DEFAULT_PASSWORD_MIN_LENGTH
+): { currentPassword: string; newPassword: string } {
   const currentPassword = typeof req.CurrentPassword === 'string' ? req.CurrentPassword : '';
   const newPassword = typeof req.NewPassword === 'string' ? req.NewPassword : '';
   if (!currentPassword) {
@@ -37,11 +40,14 @@ export function normalizeChangePasswordInput(req: {
         message: _t('New password is not a valid client hash', { scope: 'service/models/user' }),
       }).withGrpcCode(GrpcCode.InvalidArgument);
     }
-  } else if (newPassword.length < MIN_PASSWORD_LENGTH) {
-    throw newAuthError({
-      code: AuthErrCode.VALIDATION_FAILED,
-      message: _t('Password must be at least 6 characters', { scope: 'service/models/user' }),
-    }).withGrpcCode(GrpcCode.InvalidArgument);
+  } else {
+    const min = Number.isInteger(minLength) && minLength > 0 ? minLength : DEFAULT_PASSWORD_MIN_LENGTH;
+    if (newPassword.length < min) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Password must be at least %s characters', { scope: 'service/models/user' }, min),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
   }
   if (currentPassword === newPassword) {
     throw newAuthError({

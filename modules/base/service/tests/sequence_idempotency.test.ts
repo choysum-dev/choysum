@@ -210,6 +210,13 @@ test('base.sequence_idempotency: enforces CompanyId and Sequence.CompanyId consi
           ['Id'] as any
         );
       });
+
+      const browsed = await SequenceIdempotency.Browse(String((valid as any).Id), [
+        'Id',
+        'DisplayName',
+        'IdempotencyKey',
+      ] as any);
+      expect(String((browsed as any).DisplayName)).toBe(String((browsed as any).IdempotencyKey));
     },
     { merge: false }
   );

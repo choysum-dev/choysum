@@ -8,7 +8,10 @@ import {
   adminSetPasswordNewRules,
 } from './admin_set_password';
 
-const t = (msg: string) => msg;
+const t = (msg: string, ...args: unknown[]) => {
+  let i = 0;
+  return msg.replace(/%s/g, () => String(args[i++] ?? ''));
+};
 
 test('adminSetPassword field errors: required / length / mismatch', () => {
   expect(adminSetPasswordNewError('', t)).toBe('New password is required');

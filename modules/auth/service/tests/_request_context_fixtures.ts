@@ -43,3 +43,18 @@ export function uid(prefix: string): string {
   const u = typeof xid === 'string' && xid.trim() ? xid.trim() : String(Date.now());
   return `${prefix}_${u}`;
 }
+
+/**
+ * Drop the auto auth.user home grant so deny-default fixtures are not masked by gift packs.
+ */
+export async function dropBootstrapUserGrant(userId: string): Promise<void> {
+  const { withPermissionGraphBypass } = await import('@/core/service/api/authz_bypass');
+  const Role = (await import('@/auth/service/models/role')).default;
+  const UserRole = (await import('@/auth/service/models/user_role')).default;
+  await withPermissionGraphBypass(async () => {
+    const roles = await Role.Search(['Code', '=', 'auth.user'] as any, { fields: ['Id'], limit: 1 } as any);
+    const roleId = String((roles as any)?.[0]?.Id || '').trim();
+    if (!roleId) return;
+    await UserRole.Delete({ And: [['UserId', '=', userId], ['RoleId', '=', roleId]] } as any);
+  });
+}

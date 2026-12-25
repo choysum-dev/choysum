@@ -21,6 +21,8 @@ SPDX-License-Identifier: Apache-2.0
         @update:model-value="emit('toggle-select-all')"
       />
       <ChoyInput
+        id="company-switch-search"
+        name="company-switch-search"
         v-model="searchFilter"
         :placeholder="_t('Search companies')"
         class="h-8 min-w-0 flex-1"

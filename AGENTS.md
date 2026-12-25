@@ -10,6 +10,7 @@ On-demand procedures and repository policies live under [`.agents/skills/`](.age
 | [`git-commit`](.agents/skills/git-commit/SKILL.md) | Creating commits with conventional message format |
 | [`code-comment`](.agents/skills/code-comment/SKILL.md) | Reviewing or cleaning up source comments |
 | [`module-dev`](.agents/skills/module-dev/SKILL.md) | Creating or extending modules (layout, IMD, web resources, initdata, Service API, i18n/tests) |
+| [`app-setting`](.agents/skills/app-setting/SKILL.md) | Reviewing or setting per-app Parameters / AppSetting keys, seeds, and client delivery |
 
 Module Service API / field / web review norms live under
 [`.agents/skills/module-dev/`](.agents/skills/module-dev/) only. Do not treat

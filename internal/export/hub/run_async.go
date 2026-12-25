@@ -67,7 +67,7 @@ func runExportAsync(
 		companyID = activeCompanyID(ctx)
 		spec.Options.CompanyID = companyID
 	}
-	if err := checkModelExportAccess(ctx, deps.RuntimeScope, spec.Model, companyID); err != nil {
+	if err := checkModelExportAccess(ctx, deps, spec.Model, companyID); err != nil {
 		return nil, err
 	}
 	if err := validateExportSpec(spec); err != nil {

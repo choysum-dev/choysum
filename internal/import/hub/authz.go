@@ -8,12 +8,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/choysum-dev/choysum/internal/auth/methodaccess"
 	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	importproto "github.com/choysum-dev/choysum/internal/import/proto"
 	"github.com/choysum-dev/choysum/internal/import/proto/importpb"
 	"github.com/choysum-dev/choysum/internal/import/runner"
 	"github.com/choysum-dev/choysum/pkg/auth"
-	"github.com/choysum-dev/choysum/pkg/auth/grpcclient"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/jsexecutor"
@@ -23,29 +23,50 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func checkModelImportAccess(ctx context.Context, runtimeScope scope.Scope, targetModel, companyID string) error {
+func checkModelImportAccess(ctx context.Context, deps Deps, targetModel, companyID string) error {
 	targetModel = strings.TrimSpace(targetModel)
 	if targetModel == "" {
 		return status.Error(codes.InvalidArgument, "target_model is required")
 	}
 
 	companyID = strings.TrimSpace(companyID)
-	if companyFieldRequired(ctx, runtimeScope, targetModel) && companyID == "" {
+	if companyFieldRequired(ctx, deps.RuntimeScope, targetModel) && companyID == "" {
 		return status.Error(codes.InvalidArgument, "company_id is required for company-scoped models")
 	}
 
 	// Import writers call Create (insert) and UpdateById (match/update); there is no ORM Write RPC.
 	for _, method := range []string{"Create", "UpdateById"} {
 		serviceName := fmt.Sprintf("/%s/%s", targetModel, method)
-		decision, err := grpcclient.CheckMethodAccess(ctx, companyID, serviceName)
-		if err != nil {
-			return status.Errorf(codes.PermissionDenied, "import access check failed: %v", err)
-		}
-		if !decision.Allowed {
-			return status.Error(codes.PermissionDenied, "import access denied")
+		if err := checkHubMethodAccess(ctx, deps, companyID, serviceName, "import"); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+func checkHubMethodAccess(ctx context.Context, deps Deps, companyID, serviceFullName, action string) error {
+	result, err := methodaccess.Check(ctx, methodaccess.Options{
+		RuntimeScope:    deps.RuntimeScope,
+		JSExecutor:      deps.JSExecutor,
+		HasLocalMethod:  hubHasLocalMethod(deps),
+		JSCtx:           importcaller.AuthRPCContext(ctx, companyID),
+		CompanyID:       companyID,
+		ServiceFullName: serviceFullName,
+	})
+	if err != nil {
+		return status.Errorf(codes.PermissionDenied, "%s access check failed: %v", action, err)
+	}
+	if !result.Allowed {
+		return status.Errorf(codes.PermissionDenied, "%s access denied", action)
+	}
+	return nil
+}
+
+func hubHasLocalMethod(deps Deps) func() bool {
+	if deps.HasGrpcMethod == nil {
+		return nil
+	}
+	return func() bool { return deps.HasGrpcMethod(methodaccess.FullMethod) }
 }
 
 func companyFieldRequired(ctx context.Context, runtimeScope scope.Scope, targetModel string) bool {
@@ -146,7 +167,7 @@ func runImport(
 	}
 	// Gate CSV row injection: only company-scoped models get CompanyField set.
 	spec.Options.CompanyField = resolveModelCompanyField(ctx, deps.RuntimeScope, spec.Model)
-	if err := checkModelImportAccess(ctx, deps.RuntimeScope, spec.Model, companyID); err != nil {
+	if err := checkModelImportAccess(ctx, deps, spec.Model, companyID); err != nil {
 		return nil, err
 	}
 	if err := validateImportSpec(spec); err != nil {

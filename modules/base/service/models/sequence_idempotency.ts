@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { raiseDomainError } from '@/core/service/error';
 import { normalizeRefId, parseBigInt, parsePositiveInt } from '@/core/service/utils/normalization';
@@ -12,6 +12,21 @@ import { mapNormalizationToBase } from './_normalizers';
 
 @Model('SequenceIdempotency', { companyField: 'CompanyId' })
 export default class SequenceIdempotency extends BaseModel {
+  /**
+   * Chrome title: the idempotency key (no Name column).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'base.model.SequenceIdempotency.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<SequenceIdempotency>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.field('IdempotencyKey');
+  }
+
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Company },

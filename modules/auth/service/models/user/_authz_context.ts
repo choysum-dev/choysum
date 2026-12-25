@@ -72,7 +72,7 @@ export async function expandRoleClosure(directRoleIds: string[]): Promise<string
  * Compute effective global and company-scoped role coverage from user-role assignments.
  */
 export async function computeEffectiveRoleScopes(
-  userRoles: Array<Projected<UserRole, ['RoleId', 'GrantCompanyId']>>
+  userRoles: Array<Projected<UserRole, ['RoleId', 'GrantCompanyId', 'GrantAllCompanies']>>
 ): Promise<Map<string, { global: boolean; companies: Set<string> }>> {
   type RoleScope = { global: boolean; companies: Set<string> };
   const roleScopes = new Map<string, RoleScope>();
@@ -103,8 +103,13 @@ export async function computeEffectiveRoleScopes(
   for (const ur of userRoles || []) {
     const roleId = maybeId(ur.RoleId);
     if (!roleId) continue;
-    // GrantCompanyId is ManyToOneId (string id or {Id}) or empty for a global assignment.
-    mergeScope(roleId, maybeId(ur.GrantCompanyId) || null);
+    if ((ur as { GrantAllCompanies?: unknown }).GrantAllCompanies === true) {
+      mergeScope(roleId, null);
+      continue;
+    }
+    const companyId = maybeId(ur.GrantCompanyId);
+    if (!companyId) continue;
+    mergeScope(roleId, companyId);
   }
 
   const directRoleIds = Array.from(new Set((userRoles || []).map(ur => maybeId(ur.RoleId)).filter(Boolean) as string[]));
@@ -160,7 +165,7 @@ export async function computePermStateVersion(userId: string): Promise<number> {
       const urMax = await maxUpdatedAt(asSearchable(UserRole), ['UserId', '=', uid]);
 
       const userRoles = await UserRole.Search(['UserId', '=', uid], { fields: ['RoleId'], limit: 5000 });
-      const directRoleIds = Array.from(new Set((userRoles || []).map(ur => maybeId(ur.RoleId)).filter(Boolean) as string[]));
+      const directRoleIds = Array.from(new Set((userRoles || []).map((ur: { RoleId?: unknown }) => maybeId(ur.RoleId)).filter(Boolean) as string[]));
 
       const effectiveRoleIds = await expandRoleClosure(directRoleIds);
       if (effectiveRoleIds.length === 0) {
@@ -227,15 +232,21 @@ export async function buildAuthzContext(args: { userId: string; activeCompanyId:
   }
 
   return await withPermissionGraphBypass(async () => {
-    const hasCompany = enabledCompanyIds.length > 0;
+    const UserModel = (await import('./user')).default;
+    const userRow = await UserModel.Browse(args.userId, ['CompanyIds'] as any);
+    const allowedCompanyIds = Array.isArray((userRow as any)?.CompanyIds)
+      ? ((userRow as any).CompanyIds as unknown[]).map(id => maybeId(id) || '').filter(Boolean)
+      : [];
+    const scopedEnabled = enabledCompanyIds.filter(cid => allowedCompanyIds.includes(cid));
+    const hasCompany = scopedEnabled.length > 0;
     const userRoleCond = hasCompany
       ? condition({
           And: [
             ['UserId', '=', args.userId],
             {
               Or: [
-                ['GrantCompanyId', 'is', null],
-                ['GrantCompanyId', 'in', enabledCompanyIds],
+                ['GrantAllCompanies', '=', true],
+                ['GrantCompanyId', 'in', scopedEnabled],
               ],
             },
           ],
@@ -243,12 +254,12 @@ export async function buildAuthzContext(args: { userId: string; activeCompanyId:
       : condition({
           And: [
             ['UserId', '=', args.userId],
-            ['GrantCompanyId', 'is', null],
+            ['GrantAllCompanies', '=', true],
           ],
         });
 
     const userRoles = await UserRole.Search(userRoleCond, {
-      fields: ['RoleId', 'GrantCompanyId'],
+      fields: ['RoleId', 'GrantCompanyId', 'GrantAllCompanies'],
       limit: 5000,
     });
     const roleScopes = await computeEffectiveRoleScopes(userRoles || []);
@@ -258,7 +269,7 @@ export async function buildAuthzContext(args: { userId: string; activeCompanyId:
     for (const [rid, scope] of roleScopes.entries()) {
       roleScopesById[rid] = {
         global: !!scope.global,
-        companies: scope.global ? [] : sortStrings(Array.from(scope.companies)),
+        companies: scope.global ? sortStrings(allowedCompanyIds) : sortStrings(Array.from(scope.companies)),
       };
     }
 
@@ -281,7 +292,7 @@ export async function buildAuthzContext(args: { userId: string; activeCompanyId:
     }
 
     const rolesByCompany: Record<string, string[]> = {};
-    for (const cid of enabledCompanyIds) {
+    for (const cid of scopedEnabled) {
       const set = new Set<string>();
       for (const rid of globalRoleIds) set.add(rid);
       const extra = scopedByCompany.get(cid);
@@ -289,7 +300,7 @@ export async function buildAuthzContext(args: { userId: string; activeCompanyId:
       rolesByCompany[cid] = sortStrings(Array.from(set));
     }
 
-    const activeRoles = activeCompanyId && rolesByCompany[activeCompanyId] ? rolesByCompany[activeCompanyId] : sortStrings(globalRoleIds);
+    const activeRoles = activeCompanyId && rolesByCompany[activeCompanyId] ? rolesByCompany[activeCompanyId] : [];
 
     return {
       userId: args.userId,

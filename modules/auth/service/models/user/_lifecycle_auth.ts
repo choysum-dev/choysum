@@ -9,12 +9,18 @@ import { newAuthError, AuthErrCode, GrpcCode } from '../../error';
 import { _t } from '../../i18n';
 import type Company from '@/base/service/models/company';
 import Role from '../role';
-import Session from '../session';
+import Session, { withTrustedSessionIpWrite } from '../session';
 import Token from '../token';
 import UserRole from '../user_role';
 import { hashInstallPassword, hashPassword, verifyPassword, withPermissionGraphBypass } from './_authz_shared';
 import { isInstallModeContext } from '@/core/service/api/authz';
 import type User from './user';
+import {
+  DEFAULT_PASSWORD_MIN_LENGTH,
+  DEFAULT_USERNAME_MIN_LENGTH,
+  isPersistBrowserTimezoneEnabled,
+} from './_auth_app_settings';
+import { lookupTechnicalUser, SYSTEM_USER_USERNAME } from './_system_user';
 
 const CompanyService = createServiceByModel<typeof Company>('base.Company');
 
@@ -38,7 +44,7 @@ export function resolveTimezoneToPersist(
 
 /**
  * Persist browser/client IANA onto User when Timezone is empty (Login/Register).
- * Fixed product behavior: empty user timezone + valid clientTz → write once.
+ * Honors auth.AppSetting persist_browser_timezone; empty user timezone + valid clientTz → write once.
  * Returns the user (possibly reloaded) so token metadata sees the new value.
  */
 export async function persistBrowserTimezoneIfEmpty<T extends { Id: string; Timezone?: string | null }>(
@@ -49,6 +55,9 @@ export async function persistBrowserTimezoneIfEmpty<T extends { Id: string; Time
     clientTimezone?: string | null;
   }
 ): Promise<T> {
+  if (!(await isPersistBrowserTimezoneEnabled())) {
+    return user;
+  }
   const clientTz = deps.clientTimezone !== undefined ? deps.clientTimezone : getContextClientTimezone();
   const next = resolveTimezoneToPersist(user.Timezone, clientTz);
   if (!next) {
@@ -72,12 +81,38 @@ export async function persistBrowserTimezoneIfEmpty<T extends { Id: string; Time
 /**
  * Validate registration input and return a hashed password ready for persistence.
  */
-export function validateAndHashRegistrationInput(userData: { Username?: string }, password: string): string {
+export function validateAndHashRegistrationInput(
+  userData: { Username?: string },
+  password: string,
+  opts?: { usernameMinLength?: number; passwordMinLength?: number }
+): string {
   if (!userData?.Username || !password) {
     throw newAuthError({
       code: AuthErrCode.VALIDATION_FAILED,
       message: _t('Username and password are required', { scope: 'service/models/user/_lifecycle_auth' }),
     }).withGrpcCode(GrpcCode.InvalidArgument);
+  }
+  const usernameMin =
+    Number.isInteger(opts?.usernameMinLength) && (opts?.usernameMinLength as number) > 0
+      ? (opts?.usernameMinLength as number)
+      : DEFAULT_USERNAME_MIN_LENGTH;
+  if (String(userData.Username).trim().length < usernameMin) {
+    throw newAuthError({
+      code: AuthErrCode.VALIDATION_FAILED,
+      message: _t('Username must be at least %s characters', { scope: 'service/models/user/_lifecycle_auth' }, usernameMin),
+    }).withGrpcCode(GrpcCode.InvalidArgument);
+  }
+  if (!password.startsWith('$CH$')) {
+    const passwordMin =
+      Number.isInteger(opts?.passwordMinLength) && (opts?.passwordMinLength as number) > 0
+        ? (opts?.passwordMinLength as number)
+        : DEFAULT_PASSWORD_MIN_LENGTH;
+    if (password.length < passwordMin) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Password must be at least %s characters', { scope: 'service/models/user/_lifecycle_auth' }, passwordMin),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
   }
   return hashPassword(password);
 }
@@ -177,7 +212,6 @@ export async function provisionRegisteredUserBaseline(
   deps: {
     updateUserCompanyContext: (values: {
       CompanyId: string;
-      CompanyIds: string[];
       ActiveCompanyId: string;
       EnabledCompanyIds: string[];
     }) => Promise<void>;
@@ -196,12 +230,11 @@ export async function provisionRegisteredUserBaseline(
     await withContext({ activeCompanyId: mainCompanyId, enabledCompanyIds: [mainCompanyId] }, async () => {
       await deps.updateUserCompanyContext({
         CompanyId: mainCompanyId,
-        CompanyIds: [mainCompanyId],
         ActiveCompanyId: mainCompanyId,
         EnabledCompanyIds: [mainCompanyId],
       });
 
-      const baseRole = await Role.Search(['Code', '=', 'base.user'], {
+      const baseRole = await Role.Search(['Code', '=', 'auth.user'], {
         fields: ['Id'],
         limit: 1,
       });
@@ -209,12 +242,12 @@ export async function provisionRegisteredUserBaseline(
       if (!baseUserRoleId) {
         throw newAuthError({
           code: AuthErrCode.ROLE_NOT_FOUND,
-          message: _t('Registration failed: base.user role is not initialized; load auth bootstrap data first', {
+          message: _t('Registration failed: auth.user role is not initialized; load auth bootstrap data first', {
             scope: 'service/models/user/_lifecycle_auth',
           }),
         })
           .withGrpcCode(GrpcCode.FailedPrecondition)
-          .withMetadata({ roleCode: 'base.user', externalId: 'auth.role_base_user' });
+          .withMetadata({ roleCode: 'auth.user', externalId: 'auth.role_user' });
       }
 
       const existingUserRole = await UserRole.Search(
@@ -234,6 +267,7 @@ export async function provisionRegisteredUserBaseline(
             UserId: { Id: userId },
             RoleId: { Id: baseUserRoleId },
             GrantCompanyId: mainCompanyId,
+            GrantAllCompanies: false,
           },
           ['Id']
         );
@@ -245,7 +279,7 @@ export async function provisionRegisteredUserBaseline(
 /**
  * Validate login candidate and enforce password/account checks.
  */
-export function validateLoginCandidateOrThrow(user: User | undefined, usernameOrEmail: string, password: string): User {
+export async function validateLoginCandidateOrThrow(user: User | undefined, usernameOrEmail: string, password: string): Promise<User> {
   if (!user) {
     throw newAuthError({
       code: AuthErrCode.USER_NOT_FOUND,
@@ -262,7 +296,13 @@ export function validateLoginCandidateOrThrow(user: User | undefined, usernameOr
       .withMetadata({ username: usernameOrEmail });
   }
 
-  if (!user.IsActive) {
+  const technical = await lookupTechnicalUser();
+  const userId = String(user.Id || '').trim();
+  const username = String(user.Username || '').trim();
+  const isTechnical = technical.resolved
+    ? !!userId && technical.id === userId
+    : username === SYSTEM_USER_USERNAME;
+  if (!user.IsActive || isTechnical) {
     throw newAuthError({
       code: AuthErrCode.ACCOUNT_DISABLED,
       message: _t('Account is disabled', { scope: 'service/models/user/_lifecycle_auth' }),
@@ -285,11 +325,10 @@ export async function issueLoginTokensAndSession(
   },
   opts: {
     ipAddress?: string;
-    deviceInfo?: string;
+    deviceInfo?: Record<string, unknown>;
     rememberMe?: boolean;
   } = {}
 ): Promise<TokenPair> {
-  await user.load(['CompanyIds', 'EnabledCompanyIds']);
   const metadata = await deps.extractUserMetadata(user);
   const tokens = await Token.createTokenPair(user.Id, metadata);
   if (!tokens || !tokens.accessToken) {
@@ -308,22 +347,74 @@ export async function issueLoginTokensAndSession(
     if (!tokenId) {
       throw new Error('Failed to validate issued access token');
     }
-    await Session.Create({
-      UserId: { Id: user.Id },
-      AccessTokenId: tokenId,
-      DeviceInfo: opts.deviceInfo || '',
-      IpAddress: opts.ipAddress || '',
-      ExpiresAt: new Date(tokens.expiresAt),
-      LastActivityAt: new Date(),
-      Status: 'active',
-      Metadata: {
-        rememberMe: !!opts.rememberMe,
-        createdAt: Date.now(),
-      },
+    await withTrustedSessionIpWrite(async () => {
+      await Session.Create({
+        UserId: { Id: user.Id },
+        AccessTokenId: tokenId,
+        DeviceInfo: opts.deviceInfo || {},
+        IpAddress: opts.ipAddress || '',
+        ExpiresAt: new Date(tokens.refreshExpiresAt),
+        LastActivityAt: new Date(),
+        Status: 'active',
+        Metadata: {
+          rememberMe: !!opts.rememberMe,
+          createdAt: Date.now(),
+        },
+      } as any);
     });
+    const sessions = await Session.Search(['AccessTokenId', '=', tokenId] as any, { fields: ['Id'], limit: 1 } as any);
+    const sessionId = String((sessions?.[0] as { Id?: string } | undefined)?.Id || '').trim();
+    if (sessionId) {
+      await stampSessionIdOnTokenPair(tokens, sessionId);
+    }
   }
 
   return tokens;
+}
+
+async function stampSessionIdOnTokenPair(tokens: TokenPair, sessionId: string): Promise<void> {
+  const auth = resolveChoysum()?.auth;
+  if (!auth || !sessionId) return;
+  const ids: string[] = [];
+  try {
+    const access = auth.validateToken(tokens.accessToken, 'access', false);
+    const accessId = String(access?.tokenId || '').trim();
+    if (accessId) ids.push(accessId);
+  } catch {
+    // Token rows may still be stamped from the refresh JTI.
+  }
+  try {
+    const refresh = auth.validateToken(tokens.refreshToken, 'refresh', false);
+    const refreshId = String(refresh?.tokenId || '').trim();
+    if (refreshId) ids.push(refreshId);
+  } catch {
+    // Access-token stamp is enough for logout lookup.
+  }
+  for (const tokenId of ids) {
+    const rows = await Token.Search(['TokenId', '=', tokenId] as any, {
+      fields: ['Id', 'Metadata'],
+      limit: 1,
+    } as any);
+    const row = rows?.[0] as { Id?: string; Metadata?: Record<string, unknown> } | undefined;
+    const id = String(row?.Id || '').trim();
+    if (!id) continue;
+    const metadata = row?.Metadata && typeof row.Metadata === 'object' ? { ...row.Metadata } : {};
+    metadata.sessionId = sessionId;
+    await Token.UpdateById(id, { Metadata: metadata } as any);
+  }
+}
+
+async function sessionIdFromTokenIdentity(identity: { tokenId?: string; metadata?: { sessionId?: string } } | null | undefined): Promise<string> {
+  const fromMeta = String(identity?.metadata?.sessionId || '').trim();
+  if (fromMeta) return fromMeta;
+  const tokenId = String(identity?.tokenId || '').trim();
+  if (!tokenId) return '';
+  const rows = await Token.Search(['TokenId', '=', tokenId] as any, {
+    fields: ['Id', 'Metadata'],
+    limit: 1,
+  } as any);
+  const metadata = (rows?.[0] as { Metadata?: Record<string, unknown> } | undefined)?.Metadata;
+  return String(metadata?.sessionId || '').trim();
 }
 
 /**
@@ -360,10 +451,21 @@ export async function refreshTokensWithLatestMetadata(
       .withGrpcCode(GrpcCode.PermissionDenied)
       .withMetadata({ userId: user.Id, username: user.Username });
   }
-  await user.load(['CompanyIds', 'EnabledCompanyIds']);
   const metadata = await deps.extractUserMetadata(user);
+  const sessionId = await sessionIdFromTokenIdentity(identity);
+  if (sessionId) {
+    (metadata as TokenMetadata & { sessionId?: string }).sessionId = sessionId;
+  }
 
-  return await Token.refreshTokens(refreshToken, metadata);
+  const tokens = await Token.refreshTokens(refreshToken, metadata);
+  if (sessionId) {
+    await Session.UpdateById(sessionId, {
+      LastActivityAt: new Date(),
+      ExpiresAt: new Date(tokens.refreshExpiresAt),
+    } as any);
+    await stampSessionIdOnTokenPair(tokens, sessionId);
+  }
+  return tokens;
 }
 
 /**
@@ -388,6 +490,11 @@ export async function revokeLogoutArtifacts(token: string, allDevices: boolean):
   await Token.revokeToken(token, 'User initiated logout');
 
   try {
+    const sessionId = await sessionIdFromTokenIdentity(identity);
+    if (sessionId) {
+      await Session.revokeSession(sessionId);
+      return;
+    }
     const tokenId = String(identity?.tokenId || '').trim();
     const sessions = tokenId ? await Session.Search(['AccessTokenId', '=', tokenId]) : [];
     if (sessions.length > 0) {

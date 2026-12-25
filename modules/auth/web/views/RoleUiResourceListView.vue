@@ -14,9 +14,9 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField prop="RoleId.Name" :store="store" />
-    <ChoySelectionField prop="Mode" :store="store" />
-    <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" />
-    <ChoyManyToOneIdField prop="MetaUiResourceId" :store="store" />
+    <ChoyBooleanField prop="Allow" :store="store" />
+    <ChoyManyToOneIdField prop="MetaApplicationId" :store="store" :empty-display="_t('Global')" />
+    <ChoyManyToOneIdField prop="MetaUiResourceId" :store="store" :empty-display="_t('Global')" />
   </ChoyListView>
 </template>
 
@@ -26,16 +26,18 @@ import type RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
+  ChoyBooleanField,
   ChoyListView,
   ChoyManyToOneIdField,
   ChoySearchView,
-  ChoySelectionField,
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';
+import { createTranslate } from '@/web/web/i18n';
 import { uiResourceGrantActions } from './role_ui_resource_actions';
 
 defineOptions({ name: 'RoleUiResourceListView', inheritAttrs: true });
+const { _t } = createTranslate('auth', { scope: 'web/views/RoleUiResourceListView' });
 
 
 const props = defineProps<{ store?: ModelStore<RoleUiResource> }>();

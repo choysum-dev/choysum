@@ -16,10 +16,10 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyVarcharField prop="Name" :store="store" />
     <ChoyVarcharField prop="Code" :store="store" />
     <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
-    <!-- Built-in (IsSystem): read-only; column label comes from the field string. -->
+    <!-- Built-in (IsBuiltIn): read-only; column label comes from the field string. -->
     <ChoyBooleanField
       :store="store"
-      prop="IsSystem"
+      prop="IsBuiltIn"
       widget="checkbox"
       :readonly="true"
       data-testid="role-list-builtin"

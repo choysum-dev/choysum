@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Field } from '../decorator/field';
+import { SqlCompute } from '../decorator/sqlcompute';
 import { MetadataStorage } from '../metadata/storage';
 import type { FieldMetadata, FieldType } from '../metadata/field';
 import type { ModelMetadata } from '../metadata/model';
 import { raiseDomainError } from '@/core/service/error';
+import { _lt } from '@/core/service/i18n_binder';
 import { deleteReqStateKeysByPrefix, memoizeInReqState } from '../../runtime/context';
 import {
   getOrInitRepositoryReqServiceState,
@@ -17,7 +19,6 @@ import { resolveEffectiveFieldDefaults } from './field_default_resolve';
 import { resolveModelConstructor } from './model_registry';
 import type { ModelCtor, RowOf } from './types';
 import type { Insertable, QueryCondition, Updateable } from '../repository/types';
-import { registerLogicalModelName } from './logical_model_registry';
 import { resolveChoysum } from '../../runtime/choysum_runtime';
 
 /** Align Odoo: False→global; True→current; id→specific. */
@@ -304,19 +305,78 @@ async function findExactRow<C extends ModelCtor>(
  * Thin app classes: `@Model('FieldDefault') export default class FieldDefault extends FieldDefaultBaseModel {}`
  */
 export default class FieldDefaultBaseModel extends BaseModel {
-  @Field({ type: 'varchar', size: 255, notNull: true, index: true })
+  /**
+   * Chrome title: Model.Field (no Name column).
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'core.model.FieldDefault.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<FieldDefaultBaseModel>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!('.', this.$sql.field('Model'), this.$sql.field('Field'));
+  }
+
+  @Field({
+    type: 'varchar',
+    size: 255,
+    notNull: true,
+    index: true,
+    string: _lt('Model', { scope: 'core.model.FieldDefault.fields' }),
+    help: _lt('Short model name in this application.', {
+      scope: 'core.model.FieldDefault.fields',
+    }),
+  })
   Model!: string;
 
-  @Field({ type: 'varchar', size: 255, notNull: true, index: true })
+  @Field({
+    type: 'varchar',
+    size: 255,
+    notNull: true,
+    index: true,
+    string: _lt('Field', { scope: 'core.model.FieldDefault.fields' }),
+    help: _lt(
+      'Field name on that model. One-to-many, many-to-many, binary, and image fields cannot have a default.',
+      { scope: 'core.model.FieldDefault.fields' },
+    ),
+  })
   Field!: string;
 
-  @Field({ type: 'varchar', size: 64, index: true })
+  @Field({
+    type: 'varchar',
+    size: 64,
+    index: true,
+    string: _lt('User Id', { scope: 'core.model.FieldDefault.fields' }),
+    help: _lt(
+      'Leave empty to apply to every user. A user-specific row is preferred over company-only and global defaults.',
+      { scope: 'core.model.FieldDefault.fields' },
+    ),
+  })
   UserId?: string | null;
 
-  @Field({ type: 'varchar', size: 64, index: true })
+  @Field({
+    type: 'varchar',
+    size: 64,
+    index: true,
+    string: _lt('Company Id', { scope: 'core.model.FieldDefault.fields' }),
+    help: _lt(
+      'Leave empty to apply in every company. When several rows match, the user-and-company row wins, then user only, then company only, then the global row.',
+      { scope: 'core.model.FieldDefault.fields' },
+    ),
+  })
   CompanyId?: string | null;
 
-  @Field({ type: 'jsonobject', notNull: true })
+  @Field({
+    type: 'jsonobject',
+    notNull: true,
+    string: _lt('Value', { scope: 'core.model.FieldDefault.fields' }),
+    help: _lt('JSON value for that field. A many-to-one default stores the related record id.', {
+      scope: 'core.model.FieldDefault.fields',
+    }),
+  })
   Value!: unknown;
 
   /**
@@ -470,6 +530,3 @@ export function __resetFieldDefaultUniqueIndexTablesForTest(): void {
 export function __invalidateFieldDefaultMemoForTest(application: string, modelShort: string): void {
   invalidateFieldDefaultMemo(application, modelShort);
 }
-
-// LogicalModel ACL eligibility (auth RoleMethodAccess / RoleFieldRule).
-registerLogicalModelName('FieldDefault');

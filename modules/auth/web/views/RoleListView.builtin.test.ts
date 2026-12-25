@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * RoleListView: IsSystem (Built-in) is read-only, matching Role Form chrome.
+ * RoleListView: IsBuiltIn (Built-in) is read-only, matching Role Form chrome.
  */
 
 import { h } from 'vue';
@@ -20,7 +20,7 @@ import RoleListView from './RoleListView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
-test('RoleListView renders IsSystem as readonly Built-in checkbox; omits Description/CreatedAt', async () => {
+test('RoleListView renders IsBuiltIn as readonly Built-in checkbox; omits Description/CreatedAt', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -84,7 +84,7 @@ test('RoleListView renders IsSystem as readonly Built-in checkbox; omits Descrip
     });
     await flushPromises();
 
-    const isSystem = boolProps.find((p) => p.prop === 'IsSystem');
+    const isSystem = boolProps.find((p) => p.prop === 'IsBuiltIn');
     expect(isSystem).toBeTruthy();
     expect(isSystem?.readonly).toBe(true);
     expect(isSystem?.widget).toBe('checkbox');

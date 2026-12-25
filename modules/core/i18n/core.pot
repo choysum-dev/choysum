@@ -7,134 +7,259 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/orm/model/model.ts:456
+#: service/orm/model/app_setting_base_model.ts:141
+msgctxt "core.model.AppSetting.fields"
+msgid "Always stored as text. Delete the row to clear the parameter; later reads then use the default for that parameter."
+msgstr ""
+
+#: service/orm/model/app_setting_base_model.ts:114
+msgctxt "core.model.AppSetting.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/orm/model/app_setting_base_model.ts:129
+msgctxt "core.model.AppSetting.fields"
+msgid "Key"
+msgstr ""
+
+#: service/orm/model/app_setting_base_model.ts:130
+msgctxt "core.model.AppSetting.fields"
+msgid "Parameter name inside this application. Do not prefix it with the application name. Each key can appear only once."
+msgstr ""
+
+#: service/orm/model/app_setting_base_model.ts:140
+msgctxt "core.model.AppSetting.fields"
+msgid "Value"
+msgstr ""
+
+#: service/orm/model/model.ts:457
 msgctxt "core.model.BaseModel.fields"
 msgid "Created At"
 msgstr ""
 
-#: service/orm/model/model.ts:492
+#: service/orm/model/model.ts:493
 msgctxt "core.model.BaseModel.fields"
 msgid "Created By"
 msgstr ""
 
-#: service/orm/model/model.ts:478
+#: service/orm/model/model.ts:479
 msgctxt "core.model.BaseModel.fields"
 msgid "Deleted At"
 msgstr ""
 
-#: service/orm/model/model.ts:520
+#: service/orm/model/model.ts:521
 msgctxt "core.model.BaseModel.fields"
 msgid "Deleted By"
 msgstr ""
 
-#: service/orm/model/model.ts:434
+#: service/orm/model/model.ts:435
 msgctxt "core.model.BaseModel.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/orm/metadata/storage.ts:599
+#: service/orm/metadata/storage.ts:613
 msgctxt "core.model.BaseModel.fields"
 msgid "Parent Path"
 msgstr ""
 
-#: service/orm/model/model.ts:467
+#: service/orm/model/model.ts:468
 msgctxt "core.model.BaseModel.fields"
 msgid "Updated At"
 msgstr ""
 
-#: service/orm/model/model.ts:506
+#: service/orm/model/model.ts:507
 msgctxt "core.model.BaseModel.fields"
 msgid "Updated By"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:226
+#: service/orm/model/field_default_base_model.ts:364
+msgctxt "core.model.FieldDefault.fields"
+msgid "Company Id"
+msgstr ""
+
+#: service/orm/model/field_default_base_model.ts:314
+msgctxt "core.model.FieldDefault.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/orm/model/field_default_base_model.ts:340
+msgctxt "core.model.FieldDefault.fields"
+msgid "Field"
+msgstr ""
+
+#: service/orm/model/field_default_base_model.ts:341
+msgctxt "core.model.FieldDefault.fields"
+msgid "Field name on that model. One-to-many, many-to-many, binary, and image fields cannot have a default."
+msgstr ""
+
+#: service/orm/model/field_default_base_model.ts:376
+msgctxt "core.model.FieldDefault.fields"
+msgid "JSON value for that field. A many-to-one default stores the related record id."
+msgstr ""
+
+#: service/orm/model/field_default_base_model.ts:365
+msgctxt "core.model.FieldDefault.fields"
+msgid "Leave empty to apply in every company. When several rows match, the user-and-company row wins, then user only, then company only, then the global row."
+msgstr ""
+
+#: service/orm/model/field_default_base_model.ts:353
+msgctxt "core.model.FieldDefault.fields"
+msgid "Leave empty to apply to every user. A user-specific row is preferred over company-only and global defaults."
+msgstr ""
+
+#: service/orm/model/field_default_base_model.ts:328
+msgctxt "core.model.FieldDefault.fields"
+msgid "Model"
+msgstr ""
+
+#: service/orm/model/field_default_base_model.ts:329
+msgctxt "core.model.FieldDefault.fields"
+msgid "Short model name in this application."
+msgstr ""
+
+#: service/orm/model/field_default_base_model.ts:352
+msgctxt "core.model.FieldDefault.fields"
+msgid "User Id"
+msgstr ""
+
+#: service/orm/model/field_default_base_model.ts:375
+msgctxt "core.model.FieldDefault.fields"
+msgid "Value"
+msgstr ""
+
+#: service/mixins/message_thread_model.ts:66
+msgctxt "core.model.MessageThreadModel.fields"
+msgid "Comments"
+msgstr ""
+
+#: service/orm/model/property_definition_base_model.ts:246
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Container Id"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:213
+#: service/orm/model/property_definition_base_model.ts:233
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Container Model"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:238
+#: service/orm/model/property_definition_base_model.ts:258
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Definition"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:214
-msgctxt "core.model.PropertyDefinition.fields"
-msgid "Leave empty for app-level scope; set to the parent model short name for record-scoped definitions."
-msgstr ""
-
-#: service/orm/model/property_definition_base_model.ts:227
-msgctxt "core.model.PropertyDefinition.fields"
-msgid "Leave empty for app-level scope; set with Container Model to bind this definition to one parent record."
-msgstr ""
-
 #: service/orm/model/property_definition_base_model.ts:191
 msgctxt "core.model.PropertyDefinition.fields"
-msgid "Model that owns the properties column (e.g. SandboxRecord)."
+msgid "Display Name"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:203
+#: service/orm/model/property_definition_base_model.ts:234
 msgctxt "core.model.PropertyDefinition.fields"
-msgid "Name of the properties field on the target model (e.g. Properties)."
+msgid "Leave empty together with Container Id for an application-wide definition. For one parent record, set this to the parent model short name and fill Container Id."
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:202
+#: service/orm/model/property_definition_base_model.ts:247
+msgctxt "core.model.PropertyDefinition.fields"
+msgid "Leave empty together with Container Model for an application-wide definition. For one parent record, set this to that record id. A record-scoped definition applies only to that parent and does not use the application-wide list."
+msgstr ""
+
+#: service/orm/model/property_definition_base_model.ts:221
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Properties Field"
 msgstr ""
 
-#: service/orm/model/property_definition_base_model.ts:190
+#: service/orm/model/property_definition_base_model.ts:222
+msgctxt "core.model.PropertyDefinition.fields"
+msgid "Properties field name on the target model. Only one definition may exist for the same target model, this field, and container."
+msgstr ""
+
+#: service/orm/model/property_definition_base_model.ts:259
+msgctxt "core.model.PropertyDefinition.fields"
+msgid "Property items for this scope: each row is a name, type, and label. This list is the schema, not the values stored on a record."
+msgstr ""
+
+#: service/orm/model/property_definition_base_model.ts:210
+msgctxt "core.model.PropertyDefinition.fields"
+msgid "Short name of the model in this application that owns the properties field."
+msgstr ""
+
+#: service/orm/model/property_definition_base_model.ts:209
 msgctxt "core.model.PropertyDefinition.fields"
 msgid "Target Model"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:363
+#: service/orm/model/translation_term_base_model.ts:378
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Application"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:430
+#: service/orm/model/translation_term_base_model.ts:462
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Comments"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:414
+#: service/orm/model/translation_term_base_model.ts:364
+msgctxt "core.model.TranslationTerm.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/orm/model/translation_term_base_model.ts:439
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Kind"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:381
+#: service/orm/model/translation_term_base_model.ts:440
+msgctxt "core.model.TranslationTerm.fields"
+msgid "Kind of catalog entry. The user interface reads literal terms."
+msgstr ""
+
+#: service/orm/model/translation_term_base_model.ts:396
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Language"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:372
+#: service/orm/model/translation_term_base_model.ts:397
+msgctxt "core.model.TranslationTerm.fields"
+msgid "Language code such as zh_CN."
+msgstr ""
+
+#: service/orm/model/translation_term_base_model.ts:387
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Module"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:390
+#: service/orm/model/translation_term_base_model.ts:408
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Scope"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:424
+#: service/orm/model/translation_term_base_model.ts:452
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:397
+#: service/orm/model/translation_term_base_model.ts:418
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source text"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:403
+#: service/orm/model/translation_term_base_model.ts:425
+msgctxt "core.model.TranslationTerm.fields"
+msgid "Translated text for this language. Editing a packaged translation keeps your wording, and a later PO import will not replace it."
+msgstr ""
+
+#: service/orm/model/translation_term_base_model.ts:424
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Translation"
+msgstr ""
+
+#: service/orm/model/translation_term_base_model.ts:409
+msgctxt "core.model.TranslationTerm.fields"
+msgid "Where this source text is used. The same wording in two places is stored as two terms."
+msgstr ""
+
+#: service/orm/model/translation_term_base_model.ts:453
+msgctxt "core.model.TranslationTerm.fields"
+msgid "packaged comes from a PO import. override means the translation was edited here, so a later import leaves it unchanged."
 msgstr ""
 
 #: service/orm/model/model.ts:309
@@ -208,17 +333,17 @@ msgctxt "service/orm/repository/authz/company_scope"
 msgid "ownership field cannot be null on private company-isolated model"
 msgstr ""
 
-#: service/orm/repository/authz/field_rule_helpers.ts:184
+#: service/orm/repository/authz/field_rule_helpers.ts:222
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "failed to fetch field rule spec"
 msgstr ""
 
-#: service/orm/repository/authz/field_rule_helpers.ts:237
+#: service/orm/repository/authz/field_rule_helpers.ts:276
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "field rule readonly violation"
 msgstr ""
 
-#: service/orm/repository/authz/field_rule_helpers.ts:195
+#: service/orm/repository/authz/field_rule_helpers.ts:233
 msgctxt "service/orm/repository/authz/field_rule_helpers"
 msgid "invalid field rule spec"
 msgstr ""
@@ -245,37 +370,37 @@ msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "entry record rule allowlist miss"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:131
+#: service/orm/repository/authz/record_rule_helpers.ts:133
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "failed to fetch record rule condition"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:212
+#: service/orm/repository/authz/record_rule_helpers.ts:214
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "invalid JSON in record rule condition"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:237
+#: service/orm/repository/authz/record_rule_helpers.ts:239
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "invalid record rule condition shape (type=%s, isArray=%s, preview=%s)"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:163
+#: service/orm/repository/authz/record_rule_helpers.ts:165
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing ctx.activeCompanyId for $companyId token"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:175
+#: service/orm/repository/authz/record_rule_helpers.ts:177
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing ctx.enabledCompanyIds for $companyIds token"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:261
+#: service/orm/repository/authz/record_rule_helpers.ts:263
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "missing identity.userId for $userId token"
 msgstr ""
 
-#: service/orm/repository/authz/record_rule_helpers.ts:275
+#: service/orm/repository/authz/record_rule_helpers.ts:277
 msgctxt "service/orm/repository/authz/record_rule_helpers"
 msgid "unknown token in record rule condition"
 msgstr ""
@@ -342,19 +467,19 @@ msgctxt "service/runtime/validation/engine"
 msgid "model \"%s\" is readonly and cannot be written"
 msgstr ""
 
-#: service/runtime/validation/engine.ts:383
+#: service/runtime/validation/engine.ts:384
 msgctxt "service/runtime/validation/engine"
 msgid "reference \"%s\" belongs to company \"%s\", which is incompatible with parent company \"%s\""
 msgstr ""
 
-#: service/runtime/validation/engine.ts:284
-#: service/runtime/validation/engine.ts:308
-#: service/runtime/validation/engine.ts:364
+#: service/runtime/validation/engine.ts:285
+#: service/runtime/validation/engine.ts:309
+#: service/runtime/validation/engine.ts:365
 msgctxt "service/runtime/validation/engine"
 msgid "reference \"%s\" points to company \"%s\", which is outside ctx.enabledCompanyIds"
 msgstr ""
 
-#: service/runtime/validation/engine.ts:340
+#: service/runtime/validation/engine.ts:341
 msgctxt "service/runtime/validation/engine"
 msgid "reference \"%s\" with id \"%s\" is not visible in current company scope"
 msgstr ""

@@ -225,6 +225,7 @@ export class Repository {
 
   private companyLayerSkipped(): boolean {
     // Packaged ORM seeds run without a user company scope; install_mode skips L1 filter.
+    // Request-level ctx.sudo bypasses record/field rules only; company skip still needs companyMode.
     if (isInstallModeContext()) return true;
     return this.getTopLevelCompanyMode() === 'skip';
   }

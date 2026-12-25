@@ -8,31 +8,17 @@ import (
 	"errors"
 	"io"
 	"log/slog"
-	"net"
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/import/proto/importpb"
 	"github.com/choysum-dev/choysum/pkg/auth"
-	"github.com/choysum-dev/choysum/pkg/auth/grpcclient/authpb"
-	grpcclient "github.com/choysum-dev/choysum/pkg/grpc/client"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
-	"google.golang.org/grpc/test/bufconn"
 )
-
-type errAuthServer struct {
-	authpb.UnimplementedUserServer
-}
-
-func (errAuthServer) CheckMethodAccess(context.Context, *authpb.User_CheckMethodAccess_Req) (*authpb.User_CheckMethodAccess_Resp, error) {
-	return nil, errors.New("auth rpc down")
-}
 
 type invalidIdentity struct{}
 
@@ -61,27 +47,10 @@ func (nilMetaIdentity) GetMetadata() map[string]interface{} {
 }
 func (nilMetaIdentity) IsValid() bool { return true }
 
-func authCtxWithServer(t *testing.T, server authpb.UserServer) context.Context {
-	t.Helper()
-	lis := bufconn.Listen(1024 * 1024)
-	grpcServer := grpc.NewServer()
-	authpb.RegisterUserServer(grpcServer, server)
-	go func() { _ = grpcServer.Serve(lis) }()
-	t.Cleanup(grpcServer.Stop)
-	dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
-		return grpc.DialContext(ctx, "bufnet",
-			grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return lis.Dial() }),
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-		)
-	}
-	ctx := auth.ContextWithIdentity(context.Background(), stubIdentity{})
-	return grpcclient.ContextWithServiceDialer(ctx, dialer)
-}
-
 func TestCheckModelImportAccessAuthRPCError(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
-	ctx := authCtxWithServer(t, errAuthServer{})
-	err := checkModelImportAccess(ctx, runtimeScope, "base.Country", "")
+	ctx := authCtxError(t)
+	err := checkModelImportAccess(ctx, Deps{RuntimeScope: runtimeScope}, "base.Country", "")
 	if err == nil {
 		t.Fatal("expected auth rpc error")
 	}
@@ -122,12 +91,12 @@ func TestRunImportJSExecutorPath(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
-	h := New(Deps{
+	h := New(withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		SourceReader: StubSourceReader{"src-js": []byte("Name,Code,IsActive,ZipRequired,StateRequired\nX,1,true,true,false\n")},
 		JSExecutor:   stubJSExecutor{},
 		Run:          nil,
-	})
+	}))
 	resp, err := h.Run(ctx, &importpb.ImportRunRequest{TargetModel: "base.Country", SourceRef: "src-js"})
 	if err != nil {
 		t.Fatalf("Run with JSExecutor: %v", err)
@@ -157,13 +126,13 @@ func TestRunImportValidateSpecFailure(t *testing.T) {
 	prev := validateImportSpec
 	validateImportSpec = func(importpkg.Spec) error { return errors.New("bad spec") }
 	t.Cleanup(func() { validateImportSpec = prev })
-	_, err := runImport(ctx, Deps{
+	_, err := runImport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		SourceReader: StubSourceReader{"src-bad-spec": []byte("Name,Code,IsActive,ZipRequired,StateRequired\nX,1,true,true,false\n")},
 		Run: func(context.Context, scope.Scope, importpkg.Spec) (importpkg.Report, error) {
 			return importpkg.Report{}, nil
 		},
-	}, &importpb.ImportRunRequest{TargetModel: "base.Country", SourceRef: "src-bad-spec"}, false)
+	}), &importpb.ImportRunRequest{TargetModel: "base.Country", SourceRef: "src-bad-spec"}, false)
 	if err == nil || status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("ValidateSpec err = %v", err)
 	}
@@ -172,7 +141,7 @@ func TestRunImportValidateSpecFailure(t *testing.T) {
 func TestRunImportCheckAccessDenied(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedPartnerModelMeta(t, runtimeScope.Session().DB)
-	ctx := authCtxWithServer(t, denyAuthServer{})
+	ctx := authCtxDenied(t)
 	_, err := runImport(ctx, Deps{
 		RuntimeScope: runtimeScope,
 		SourceReader: StubSourceReader{"src-denied": []byte("Name,Code\nA,1\n")},
@@ -189,7 +158,7 @@ func TestRunImportUsesDefaultSourceReader(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
-	resp, err := runImport(ctx, Deps{
+	resp, err := runImport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		SourceReader: nil,
 		Run: func(_ context.Context, _ scope.Scope, spec importpkg.Spec) (importpkg.Report, error) {
@@ -198,7 +167,7 @@ func TestRunImportUsesDefaultSourceReader(t *testing.T) {
 			}
 			return importpkg.Report{Stats: importpkg.Stats{Ok: 1}}, nil
 		},
-	}, &importpb.ImportRunRequest{TargetModel: "base.Country", SourceRef: "src-default-reader"}, false)
+	}), &importpb.ImportRunRequest{TargetModel: "base.Country", SourceRef: "src-default-reader"}, false)
 	if err != nil {
 		t.Fatalf("runImport: %v", err)
 	}
@@ -243,8 +212,8 @@ func TestEnsureIdentityNilContext(t *testing.T) {
 
 func TestCheckModelImportAccessExplicitDeniedMessage(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
-	ctx := authCtxWithServer(t, denyAuthServer{})
-	err := checkModelImportAccess(ctx, runtimeScope, "base.Country", "")
+	ctx := authCtxDenied(t)
+	err := checkModelImportAccess(ctx, Deps{RuntimeScope: runtimeScope}, "base.Country", "")
 	if err == nil || err.Error() != "rpc error: code = PermissionDenied desc = import access denied" {
 		if status.Code(err) != codes.PermissionDenied {
 			t.Fatalf("err = %v", err)
@@ -256,7 +225,7 @@ func TestRunImportReturnsReportWhenRunHasMessages(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
-	resp, err := runImport(ctx, Deps{
+	resp, err := runImport(ctx, withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		SourceReader: StubSourceReader{"src-msg": []byte("Name,Code,IsActive,ZipRequired,StateRequired\nX,1,true,true,false\n")},
 		Run: func(context.Context, scope.Scope, importpkg.Spec) (importpkg.Report, error) {
@@ -265,7 +234,7 @@ func TestRunImportReturnsReportWhenRunHasMessages(t *testing.T) {
 				Messages: []importpkg.Message{{Text: "row failed"}},
 			}, errors.New("run failed")
 		},
-	}, &importpb.ImportRunRequest{TargetModel: "base.Country", SourceRef: "src-msg"}, false)
+	}), &importpb.ImportRunRequest{TargetModel: "base.Country", SourceRef: "src-msg"}, false)
 	if err != nil {
 		t.Fatalf("expected report response, got err=%v", err)
 	}
@@ -313,17 +282,17 @@ func TestCheckModelImportAccessPartnerOK(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedPartnerModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
-	if err := checkModelImportAccess(ctx, runtimeScope, "partner.Partner", "cmp-1"); err != nil {
+	if err := checkModelImportAccess(ctx, withAllowACL(Deps{RuntimeScope: runtimeScope}), "partner.Partner", "cmp-1"); err != nil {
 		t.Fatalf("partner access: %v", err)
 	}
 }
 
 func TestHubParseHeadersDefaultReader(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
-	h := New(Deps{
+	h := New(withAllowACL(Deps{
 		RuntimeScope: runtimeScope,
 		SourceReader: nil,
-	})
+	}))
 	ctx := auth.ContextWithIdentity(context.Background(), stubIdentity{})
 	_, err := h.ParseHeaders(ctx, &importpb.ParseHeadersRequest{SourceRef: "missing"})
 	if err == nil {
@@ -371,5 +340,5 @@ func (stubJSExecutorErr) Execute(context.Context, *jsengine.JsRequest) (*jsengin
 	return nil, errors.New("execute failed")
 }
 func (stubJSExecutorErr) GetJsScripts() []*jsengine.JsScript { return nil }
-func (stubJSExecutorErr) SetJsScripts([]*jsengine.JsScript)    {}
-func (stubJSExecutorErr) Reload(...*jsengine.JsScript) error   { return nil }
+func (stubJSExecutorErr) SetJsScripts([]*jsengine.JsScript)  {}
+func (stubJSExecutorErr) Reload(...*jsengine.JsScript) error { return nil }

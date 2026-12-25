@@ -11,6 +11,8 @@ import {
   getFieldRuleBypassDepth,
   getRecordRuleBypassDepth,
   getRepositoryReqMethodMeta,
+  isInstallModeContext,
+  isSudoContext,
   repositoryAuthzDecisionAuditEnabled,
   getValidationBypassDepth,
   isRepositoryTopLevelGrpcCall,
@@ -125,6 +127,59 @@ test('authz runtime record-rule and field-rule bypass depth are nested and resto
         expect(getFieldRuleBypassDepth()).toBe(1);
       });
 
+      expect(getRecordRuleBypassDepth()).toBe(0);
+      expect(getFieldRuleBypassDepth()).toBe(0);
+    }
+  );
+});
+
+test('authz runtime ctx.sudo bypasses record and field rules without implying install_mode', async () => {
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          ctx: { sudo: true },
+          req: {},
+        },
+      },
+    },
+    async () => {
+      expect(isSudoContext()).toBe(true);
+      expect(isInstallModeContext()).toBe(false);
+      expect(getRecordRuleBypassDepth()).toBe(1);
+      expect(getFieldRuleBypassDepth()).toBe(1);
+    }
+  );
+
+  for (const raw of [1, '1', 'true', 'YES']) {
+    await withPatchedChoysum(
+      {
+        request: {
+          context: {
+            ctx: { sudo: raw },
+            req: {},
+          },
+        },
+      },
+      async () => {
+        expect(isSudoContext()).toBe(true);
+        expect(getRecordRuleBypassDepth()).toBe(1);
+        expect(getFieldRuleBypassDepth()).toBe(1);
+      }
+    );
+  }
+
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          ctx: { sudo: 'no' },
+          req: {},
+        },
+      },
+    },
+    async () => {
+      expect(isSudoContext()).toBe(false);
       expect(getRecordRuleBypassDepth()).toBe(0);
       expect(getFieldRuleBypassDepth()).toBe(0);
     }

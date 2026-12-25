@@ -1,238 +1,49 @@
 {
   "records": [
     {
-      "name": "role_base_user",
+      "name": "role_user",
       "model": "Role",
       "values": {
-        "Name": "Base User",
-        "Code": "base.user",
+        "Name": {
+          "en_US": "User",
+          "zh_CN": "用户"
+        },
+        "Code": "auth.user",
         "Description": {
-          "en_US": "Default role for newly registered users",
-          "zh_CN": "新注册用户的默认角色"
+          "en_US": "Registered user role",
+          "zh_CN": "注册用户角色"
         },
         "IsActive": true,
-        "IsSystem": true
+        "IsBuiltIn": true
       }
     },
     {
-      "name": "role_sys_admin",
+      "name": "role_admin",
       "model": "Role",
       "values": {
-        "Name": "System Admin",
-        "Code": "sys.admin",
+        "Name": {
+          "en_US": "System Admin",
+          "zh_CN": "系统管理员"
+        },
+        "Code": "auth.admin",
         "Description": {
-          "en_US": "Full administrator access for break-glass and platform setup",
-          "zh_CN": "用于应急与平台初始化的完整管理员权限"
+          "en_US": "Super administrator role",
+          "zh_CN": "超级管理员角色"
         },
         "IsActive": true,
-        "IsSystem": true
+        "IsBuiltIn": true
       }
     },
     {
-      "name": "role_terminology_editor",
-      "model": "Role",
+      "name": "user_choybot",
+      "model": "User",
+      "noupdate": true,
       "values": {
-        "Name": "Terminology Editor",
-        "Code": "terminology.editor",
-        "Description": {
-          "en_US": "Edits shared terminology without full administrator access",
-          "zh_CN": "可编辑共享术语，无需完整管理员权限"
-        },
-        "IsActive": true,
-        "IsSystem": true
-      }
-    },
-    {
-      "name": "rma_base_user_field_default_logical",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": null,
-        "LogicalModelName": "FieldDefault",
-        "LogicalMethods": [
-          "Get",
-          "Set"
-        ],
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rfr_base_user_field_default_logical",
-      "model": "RoleFieldRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaFieldId": null,
-        "LogicalModelName": "FieldDefault",
-        "PermRead": "allow",
-        "PermWrite": "allow"
-      }
-    },
-    {
-      "name": "rma_sys_admin_field_default_logical",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_sys_admin"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": null,
-        "LogicalModelName": "FieldDefault",
-        "LogicalMethods": [
-          "Create",
-          "CreateMany",
-          "Update",
-          "UpdateById",
-          "Delete",
-          "DeleteById",
-          "Restore",
-          "RestoreById",
-          "Search",
-          "Browse",
-          "Count"
-        ],
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rfr_sys_admin_field_default_logical",
-      "model": "RoleFieldRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_sys_admin"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaFieldId": null,
-        "LogicalModelName": "FieldDefault",
-        "PermRead": "allow",
-        "PermWrite": "allow"
-      }
-    },
-    {
-      "name": "rma_sys_admin_app_setting_logical",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_sys_admin"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": null,
-        "LogicalModelName": "AppSetting",
-        "LogicalMethods": [
-          "Get",
-          "Set",
-          "Search",
-          "Browse",
-          "Count",
-          "Create",
-          "CreateMany",
-          "Update",
-          "UpdateById",
-          "Delete",
-          "DeleteById"
-        ],
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rfr_sys_admin_app_setting_logical",
-      "model": "RoleFieldRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_sys_admin"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaFieldId": null,
-        "LogicalModelName": "AppSetting",
-        "PermRead": "allow",
-        "PermWrite": "allow"
-      }
-    },
-    {
-      "name": "rma_base_user_property_definition_logical",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": null,
-        "LogicalModelName": "PropertyDefinition",
-        "LogicalMethods": [
-          "Search",
-          "Browse",
-          "Count"
-        ],
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rfr_base_user_property_definition_logical",
-      "model": "RoleFieldRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaFieldId": null,
-        "LogicalModelName": "PropertyDefinition",
-        "PermRead": "allow",
-        "PermWrite": null
-      }
-    },
-    {
-      "name": "rma_sys_admin_property_definition_logical",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_sys_admin"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaServiceId": null,
-        "LogicalModelName": "PropertyDefinition",
-        "LogicalMethods": [
-          "Create",
-          "CreateMany",
-          "Update",
-          "UpdateById",
-          "Delete",
-          "DeleteById",
-          "Restore",
-          "RestoreById",
-          "Search",
-          "Browse",
-          "Count"
-        ],
-        "Mode": "allow"
-      }
-    },
-    {
-      "name": "rfr_sys_admin_property_definition_logical",
-      "model": "RoleFieldRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_sys_admin"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": null,
-        "MetaFieldId": null,
-        "LogicalModelName": "PropertyDefinition",
-        "PermRead": "allow",
-        "PermWrite": "allow"
+        "Username": "choybot",
+        "IsActive": false,
+        "HasUsablePassword": false,
+        "Theme": "light",
+        "Density": "comfortable"
       }
     },
     {
@@ -249,11 +60,6 @@
         "CompanyId": {
           "ref": "base.company_main"
         },
-        "CompanyIds": [
-          {
-            "ref": "base.company_main"
-          }
-        ],
         "ActiveCompanyId": {
           "ref": "base.company_main"
         },
@@ -265,146 +71,232 @@
       }
     },
     {
-      "name": "userrole_admin_sys_admin",
+      "name": "userrole_admin_admin",
       "model": "UserRole",
       "values": {
         "UserId": {
           "ref": "auth.user_admin"
         },
         "RoleId": {
-          "ref": "auth.role_sys_admin"
-        }
+          "ref": "auth.role_admin"
+        },
+        "GrantAllCompanies": true
       }
     },
     {
-      "name": "rma_sys_admin_global_allow",
+      "name": "rma_admin_global_allow",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_sys_admin"
+          "ref": "auth.role_admin"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": null,
-        "Mode": "allow",
-        "LogicalModelName": null
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_browse",
+      "name": "rma_user_browse",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "auth.User/Browse"
         },
-        "Mode": "allow",
-        "LogicalModelName": null
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_get_permission_state",
+      "name": "rma_user_search",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": {
+          "serviceRef": "auth.User/Search"
+        },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_count",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": {
+          "serviceRef": "auth.User/Count"
+        },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_get_permission_state",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "auth.User/GetPermissionState"
         },
-        "Mode": "allow",
-        "LogicalModelName": null
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_switch_company_scope",
+      "name": "rma_user_switch_company_scope",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "auth.User/SwitchCompanyScope"
         },
-        "Mode": "allow",
-        "LogicalModelName": null
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_change_password",
+      "name": "rma_user_change_password",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "auth.User/ChangePassword"
         },
-        "Mode": "allow",
-        "LogicalModelName": null
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_company_search",
+      "name": "rma_user_resolve_technical_principal",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": {
+          "serviceRef": "auth.User/ResolveTechnicalPrincipal"
+        },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_company_search",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
           "serviceRef": "base.Company/Search"
         },
-        "Mode": "allow",
-        "LogicalModelName": null
+        "Allow": true
       }
     },
     {
-      "name": "rma_base_user_ensure_import_external_id",
-      "comment": "Interactive import for base.user calls EnsureImportExternalId. auth owns this base.user role pack because base and meta cannot seed authz without an install cycle.",
+      "name": "rma_user_update_by_id",
       "model": "RoleMethodAccess",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaServiceId": {
-          "serviceRef": "meta.MetaModelData/EnsureImportExternalId"
+          "serviceRef": "auth.User/UpdateById"
         },
-        "Mode": "allow",
-        "LogicalModelName": null
+        "Allow": true
       }
     },
     {
-      "name": "rui_sys_admin_global_allow",
+      "name": "rma_user_language_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": {
+          "serviceRef": "base.Language/Search"
+        },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_language_browse",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": {
+          "serviceRef": "base.Language/Browse"
+        },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_language_name_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": {
+          "serviceRef": "base.Language/NameSearch"
+        },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rui_admin_global_allow",
       "model": "RoleUiResource",
       "values": {
         "RoleId": {
-          "ref": "auth.role_sys_admin"
+          "ref": "auth.role_admin"
         },
         "MetaApplicationId": null,
         "MetaUiResourceId": null,
-        "Mode": "allow"
+        "Allow": true
       }
     },
     {
-      "name": "rrr_sys_admin_global_grant_all",
+      "name": "rrr_admin_global_grant_all",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_sys_admin"
+          "ref": "auth.role_admin"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -419,72 +311,46 @@
       }
     },
     {
-      "name": "rfr_sys_admin_global_allow_rw",
+      "name": "rfr_admin_global_allow_rw__read",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_sys_admin"
+          "ref": "auth.role_admin"
         },
         "MetaApplicationId": null,
         "MetaModelId": null,
         "MetaFieldId": null,
-        "PermRead": "allow",
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "read",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_sys_admin_auth_user_password_hash_deny",
+      "name": "rfr_admin_global_allow_rw__write",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_sys_admin"
+          "ref": "auth.role_admin"
         },
         "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaFieldId": null,
+        "Op": "write",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rrr_user_base_company_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "Kind": "grant",
+        "MetaApplicationId": null,
         "MetaModelId": {
-          "modelRef": "auth.User"
+          "modelRef": "base.Company"
         },
-        "MetaFieldId": {
-          "search": {
-            "model": "meta.MetaField",
-            "domain": [
-              [
-                "Name",
-                "=",
-                "PasswordHash"
-              ],
-              [
-                "ModelId",
-                "=",
-                {
-                  "modelRef": "auth.User"
-                }
-              ]
-            ],
-            "limit": 1
-          }
-        },
-        "PermRead": "deny",
-        "PermWrite": "deny",
-        "LogicalModelName": null
-      }
-    },
-    {
-      "name": "rrr_base_user_auth_app_read",
-      "model": "RoleRecordRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "Kind": "grant",
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "auth"
-          }
-        },
-        "MetaModelId": null,
         "Condition": {
           "And": []
         },
@@ -495,21 +361,18 @@
       }
     },
     {
-      "name": "rrr_base_user_base_app_read",
+      "name": "rrr_user_base_language_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "base"
-          }
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "base.Language"
         },
-        "MetaModelId": null,
         "Condition": {
           "And": []
         },
@@ -520,36 +383,11 @@
       }
     },
     {
-      "name": "rrr_base_user_meta_app_read",
+      "name": "rrr_user_auth_user_rw",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "Kind": "grant",
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "meta"
-          }
-        },
-        "MetaModelId": null,
-        "Condition": {
-          "And": []
-        },
-        "PermRead": true,
-        "PermWrite": false,
-        "PermCreate": false,
-        "PermDelete": false
-      }
-    },
-    {
-      "name": "rrr_base_user_auth_user_rw",
-      "model": "RoleRecordRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -572,11 +410,11 @@
       }
     },
     {
-      "name": "rrr_base_user_auth_token_rwc",
+      "name": "rrr_user_auth_token_rwc",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -599,11 +437,11 @@
       }
     },
     {
-      "name": "rrr_base_user_auth_session_rwc",
+      "name": "rrr_user_auth_session_rwc",
       "model": "RoleRecordRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "Kind": "grant",
         "MetaApplicationId": null,
@@ -626,127 +464,61 @@
       }
     },
     {
-      "name": "rfr_base_user_auth_app_read",
+      "name": "rfr_user_base_company_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "auth"
-          }
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "base.Company"
         },
-        "MetaModelId": null,
         "MetaFieldId": null,
-        "PermRead": "allow",
-        "PermWrite": null,
-        "LogicalModelName": null
+        "Op": "read",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_base_app_read",
+      "name": "rfr_user_base_language_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "base"
-          }
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "base.Language"
         },
-        "MetaModelId": null,
         "MetaFieldId": null,
-        "PermRead": "allow",
-        "PermWrite": null,
-        "LogicalModelName": null
+        "Op": "read",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_meta_app_read",
+      "name": "rfr_user_auth_user_rw",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": {
-          "refBy": {
-            "model": "meta.MetaApplication",
-            "field": "Name",
-            "value": "meta"
-          }
-        },
-        "MetaModelId": null,
-        "MetaFieldId": null,
-        "PermRead": "allow",
-        "PermWrite": null,
-        "LogicalModelName": null
-      }
-    },
-    {
-      "name": "rfr_base_user_auth_user_rw",
-      "model": "RoleFieldRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
           "modelRef": "auth.User"
         },
         "MetaFieldId": null,
-        "PermRead": "allow",
-        "PermWrite": null,
-        "LogicalModelName": null
+        "Op": "read",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_auth_user_password_hash_deny",
+      "name": "rfr_user_auth_user_first_name_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
-        },
-        "MetaApplicationId": null,
-        "MetaModelId": {
-          "modelRef": "auth.User"
-        },
-        "MetaFieldId": {
-          "search": {
-            "model": "meta.MetaField",
-            "domain": [
-              [
-                "Name",
-                "=",
-                "PasswordHash"
-              ],
-              [
-                "ModelId",
-                "=",
-                {
-                  "modelRef": "auth.User"
-                }
-              ]
-            ],
-            "limit": 1
-          }
-        },
-        "PermRead": "deny",
-        "PermWrite": "deny",
-        "LogicalModelName": null
-      }
-    },
-    {
-      "name": "rfr_base_user_auth_user_first_name_w",
-      "model": "RoleFieldRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -772,17 +544,16 @@
             "limit": 1
           }
         },
-        "PermRead": null,
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "write",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_auth_user_last_name_w",
+      "name": "rfr_user_auth_user_last_name_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -808,17 +579,16 @@
             "limit": 1
           }
         },
-        "PermRead": null,
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "write",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_auth_user_email_w",
+      "name": "rfr_user_auth_user_email_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -844,17 +614,16 @@
             "limit": 1
           }
         },
-        "PermRead": null,
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "write",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_auth_user_phone_w",
+      "name": "rfr_user_auth_user_phone_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -880,17 +649,16 @@
             "limit": 1
           }
         },
-        "PermRead": null,
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "write",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_auth_user_avatar_w",
+      "name": "rfr_user_auth_user_avatar_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -916,17 +684,16 @@
             "limit": 1
           }
         },
-        "PermRead": null,
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "write",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_auth_user_language_w",
+      "name": "rfr_user_auth_user_language_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -952,17 +719,16 @@
             "limit": 1
           }
         },
-        "PermRead": null,
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "write",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_auth_user_timezone_w",
+      "name": "rfr_user_auth_user_timezone_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -988,17 +754,16 @@
             "limit": 1
           }
         },
-        "PermRead": null,
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "write",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_auth_user_theme_w",
+      "name": "rfr_user_auth_user_theme_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -1024,17 +789,16 @@
             "limit": 1
           }
         },
-        "PermRead": null,
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "write",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_auth_user_density_w",
+      "name": "rfr_user_auth_user_density_w",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
@@ -1060,43 +824,108 @@
             "limit": 1
           }
         },
-        "PermRead": null,
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "write",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_auth_token_rw",
+      "name": "rfr_user_auth_token_rw__read",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
           "modelRef": "auth.Token"
         },
         "MetaFieldId": null,
-        "PermRead": "allow",
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "read",
+        "Allow": true
       }
     },
     {
-      "name": "rfr_base_user_auth_session_rw",
+      "name": "rfr_user_auth_token_rw__write",
       "model": "RoleFieldRule",
       "values": {
         "RoleId": {
-          "ref": "auth.role_base_user"
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "auth.Token"
+        },
+        "MetaFieldId": null,
+        "Op": "write",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_auth_session_rw__read",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
         },
         "MetaApplicationId": null,
         "MetaModelId": {
           "modelRef": "auth.Session"
         },
         "MetaFieldId": null,
-        "PermRead": "allow",
-        "PermWrite": "allow",
-        "LogicalModelName": null
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_auth_session_rw__write",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "auth.Session"
+        },
+        "MetaFieldId": null,
+        "Op": "write",
+        "Allow": true
+      }
+    },
+    {
+      "name": "app_setting_persist_browser_timezone",
+      "model": "AppSetting",
+      "noupdate": true,
+      "values": {
+        "Key": "persist_browser_timezone",
+        "Value": "1"
+      }
+    },
+    {
+      "name": "app_setting_allow_self_registration",
+      "model": "AppSetting",
+      "noupdate": true,
+      "values": {
+        "Key": "allow_self_registration",
+        "Value": "1"
+      }
+    },
+    {
+      "name": "app_setting_password_min_length",
+      "model": "AppSetting",
+      "noupdate": true,
+      "values": {
+        "Key": "password.min_length",
+        "Value": "6"
+      }
+    },
+    {
+      "name": "app_setting_username_min_length",
+      "model": "AppSetting",
+      "noupdate": true,
+      "values": {
+        "Key": "username.min_length",
+        "Value": "3"
       }
     }
   ]

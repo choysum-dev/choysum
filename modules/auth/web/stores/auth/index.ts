@@ -8,7 +8,8 @@ import { defineAuthActions } from './actions';
 import { authStorage } from './storage';
 import { AUTH_STORAGE_KEY, PERSIST_PATHS } from './options';
 
-export type { CompleteInitialSetupInput, InitialSetupOptions } from './setup_types';
+export type { CompleteInitialSetupInput, InitialSetupOptions, PublicAuthPolicy } from './setup_types';
+export { DEFAULT_PUBLIC_AUTH_POLICY } from './setup_types';
 
 /**
  * Auth state store.
@@ -54,6 +55,7 @@ export const useAuthStore = defineStore(
       initAuth: actions.initAuth,
       ensureAuthReady: actions.ensureAuthReady,
       ensureSetupStateReady: actions.ensureSetupStateReady,
+      loadPublicAuthPolicy: actions.loadPublicAuthPolicy,
       register: actions.register,
       completeInitialSetup: actions.completeInitialSetup,
       completeInitialSetupCore: actions.completeInitialSetupCore,

@@ -13,6 +13,7 @@ import { evaluateFieldRules } from '@/auth/service/models/user/_field_rule_eval'
 import { resolveMethodAccessMeta } from '@/auth/service/models/user/_method_access';
 import { metaModelId } from './_meta_ids';
 import { META_FIXTURE_RECORD_RULE_ALLOW } from './_meta_fixture_allow';
+import { dropBootstrapUserGrant } from './_request_context_fixtures';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaApplicationModel from '@/meta/service/models/application';
 import type MetaModelModel from '@/meta/service/models/model';
@@ -157,7 +158,7 @@ async function createRole(codePrefix: string): Promise<{ id: string; code: strin
       Code: code,
       Description: 'test',
       IsActive: true,
-      IsSystem: false,
+      IsBuiltIn: false,
     } as any,
     ['Id'] as any
   );
@@ -228,7 +229,7 @@ test('P3-1: authz context is request-scoped memoized', async () => {
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -383,6 +384,7 @@ test('P3-1: same request RoleInheritance write invalidates authz context', async
     { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
     async () => {
       const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
       setIdentity(userId);
 
       const parent = await createRole('ROLE_PARENT');
@@ -408,7 +410,7 @@ test('P3-1: same request RoleInheritance write invalidates authz context', async
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -466,7 +468,7 @@ test('P3-1: same request UserRole.CreateMany invalidates authz context', async (
           MetaServiceId: browse.id,
           MetaModelId: null,
           MetaApplicationId: null,
-          Mode: 'allow',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -539,7 +541,7 @@ test('P3-1: same request Role.UpdateById invalidates authz context memo', async 
             MetaServiceId: browse.id,
             MetaModelId: null,
             MetaApplicationId: null,
-            Mode: 'allow',
+            Allow: true,
           } as any,
           ['Id'] as any
         );

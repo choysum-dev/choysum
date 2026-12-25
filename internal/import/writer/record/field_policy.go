@@ -77,6 +77,9 @@ func SkipUnsupportedRelationOrBlob(field *meta.Field) bool {
 		strings.EqualFold(strings.TrimSpace(field.Relation), "Many2Many") {
 		return true
 	}
+	if field.IsSecret() {
+		return true
+	}
 	return false
 }
 

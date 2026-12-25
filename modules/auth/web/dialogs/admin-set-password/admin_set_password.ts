@@ -3,15 +3,13 @@
 
 import { createTranslate } from '@/web/web/i18n';
 
-const MIN_PASSWORD_LENGTH = 6;
-
 const { _t: _tAdminSetPasswordRule } = createTranslate('auth', {
   scope: 'web/dialogs/admin-set-password/AdminSetPasswordDialog',
 });
 void [
   _tAdminSetPasswordRule('New password is required'),
   _tAdminSetPasswordRule('Confirm new password is required'),
-  _tAdminSetPasswordRule('Password must be at least 6 characters'),
+  _tAdminSetPasswordRule('Password must be at least %s characters'),
   _tAdminSetPasswordRule('Passwords do not match'),
 ];
 
@@ -34,17 +32,24 @@ function ruleFromError(check: (value: unknown) => string): AdminSetPasswordClien
   };
 }
 
-export function adminSetPasswordNewError(value: unknown, t: (msg: string) => string): string {
+export type AdminSetPasswordRuleTranslate = (msg: string, ...args: unknown[]) => string;
+
+export function adminSetPasswordNewError(
+  value: unknown,
+  t: AdminSetPasswordRuleTranslate,
+  minLength = 6
+): string {
   const raw = String(value ?? '');
   if (!raw) return t('New password is required');
-  if (raw.length < MIN_PASSWORD_LENGTH) return t('Password must be at least 6 characters');
+  const min = Number.isInteger(minLength) && minLength > 0 ? minLength : 6;
+  if (raw.length < min) return t('Password must be at least %s characters', min);
   return '';
 }
 
 export function adminSetPasswordConfirmError(
   value: unknown,
   newPassword: unknown,
-  t: (msg: string) => string,
+  t: AdminSetPasswordRuleTranslate,
 ): string {
   const raw = String(value ?? '');
   if (!raw) return t('Confirm new password is required');
@@ -52,12 +57,15 @@ export function adminSetPasswordConfirmError(
   return '';
 }
 
-export function adminSetPasswordNewRules(t: (msg: string) => string): AdminSetPasswordClientRule[] {
-  return [ruleFromError(value => adminSetPasswordNewError(value, t))];
+export function adminSetPasswordNewRules(
+  t: AdminSetPasswordRuleTranslate,
+  minLength = 6
+): AdminSetPasswordClientRule[] {
+  return [ruleFromError(value => adminSetPasswordNewError(value, t, minLength))];
 }
 
 export function adminSetPasswordConfirmRules(
-  t: (msg: string) => string,
+  t: AdminSetPasswordRuleTranslate,
   getNewPassword: () => unknown,
 ): AdminSetPasswordClientRule[] {
   return [ruleFromError(value => adminSetPasswordConfirmError(value, getNewPassword(), t))];

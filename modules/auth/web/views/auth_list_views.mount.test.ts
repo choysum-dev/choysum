@@ -13,8 +13,10 @@ import {
   ChoyDatetimeField,
   ChoyImageField,
   ChoyListView,
+  ChoyManyToOneField,
   ChoyManyToOneIdField,
   ChoySearchView,
+  ChoySelectionField,
   ChoyTableColumn,
   ChoyVarcharField,
   ChoyViewSwitcher,
@@ -32,6 +34,16 @@ import TokenKanbanView from './TokenKanbanView.vue';
 import TokenListView from './TokenListView.vue';
 import { userActions } from './user_actions';
 import UserListView from './UserListView.vue';
+import { userRoleActions } from './user_role_actions';
+import UserRoleListView from './UserRoleListView.vue';
+import { fieldRuleActions } from './role_field_rule_actions';
+import RoleFieldRuleListView from './RoleFieldRuleListView.vue';
+import { methodAccessActions } from './role_method_access_actions';
+import RoleMethodAccessListView from './RoleMethodAccessListView.vue';
+import { recordRuleActions } from './role_record_rule_actions';
+import RoleRecordRuleListView from './RoleRecordRuleListView.vue';
+import { uiResourceGrantActions } from './role_ui_resource_actions';
+import RoleUiResourceListView from './RoleUiResourceListView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
@@ -58,9 +70,14 @@ function installListStubs(capture: Captured) {
   stubSfc(ChoySearchView as any, { name: 'ChoySearchView', setup: () => () => null });
   stubSfc(ChoyTableColumn as any, { name: 'ChoyTableColumn', setup: () => () => null });
   stubSfc(ChoyVarcharField as any, { name: 'ChoyVarcharField', setup: () => () => null });
+  stubSfc(ChoySelectionField as any, {
+    name: 'ChoySelectionField',
+    setup: () => () => h('div', { 'data-stub': 'ChoySelectionField' }),
+  });
   stubSfc(ChoyBooleanField as any, { name: 'ChoyBooleanField', setup: () => () => null });
   stubSfc(ChoyDatetimeField as any, { name: 'ChoyDatetimeField', setup: () => () => null });
   stubSfc(ChoyImageField as any, { name: 'ChoyImageField', setup: () => () => null });
+  stubSfc(ChoyManyToOneField as any, { name: 'ChoyManyToOneField', setup: () => () => null });
   stubSfc(ChoyManyToOneIdField as any, { name: 'ChoyManyToOneIdField', setup: () => () => null });
   stubSfc(ChoyViewSwitcher as any, { name: 'ChoyViewSwitcher', setup: () => () => null });
 }
@@ -70,9 +87,11 @@ function restoreListStubs() {
   restoreSfc(ChoySearchView as any);
   restoreSfc(ChoyTableColumn as any);
   restoreSfc(ChoyVarcharField as any);
+  restoreSfc(ChoySelectionField as any);
   restoreSfc(ChoyBooleanField as any);
   restoreSfc(ChoyDatetimeField as any);
   restoreSfc(ChoyImageField as any);
+  restoreSfc(ChoyManyToOneField as any);
   restoreSfc(ChoyManyToOneIdField as any);
   restoreSfc(ChoyViewSwitcher as any);
   restoreSfc(ChoyChartView as any);
@@ -209,6 +228,13 @@ describe('auth list views action wiring', () => {
         expectCreate: true,
       },
       {
+        Comp: UserRoleListView,
+        actions: userRoleActions as any,
+        model: 'auth.UserRole',
+        path: '/auth/user-roles',
+        expectCreate: true,
+      },
+      {
         Comp: SessionListView,
         actions: { delete: sessionActions.delete } as any,
         model: 'auth.Session',
@@ -222,6 +248,34 @@ describe('auth list views action wiring', () => {
         path: '/auth/tokens',
         props: { showHeader: false },
         expectCreate: false,
+      },
+      {
+        Comp: RoleFieldRuleListView,
+        actions: fieldRuleActions as any,
+        model: 'auth.RoleFieldRule',
+        path: '/auth/role-field-rules',
+        expectCreate: true,
+      },
+      {
+        Comp: RoleMethodAccessListView,
+        actions: methodAccessActions as any,
+        model: 'auth.RoleMethodAccess',
+        path: '/auth/role-method-accesses',
+        expectCreate: true,
+      },
+      {
+        Comp: RoleRecordRuleListView,
+        actions: recordRuleActions as any,
+        model: 'auth.RoleRecordRule',
+        path: '/auth/role-record-rules',
+        expectCreate: true,
+      },
+      {
+        Comp: RoleUiResourceListView,
+        actions: uiResourceGrantActions as any,
+        model: 'auth.RoleUiResource',
+        path: '/auth/ui-resource-grants',
+        expectCreate: true,
       },
     ];
 
@@ -267,5 +321,34 @@ describe('auth list views action wiring', () => {
         restoreListStubs();
       }
     }
+  });
+
+  test('SessionListView renders Status as a selection field', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const { router } = createFeStubRouter({
+      route: {
+        path: '/auth/sessions',
+        fullPath: '/auth/sessions',
+        meta: { model: 'auth.Session', pageKind: 'collection', viewKind: 'list' },
+      },
+    });
+    const capture: Captured = {};
+    installListStubs(capture);
+    const store = {
+      id: 'auth-session-status',
+      modelName: 'auth.Session',
+      storeId: 'auth-session-status',
+      state: { queryState: {}, result: { rows: [], total: 0 } },
+      metadata: { fields: {} },
+    };
+    const mounted = mountApp(SessionListView as any, {
+      props: { store },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+    expect(mounted.q('[data-stub=ChoySelectionField]')).not.toBeNull();
+    mounted.unmount();
+    restoreListStubs();
   });
 });

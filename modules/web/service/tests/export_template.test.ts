@@ -96,6 +96,19 @@ function disableAllowlist(): void {
   setReq({ recordRuleMode: '', recordRuleAllow: [] });
 }
 
+function applyCompanyScope(companyId: string): void {
+  const jsCtx = ensureRequestContext();
+  jsCtx.ctx = {
+    ...(jsCtx.ctx || {}),
+    activeCompanyId: companyId,
+    enabledCompanyIds: [companyId],
+  };
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.override')];
+  delete (jsCtx as any)[Symbol.for('choysum.ctx.frozen')];
+  delete (jsCtx as any)[RR_CACHE_KEY];
+  delete (jsCtx as any)[FR_CACHE_KEY];
+}
+
 function toErr(err: any): { domain?: string; code?: string } | null {
   if (!err) return null;
   if (err instanceof ChoysumError) return err as any;
@@ -181,18 +194,17 @@ async function createBaseUser(companyId: string): Promise<string> {
           FirstName: 'ET',
           LastName: 'User',
           CompanyId: companyId,
-          CompanyIds: [companyId],
           IsActive: true,
         } as any,
         ['Id'] as any
       );
       const userId = String((created as any).Id || '').trim();
-      const roleId = await resolveRoleByCode('base.user');
+      const roleId = await resolveRoleByCode('auth.user');
       await UserRole.Create(
         {
           UserId: { Id: userId } as any,
           RoleId: { Id: roleId } as any,
-          GrantCompanyId: null as any,
+          GrantAllCompanies: true,
         } as any,
         ['Id'] as any
       );
@@ -379,6 +391,7 @@ test('SF11: shared write/delete only for creator via Record rules', async () => 
   const companyId = await resolveAdminCompanyId();
   const creator = await createBaseUser(companyId);
   const stranger = await createBaseUser(companyId);
+  applyCompanyScope(companyId);
 
   setIdentity(creator);
   const shared = await ExportTemplate.Create(
@@ -415,18 +428,15 @@ test('SF11: shared write/delete only for creator via Record rules', async () => 
 test('web bootstrap seeds ExportTemplate authz packs (RMA/RFR/RR)', async () => {
   resetRequestContext();
   const expected: Array<{ name: string; model: string }> = [
-    { name: 'rma_base_user_web_export_template_search', model: 'RoleMethodAccess' },
-    { name: 'rma_base_user_web_export_template_browse', model: 'RoleMethodAccess' },
-    { name: 'rma_base_user_web_export_template_count', model: 'RoleMethodAccess' },
-    { name: 'rma_base_user_web_export_template_create', model: 'RoleMethodAccess' },
-    { name: 'rma_base_user_web_export_template_update', model: 'RoleMethodAccess' },
-    { name: 'rma_base_user_web_export_template_update_by_id', model: 'RoleMethodAccess' },
-    { name: 'rma_base_user_web_export_template_delete', model: 'RoleMethodAccess' },
-    { name: 'rma_base_user_web_export_template_delete_by_id', model: 'RoleMethodAccess' },
-    { name: 'rfr_base_user_web_export_template_rw', model: 'RoleFieldRule' },
-    { name: 'rrr_base_user_web_export_template_rc', model: 'RoleRecordRule' },
-    { name: 'rrr_base_user_web_export_template_wd_private', model: 'RoleRecordRule' },
-    { name: 'rrr_base_user_web_export_template_wd_shared', model: 'RoleRecordRule' },
+    { name: 'rma_user_web_export_template_search', model: 'RoleMethodAccess' },
+    { name: 'rma_user_web_export_template_create', model: 'RoleMethodAccess' },
+    { name: 'rma_user_web_export_template_update_by_id', model: 'RoleMethodAccess' },
+    { name: 'rma_user_web_export_template_delete_by_id', model: 'RoleMethodAccess' },
+    { name: 'rfr_user_web_export_template_rw__read', model: 'RoleFieldRule' },
+    { name: 'rfr_user_web_export_template_rw__write', model: 'RoleFieldRule' },
+    { name: 'rrr_user_web_export_template_rc', model: 'RoleRecordRule' },
+    { name: 'rrr_user_web_export_template_wd_private', model: 'RoleRecordRule' },
+    { name: 'rrr_user_web_export_template_wd_shared', model: 'RoleRecordRule' },
   ];
   for (const { name, model } of expected) {
     const rows = await MetaModelData.Search(
@@ -443,5 +453,23 @@ test('web bootstrap seeds ExportTemplate authz packs (RMA/RFR/RR)', async () => 
     }
     expect(String((rows as any)[0].Application)).toBe('auth');
     expect(String((rows as any)[0].ModelName)).toBe(model);
+  }
+  const adminOnly = [
+    'rma_user_web_export_template_browse',
+    'rma_user_web_export_template_count',
+    'rma_user_web_export_template_update',
+    'rma_user_web_export_template_delete',
+  ];
+  for (const name of adminOnly) {
+    const rows = await MetaModelData.Search(
+      {
+        And: [
+          ['Module', '=', 'web'],
+          ['Name', '=', name],
+        ],
+      } as any,
+      { fields: ['Id'], limit: 1 } as any
+    );
+    expect(Array.isArray(rows) && rows.length === 0).toBe(true);
   }
 });

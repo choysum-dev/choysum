@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * SessionFormView: ChoyFormSheetHeader identity; stats open User detail and Token list.
+ * SessionFormView: DisplayName sheet title and computed Access Token ManyToOne.
  */
 
 import { h } from 'vue';
@@ -14,12 +14,13 @@ import {
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
+  ChoyJsonField,
   ChoyManyToOneField,
+  ChoyManyToOneIdField,
   ChoySection,
   ChoySelectionField,
-  ChoyStatBox,
-  ChoyStatInfo,
-  ChoyTextField,
+  ChoyTab,
+  ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
 import {
@@ -29,11 +30,6 @@ import {
   stubSfc,
   type MountAppResult,
 } from '@/web/web/__tests__/mountApp';
-import {
-  clearModelRouteIndex,
-  rebuildModelRouteIndex,
-} from '@/web/web/navigation/modelRouteIndex';
-import { decodeForcedCondition } from '@/web/web/navigation/forcedConditionQuery';
 import SessionFormView from './SessionFormView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
@@ -42,12 +38,14 @@ const stubTargets = [
   ChoyGrid,
   ChoyCol,
   ChoySection,
-  ChoyStatBox,
   ChoyManyToOneField,
+  ChoyManyToOneIdField,
   ChoySelectionField,
   ChoyVarcharField,
   ChoyDatetimeField,
-  ChoyTextField,
+  ChoyJsonField,
+  ChoyTab,
+  ChoyTabs,
 ] as any[];
 
 function stubPassthrough(Comp: any) {
@@ -57,7 +55,7 @@ function stubPassthrough(Comp: any) {
       return () =>
         h(
           'div',
-          { 'data-stub': Comp.name || 'Stub', ...attrs },
+          { 'data-stub': Comp.name || 'Stub', 'data-prop': attrs.prop, ...attrs },
           slots.default?.(),
         );
     },
@@ -82,31 +80,32 @@ function stubFormSheetHeader() {
   });
 }
 
+function stubField(Comp: any) {
+  stubSfc(Comp, {
+    name: Comp.name || 'Stub',
+    props: ['store', 'prop', 'readonly', 'hideLabel'],
+    setup(props: any, { attrs }: any) {
+      return () =>
+        h('div', {
+          'data-stub': Comp.name || 'Stub',
+          'data-prop': props.prop,
+          'data-readonly': props.readonly === true || props.readonly === '' ? 'true' : null,
+          ...attrs,
+        });
+    },
+  });
+}
+
 const formData = {
+  DisplayName: 's1',
   UserId: { Id: 'u1', Username: 'ada' },
-  AccessTokenId: 'tok-jti-abcdef',
+  AccessTokenRecordId: { Id: 'tok-row-1', DisplayName: 'tok-row-1' },
   Status: 'active',
 };
 
-test('SessionFormView identity hosts stats; opens user and token related nav', async () => {
+test('SessionFormView identity has no stats and shows AccessTokenRecordId', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
-  clearModelRouteIndex();
-  const routes = [
-    {
-      path: '/auth/tokens',
-      name: 'TokenList',
-      meta: { model: 'auth.Token', pageKind: 'collection', viewKind: 'list' },
-    },
-    {
-      path: '/auth/users/:id',
-      name: 'UserDetail',
-      meta: { model: 'auth.User', pageKind: 'record' },
-    },
-  ];
-  rebuildModelRouteIndex(routes as any);
-
-  const pushes: unknown[] = [];
   const { router } = createFeStubRouter({
     route: {
       path: '/auth/sessions/s1',
@@ -115,12 +114,6 @@ test('SessionFormView identity hosts stats; opens user and token related nav', a
       meta: { model: 'auth.Session', pageKind: 'record' },
     },
   });
-  (router as any).getRoutes = () => routes;
-  const origPush = router.push.bind(router);
-  router.push = (to: unknown) => {
-    pushes.push(to);
-    return origPush(to as any);
-  };
 
   const store = {
     modelName: 'auth.Session',
@@ -132,20 +125,12 @@ test('SessionFormView identity hosts stats; opens user and token related nav', a
   let mounted: MountAppResult | null = null;
   try {
     for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubField(ChoyManyToOneField);
+    stubField(ChoyManyToOneIdField);
+    stubField(ChoyDatetimeField);
+    stubField(ChoyJsonField);
     stubFormSheetHeader();
-    stubSfc(ChoyStatInfo as any, {
-      name: 'ChoyStatInfo',
-      props: ['value', 'label', 'icon', 'disabled'],
-      setup(_props: any, { emit, attrs }: any) {
-        return () =>
-          h('button', {
-            type: 'button',
-            'data-stub': 'ChoyStatInfo',
-            'data-testid': attrs['data-testid'],
-            onClick: () => emit('click'),
-          });
-      },
-    });
     stubSfc(ChoyFormView as any, {
       name: 'ChoyFormView',
       props: ['store', 'recordId', 'viewMode', 'actionIds'],
@@ -165,25 +150,43 @@ test('SessionFormView identity hosts stats; opens user and token related nav', a
 
     expect(mounted.q('[data-testid=session-form-identity]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
-    expect(mounted.q('[data-testid=session-form-identity-stats]')).not.toBeNull();
-
-    mounted.q('[data-testid=session-form-stat-user]')!.dispatchEvent(new Event('click'));
-    mounted.q('[data-testid=session-form-stat-token]')!.dispatchEvent(new Event('click'));
-    await flushPromises();
-
-    expect(pushes).toHaveLength(2);
-    expect(pushes[0]).toEqual({ name: 'UserDetail', params: { id: 'u1' } });
-    const tokenTo = pushes[1] as { name: string; query: Record<string, unknown> };
-    expect(tokenTo.name).toBe('TokenList');
-    expect(decodeForcedCondition(tokenTo.query)).toEqual(['TokenId', '=', 'tok-jti-abcdef']);
-
-    const setup = mounted.setupState() as {
-      openUserRecord: (fd: Record<string, unknown> | undefined) => void;
-      openAccessTokenList: (fd: Record<string, unknown> | undefined) => void;
-    };
-    setup.openUserRecord({});
-    setup.openAccessTokenList({});
-    expect(pushes).toHaveLength(2);
+    expect(mounted.q('[data-testid=session-form-display-name]')).not.toBeNull();
+    expect(mounted.q('[data-testid=session-form-display-name]')?.getAttribute('data-prop')).toBe(
+      'DisplayName',
+    );
+    expect(mounted.q('[data-testid=session-form-identity-stats]')).toBeNull();
+    expect(mounted.q('[data-testid=choy-form-sheet-stats]')).toBeNull();
+    expect(
+      mounted.qa('[data-stub=ChoyManyToOneField]').some(el => el.getAttribute('data-prop') === 'AccessTokenRecordId'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyVarcharField]').some(el => el.getAttribute('data-prop') === 'AccessTokenId'),
+    ).toBe(false);
+    expect(
+      mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'ExpiresAt'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyJsonField]').some(el => el.getAttribute('data-prop') === 'DeviceInfo'),
+    ).toBe(true);
+    expect(
+      mounted
+        .qa('[data-stub=ChoyVarcharField]')
+        .some(el => el.getAttribute('data-prop') === 'IpAddress' && el.getAttribute('data-readonly') === 'true'),
+    ).toBe(true);
+    expect(mounted.q('[data-testid=session-form-audit-tab]')).not.toBeNull();
+    expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+    expect(
+      mounted.q('[data-testid=session-form-audit-tab]')?.querySelector('[data-testid=choy-form-audit-section]'),
+    ).not.toBeNull();
+    expect(
+      mounted.qa('[data-stub=ChoyManyToOneIdField]').some(el => el.getAttribute('data-prop') === 'CreatedUid'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyManyToOneIdField]').some(el => el.getAttribute('data-prop') === 'UpdatedUid'),
+    ).toBe(true);
+    expect(
+      mounted.qa('[data-stub=ChoyDatetimeField]').some(el => el.getAttribute('data-prop') === 'DeletedAt'),
+    ).toBe(true);
 
     mounted.unmount();
     mounted = null;
@@ -191,81 +194,6 @@ test('SessionFormView identity hosts stats; opens user and token related nav', a
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyFormSheetHeader as any);
-    restoreSfc(ChoyStatInfo as any);
-    restoreSfc(ChoyFormView as any);
-    clearModelRouteIndex();
-  }
-});
-
-test('SessionFormView identity labels and short token id display', async () => {
-  const pinia = createPinia();
-  setActivePinia(pinia);
-  const store = {
-    modelName: 'auth.Session',
-    storeId: 'session-form-identity-labels',
-    state: { queryState: {}, result: { rows: [], total: 0 } },
-    metadata: { fields: {} },
-  };
-  const sparseForm = {
-    UserId: { Id: 'u9', DisplayName: 'Display Only' },
-    AccessTokenId: '1234567890abcdef',
-    Status: 'active',
-  };
-  const { router } = createFeStubRouter({
-    route: {
-      path: '/auth/sessions/s9',
-      params: { id: 's9' },
-      meta: { model: 'auth.Session', pageKind: 'record' },
-    },
-  });
-
-  let mounted: MountAppResult | null = null;
-  try {
-    for (const Comp of stubTargets) stubPassthrough(Comp);
-    stubFormSheetHeader();
-    stubSfc(ChoyStatInfo as any, {
-      name: 'ChoyStatInfo',
-      props: ['value', 'label', 'icon', 'disabled'],
-      setup(props: any, { attrs }: any) {
-        return () =>
-          h('span', {
-            'data-stub': 'ChoyStatInfo',
-            'data-testid': attrs['data-testid'],
-            'data-value': String(props.value ?? ''),
-          });
-      },
-    });
-    stubSfc(ChoyFormView as any, {
-      name: 'ChoyFormView',
-      props: ['store', 'recordId', 'viewMode', 'actionIds'],
-      setup(_: unknown, { slots }: any) {
-        return () =>
-          h('div', { 'data-stub': 'ChoyFormView' }, [
-            slots.default?.({ formData: sparseForm, viewMode: 'display', loading: false }),
-          ]);
-      },
-    });
-
-    mounted = mountApp(SessionFormView as any, {
-      props: { store, recordId: 's9' },
-      plugins: [pinia, router as any],
-    });
-    await flushPromises();
-
-    expect(mounted.q('[data-testid=session-form-stat-user]')?.getAttribute('data-value')).toBe(
-      'Display Only',
-    );
-    expect(mounted.q('[data-testid=session-form-stat-token]')?.getAttribute('data-value')).toBe(
-      '12345678…',
-    );
-
-    mounted.unmount();
-    mounted = null;
-  } finally {
-    mounted?.unmount();
-    for (const Comp of stubTargets) restoreSfc(Comp);
-    restoreSfc(ChoyFormSheetHeader as any);
-    restoreSfc(ChoyStatInfo as any);
     restoreSfc(ChoyFormView as any);
   }
 });

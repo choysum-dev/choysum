@@ -74,39 +74,79 @@ test('evaluateFieldRules skips app-scope Or when applicationId empty and drops m
       return [
         // Field rule for wrong model — should be skipped by irModel !== modelId.
         {
-          Id: 'rule-mismatch-field',
+
+          Id: 'rule-mismatch-field__read',
           MetaModelId: 'other-model',
           MetaFieldId: 'f1',
           MetaApplicationId: null,
-          PermRead: 'deny',
-          PermWrite: 'deny',
+          Op: 'read',
+          Allow: false,
+        },
+{
+
+          Id: 'rule-mismatch-field__write',
+          MetaModelId: 'other-model',
+          MetaFieldId: 'f1',
+          MetaApplicationId: null,
+          Op: 'write',
+          Allow: false,
         },
         // Model rule for wrong model — skipped.
         {
-          Id: 'rule-mismatch-model',
+
+          Id: 'rule-mismatch-model__read',
           MetaModelId: 'other-model',
           MetaFieldId: null,
           MetaApplicationId: null,
-          PermRead: 'allow',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: true,
+        },
+{
+
+          Id: 'rule-mismatch-model__write',
+          MetaModelId: 'other-model',
+          MetaFieldId: null,
+          MetaApplicationId: null,
+          Op: 'write',
+          Allow: true,
         },
         // App rule with non-empty irApp while applicationId is empty — skipped.
         {
-          Id: 'rule-app',
+
+          Id: 'rule-app__read',
           MetaModelId: null,
           MetaFieldId: null,
           MetaApplicationId: 'app-ghost',
-          PermRead: 'allow',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: true,
+        },
+{
+
+          Id: 'rule-app__write',
+          MetaModelId: null,
+          MetaFieldId: null,
+          MetaApplicationId: 'app-ghost',
+          Op: 'write',
+          Allow: true,
         },
         // Matching model allow so evaluation completes.
         {
-          Id: 'rule-ok',
+
+          Id: 'rule-ok__read',
           MetaModelId: 'model-1',
           MetaFieldId: null,
           MetaApplicationId: null,
-          PermRead: 'allow',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: true,
+        },
+{
+
+          Id: 'rule-ok__write',
+          MetaModelId: 'model-1',
+          MetaFieldId: null,
+          MetaApplicationId: null,
+          Op: 'write',
+          Allow: true,
         },
       ];
     };
@@ -126,10 +166,12 @@ test('evaluateFieldRules skips app-scope Or when applicationId empty and drops m
     });
     expect(hasAppBranch).toBe(false);
 
-    expect(out.denyReadFields).toEqual([]);
-    expect(out.hitRuleIds || []).toContain('rule-ok');
-    expect(out.hitRuleIds || []).not.toContain('rule-mismatch-field');
-    expect(out.hitRuleIds || []).not.toContain('rule-app');
+    // Model allow covers Login; PasswordHash stays denied as a secret column.
+    expect(out.denyReadFields).toEqual(['PasswordHash']);
+    expect(out.denyWriteFields).toEqual(['PasswordHash']);
+    expect(out.hitRuleIds || []).toContain('rule-ok__read');
+    expect(out.hitRuleIds || []).not.toContain('rule-mismatch-field__read');
+    expect(out.hitRuleIds || []).not.toContain('rule-app__read');
   } finally {
     (MetaModel as any).Search = origModel;
     (MetaApplication as any).Search = origApp;
@@ -152,12 +194,22 @@ test('evaluateFieldRules rejects unrecognized field permissions', async () => {
 
     (RoleFieldRule as any).Search = async () => [
       {
-        Id: 'rule-bag-perm',
+
+        Id: 'rule-bag-perm__read',
         MetaModelId: 'model-1',
         MetaFieldId: 'f1',
         MetaApplicationId: null,
-        PermRead: { value: 'deny' },
-        PermWrite: { Value: 'allow' },
+        Op: 'read',
+        Allow: { value: false },
+      },
+{
+
+        Id: 'rule-bag-perm__write',
+        MetaModelId: 'model-1',
+        MetaFieldId: 'f1',
+        MetaApplicationId: null,
+        Op: 'write',
+        Allow: { Value: true },
       },
     ];
     let bagErr: unknown;
@@ -171,16 +223,26 @@ test('evaluateFieldRules rejects unrecognized field permissions', async () => {
     } catch (e) {
       bagErr = e;
     }
-    expect(String((bagErr as any)?.message || bagErr)).toMatch(/allow|deny/);
+    expect(String((bagErr as any)?.message || bagErr)).toMatch(/Allow|boolean|read|write/i);
 
     (RoleFieldRule as any).Search = async () => [
       {
-        Id: 'rule-bad-perm',
+
+        Id: 'rule-bad-perm__read',
         MetaModelId: 'model-1',
         MetaFieldId: null,
         MetaApplicationId: null,
-        PermRead: 'maybe',
-        PermWrite: 'nope',
+        Op: 'read',
+        Allow: 'maybe',
+      },
+{
+
+        Id: 'rule-bad-perm__write',
+        MetaModelId: 'model-1',
+        MetaFieldId: null,
+        MetaApplicationId: null,
+        Op: 'write',
+        Allow: 'nope',
       },
     ];
 
@@ -195,7 +257,7 @@ test('evaluateFieldRules rejects unrecognized field permissions', async () => {
     } catch (e) {
       err = e;
     }
-    expect(String((err as any)?.message || err)).toMatch(/allow|deny/);
+    expect(String((err as any)?.message || err)).toMatch(/Allow|boolean|read|write/i);
   } finally {
     (MetaModel as any).Search = origModel;
     (MetaApplication as any).Search = origApp;
@@ -217,20 +279,40 @@ test('evaluateFieldRules app rule continues when irApp mismatches resolved appli
     (MetaField as any).Search = async () => [{ Id: 'f1', Name: 'Login' }];
     (RoleFieldRule as any).Search = async () => [
       {
-        Id: 'rule-wrong-app',
+
+        Id: 'rule-wrong-app__read',
         MetaModelId: null,
         MetaFieldId: null,
         MetaApplicationId: 'app-other',
-        PermRead: 'deny',
-        PermWrite: 'deny',
+        Op: 'read',
+        Allow: false,
+      },
+{
+
+        Id: 'rule-wrong-app__write',
+        MetaModelId: null,
+        MetaFieldId: null,
+        MetaApplicationId: 'app-other',
+        Op: 'write',
+        Allow: false,
       },
       {
-        Id: 'rule-global',
+
+        Id: 'rule-global__read',
         MetaModelId: null,
         MetaFieldId: null,
         MetaApplicationId: null,
-        PermRead: 'allow',
-        PermWrite: 'allow',
+        Op: 'read',
+        Allow: true,
+      },
+{
+
+        Id: 'rule-global__write',
+        MetaModelId: null,
+        MetaFieldId: null,
+        MetaApplicationId: null,
+        Op: 'write',
+        Allow: true,
       },
     ];
 
@@ -241,8 +323,8 @@ test('evaluateFieldRules app rule continues when irApp mismatches resolved appli
       roleIds: ['r1'],
     });
     expect(out.denyReadFields).toEqual([]);
-    expect(out.hitRuleIds || []).toContain('rule-global');
-    expect(out.hitRuleIds || []).not.toContain('rule-wrong-app');
+    expect(out.hitRuleIds || []).toContain('rule-global__read');
+    expect(out.hitRuleIds || []).not.toContain('rule-wrong-app__read');
   } finally {
     (MetaModel as any).Search = origModel;
     (MetaApplication as any).Search = origApp;

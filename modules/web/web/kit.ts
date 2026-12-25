@@ -30,6 +30,18 @@ export { default as ChoyCard } from './components/layout/ChoyCard.vue';
 export { default as ChoySection } from './components/layout/ChoySection.vue';
 export { default as ChoyFormSheetHeader } from './components/layout/ChoyFormSheetHeader.vue';
 export { default as ChoyCollapsible } from './components/layout/ChoyCollapsible.vue';
+export { default as ChoyTree } from './components/layout/ChoyTree.vue';
+export type {
+  ChoyTreeMode,
+  ChoyTreeDensity,
+  ChoyTreePropsMap,
+  ChoyTreeSelectableFn,
+  ChoyTreeLoadFn,
+  ChoyTreeNodeProxy,
+} from './components/layout/ChoyTree.vue';
+export { default as ChoyModelTree } from './components/layout/ChoyModelTree.vue';
+export { default as ChoySplitPane } from './components/layout/ChoySplitPane.vue';
+export { default as ChoyTreeLayout } from './components/layout/ChoyTreeLayout.vue';
 export { default as ChoyGrid } from './components/layout/ChoyGrid.vue';
 export { default as ChoyCol } from './components/layout/ChoyCol.vue';
 export { default as ChoyTabs } from './components/layout/ChoyTabs.vue';
@@ -135,6 +147,8 @@ export type {
   UiModelStore,
 } from './stores/uiModelStore';
 export { default as ChoyFormView } from './components/view/ChoyFormView.vue';
+export { default as ChoyFormAuditSection } from './components/view/ChoyFormAuditSection.vue';
+export { default as ChoyFormAuditTab } from './components/view/ChoyFormAuditTab.vue';
 export { default as ChoySettingsView } from './components/view/ChoySettingsView.vue';
 export { default as ChoyListView } from './components/view/ChoyListView.vue';
 export type { RowEventPayload } from './components/view/listViewTypes';
@@ -172,6 +186,7 @@ export { default as ChoyViewScope } from './components/view/ChoyViewScope.vue';
 export { default as ChoyStatBox } from './components/button/ChoyStatBox.vue';
 export { default as ChoyStatInfo } from './components/button/ChoyStatInfo.vue';
 export { default as ChoyTableColumn } from './components/table/ChoyTableColumn.vue';
+export { default as ChoyTableHost } from './components/internal/ChoyTableHost.vue';
 export type { ChoyBreadcrumbItem } from './components/view/ChoyBreadcrumb.vue';
 export type { ViewMode as ChoyViewMode, ViewKindId as ChoyViewKindId } from './components/view/ChoyViewScope.vue';
 export type { FieldPresentation as ChoyFieldPresentation } from './components/view/viewKinds';

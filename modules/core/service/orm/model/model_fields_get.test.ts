@@ -70,6 +70,9 @@ class FieldsGetWidget extends BaseModel {
   @Field({ type: 'varchar', size: 64, string: 'Secret Note' })
   SecretNote!: string;
 
+  @Field({ type: 'varchar', size: 64, secret: true, string: 'Token Hash' })
+  TokenHash!: string;
+
   @Field({
     type: 'varchar',
     size: 40,
@@ -318,6 +321,27 @@ test('FieldsGet exposes selectionAdd-merged options (PR-P2-F4)', async () => {
       { value: 'b', label: 'B' },
       { value: 'c', label: 'C' },
     ]);
+  } finally {
+    resetTestState();
+  }
+});
+
+test('FieldsGet omits secret fields even when deny-read is empty', async () => {
+  resetTestState();
+  setGlobalRequestContextProvider({ lang: 'en_US' });
+  setTestI18nBridge({ t: () => '' });
+  RepositoryFactory.setRepository(FieldsGetWidget as any, {
+    getDenyReadFields: async () => ({ denyReadFields: [] }),
+    getDenyWriteFields: async () => ({ denyWriteFields: [] }),
+  } as any);
+
+  try {
+    const out = await FieldsGetWidget.FieldsGet();
+    expect(out.TokenHash).toBeUndefined();
+    expect(out.Name).toBeDefined();
+    const requested = await FieldsGetWidget.FieldsGet(['Name', 'TokenHash']);
+    expect(requested.TokenHash).toBeUndefined();
+    expect(requested.Name).toBeDefined();
   } finally {
     resetTestState();
   }

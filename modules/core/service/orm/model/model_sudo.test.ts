@@ -139,6 +139,141 @@ test('withModelSudo records hint and falls back to process audit bucket without 
   }
 });
 
+test('withModelSudo keeps company scope unless skipCompany is trusted', async () => {
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          req: { depth: 0, companyMode: 'strict' },
+        },
+      },
+    },
+    () => {
+      const req = getCurrentReq() as { companyMode?: string };
+      withModelSudo(() => {
+        expect(req.companyMode).toBe('strict');
+        return 'kept';
+      });
+      expect(req.companyMode).toBe('strict');
+
+      let denied = '';
+      try {
+        withModelSudo(() => 'denied', { skipCompany: true });
+      } catch (error) {
+        denied = String((error as Error)?.message || error);
+      }
+      expect(denied.includes('sudo skipCompany is only allowed in sudo or install_mode context')).toBe(true);
+      expect(req.companyMode).toBe('strict');
+    }
+  );
+});
+
+test('withModelSudo skipCompany applies in ctx.sudo and restores companyMode', async () => {
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          ctx: { sudo: true },
+          req: { depth: 0, companyMode: 'strict' },
+        },
+      },
+    },
+    async () => {
+      const req = getCurrentReq() as { companyMode?: string };
+      const value = withModelSudo(
+        () => {
+          expect(req.companyMode).toBe('skip');
+          expect(getRecordRuleBypassDepth()).toBe(1);
+          return 'skipped';
+        },
+        { skipCompany: true }
+      );
+      expect(value).toBe('skipped');
+      expect(req.companyMode).toBe('strict');
+
+      await withModelSudo(
+        async () => {
+          expect(req.companyMode).toBe('skip');
+          return 'async-skipped';
+        },
+        { skipCompany: true }
+      );
+      expect(req.companyMode).toBe('strict');
+    }
+  );
+});
+
+test('withModelSudo skipCompany applies in install_mode', async () => {
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          ctx: { install_mode: true },
+          req: { depth: 0 },
+        },
+      },
+    },
+    () => {
+      const req = getCurrentReq() as { companyMode?: string };
+      withModelSudo(
+        () => {
+          expect(req.companyMode).toBe('skip');
+          return 'install-skipped';
+        },
+        { skipCompany: true }
+      );
+      expect(Object.prototype.hasOwnProperty.call(req, 'companyMode')).toBe(false);
+    }
+  );
+});
+
+test('withModelSudo skipCompany requires a request context and restores after throws', async () => {
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          ctx: { sudo: true },
+        },
+      },
+    },
+    () => {
+      let missing = '';
+      try {
+        withModelSudo(() => 'no-req', { skipCompany: true });
+      } catch (error) {
+        missing = String((error as Error)?.message || error);
+      }
+      expect(missing.includes('sudo skipCompany requires a request context')).toBe(true);
+    }
+  );
+
+  await withPatchedChoysum(
+    {
+      request: {
+        context: {
+          ctx: { sudo: true },
+          req: { depth: 0, companyMode: 'strict' },
+        },
+      },
+    },
+    () => {
+      const req = getCurrentReq() as { companyMode?: string };
+      let threw = false;
+      try {
+        withModelSudo(() => {
+          throw new Error('sudo boom');
+        }, { skipCompany: true });
+      } catch (error) {
+        threw = String((error as Error)?.message || error).includes('sudo boom');
+      }
+      expect(threw).toBe(true);
+      expect(req.companyMode).toBe('strict');
+    }
+  );
+
+  (globalThis as any).__choysumComputeAudit = { sudoHits: [] };
+});
+
 test('withModelSudo skips audit when CHOYSUM_SUDO_AUDIT_ENABLED is false', async () => {
   const originalEnv = (globalThis as any).__CHOYSUM_RUNTIME_ENV__;
   (globalThis as any).__CHOYSUM_RUNTIME_ENV__ = { CHOYSUM_SUDO_AUDIT_ENABLED: false };

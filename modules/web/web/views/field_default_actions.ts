@@ -7,9 +7,8 @@ import { createTranslate } from '@/web/web/i18n';
 const { _lt } = createTranslate('web', { scope: 'web/views/FieldDefaultFormView' });
 
 /**
- * Shared CRUD action ids for the Settings FieldDefault UI.
- * Model ACL remains per-app via FieldDefault logical packs; these ids are
- * the UI resource grants checked by canAction.
+ * CRUD action ids for the web FieldDefault settings UI.
+ * Other applications declare their own defineModelActions in that application.
  */
 export const fieldDefaultActions = defineModelActions('web.FieldDefault', {
   entityTitle: _lt('Field Default'),

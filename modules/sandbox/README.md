@@ -15,8 +15,8 @@ Requires a built `choysum` binary (see root `AGENTS.md`). From the repo root:
 ./choysum run --config config.yaml
 ```
 
-Open **Sandbox → Field Kitchen Sink** (`/sandbox/records`). Log in as `admin`
-(sys.admin global ACL covers the sandbox models).
+Open **Sandbox → Field Kitchen Sink** (`/sandbox/records`) or **Sandbox → Tags**
+(`/sandbox/tags`). Log in as `admin` (auth.admin global ACL covers the sandbox models).
 
 Bootstrap seed (always applied on install, not gated by `--with-demo`):
 
@@ -78,7 +78,7 @@ Companion models: `SandboxCategory`, `SandboxTag`, `SandboxRecordTag`,
 - [ ] **Action → Dialog (List)** — List **Open demo dialog** after New (`#secondary-actions`) → `openDialog` global stack
 - [ ] **Action → Dialog (Form)** — Form statusbar **Open demo dialog** → same `openDialog` with record context
 - [ ] **List selection chrome** — select rows → Search hides; Delete + bulk CTAs (`#selection-actions`) after the selection chip
-- [ ] **Field tracking / Comments** — open a SAMPLE row; change Title / State and save; Form Activity (`data-region="comments"`) shows create/record-event entries. sys.admin: Settings → audit → Record Events (`/audit/record-events`) lists the same rows across records.
+- [ ] **Field tracking / Comments** — open a SAMPLE row; change Title / State and save; Form Activity (`data-region="comments"`) shows create/record-event entries. auth.admin: Settings → audit → Record Events (`/audit/record-events`) lists the same rows across records.
 
 ## Notes
 

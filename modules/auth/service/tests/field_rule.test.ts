@@ -14,6 +14,7 @@ import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaFieldModel from '@/meta/service/models/field';
 import { META_FIXTURE_RECORD_RULE_ALLOW } from './_meta_fixture_allow';
+import { dropBootstrapUserGrant } from './_request_context_fixtures';
 import { metaApplicationId, metaModelId } from './_meta_ids';
 
 const MetaField = createServiceByModel<typeof MetaFieldModel>('meta.MetaField');
@@ -276,7 +277,7 @@ async function createRole(): Promise<string> {
         Code: uid('ROLE'),
         Description: 'test',
         IsActive: true,
-        IsSystem: false,
+        IsBuiltIn: false,
       } as any,
       ['Id'] as any
     );
@@ -293,7 +294,7 @@ async function grantRoleGlobal(userId: string, roleId: string, companyId: string
           {
             UserId: { Id: userId } as any,
             RoleId: { Id: roleId } as any,
-            GrantCompanyId: null as any, // global role
+            GrantAllCompanies: true
           } as any,
           ['Id'] as any
         );
@@ -323,11 +324,23 @@ test('P4 field rule: denyWriteFields blocks update when payload includes denied 
       // Make the Name field readable but not writable.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaModelId: locationModelId,
           MetaFieldId: nameFieldId,
-          PermRead: 'allow',
-          PermWrite: 'deny',
+          Op: 'read',
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: roleId } as any,
+          MetaModelId: locationModelId,
+          MetaFieldId: nameFieldId,
+          Op: 'write',
+          Allow: false,
         } as any,
         ['Id'] as any
       );
@@ -385,7 +398,7 @@ test('P4 field rule: same request RoleFieldRule write invalidates request cache'
           {
             UserId: { Id: actorId } as any,
             RoleId: { Id: roleId } as any,
-            GrantCompanyId: null as any,
+            GrantAllCompanies: true,
           } as any,
           ['Id'] as any
         );
@@ -401,11 +414,23 @@ test('P4 field rule: same request RoleFieldRule write invalidates request cache'
       // Under deny-default, seed an allow so the warm Update can succeed and populate the request cache.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaModelId: locationModelId,
           MetaFieldId: nameFieldId,
-          PermRead: 'allow',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: roleId } as any,
+          MetaModelId: locationModelId,
+          MetaFieldId: nameFieldId,
+          Op: 'write',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -413,17 +438,19 @@ test('P4 field rule: same request RoleFieldRule write invalidates request cache'
       setReq({ depth: 0, fieldRuleMode: '' });
       await CompanyScopedResource.Update(['Id', '=', created.Id] as any, { Name: uid('csr_pre') } as any, []);
 
-      // mutate permission graph mid-request: deny writing Name (same-scope deny-wins)
-      await RoleFieldRule.Create(
+      // mutate permission graph mid-request: deny writing Name on the existing write row
+      const writeRows = await RoleFieldRule.Search(
         {
-          RoleId: { Id: roleId } as any,
-          MetaModelId: locationModelId,
-          MetaFieldId: nameFieldId,
-          PermRead: 'allow',
-          PermWrite: 'deny',
+          And: [
+            ['RoleId', '=', roleId],
+            ['MetaModelId', '=', locationModelId],
+            ['MetaFieldId', '=', nameFieldId],
+            ['Op', '=', 'write'],
+          ],
         } as any,
-        ['Id'] as any
+        { fields: ['Id'], limit: 1 } as any
       );
+      await RoleFieldRule.UpdateById(String((writeRows[0] as any)?.Id || ''), { Allow: false } as any, ['Id'] as any);
 
       try {
         await CompanyScopedResource.Update(['Id', '=', created.Id] as any, { Name: uid('csr_post') } as any, []);
@@ -458,11 +485,23 @@ test('P4 field rule: top-level fieldRuleMode=skip bypasses denyWriteFields', asy
 
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaModelId: locationModelId,
           MetaFieldId: nameFieldId,
-          PermRead: 'allow',
-          PermWrite: 'deny',
+          Op: 'read',
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: roleId } as any,
+          MetaModelId: locationModelId,
+          MetaFieldId: nameFieldId,
+          Op: 'write',
+          Allow: false,
         } as any,
         ['Id'] as any
       );
@@ -538,14 +577,26 @@ test('P4 field rule: top-level facade return strips denyReadFields for BaseModel
       const locationModelId = await resolveModelId('auth', 'CompanyScopedResource');
       const nameFieldId = await resolveFieldId(locationModelId, 'Name');
 
-      // Make the Name field externally unreadable (PermRead=false) and unwritable (PermWrite=false).
+      // Make the Name field externally unreadable and unwritable.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaModelId: locationModelId,
           MetaFieldId: nameFieldId,
-          PermRead: 'deny',
-          PermWrite: 'deny',
+          Op: 'read',
+          Allow: false,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: roleId } as any,
+          MetaModelId: locationModelId,
+          MetaFieldId: nameFieldId,
+          Op: 'write',
+          Allow: false,
         } as any,
         ['Id'] as any
       );
@@ -595,14 +646,26 @@ test('P4 field rule: top-level Browse strips denyReadFields (via service runtime
       const locationModelId = await resolveModelId('auth', 'CompanyScopedResource');
       const nameFieldId = await resolveFieldId(locationModelId, 'Name');
 
-      // Make the Name field externally unreadable (PermRead=false).
+      // Make the Name field externally unreadable.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaModelId: locationModelId,
           MetaFieldId: nameFieldId,
-          PermRead: 'deny',
-          PermWrite: 'deny',
+          Op: 'read',
+          Allow: false,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: roleId } as any,
+          MetaModelId: locationModelId,
+          MetaFieldId: nameFieldId,
+          Op: 'write',
+          Allow: false,
         } as any,
         ['Id'] as any
       );
@@ -645,7 +708,14 @@ test('P4 field rule: top-level response recursively strips denyReadFields for re
       setIdentity(uid1);
 
       const rid = await createRole();
+      await withFieldRuleSkip(async () => {
+        await UserRole.Create(
+          { UserId: { Id: uid1 } as any, RoleId: { Id: rid } as any, GrantCompanyId: c1.Id } as any,
+          ['Id'] as any
+        );
+      });
       await grantRoleGlobal(uid1, rid, c1.Id);
+      await dropBootstrapUserGrant(uid1);
 
       const userModelId = await resolveModelId('auth', 'User');
       const usernameFieldId = await resolveFieldId(userModelId, 'Username');
@@ -656,31 +726,67 @@ test('P4 field rule: top-level response recursively strips denyReadFields for re
       // then deny Username specifically so nested strip can be asserted.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: rid } as any,
           MetaModelId: urModelId,
           MetaFieldId: userIdFieldId,
-          PermRead: 'allow',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
       await RoleFieldRule.Create(
         {
+
+          RoleId: { Id: rid } as any,
+          MetaModelId: urModelId,
+          MetaFieldId: userIdFieldId,
+          Op: 'write',
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
           RoleId: { Id: rid } as any,
           MetaModelId: userModelId,
           MetaFieldId: null,
-          PermRead: 'allow',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
       await RoleFieldRule.Create(
         {
+
+          RoleId: { Id: rid } as any,
+          MetaModelId: userModelId,
+          MetaFieldId: null,
+          Op: 'write',
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
           RoleId: { Id: rid } as any,
           MetaModelId: userModelId,
           MetaFieldId: usernameFieldId,
-          PermRead: 'deny',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: false,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: rid } as any,
+          MetaModelId: userModelId,
+          MetaFieldId: usernameFieldId,
+          Op: 'write',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -794,11 +900,23 @@ test('P4 field rule: denyReadFields can deny relation field key (drops both User
       // Deny read on the relation field itself.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: rid } as any,
           MetaModelId: urModelId,
           MetaFieldId: userIdFieldId,
-          PermRead: 'deny',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: false,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: rid } as any,
+          MetaModelId: urModelId,
+          MetaFieldId: userIdFieldId,
+          Op: 'write',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -866,12 +984,25 @@ test('P4 field rule wildcard: model deny-write + field allow-write overrides for
       // Deny-default + read-deny⇒write-deny: also seed model allow-read so field write allow can take effect.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaApplicationId: null,
           MetaModelId: locationModelId,
           MetaFieldId: null,
-          PermRead: 'allow',
-          PermWrite: 'deny',
+          Op: 'read',
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: roleId } as any,
+          MetaApplicationId: null,
+          MetaModelId: locationModelId,
+          MetaFieldId: null,
+          Op: 'write',
+          Allow: false,
         } as any,
         ['Id'] as any
       );
@@ -879,12 +1010,25 @@ test('P4 field rule wildcard: model deny-write + field allow-write overrides for
       // Field exact override: allow writing Name.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaApplicationId: null,
           MetaModelId: locationModelId,
           MetaFieldId: nameFieldId,
-          PermRead: 'allow',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: roleId } as any,
+          MetaApplicationId: null,
+          MetaModelId: locationModelId,
+          MetaFieldId: nameFieldId,
+          Op: 'write',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -951,11 +1095,13 @@ test('P4 field rule wildcard: app deny-read can be overridden by model allow-rea
       // Application wildcard: deny-read everything under auth.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaApplicationId: authAppId,
           MetaModelId: null,
           MetaFieldId: null,
-          PermRead: 'deny',
+          Op: 'read',
+          Allow: false,
         } as any,
         ['Id'] as any
       );
@@ -963,11 +1109,13 @@ test('P4 field rule wildcard: app deny-read can be overridden by model allow-rea
       // Model wildcard override: allow-read CompanyScopedResource.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaApplicationId: null,
           MetaModelId: locationModelId,
           MetaFieldId: null,
-          PermRead: 'allow',
+          Op: 'read',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -996,7 +1144,7 @@ test('P4 field rule wildcard: app deny-read can be overridden by model allow-rea
   expect(String((row as any).Id)).toBe(String(locationId));
 });
 
-test('P4 field rule wildcard: same-scope deny wins over allow (field exact)', async () => {
+test('P4 field rule wildcard: same-scope across roles unions allow over deny (field exact)', async () => {
   resetRequestContext();
 
   const c1 = { Id: uid('C1') };
@@ -1007,28 +1155,34 @@ test('P4 field rule wildcard: same-scope deny wins over allow (field exact)', as
       const uid1 = await createUser(c1.Id);
       setIdentity(uid1);
 
-      const roleId = await createRole();
-      await grantRoleGlobal(uid1, roleId, c1.Id);
+      const roleAllowId = await createRole();
+      const roleDenyId = await createRole();
+      await grantRoleGlobal(uid1, roleAllowId, c1.Id);
+      await grantRoleGlobal(uid1, roleDenyId, c1.Id);
 
       const locationModelId = await resolveModelId('auth', 'CompanyScopedResource');
       const nameFieldId = await resolveFieldId(locationModelId, 'Name');
 
-      // Same scope (field exact), conflicting decisions -> deny wins.
+      // Same scope across roles, conflicting decisions -> person allow-union.
       await RoleFieldRule.Create(
         {
-          RoleId: { Id: roleId } as any,
+
+          RoleId: { Id: roleAllowId } as any,
           MetaModelId: locationModelId,
           MetaFieldId: nameFieldId,
-          PermRead: 'allow',
+          Op: 'read',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
       await RoleFieldRule.Create(
         {
-          RoleId: { Id: roleId } as any,
+
+          RoleId: { Id: roleDenyId } as any,
           MetaModelId: locationModelId,
           MetaFieldId: nameFieldId,
-          PermRead: 'deny',
+          Op: 'read',
+          Allow: false,
         } as any,
         ['Id'] as any
       );
@@ -1053,7 +1207,87 @@ test('P4 field rule wildcard: same-scope deny wins over allow (field exact)', as
     { merge: false }
   );
 
-  expect(Object.prototype.hasOwnProperty.call(row as any, 'Name')).toBe(false);
+  expect(Object.prototype.hasOwnProperty.call(row as any, 'Name')).toBe(true);
+});
+
+test('P4 field rule wildcard: same-role same-scope allow+deny still deny-wins', async () => {
+  resetRequestContext();
+  setReq({ depth: 0, fieldRuleMode: '' });
+
+  const c1 = { Id: uid('C1') };
+  const fixture = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const uid1 = await createUser(c1.Id);
+      setIdentity(uid1);
+      const roleId = await createRole();
+      await grantRoleGlobal(uid1, roleId, c1.Id);
+      const locationModelId = await resolveModelId('auth', 'CompanyScopedResource');
+      const nameFieldId = await resolveFieldId(locationModelId, 'Name');
+      await RoleFieldRule.Create(
+        {
+          RoleId: { Id: roleId } as any,
+          MetaModelId: locationModelId,
+          MetaFieldId: nameFieldId,
+          Op: 'read',
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+      let duplicateErr: unknown;
+      try {
+        await RoleFieldRule.Create(
+          {
+            RoleId: { Id: roleId } as any,
+            MetaModelId: locationModelId,
+            MetaFieldId: nameFieldId,
+            Op: 'read',
+            Allow: false,
+          } as any,
+          ['Id'] as any
+        );
+      } catch (e) {
+        duplicateErr = e;
+      }
+      return { roleId, locationModelId, nameFieldId, duplicateErr };
+    },
+    { merge: false }
+  );
+
+  expect(String((fixture.duplicateErr as any)?.message || fixture.duplicateErr || '')).toMatch(/already exists/);
+
+  const origSearch = (RoleFieldRule as any).Search;
+  (RoleFieldRule as any).Search = async () => [
+    {
+      Id: 'fr_same_role_allow',
+      RoleId: fixture.roleId,
+      MetaApplicationId: null,
+      MetaModelId: fixture.locationModelId,
+      MetaFieldId: fixture.nameFieldId,
+      Op: 'read',
+      Allow: true,
+    },
+    {
+      Id: 'fr_same_role_deny',
+      RoleId: fixture.roleId,
+      MetaApplicationId: null,
+      MetaModelId: fixture.locationModelId,
+      MetaFieldId: fixture.nameFieldId,
+      Op: 'read',
+      Allow: false,
+    },
+  ];
+  try {
+    const out = await evaluateFieldRules({
+      appName: 'auth',
+      modelName: 'CompanyScopedResource',
+      modelFullName: 'auth.CompanyScopedResource',
+      roleIds: [fixture.roleId],
+    });
+    expect(out.denyReadFields.includes('Name')).toBe(true);
+  } finally {
+    (RoleFieldRule as any).Search = origSearch;
+  }
 });
 
 test('P4 field rule wildcard: write implies read (read=deny forces write=deny)', async () => {
@@ -1076,11 +1310,23 @@ test('P4 field rule wildcard: write implies read (read=deny forces write=deny)',
       // Attempt to allow write but deny read on the same field.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaModelId: locationModelId,
           MetaFieldId: nameFieldId,
-          PermRead: 'deny',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: false,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: roleId } as any,
+          MetaModelId: locationModelId,
+          MetaFieldId: nameFieldId,
+          Op: 'write',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -1134,12 +1380,13 @@ test('RoleFieldRule db check: deleted rows bypass scope xor', async () => {
 
       const row = await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaModelId: modelId,
           MetaFieldId: fieldId,
           MetaApplicationId: null,
-          PermRead: 'allow',
-          PermWrite: null,
+          Op: 'read',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -1164,7 +1411,7 @@ test('RoleFieldRule db check: deleted rows bypass scope xor', async () => {
       const rows = await RoleFieldRule.Search(
         ['Id', '=', id] as any,
         {
-          fields: ['Id', 'DeletedAt', 'MetaFieldId', 'MetaModelId', 'MetaApplicationId', 'PermRead', 'PermWrite'] as any,
+          fields: ['Id', 'DeletedAt', 'MetaFieldId', 'MetaModelId', 'MetaApplicationId', 'Op', 'Allow'] as any,
           withDeleted: true,
         } as any
       );
@@ -1173,8 +1420,8 @@ test('RoleFieldRule db check: deleted rows bypass scope xor', async () => {
       expect(String((rows[0] as any)?.MetaFieldId || '').trim()).toBe(fieldId);
       expect(String((rows[0] as any)?.MetaModelId || '').trim()).toBe(modelId);
       expect(String((rows[0] as any)?.MetaApplicationId || '').trim()).toBe(appId);
-      expect(String((rows[0] as any)?.PermRead || '').trim()).toBe('allow');
-      expect(String((rows[0] as any)?.PermWrite || '').trim()).toBe('');
+      expect(String((rows[0] as any)?.Op || '').trim()).toBe('read');
+      expect((rows[0] as any)?.Allow).toBe(true);
       expect((rows[0] as any)?.DeletedAt != null).toBe(true);
     },
     { merge: false }
@@ -1200,14 +1447,15 @@ test('RoleFieldRule: permission-only update must not rewrite scoped fields to gl
 
       const created = await RoleFieldRule.Create(
         {
+
           RoleId: { Id: roleId } as any,
           MetaModelId: modelId,
           MetaFieldId: fieldId,
           MetaApplicationId: null,
-          PermRead: 'allow',
-          PermWrite: 'deny',
+          Op: 'write',
+          Allow: false,
         } as any,
-        ['Id', 'MetaFieldId', 'MetaModelId', 'MetaApplicationId', 'PermRead', 'PermWrite'] as any
+        ['Id', 'MetaFieldId', 'MetaModelId', 'MetaApplicationId', 'Op', 'Allow'] as any
       );
 
       const id = String((created as any)?.Id || '').trim();
@@ -1216,37 +1464,36 @@ test('RoleFieldRule: permission-only update must not rewrite scoped fields to gl
       await RoleFieldRule.UpdateById(
         id,
         {
-          PermRead: 'deny',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
 
       const rows = await RoleFieldRule.Search(
         ['Id', '=', id] as any,
-        { fields: ['Id', 'MetaFieldId', 'MetaModelId', 'MetaApplicationId', 'PermRead', 'PermWrite'], limit: 1 } as any
+        { fields: ['Id', 'MetaFieldId', 'MetaModelId', 'MetaApplicationId', 'Op', 'Allow'], limit: 1 } as any
       );
 
       expect(rows.length).toBe(1);
       expect(String((rows[0] as any)?.MetaFieldId || '').trim()).toBe(fieldId);
       expect(String((rows[0] as any)?.MetaModelId || '').trim()).toBe(modelId);
       expect(String((rows[0] as any)?.MetaApplicationId || '').trim()).toBe('');
-      expect(String((rows[0] as any)?.PermRead || '').trim()).toBe('deny');
-      // Untouched PermWrite must survive a partial permission update.
-      expect(String((rows[0] as any)?.PermWrite || '').trim()).toBe('deny');
+      expect(String((rows[0] as any)?.Op || '').trim()).toBe('write');
+      expect((rows[0] as any)?.Allow).toBe(true);
 
       await RoleFieldRule.Update(
         ['Id', '=', id] as any,
-        { PermWrite: 'allow' } as any,
+        { Allow: false } as any,
         ['Id'] as any
       );
 
       const afterWriteOnly = await RoleFieldRule.Search(
         ['Id', '=', id] as any,
-        { fields: ['Id', 'PermRead', 'PermWrite'], limit: 1 } as any
+        { fields: ['Id', 'Op', 'Allow'], limit: 1 } as any
       );
       expect(afterWriteOnly.length).toBe(1);
-      expect(String((afterWriteOnly[0] as any)?.PermRead || '').trim()).toBe('deny');
-      expect(String((afterWriteOnly[0] as any)?.PermWrite || '').trim()).toBe('allow');
+      expect(String((afterWriteOnly[0] as any)?.Op || '').trim()).toBe('write');
+      expect((afterWriteOnly[0] as any)?.Allow).toBe(false);
     },
     { merge: false }
   );
@@ -1255,6 +1502,49 @@ test('RoleFieldRule: permission-only update must not rewrite scoped fields to gl
 // ---------------------------------------------------------------------------
 // PR-C-1: FieldRule deny-by-default
 // ---------------------------------------------------------------------------
+
+test('P4 field rule: secret PasswordHash stays denied even with a global allow', async () => {
+  resetRequestContext();
+  setReq({ depth: 0, fieldRuleMode: '' });
+
+  const origSearch = (RoleFieldRule as any).Search;
+  (RoleFieldRule as any).Search = async () => [
+    {
+      Id: 'fr_global_allow_read',
+      MetaApplicationId: null,
+      MetaModelId: null,
+      MetaFieldId: null,
+      Op: 'read',
+      Allow: true,
+    },
+    {
+      Id: 'fr_global_allow_write',
+      MetaApplicationId: null,
+      MetaModelId: null,
+      MetaFieldId: null,
+      Op: 'write',
+      Allow: true,
+    },
+  ];
+
+  try {
+    const out = await withModelContext({} as any, async () => {
+      return await evaluateFieldRules({
+        appName: 'auth',
+        modelName: 'User',
+        modelFullName: 'auth.User',
+        roleIds: ['role_secret'],
+      });
+    }, { merge: false });
+
+    expect(out.reason).toBe('ok');
+    expect(out.denyReadFields.includes('PasswordHash')).toBe(true);
+    expect(out.denyWriteFields.includes('PasswordHash')).toBe(true);
+    expect(out.denyReadFields.includes('Username')).toBe(false);
+  } finally {
+    (RoleFieldRule as any).Search = origSearch;
+  }
+});
 
 test('P4 field rule deny-default: no roles denies all non-system fields', async () => {
   resetRequestContext();
@@ -1361,11 +1651,23 @@ test('P4 field rule deny-default: uncovered field is denied when other FR rows e
       // Only Name is allowed; CompanyId and other fields remain uncovered ⇒ denied.
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: rid } as any,
           MetaModelId: locationModelId,
           MetaFieldId: nameFieldId,
-          PermRead: 'allow',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: rid } as any,
+          MetaModelId: locationModelId,
+          MetaFieldId: nameFieldId,
+          Op: 'write',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
@@ -1430,21 +1732,45 @@ test('PR-D-2: wide model allow + field-scope deny clamps sensitive column', asyn
 
       await RoleFieldRule.Create(
         {
+
           RoleId: { Id: rid } as any,
           MetaModelId: locationModelId,
           MetaFieldId: null,
-          PermRead: 'allow',
-          PermWrite: 'allow',
+          Op: 'read',
+          Allow: true,
         } as any,
         ['Id'] as any
       );
       await RoleFieldRule.Create(
         {
+
+          RoleId: { Id: rid } as any,
+          MetaModelId: locationModelId,
+          MetaFieldId: null,
+          Op: 'write',
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
           RoleId: { Id: rid } as any,
           MetaModelId: locationModelId,
           MetaFieldId: nameFieldId,
-          PermRead: 'deny',
-          PermWrite: 'deny',
+          Op: 'read',
+          Allow: false,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleFieldRule.Create(
+        {
+
+          RoleId: { Id: rid } as any,
+          MetaModelId: locationModelId,
+          MetaFieldId: nameFieldId,
+          Op: 'write',
+          Allow: false,
         } as any,
         ['Id'] as any
       );
@@ -1548,20 +1874,40 @@ test('P4 field rule observability: hitRuleIds collect present Ids and tolerate m
   const origSearch = (RoleFieldRule as any).Search;
   (RoleFieldRule as any).Search = async () => [
     {
-      Id: 'fr_hit_1',
+
+      Id: 'fr_hit_1__read',
       MetaApplicationId: null,
       MetaModelId: modelId,
       MetaFieldId: nameFieldId,
-      PermRead: 'allow',
-      PermWrite: 'allow',
+      Op: 'read',
+      Allow: true,
+    },
+{
+
+      Id: 'fr_hit_1__write',
+      MetaApplicationId: null,
+      MetaModelId: modelId,
+      MetaFieldId: nameFieldId,
+      Op: 'write',
+      Allow: true,
     },
     {
+
       Id: '',
       MetaApplicationId: null,
       MetaModelId: modelId,
       MetaFieldId: null,
-      PermRead: 'allow',
-      PermWrite: 'allow',
+      Op: 'read',
+      Allow: true,
+    },
+{
+
+      Id: '',
+      MetaApplicationId: null,
+      MetaModelId: modelId,
+      MetaFieldId: null,
+      Op: 'write',
+      Allow: true,
     },
   ];
 
@@ -1580,7 +1926,7 @@ test('P4 field rule observability: hitRuleIds collect present Ids and tolerate m
     );
 
     expect(out.reason).toBe('ok');
-    expect(out.hitRuleIds).toEqual(['fr_hit_1']);
+    expect(out.hitRuleIds).toEqual(['fr_hit_1__read', 'fr_hit_1__write']);
     expect(out.denyReadFields.includes('Name')).toBe(false);
   } finally {
     (RoleFieldRule as any).Search = origSearch;
@@ -1619,47 +1965,91 @@ test('RoleFieldRule OnchangeMetaModelId clears MetaFieldId and blocks picker whe
   expect(result.value).toEqual({ MetaFieldId: null });
 });
 
-test('RoleFieldRule OnchangeLogicalModelName clears Meta scopes', async () => {
-  const result = await RoleFieldRule.Onchange(
-    {
-      Id: 'onchange-rule-logical',
-      LogicalModelName: 'TranslationTerm',
-      MetaApplicationId: 'app-1',
-      MetaModelId: 'model-1',
-      MetaFieldId: 'field-1',
-    },
-    ['LogicalModelName']
-  );
-
-  expect(result.value).toEqual({
-    MetaApplicationId: null,
-    MetaModelId: null,
-    MetaFieldId: null,
-  });
-});
-
-test('RoleMethodAccess OnchangeLogicalModelName clears Meta scopes', async () => {
+test('RoleMethodAccess OnchangeMetaServiceId clears model and application scopes', async () => {
   const RoleMethodAccess = (await import('@/auth/service/models/role_method_access')).default;
   const result = await RoleMethodAccess.Onchange(
     {
-      Id: 'onchange-ma-logical',
-      LogicalModelName: 'FieldDefault',
+      Id: 'onchange-ma-service',
       MetaApplicationId: 'app-1',
       MetaModelId: 'model-1',
       MetaServiceId: 'svc-1',
-      LogicalMethods: ['Get'],
     },
-    ['LogicalModelName']
+    ['MetaServiceId']
   );
 
   expect(result.value).toEqual({
     MetaApplicationId: null,
     MetaModelId: null,
-    MetaServiceId: null,
   });
 });
 
-test('RoleFieldRule coverage: CreateMany, perm validation branches, and Update paths', async () => {
+test('RoleFieldRule: soft-deleted row is revived for the same role, scope, and Op', async () => {
+  resetRequestContext();
+
+  const c1 = { Id: uid('C1') };
+
+  await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const uid1 = await createUser(c1.Id);
+      setIdentity(uid1);
+
+      const roleId = await createRole();
+      await grantRoleGlobal(uid1, roleId, c1.Id);
+
+      const modelId = await resolveModelId('auth', 'CompanyScopedResource');
+      const fieldId = await resolveFieldId(modelId, 'Name');
+
+      const created = await RoleFieldRule.Create(
+        {
+          RoleId: { Id: roleId } as any,
+          MetaModelId: modelId,
+          MetaFieldId: fieldId,
+          MetaApplicationId: null,
+          Op: 'read',
+          Allow: true,
+        } as any,
+        ['Id', 'Allow'] as any
+      );
+      const id = String((created as any)?.Id || '').trim();
+      expect(id.length > 0).toBe(true);
+
+      await RoleFieldRule.DeleteById(id);
+
+      const revived = await RoleFieldRule.Create(
+        {
+          RoleId: { Id: roleId } as any,
+          MetaModelId: modelId,
+          MetaFieldId: fieldId,
+          MetaApplicationId: null,
+          Op: 'read',
+          Allow: false,
+        } as any,
+        ['Id', 'Op', 'Allow', 'DeletedAt'] as any
+      );
+      expect(String((revived as any)?.Id || '').trim()).toBe(id);
+      expect(String((revived as any)?.Op || '').trim()).toBe('read');
+      expect((revived as any)?.Allow).toBe(false);
+      expect((revived as any)?.DeletedAt == null).toBe(true);
+
+      const live = await RoleFieldRule.Search(
+        {
+          And: [
+            ['RoleId', '=', roleId],
+            ['MetaModelId', '=', modelId],
+            ['MetaFieldId', '=', fieldId],
+            ['Op', '=', 'read'],
+          ],
+        } as any,
+        { fields: ['Id'], limit: 10 } as any
+      );
+      expect(live.length).toBe(1);
+    },
+    { merge: false }
+  );
+});
+
+test('RoleFieldRule coverage: CreateMany, Op/Allow validation, uniqueness, and Update paths', async () => {
   resetRequestContext();
 
   const c1 = { Id: uid('C1') };
@@ -1687,27 +2077,52 @@ test('RoleFieldRule coverage: CreateMany, perm validation branches, and Update p
             MetaModelId: modelId,
             MetaFieldId: fieldId,
             MetaApplicationId: null,
-            PermRead: 'allow',
-            PermWrite: 'deny',
+            Op: 'read',
+            Allow: true,
+          },
+          {
+            RoleId: { Id: roleId } as any,
+            MetaModelId: modelId,
+            MetaFieldId: fieldId,
+            MetaApplicationId: null,
+            Op: 'write',
+            Allow: false,
           } as any,
         ],
-        ['Id', 'PermRead', 'PermWrite'] as any
+        ['Id', 'Op', 'Allow'] as any
       );
-      expect(many.length).toBe(1);
+      expect(many.length).toBe(2);
       const id = String((many[0] as any)?.Id || '').trim();
       expect(id.length > 0).toBe(true);
 
-      // Update with no perm keys: _validatePerms early-returns without rewriting perms.
+      // Empty update leaves Op/Allow unchanged.
       await RoleFieldRule.Update(['Id', '=', id] as any, {} as any, ['Id'] as any);
       const afterEmpty = await RoleFieldRule.Search(
         ['Id', '=', id] as any,
-        { fields: ['Id', 'PermRead', 'PermWrite'], limit: 1 } as any
+        { fields: ['Id', 'Op', 'Allow'], limit: 1 } as any
       );
-      expect(String((afterEmpty[0] as any)?.PermRead || '').trim()).toBe('allow');
-      expect(String((afterEmpty[0] as any)?.PermWrite || '').trim()).toBe('deny');
+      expect(String((afterEmpty[0] as any)?.Op || '').trim()).toBe('read');
+      expect((afterEmpty[0] as any)?.Allow).toBe(true);
 
-      // Create without any perm rejects.
-      let missingPerm = '';
+      // Create without Op rejects.
+      let missingOp = '';
+      try {
+        await RoleFieldRule.Create(
+          {
+            RoleId: { Id: roleId } as any,
+            MetaModelId: modelId,
+            MetaFieldId: null,
+            MetaApplicationId: null,
+          } as any,
+          ['Id'] as any
+        );
+      } catch (e: any) {
+        missingOp = String(e?.message || e);
+      }
+      expect(missingOp.includes('RoleFieldRule Op must be read or write')).toBe(true);
+
+      // Duplicate Role + scope + Op rejects.
+      let duplicate = '';
       try {
         await RoleFieldRule.Create(
           {
@@ -1715,77 +2130,66 @@ test('RoleFieldRule coverage: CreateMany, perm validation branches, and Update p
             MetaModelId: modelId,
             MetaFieldId: fieldId,
             MetaApplicationId: null,
+            Op: 'read',
+            Allow: false,
           } as any,
           ['Id'] as any
         );
       } catch (e: any) {
-        missingPerm = String(e?.message || e);
+        duplicate = String(e?.message || e);
       }
-      expect(missingPerm.includes('must provide at least one of PermRead/PermWrite')).toBe(true);
+      expect(duplicate.includes('a row already exists for this role, scope, and operation')).toBe(true);
 
-      // Update that explicitly clears both perms rejects.
-      let clearedBoth = '';
-      try {
-        await RoleFieldRule.UpdateById(id, { PermRead: null, PermWrite: null } as any, ['Id'] as any);
-      } catch (e: any) {
-        clearedBoth = String(e?.message || e);
-      }
-      expect(clearedBoth.includes('must provide at least one of PermRead/PermWrite')).toBe(true);
-
-      // Invalid perm token rejects.
-      let badPerm = '';
+      // Invalid Allow token rejects.
+      let badAllow = '';
       try {
         await RoleFieldRule.Create(
           {
             RoleId: { Id: roleId } as any,
             MetaModelId: modelId,
-            MetaFieldId: fieldId,
+            MetaFieldId: null,
             MetaApplicationId: null,
-            PermRead: 'maybe',
+            Op: 'read',
+            Allow: 'maybe',
           } as any,
           ['Id'] as any
         );
       } catch (e: any) {
-        badPerm = String(e?.message || e);
+        badAllow = String(e?.message || e);
         expect(String(e?.code || '')).toBe('VALIDATION_FAILED');
       }
-      expect(badPerm.includes('invalid RoleFieldRule perm value')).toBe(true);
+      expect(badAllow.includes('RoleFieldRule Allow must be a boolean')).toBe(true);
 
-      // Create with only PermWrite (no PermRead key) still materializes both columns.
+      // Create with only write Op materializes Allow default when omitted? write-only uses Allow true here.
       const writeOnly = await RoleFieldRule.Create(
         {
           RoleId: { Id: roleId } as any,
           MetaModelId: modelId,
           MetaFieldId: null,
           MetaApplicationId: null,
-          PermWrite: 'allow',
+          Op: 'write',
+          Allow: true,
         } as any,
-        ['Id', 'PermRead', 'PermWrite'] as any
+        ['Id', 'Op', 'Allow'] as any
       );
-      expect(String((writeOnly as any)?.PermWrite || '').trim()).toBe('allow');
-      expect((writeOnly as any)?.PermRead == null || String((writeOnly as any)?.PermRead || '').trim() === '').toBe(true);
+      expect(String((writeOnly as any)?.Op || '').trim()).toBe('write');
+      expect((writeOnly as any)?.Allow).toBe(true);
 
-      // Update with both keys present and non-null (dual-key success path).
-      await RoleFieldRule.UpdateById(
-        id,
-        { PermRead: 'deny', PermWrite: 'allow' } as any,
-        ['Id'] as any
-      );
-      const afterBoth = await RoleFieldRule.Search(
+      await RoleFieldRule.UpdateById(id, { Allow: false } as any, ['Id'] as any);
+      const afterDeny = await RoleFieldRule.Search(
         ['Id', '=', id] as any,
-        { fields: ['Id', 'PermRead', 'PermWrite'], limit: 1 } as any
+        { fields: ['Id', 'Op', 'Allow'], limit: 1 } as any
       );
-      expect(String((afterBoth[0] as any)?.PermRead || '').trim()).toBe('deny');
-      expect(String((afterBoth[0] as any)?.PermWrite || '').trim()).toBe('allow');
+      expect(String((afterDeny[0] as any)?.Op || '').trim()).toBe('read');
+      expect((afterDeny[0] as any)?.Allow).toBe(false);
 
-      // Blank-string perm normalizes to null on a single-key update (sibling preserved).
-      await RoleFieldRule.UpdateById(id, { PermRead: '   ' } as any, ['Id'] as any);
-      const afterBlank = await RoleFieldRule.Search(
-        ['Id', '=', id] as any,
-        { fields: ['Id', 'PermRead', 'PermWrite'], limit: 1 } as any
-      );
-      expect(String((afterBlank[0] as any)?.PermRead || '').trim()).toBe('');
-      expect(String((afterBlank[0] as any)?.PermWrite || '').trim()).toBe('allow');
+      let badUpdate = '';
+      try {
+        await RoleFieldRule.UpdateById(id, { Allow: '   ' } as any, ['Id'] as any);
+      } catch (e: any) {
+        badUpdate = String(e?.message || e);
+      }
+      expect(badUpdate.includes('RoleFieldRule Allow must be a boolean')).toBe(true);
     },
     { merge: false }
   );

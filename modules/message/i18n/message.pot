@@ -7,82 +7,82 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/channel.ts:254
+#: service/models/channel.ts:263
 msgctxt "message.model.Channel.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/channel.ts:239
+#: service/models/channel.ts:248
 msgctxt "message.model.Channel.fields"
 msgid "Channel Type"
 msgstr ""
 
-#: service/models/channel.ts:267
+#: service/models/channel.ts:276
 msgctxt "message.model.Channel.fields"
 msgid "Chat Pair Key"
 msgstr ""
 
-#: service/models/channel.ts:277
+#: service/models/channel.ts:286
 msgctxt "message.model.Channel.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/channel.ts:245
+#: service/models/channel.ts:254
 msgctxt "message.model.Channel.fields"
 msgid "Description"
 msgstr ""
 
-#: service/models/channel.ts:313
+#: service/models/channel.ts:322
 msgctxt "message.model.Channel.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/channel.ts:288
+#: service/models/channel.ts:297
 msgctxt "message.model.Channel.fields"
 msgid "Member Count"
 msgstr ""
 
-#: service/models/channel.ts:225
+#: service/models/channel.ts:234
 msgctxt "message.model.Channel.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/channel_member.ts:222
+#: service/models/channel_member.ts:230
 msgctxt "message.model.ChannelMember.fields"
 msgid "Channel"
 msgstr ""
 
-#: service/models/channel_member.ts:281
+#: service/models/channel_member.ts:289
 msgctxt "message.model.ChannelMember.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/channel_member.ts:292
+#: service/models/channel_member.ts:300
 msgctxt "message.model.ChannelMember.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/channel_member.ts:272
+#: service/models/channel_member.ts:280
 msgctxt "message.model.ChannelMember.fields"
 msgid "Folded"
 msgstr ""
 
-#: service/models/channel_member.ts:264
+#: service/models/channel_member.ts:272
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Interest At"
 msgstr ""
 
-#: service/models/channel_member.ts:257
+#: service/models/channel_member.ts:265
 msgctxt "message.model.ChannelMember.fields"
 msgid "Last Seen Message"
 msgstr ""
 
-#: service/models/channel_member.ts:248
+#: service/models/channel_member.ts:256
 msgctxt "message.model.ChannelMember.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/channel_member.ts:233
+#: service/models/channel_member.ts:241
 msgctxt "message.model.ChannelMember.fields"
 msgid "User"
 msgstr ""
@@ -297,113 +297,127 @@ msgctxt "web/pages/NotificationList"
 msgid "Notifications"
 msgstr ""
 
-#: web/route/routes.ts:228
+#: web/route/routes.ts:253
 msgctxt "web/route/routes"
 msgid "Channel"
 msgstr ""
 
-#: web/route/routes.ts:281
+#: web/route/routes.ts:311
 msgctxt "web/route/routes"
 msgid "Channel Member"
 msgstr ""
 
-#: web/route/routes.ts:261
+#: web/route/routes.ts:289
 msgctxt "web/route/routes"
 msgid "Channel Members"
 msgstr ""
 
-#: web/route/routes.ts:213
+#: web/route/routes.ts:236
 msgctxt "web/route/routes"
 msgid "Channels"
 msgstr ""
 
-#: web/route/routes.ts:243
+#: web/route/routes.ts:270
 msgctxt "web/route/routes"
 msgid "Create Channel"
 msgstr ""
 
-#: web/route/routes.ts:296
+#: web/route/routes.ts:328
 msgctxt "web/route/routes"
 msgid "Create Channel Member"
 msgstr ""
 
-#: web/route/routes.ts:147
+#: web/route/routes.ts:164
 msgctxt "web/route/routes"
 msgid "Create Follower"
 msgstr ""
 
-#: web/route/routes.ts:51
+#: web/route/routes.ts:58
 msgctxt "web/route/routes"
 msgid "Create Message"
 msgstr ""
 
-#: web/route/routes.ts:99
+#: web/route/routes.ts:111
 msgctxt "web/route/routes"
 msgid "Create Notification"
 msgstr ""
 
-#: web/route/routes.ts:195
+#: web/route/routes.ts:217
 msgctxt "web/route/routes"
 msgid "Create Subtype"
 msgstr ""
 
-#: web/route/routes.ts:132
+#: web/route/routes.ts:147
 msgctxt "web/route/routes"
 msgid "Follower"
 msgstr ""
 
-#: web/route/routes.ts:117
+#: web/route/routes.ts:130
 msgctxt "web/route/routes"
 msgid "Followers"
 msgstr ""
 
-#: web/route/routes.ts:36
+#: web/route/routes.ts:41
 msgctxt "web/route/routes"
 msgid "Message"
 msgstr ""
 
-#: web/route/routes.ts:21
+#: web/route/routes.ts:24
 msgctxt "web/route/routes"
 msgid "Messages"
 msgstr ""
 
-#: web/route/routes.ts:84
+#: web/route/routes.ts:388
+msgctxt "web/route/routes"
+msgid "New Parameter"
+msgstr ""
+
+#: web/route/routes.ts:94
 msgctxt "web/route/routes"
 msgid "Notification"
 msgstr ""
 
-#: web/route/routes.ts:69
+#: web/route/routes.ts:77
 msgctxt "web/route/routes"
 msgid "Notifications"
 msgstr ""
 
-#: web/route/routes.ts:314
+#: web/route/routes.ts:403
+msgctxt "web/route/routes"
+msgid "Parameter"
+msgstr ""
+
+#: web/route/routes.ts:347
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:180
+#: web/route/routes.ts:200
 msgctxt "web/route/routes"
 msgid "Subtype"
 msgstr ""
 
-#: web/route/routes.ts:165
+#: web/route/routes.ts:183
 msgctxt "web/route/routes"
 msgid "Subtypes"
 msgstr ""
 
-#: web/route/routes.ts:330
+#: web/route/routes.ts:420
+msgctxt "web/route/routes"
+msgid "Translation Details"
+msgstr ""
+
+#: web/route/routes.ts:370
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/views/ChannelFormView.vue:8
 #: web/views/channel_actions.ts:11
 msgctxt "web/views/ChannelFormView"
 msgid "Channel"
 msgstr ""
 
-#: web/views/ChannelFormView.vue:31
+#: web/views/ChannelFormView.vue:37
 msgctxt "web/views/ChannelFormView"
 msgid "Chat"
 msgstr ""
@@ -428,7 +442,7 @@ msgctxt "web/views/ChannelFormView"
 msgid "Edit Channel"
 msgstr ""
 
-#: web/views/ChannelFormView.vue:27
+#: web/views/ChannelFormView.vue:31
 msgctxt "web/views/ChannelFormView"
 msgid "Required"
 msgstr ""
@@ -458,17 +472,12 @@ msgctxt "web/views/ChannelMemberFormView"
 msgid "Edit Channel Member"
 msgstr ""
 
-#: web/views/ChannelMemberFormView.vue:8
-msgctxt "web/views/ChannelMemberFormView"
-msgid "Membership"
-msgstr ""
-
-#: web/views/ChannelMemberFormView.vue:28
+#: web/views/ChannelMemberFormView.vue:37
 msgctxt "web/views/ChannelMemberFormView"
 msgid "Read Cursor"
 msgstr ""
 
-#: web/views/ChannelMemberFormView.vue:22
+#: web/views/ChannelMemberFormView.vue:27
 msgctxt "web/views/ChannelMemberFormView"
 msgid "Required"
 msgstr ""
@@ -498,24 +507,9 @@ msgctxt "web/views/FollowerFormView"
 msgid "Follower"
 msgstr ""
 
-#: web/views/FollowerFormView.vue:8
-msgctxt "web/views/FollowerFormView"
-msgid "Related Record"
-msgstr ""
-
-#: web/views/FollowerFormView.vue:20
+#: web/views/FollowerFormView.vue:23
 msgctxt "web/views/FollowerFormView"
 msgid "Required"
-msgstr ""
-
-#: web/views/FollowerFormView.vue:16
-msgctxt "web/views/FollowerFormView"
-msgid "Subscription"
-msgstr ""
-
-#: web/views/MessageFormView.vue:33
-msgctxt "web/views/MessageFormView"
-msgid "Body"
 msgstr ""
 
 #: web/views/message_actions.ts:10
@@ -538,18 +532,17 @@ msgctxt "web/views/MessageFormView"
 msgid "Edit Message"
 msgstr ""
 
-#: web/views/MessageFormView.vue:8
 #: web/views/message_actions.ts:11
 msgctxt "web/views/MessageFormView"
 msgid "Message"
 msgstr ""
 
-#: web/views/MessageFormView.vue:25
+#: web/views/MessageFormView.vue:37
 msgctxt "web/views/MessageFormView"
 msgid "Related Record"
 msgstr ""
 
-#: web/views/MessageFormView.vue:23
+#: web/views/MessageFormView.vue:28
 msgctxt "web/views/MessageFormView"
 msgid "Required"
 msgstr ""
@@ -574,17 +567,16 @@ msgctxt "web/views/MessageSubtypeFormView"
 msgid "Edit Subtype"
 msgstr ""
 
-#: web/views/MessageSubtypeFormView.vue:26
+#: web/views/MessageSubtypeFormView.vue:28
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Platform seed subtype; Internal Name cannot be changed."
 msgstr ""
 
-#: web/views/MessageSubtypeFormView.vue:25
+#: web/views/MessageSubtypeFormView.vue:27
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/MessageSubtypeFormView.vue:8
 #: web/views/message_subtype_actions.ts:11
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Subtype"
@@ -610,49 +602,44 @@ msgctxt "web/views/NotificationFormView"
 msgid "Edit Notification"
 msgstr ""
 
-#: web/views/NotificationFormView.vue:8
 #: web/views/notification_actions.ts:11
 msgctxt "web/views/NotificationFormView"
 msgid "Notification"
 msgstr ""
 
-#: web/views/NotificationFormView.vue:42
-msgctxt "web/views/NotificationFormView"
-msgid "Preview"
-msgstr ""
-
-#: web/views/NotificationFormView.vue:34
+#: web/views/NotificationFormView.vue:46
 msgctxt "web/views/NotificationFormView"
 msgid "Related Record"
 msgstr ""
 
-#: web/views/NotificationFormView.vue:24
+#: web/views/NotificationFormView.vue:28
 msgctxt "web/views/NotificationFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/NotificationListView.vue:44
+#: web/views/NotificationListView.vue:55
 msgctxt "web/views/NotificationListView"
 msgid "All"
 msgstr ""
 
-#: web/views/NotificationListView.vue:46
+#: web/views/NotificationListView.vue:57
 msgctxt "web/views/NotificationListView"
 msgid "Chat"
 msgstr ""
 
-#: web/views/NotificationListView.vue:45
+#: web/views/NotificationListView.vue:56
 msgctxt "web/views/NotificationListView"
 msgid "Comments"
 msgstr ""
 
-#: web/views/NotificationListView.vue:41
+#: web/views/NotificationListView.vue:40
 msgctxt "web/views/NotificationListView"
 msgid "Load more"
 msgstr ""
 
 #: web/views/NotificationListView.vue:20
-#: web/views/NotificationListView.vue:38
+#: web/views/NotificationListView.vue:37
+#: web/views/NotificationListView.vue:47
 msgctxt "web/views/NotificationListView"
 msgid "Loading..."
 msgstr ""
@@ -662,12 +649,12 @@ msgctxt "web/views/NotificationListView"
 msgid "Mark all read"
 msgstr ""
 
-#: web/views/NotificationListView.vue:114
+#: web/views/NotificationListView.vue:148
 msgctxt "web/views/NotificationListView"
 msgid "New notification"
 msgstr ""
 
-#: web/views/NotificationListView.vue:25
+#: web/views/NotificationListView.vue:45
 msgctxt "web/views/NotificationListView"
 msgid "No notifications"
 msgstr ""
@@ -677,13 +664,43 @@ msgctxt "web/views/NotificationListView"
 msgid "Notification source"
 msgstr ""
 
-#: web/views/NotificationListView.vue:40
+#: web/views/NotificationListView.vue:39
 msgctxt "web/views/NotificationListView"
 msgid "Retry"
 msgstr ""
 
-#: web/views/NotificationListView.vue:113
+#: web/views/NotificationListView.vue:147
 msgctxt "web/views/NotificationListView"
 msgid "Update on %s (%s)"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Copy Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Delete Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Edit Translation Term"
+msgstr ""
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Parameter"
 msgstr ""
 

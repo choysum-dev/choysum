@@ -31,7 +31,49 @@ async function ensureCompanyId(): Promise<string> {
     } as any,
     ['Id'] as any
   );
-  return String((created as any).Id);
+  const companyId = String((created as any).Id);
+  await admitAdminToCompany(companyId);
+  return companyId;
+}
+
+async function admitAdminToCompany(companyId: string): Promise<void> {
+  const { withPermissionGraphBypass } = await import('@/core/service/api/authz_bypass');
+  const User = createServiceByModel<any>('auth.User');
+  const Role = createServiceByModel<any>('auth.Role');
+  const UserRole = createServiceByModel<any>('auth.UserRole');
+  await withPermissionGraphBypass(async () => {
+    const admins = (await User.Search(['Username', '=', 'admin'] as any, { fields: ['Id'] as any, limit: 1 } as any)) as any[];
+    const adminId = String(admins?.[0]?.Id || '').trim();
+    const roles = (await Role.Search(['Code', '=', 'auth.admin'] as any, { fields: ['Id'] as any, limit: 1 } as any)) as any[];
+    const roleId = String(roles?.[0]?.Id || '').trim();
+    if (!adminId || !roleId) throw new Error('bootstrap admin grant fixture missing');
+    const existing = await UserRole.Search(
+      {
+        And: [
+          ['UserId', '=', adminId],
+          ['RoleId', '=', roleId],
+          ['GrantAllCompanies', '=', false],
+          ['GrantCompanyId', '=', companyId],
+        ],
+      } as any,
+      { fields: ['Id'] as any, limit: 1 } as any
+    );
+    if (Array.isArray(existing) && existing.length > 0) return;
+    const mainRows = await Company.Search(['Code', '=', 'MAIN'] as any, { fields: ['Id'] as any, limit: 1 } as any);
+    const mainId = String(mainRows?.[0]?.Id || '').trim();
+    const enabled = Array.from(new Set([mainId, companyId].filter(Boolean)));
+    await withContext({ activeCompanyId: companyId, enabledCompanyIds: enabled } as any, async () => {
+      await UserRole.Create(
+        {
+          UserId: { Id: adminId },
+          RoleId: { Id: roleId },
+          GrantAllCompanies: false,
+          GrantCompanyId: companyId,
+        } as any,
+        ['Id'] as any
+      );
+    });
+  });
 }
 
 function withCompany<T>(companyId: string, fn: () => Promise<T>): Promise<T> {

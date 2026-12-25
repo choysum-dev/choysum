@@ -5,6 +5,7 @@ import { Model } from '../decorator/model';
 import { Field } from '../decorator/field';
 import BaseModel from './model';
 import PropertyDefinitionBaseModel from './property_definition_base_model';
+import { MetadataStorage } from '../metadata/storage';
 import {
   __clearLookupPropertyDefinitionModelForTest,
   __setLookupPropertyDefinitionModelForTest,
@@ -302,4 +303,17 @@ test('PP4: purge container definitions leaves App-level and other parents', asyn
     __clearLookupPropertyDefinitionModelForTest();
     __setParentWritableProbeForTest(undefined);
   }
+});
+
+test('PropertyDefinition DisplayName SqlCompute uses TargetModel.PropertiesField', () => {
+  const meta = MetadataStorage.instance.getModelMetadata(Pp4PropertyDefinition as any);
+  expect(meta.sqlComputeHandlers?.get('DisplayName')?.method).toBe('sqlDisplayName');
+  const row = Object.create(Pp4PropertyDefinition.prototype) as any;
+  Object.defineProperty(row, '$sql', {
+    value: {
+      field: (name: string) => name,
+      str: { concatWs: (sep: string, ...parts: string[]) => parts.join(sep) },
+    },
+  });
+  expect(row.sqlDisplayName()).toBe('TargetModel.PropertiesField');
 });
