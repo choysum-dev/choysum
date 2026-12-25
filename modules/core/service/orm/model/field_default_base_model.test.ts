@@ -28,6 +28,19 @@ class Fd2Widget extends BaseModel {
 @Model('FieldDefault', { application: 'fd2test' })
 class Fd2FieldDefault extends FieldDefaultBaseModel {}
 
+test('FieldDefault FieldsGet returns labels and scope help', async () => {
+  const meta = await (Fd2FieldDefault as any).FieldsGet(
+    ['Model', 'Field', 'UserId', 'CompanyId', 'Value'],
+    ['help', 'helpText', 'string'],
+  );
+  expect(String(meta.Model?.string || '')).toMatch(/model/i);
+  expect(String(meta.Field?.string || '')).toMatch(/field/i);
+  expect(String(meta.UserId?.help || '')).toMatch(/every user/i);
+  expect(String(meta.CompanyId?.help || '')).toMatch(/user-and-company row wins/i);
+  expect(String(meta.Value?.help || '')).toMatch(/json value/i);
+  expect(meta.CompanyId?.helpText?.src).toBeTruthy();
+});
+
 @Model('Other', { application: 'otherapp' })
 class OtherAppModel extends BaseModel {
   @Field({ type: 'varchar', size: 32 })

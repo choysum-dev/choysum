@@ -207,7 +207,7 @@ export default class PropertyDefinitionBaseModel extends BaseModel {
     notNull: true,
     index: true,
     string: _lt('Target Model', { scope: 'core.model.PropertyDefinition.fields' }),
-    help: _lt('Model that owns the properties column (e.g. SandboxRecord).', {
+    help: _lt('Short name of the model in this application that owns the properties field.', {
       scope: 'core.model.PropertyDefinition.fields',
     }),
   })
@@ -219,9 +219,10 @@ export default class PropertyDefinitionBaseModel extends BaseModel {
     notNull: true,
     index: true,
     string: _lt('Properties Field', { scope: 'core.model.PropertyDefinition.fields' }),
-    help: _lt('Name of the properties field on the target model (e.g. Properties).', {
-      scope: 'core.model.PropertyDefinition.fields',
-    }),
+    help: _lt(
+      'Properties field name on the target model. Only one definition may exist for the same target model, this field, and container.',
+      { scope: 'core.model.PropertyDefinition.fields' },
+    ),
   })
   PropertiesField!: string;
 
@@ -231,7 +232,7 @@ export default class PropertyDefinitionBaseModel extends BaseModel {
     size: 255,
     string: _lt('Container Model', { scope: 'core.model.PropertyDefinition.fields' }),
     help: _lt(
-      'Leave empty for app-level scope; set to the parent model short name for record-scoped definitions.',
+      'Leave empty together with Container Id for an application-wide definition. For one parent record, set this to the parent model short name and fill Container Id.',
       { scope: 'core.model.PropertyDefinition.fields' },
     ),
   })
@@ -244,7 +245,7 @@ export default class PropertyDefinitionBaseModel extends BaseModel {
     index: true,
     string: _lt('Container Id', { scope: 'core.model.PropertyDefinition.fields' }),
     help: _lt(
-      'Leave empty for app-level scope; set with Container Model to bind this definition to one parent record.',
+      'Leave empty together with Container Model for an application-wide definition. For one parent record, set this to that record id. A record-scoped definition applies only to that parent and does not use the application-wide list.',
       { scope: 'core.model.PropertyDefinition.fields' },
     ),
   })
@@ -255,6 +256,10 @@ export default class PropertyDefinitionBaseModel extends BaseModel {
     type: 'jsonobject',
     notNull: true,
     string: _lt('Definition', { scope: 'core.model.PropertyDefinition.fields' }),
+    help: _lt(
+      'Property items for this scope: each row is a name, type, and label. This list is the schema, not the values stored on a record.',
+      { scope: 'core.model.PropertyDefinition.fields' },
+    ),
   })
   Definition!: unknown[];
 

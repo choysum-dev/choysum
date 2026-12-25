@@ -32,7 +32,6 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyVarcharField
               :store="store"
               prop="Model"
-              :label="_t('Model')"
               :rules="requiredRules"
             />
           </ChoyCol>
@@ -40,7 +39,6 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyVarcharField
               :store="store"
               prop="Field"
-              :label="_t('Field')"
               :rules="requiredRules"
             />
           </ChoyCol>
@@ -48,18 +46,16 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyVarcharField
               :store="store"
               prop="UserId"
-              :label="_t('User Id')"
             />
           </ChoyCol>
           <ChoyCol :span="6">
             <ChoyVarcharField
               :store="store"
               prop="CompanyId"
-              :label="_t('Company Id')"
             />
           </ChoyCol>
           <ChoyCol :span="12">
-            <ChoyJsonField :store="store" prop="Value" hide-label :rules="requiredRules" />
+            <ChoyJsonField :store="store" prop="Value" :rules="requiredRules" />
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>

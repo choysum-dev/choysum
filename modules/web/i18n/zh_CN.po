@@ -1656,7 +1656,7 @@ msgctxt "web/components/layout/ChoyGuestMobileNav"
 msgid "Menu"
 msgstr "菜单"
 
-#: web/components/layout/ChoyMessagePanel.vue:512
+#: web/components/layout/ChoyMessagePanel.vue:546
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s h ago"
 msgstr "%s 小时前"
@@ -1666,12 +1666,12 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s members"
 msgstr "%s 位成员"
 
-#: web/components/layout/ChoyMessagePanel.vue:511
+#: web/components/layout/ChoyMessagePanel.vue:545
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s min ago"
 msgstr "%s 分钟前"
 
-#: web/components/layout/ChoyMessagePanel.vue:254
+#: web/components/layout/ChoyMessagePanel.vue:256
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s unread"
 msgstr "%s 条未读"
@@ -1706,7 +1706,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/components/layout/ChoyMessagePanel.vue:137 web/components/layout/ChoyMessagePanel.vue:235
+#: web/components/layout/ChoyMessagePanel.vue:137 web/components/layout/ChoyMessagePanel.vue:237
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Channel"
 msgstr "频道"
@@ -1751,7 +1751,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Conversation"
 msgstr "会话"
 
-#: web/components/layout/ChoyMessagePanel.vue:1213
+#: web/components/layout/ChoyMessagePanel.vue:1246
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Conversation is not available"
 msgstr "会话不可用"
@@ -1766,7 +1766,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Creating…"
 msgstr "创建中…"
 
-#: web/components/layout/ChoyMessagePanel.vue:233
+#: web/components/layout/ChoyMessagePanel.vue:235
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Direct"
 msgstr "私聊"
@@ -1776,7 +1776,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Filter conversations…"
 msgstr "筛选会话…"
 
-#: web/components/layout/ChoyMessagePanel.vue:144 web/components/layout/ChoyMessagePanel.vue:234
+#: web/components/layout/ChoyMessagePanel.vue:144 web/components/layout/ChoyMessagePanel.vue:236
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Group"
 msgstr "群组"
@@ -1786,7 +1786,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Invite"
 msgstr "邀请"
 
-#: web/components/layout/ChoyMessagePanel.vue:510
+#: web/components/layout/ChoyMessagePanel.vue:544
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Just now"
 msgstr "刚刚"
@@ -1826,7 +1826,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Members"
 msgstr "成员"
 
-#: web/components/layout/ChoyMessagePanel.vue:15 web/components/layout/ChoyMessagePanel.vue:253
+#: web/components/layout/ChoyMessagePanel.vue:15 web/components/layout/ChoyMessagePanel.vue:255
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Messages"
 msgstr "消息"
@@ -1866,7 +1866,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "No members"
 msgstr "暂无成员"
 
-#: web/components/layout/ChoyMessagePanel.vue:282 web/components/layout/ChoyMessagePanel.vue:892
+#: web/components/layout/ChoyMessagePanel.vue:282 web/components/layout/ChoyMessagePanel.vue:925
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "No messages yet"
 msgstr "暂无消息"
@@ -1931,7 +1931,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Type a name or username to find a teammate"
 msgstr "输入姓名或用户名查找同事"
 
-#: web/components/layout/ChoyMessagePanel.vue:569 web/components/layout/ChoyMessagePanel.vue:883
+#: web/components/layout/ChoyMessagePanel.vue:603 web/components/layout/ChoyMessagePanel.vue:916
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Unknown"
 msgstr "未知"
@@ -1951,7 +1951,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "You cannot start a chat with yourself"
 msgstr "不能与自己发起聊天"
 
-#: web/components/layout/ChoyMessagePanel.vue:895
+#: web/components/layout/ChoyMessagePanel.vue:928
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "You: "
 msgstr "我："
@@ -3971,11 +3971,6 @@ msgctxt "web/views/ExportTemplateListView"
 msgid "User"
 msgstr "用户"
 
-#: web/views/FieldDefaultFormView.vue:23
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Company Id"
-msgstr "公司 Id"
-
 #: web/views/field_default_actions.ts:13
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Copy Field Default"
@@ -3996,30 +3991,15 @@ msgctxt "web/views/FieldDefaultFormView"
 msgid "Edit Field Default"
 msgstr "编辑字段默认值"
 
-#: web/views/FieldDefaultFormView.vue:17
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Field"
-msgstr "字段"
-
 #: web/views/field_default_actions.ts:14
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/views/FieldDefaultFormView.vue:14
-msgctxt "web/views/FieldDefaultFormView"
-msgid "Model"
-msgstr "模型"
-
 #: web/views/FieldDefaultFormView.vue:22
 msgctxt "web/views/FieldDefaultFormView"
 msgid "Required"
 msgstr "必填"
-
-#: web/views/FieldDefaultFormView.vue:20
-msgctxt "web/views/FieldDefaultFormView"
-msgid "User Id"
-msgstr "用户 Id"
 
 #: web/views/FieldDefaultListView.vue:8
 msgctxt "web/views/FieldDefaultListView"
@@ -4090,6 +4070,11 @@ msgstr "属性字段"
 msgctxt "web/views/PropertyDefinitionFormView"
 msgid "Property Definition"
 msgstr "属性定义"
+
+#: web/views/PropertyDefinitionFormView.vue:31
+msgctxt "web/views/PropertyDefinitionFormView"
+msgid "Property items for this scope: each row is a name, type, and label. This list is the schema, not the values stored on a record."
+msgstr "本作用域的属性项：每行是名称、类型和标签。这里是结构定义，不是某条记录上保存的值。"
 
 #: web/views/PropertyDefinitionFormView.vue:23
 msgctxt "web/views/PropertyDefinitionFormView"
@@ -5028,12 +5013,28 @@ msgstr "编辑术语"
 #~ msgstr "用户"
 
 #~ msgctxt "web/views/FieldDefaultFormView"
+#~ msgid "Company Id"
+#~ msgstr "公司 Id"
+
+#~ msgctxt "web/views/FieldDefaultFormView"
+#~ msgid "Field"
+#~ msgstr "字段"
+
+#~ msgctxt "web/views/FieldDefaultFormView"
+#~ msgid "Model"
+#~ msgstr "模型"
+
+#~ msgctxt "web/views/FieldDefaultFormView"
 #~ msgid "Scope"
 #~ msgstr "作用域"
 
 #~ msgctxt "web/views/FieldDefaultFormView"
 #~ msgid "Target"
 #~ msgstr "目标"
+
+#~ msgctxt "web/views/FieldDefaultFormView"
+#~ msgid "User Id"
+#~ msgstr "用户 Id"
 
 #~ msgctxt "web/views/FieldDefaultFormView"
 #~ msgid "Value"

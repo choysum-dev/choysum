@@ -63,6 +63,12 @@ SPDX-License-Identifier: Apache-2.0
       <ChoySection>
         <ChoyTabs default-value="definition">
           <ChoyTab :label="_t('Definition')" value="definition" data-testid="property-definition-form-definition-tab">
+            <p
+              class="mb-3 text-sm text-muted-foreground"
+              data-testid="property-definition-form-definition-caption"
+            >
+              {{ _t('Property items for this scope: each row is a name, type, and label. This list is the schema, not the values stored on a record.') }}
+            </p>
             <ChoyPropertiesDefinitionField :store="store" prop="Definition" hide-label />
           </ChoyTab>
           <ChoyFormAuditTab :store="store" data-testid="property-definition-form-audit-tab" />

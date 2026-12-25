@@ -309,6 +309,15 @@ test('dial wraps createServiceByModel; rejects empty and short names', () => {
   expect(dial<typeof BaseModel>(dotted)).toBe(dottedSvc as any);
 });
 
+test('AppSetting FieldsGet returns operator help for Key and Value', async () => {
+  const meta = await (As1AppSetting as any).FieldsGet(['Key', 'Value'], ['help', 'helpText', 'string']);
+  expect(String(meta.Key?.help || '')).toMatch(/do not prefix/i);
+  expect(String(meta.Key?.help || '')).toMatch(/only once/i);
+  expect(String(meta.Value?.help || '')).toMatch(/stored as text/i);
+  expect(String(meta.Value?.help || '')).toMatch(/default for that parameter/i);
+  expect(meta.Value?.helpText?.src).toBeTruthy();
+});
+
 test('AppSetting DisplayName SqlCompute uses Key', () => {
   const meta = MetadataStorage.instance.getModelMetadata(As1AppSetting as any);
   expect(meta.sqlComputeHandlers?.get('DisplayName')?.method).toBe('sqlDisplayName');

@@ -78,15 +78,21 @@ function stubFormSheetHeader() {
   });
 }
 
+function flagOn(value: unknown): boolean {
+  return value === true || value === '' || value === 'true';
+}
+
 function stubField(Comp: any) {
   stubSfc(Comp, {
     name: Comp.name || 'Stub',
-    props: ['store', 'prop', 'readonly', 'hideLabel'],
+    props: ['store', 'prop', 'readonly', 'hideLabel', 'hideHelp'],
     setup(props: any, { attrs }: any) {
       return () =>
         h('div', {
           'data-stub': Comp.name || 'Stub',
-          'data-prop': props.prop,
+          'data-prop': props.prop || attrs.prop,
+          'data-hide-label': flagOn(props.hideLabel) || flagOn(attrs.hideLabel) || flagOn(attrs['hide-label']) ? '1' : '0',
+          'data-hide-help': flagOn(props.hideHelp) || flagOn(attrs.hideHelp) || flagOn(attrs['hide-help']) ? '1' : '0',
           ...attrs,
         });
     },
@@ -160,7 +166,10 @@ for (const item of cases) {
 
     let mounted: MountAppResult | null = null;
     try {
-      for (const Comp of stubTargets) stubPassthrough(Comp);
+      for (const Comp of stubTargets) {
+        if (Comp === ChoyJsonField || Comp === ChoyTextField) stubField(Comp);
+        else stubPassthrough(Comp);
+      }
       stubField(ChoyVarcharField);
       stubFormSheetHeader();
       stubSfc(ChoyFormView as any, {
@@ -186,6 +195,24 @@ for (const item of cases) {
       ).toBe(true);
       expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
       expect(mounted.q(`[data-testid=${item.auditTabTestId}]`)).not.toBeNull();
+
+      if ((item.Comp as any).name === 'FieldDefaultFormView') {
+        const valueField = mounted.qa('[data-stub=ChoyJsonField]').find(el => el.getAttribute('data-prop') === 'Value');
+        expect(valueField?.getAttribute('data-hide-label')).toBe('0');
+      }
+      if ((item.Comp as any).name === 'TranslationTermFormView') {
+        const varchar = (prop: string) =>
+          mounted.qa('[data-stub=ChoyVarcharField]').find(el => el.getAttribute('data-prop') === prop);
+        const text = (prop: string) =>
+          mounted.qa('[data-stub=ChoyTextField]').find(el => el.getAttribute('data-prop') === prop);
+        expect(varchar('Module')?.getAttribute('data-hide-help')).toBe('1');
+        expect(varchar('Lang')?.getAttribute('data-hide-help')).toBe('0');
+        expect(text('Src')?.getAttribute('data-hide-help')).toBe('1');
+        expect(text('Value')?.getAttribute('data-hide-help')).toBe('0');
+      }
+      if ((item.Comp as any).name === 'PropertyDefinitionFormView') {
+        expect(mounted.q('[data-testid=property-definition-form-definition-caption]')).not.toBeNull();
+      }
 
       mounted.unmount();
       mounted = null;

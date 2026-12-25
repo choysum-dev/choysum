@@ -394,6 +394,9 @@ export default class TranslationTermBaseModel extends BaseModel {
     notNull: true,
     index: true,
     string: _lt('Language', { scope: 'core.model.TranslationTerm.fields' }),
+    help: _lt('Language code such as zh_CN.', {
+      scope: 'core.model.TranslationTerm.fields',
+    }),
   })
   Lang!: string;
 
@@ -403,6 +406,9 @@ export default class TranslationTermBaseModel extends BaseModel {
     notNull: true,
     index: true,
     string: _lt('Scope', { scope: 'core.model.TranslationTerm.fields' }),
+    help: _lt('Where this source text is used. The same wording in two places is stored as two terms.', {
+      scope: 'core.model.TranslationTerm.fields',
+    }),
   })
   Scope!: string;
 
@@ -416,6 +422,10 @@ export default class TranslationTermBaseModel extends BaseModel {
   @Field({
     type: 'text',
     string: _lt('Translation', { scope: 'core.model.TranslationTerm.fields' }),
+    help: _lt(
+      'Translated text for this language. Editing a packaged translation keeps your wording, and a later PO import will not replace it.',
+      { scope: 'core.model.TranslationTerm.fields' },
+    ),
   })
   Value!: string;
 
@@ -427,6 +437,9 @@ export default class TranslationTermBaseModel extends BaseModel {
     // String literal required: parser stores @Field default as-is (identifiers are not resolved).
     default: 'literal',
     string: _lt('Kind', { scope: 'core.model.TranslationTerm.fields' }),
+    help: _lt('Kind of catalog entry. The user interface reads literal terms.', {
+      scope: 'core.model.TranslationTerm.fields',
+    }),
   })
   Kind!: string;
 
@@ -437,6 +450,10 @@ export default class TranslationTermBaseModel extends BaseModel {
     // String literal required: must match Go TranslationTerm SQL default + packaged Source.
     default: 'packaged',
     string: _lt('Source', { scope: 'core.model.TranslationTerm.fields' }),
+    help: _lt(
+      'packaged comes from a PO import. override means the translation was edited here, so a later import leaves it unchanged.',
+      { scope: 'core.model.TranslationTerm.fields' },
+    ),
   })
   Source!: string;
 

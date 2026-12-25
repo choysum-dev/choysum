@@ -127,9 +127,10 @@ export default class AppSettingBaseModel extends BaseModel {
     unique: true,
     index: true,
     string: _lt('Key', { scope: 'core.model.AppSetting.fields' }),
-    help: _lt('Parameter name inside this application. Do not prefix it with the application name.', {
-      scope: 'core.model.AppSetting.fields',
-    }),
+    help: _lt(
+      'Parameter name inside this application. Do not prefix it with the application name. Each key can appear only once.',
+      { scope: 'core.model.AppSetting.fields' },
+    ),
   })
   Key!: string;
 
@@ -137,9 +138,10 @@ export default class AppSettingBaseModel extends BaseModel {
     type: 'text',
     notNull: true,
     string: _lt('Value', { scope: 'core.model.AppSetting.fields' }),
-    help: _lt('Stored as text in the format expected by this parameter.', {
-      scope: 'core.model.AppSetting.fields',
-    }),
+    help: _lt(
+      'Always stored as text. Delete the row to clear the parameter; later reads then use the default for that parameter.',
+      { scope: 'core.model.AppSetting.fields' },
+    ),
   })
   Value!: string;
 

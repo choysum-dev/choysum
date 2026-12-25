@@ -30,7 +30,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoySection>
         <ChoyGrid :cols="12">
           <ChoyCol :span="6">
-            <ChoyVarcharField :store="store" prop="Module" :readonly="true" />
+            <ChoyVarcharField :store="store" prop="Module" :readonly="true" hide-help />
           </ChoyCol>
           <ChoyCol :span="6">
             <ChoyVarcharField :store="store" prop="Lang" :readonly="true" />
@@ -39,7 +39,7 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyVarcharField :store="store" prop="Scope" :readonly="true" />
           </ChoyCol>
           <ChoyCol :span="12">
-            <ChoyTextField :store="store" prop="Src" :readonly="true" />
+            <ChoyTextField :store="store" prop="Src" :readonly="true" hide-help />
           </ChoyCol>
           <ChoyCol :span="12">
             <ChoyTextField :store="store" prop="Value" />
@@ -51,7 +51,7 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyVarcharField :store="store" prop="Source" :readonly="true" />
           </ChoyCol>
           <ChoyCol :span="12">
-            <ChoyTextField :store="store" prop="Comments" :readonly="true" />
+            <ChoyTextField :store="store" prop="Comments" :readonly="true" hide-help />
           </ChoyCol>
         </ChoyGrid>
       </ChoySection>
