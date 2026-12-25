@@ -7,8 +7,8 @@ require (
 	github.com/antchfx/htmlquery v1.4.0
 	github.com/bufbuild/protocompile v0.14.1
 	github.com/buke/quickjs-go v0.7.8
-	github.com/buke/typescript-go-internal/v7 v7.0.2
-	github.com/chromedp/cdproto v0.162.1
+	github.com/buke/typescript-go-internal/v7 v7.1.2
+	github.com/chromedp/cdproto v0.162.5
 	github.com/chromedp/chromedp v0.24.8
 	github.com/dhamidi/tailwind-go v0.4.0
 	github.com/ettle/strcase v0.2.0
@@ -59,6 +59,7 @@ require (
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
+	github.com/Microsoft/go-winio v0.6.4 // indirect
 	github.com/antchfx/xpath v1.4.0 // indirect
 	github.com/aymerick/douceur v0.2.0 // indirect
 	github.com/cenkalti/backoff v2.2.1+incompatible // indirect
@@ -80,7 +81,7 @@ require (
 	github.com/jackc/puddle/v2 v2.2.3 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
-	github.com/klauspost/compress v1.20.4 // indirect
+	github.com/klauspost/compress v1.20.5 // indirect
 	github.com/klauspost/cpuid/v2 v2.4.2 // indirect
 	github.com/klauspost/crc32 v1.3.0 // indirect
 	github.com/mattn/go-sqlite3 v1.14.53 // indirect
