@@ -329,25 +329,36 @@ func authTokenIDColumnLength(column gorm.ColumnType) (int64, bool) {
 	if column == nil {
 		return 0, false
 	}
-	if length, ok := column.Length(); ok && length > 0 {
-		return length, true
-	}
 	if full, ok := column.ColumnType(); ok {
 		if length, parsed := authTokenIDTypeLength(full); parsed {
 			return length, true
 		}
 	}
-	return authTokenIDTypeLength(column.DatabaseTypeName())
+	if length, parsed := authTokenIDTypeLength(column.DatabaseTypeName()); parsed {
+		return length, true
+	}
+	if length, ok := column.Length(); ok && length > 0 {
+		return length, true
+	}
+	return 0, false
 }
 
 func authTokenIDTypeLength(raw string) (int64, bool) {
 	raw = strings.TrimSpace(raw)
 	start := strings.IndexByte(raw, '(')
-	end := strings.LastIndexByte(raw, ')')
-	if start < 0 || end <= start+1 {
+	if start < 0 {
 		return 0, false
 	}
-	length, err := strconv.ParseInt(strings.TrimSpace(raw[start+1:end]), 10, 64)
+	rest := raw[start+1:]
+	end := strings.IndexByte(rest, ')')
+	if end <= 0 {
+		return 0, false
+	}
+	inner := strings.TrimSpace(rest[:end])
+	if comma := strings.IndexByte(inner, ','); comma >= 0 {
+		inner = strings.TrimSpace(inner[:comma])
+	}
+	length, err := strconv.ParseInt(inner, 10, 64)
 	if err != nil || length <= 0 {
 		return 0, false
 	}

@@ -788,6 +788,9 @@ func TestAuthTokenIDColumnCompatible(t *testing.T) {
 	if !authTokenIDColumnCompatible(fakeAuthTokenColumnType{dbType: "char(20)", columnType: "char", columnTypeOK: true}) {
 		t.Fatal("char(20) from DatabaseTypeName must be compatible")
 	}
+	if !authTokenIDColumnCompatible(fakeAuthTokenColumnType{dbType: "char", columnType: "char(20)", columnTypeOK: true, length: 1, lengthOK: true}) {
+		t.Fatal("declared char(20) must win over a shorter driver Length()")
+	}
 	if authTokenIDColumnCompatible(fakeAuthTokenColumnType{dbType: "nchar", dbTypeOnly: "nchar(8)"}) {
 		t.Fatal("nchar(8) from DatabaseTypeName must be incompatible")
 	}
@@ -808,6 +811,12 @@ func TestAuthTokenIDColumnCompatible(t *testing.T) {
 func TestAuthTokenIDTypeLength(t *testing.T) {
 	if length, ok := authTokenIDTypeLength("CHAR(20)"); !ok || length != 20 {
 		t.Fatalf("CHAR(20) length = %d ok=%v", length, ok)
+	}
+	if length, ok := authTokenIDTypeLength("char(20) character set utf8"); !ok || length != 20 {
+		t.Fatalf("charset suffix length = %d ok=%v", length, ok)
+	}
+	if length, ok := authTokenIDTypeLength("numeric(20,0)"); !ok || length != 20 {
+		t.Fatalf("numeric precision length = %d ok=%v", length, ok)
 	}
 	for _, raw := range []string{"", "char", "char()", "char(0)", "char(x)", "char(20"} {
 		if _, ok := authTokenIDTypeLength(raw); ok {
