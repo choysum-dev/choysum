@@ -18,6 +18,7 @@ import (
 	"github.com/buke/typescript-go-internal/v7/pkg/compiler"
 	"github.com/buke/typescript-go-internal/v7/pkg/core"
 	"github.com/buke/typescript-go-internal/v7/pkg/tsoptions"
+	"github.com/buke/typescript-go-internal/v7/pkg/tspath"
 	"github.com/buke/typescript-go-internal/v7/pkg/vfs"
 	"github.com/buke/typescript-go-internal/v7/pkg/vfs/osvfs"
 	"github.com/buke/typescript-go-internal/v7/pkg/vfs/wrapvfs"
@@ -49,7 +50,7 @@ var (
 	semanticLibsEmbedded      = bundled.Embedded
 	buildSemanticProgramImpl  = buildSemanticProgram
 	semanticProgramSourceFile = func(program *compiler.Program, path string) *ast.SourceFile {
-		return program.GetSourceFile(path)
+		return program.GetSourceFile(tspath.RootedFilePathFromAbsolute(absoluteSemanticPath(path)))
 	}
 	semanticProgramCacheLimit = defaultSemanticProgramCacheLimit
 	fallbackCacheLimit        = defaultFallbackCacheLimit
@@ -318,12 +319,13 @@ func (r *semanticTypeResolver) putCacheLocked(path string, state *semanticFileSt
 }
 
 func buildSemanticProgram(path, content string) (*compiler.Program, *ast.SourceFile, error) {
+	path = absoluteSemanticPath(path)
 	fs := newSemanticOverlayFS(path, content)
 	currentDir := filepath.ToSlash(filepath.Dir(path))
 	if currentDir == "" || currentDir == "." {
 		currentDir = "/"
 	}
-	host := compiler.NewCompilerHost(currentDir, fs, bundled.LibPath(), nil, nil)
+	host := compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
 	opts := &core.CompilerOptions{
 		Target:                 core.ScriptTargetES2020,
 		Module:                 core.ModuleKindESNext,
@@ -334,21 +336,34 @@ func buildSemanticProgram(path, content string) (*compiler.Program, *ast.SourceF
 		ExperimentalDecorators: core.TSTrue,
 		AllowJs:                core.TSTrue,
 	}
-	program := compiler.NewProgram(compiler.ProgramOptions{
-		Host: host,
-		Config: &tsoptions.ParsedCommandLine{
-			ParsedConfig: &core.ParsedOptions{
-				FileNames:       []string{path},
-				CompilerOptions: opts,
-			},
-		},
+	rooted := tspath.RootedFilePathFromAbsolute(path)
+	config := tsoptions.NewParsedCommandLine(opts, []tspath.RootedFilePath{rooted}, nil, tspath.RootedDirectoryPathFromAbsolute(currentDir), fs.CaseSensitivity())
+	program, err := compiler.NewProgram(context.Background(), compiler.ProgramOptions{
+		Host:           host,
+		Config:         config,
 		SingleThreaded: core.TSTrue,
 	})
+	if err != nil {
+		return nil, nil, err
+	}
 	file := semanticProgramSourceFile(program, path)
 	if file == nil {
 		return nil, nil, errSemanticSourceFileMissing
 	}
 	return program, file, nil
+}
+
+func absoluteSemanticPath(path string) string {
+	path = strings.TrimSpace(path)
+	if path == "" {
+		return path
+	}
+	if !filepath.IsAbs(path) {
+		if abs, err := filepath.Abs(path); err == nil {
+			path = abs
+		}
+	}
+	return filepath.ToSlash(path)
 }
 
 var errSemanticSourceFileMissing = semanticInitError("source file missing from program")
@@ -358,18 +373,18 @@ type semanticInitError string
 func (e semanticInitError) Error() string { return string(e) }
 
 func newSemanticOverlayFS(path, content string) vfs.FS {
-	normalized := normalizeSemanticPath(path)
+	normalized := normalizeSemanticPath(absoluteSemanticPath(path))
 	base := osvfs.FS()
-	caseSensitive := base.UseCaseSensitiveFileNames()
+	caseSensitive := base.CaseSensitivity().IsCaseSensitive()
 	overlay := wrapvfs.Wrap(base, wrapvfs.Replacements{
-		FileExists: func(p string) bool {
-			if semanticOverlayPathMatch(normalized, p, caseSensitive) {
+		FileExists: func(p tspath.RootedFilePath) bool {
+			if semanticOverlayPathMatch(normalized, p.AsString(), caseSensitive) {
 				return true
 			}
 			return base.FileExists(p)
 		},
-		ReadFile: func(p string) (string, bool) {
-			if semanticOverlayPathMatch(normalized, p, caseSensitive) {
+		ReadFile: func(p tspath.RootedFilePath) (string, bool) {
+			if semanticOverlayPathMatch(normalized, p.AsString(), caseSensitive) {
 				return content, true
 			}
 			return base.ReadFile(p)
@@ -538,7 +553,7 @@ func typeAliasOrSymbolName(t *checker.Type) string {
 	}
 	if alias := t.Alias(); alias != nil {
 		if sym := alias.Symbol(); sym != nil {
-			if name := strings.TrimSpace(sym.Name); name != "" {
+			if name := strings.TrimSpace(sym.Name()); name != "" {
 				return name
 			}
 		}
@@ -652,7 +667,7 @@ func typeSymbolName(t *checker.Type) string {
 	if t == nil || t.Symbol() == nil {
 		return ""
 	}
-	return strings.TrimSpace(t.Symbol().Name)
+	return strings.TrimSpace(t.Symbol().Name())
 }
 
 func mapProtoParts(parts []*checker.Type, isReturn bool) (string, bool) {

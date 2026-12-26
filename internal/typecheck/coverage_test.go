@@ -524,7 +524,10 @@ func TestCollectDiagnostics_CancelPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	program := buildProgram(newHost(modules, newTypecheckFS(nil)), files, opts)
+	program, err := buildProgram(context.Background(), newHost(newTypecheckFS(nil)), files, modules, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	orig := runProgramDiagnostics
 	t.Cleanup(func() { runProgramDiagnostics = orig })
@@ -675,7 +678,7 @@ func TestBuildCompilerOptions_BaseURLAndErrors(t *testing.T) {
 	if !ok || abs[0] != "/abs/*" {
 		t.Fatalf("abs = %v", abs)
 	}
-	if opts.PathsBasePath != filepath.ToSlash(filepath.Join(modules, "lib")) {
+	if opts.PathsBasePath.AsString() != filepath.ToSlash(filepath.Join(modules, "lib")) {
 		t.Fatalf("PathsBasePath = %q", opts.PathsBasePath)
 	}
 
@@ -707,7 +710,7 @@ func TestBuildCompilerOptions_AbsBaseURL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if opts.PathsBasePath != filepath.ToSlash(base) {
+	if opts.PathsBasePath.AsString() != filepath.ToSlash(base) {
 		t.Fatalf("PathsBasePath = %q want %q", opts.PathsBasePath, base)
 	}
 }
@@ -802,13 +805,9 @@ func TestHostLookupCaseInsensitive(t *testing.T) {
 	if _, ok := lookupOverlay(map[string]string{"/a.ts": "x"}, "  ", true); ok {
 		t.Fatal("blank lookup must miss")
 	}
-	h := newHost(".", newTypecheckFS(nil))
+	h := newHost(newTypecheckFS(nil))
 	if h == nil {
 		t.Fatal("host")
-	}
-	h = newHost("", newTypecheckFS(nil))
-	if h == nil {
-		t.Fatal("host empty")
 	}
 }
 
@@ -879,7 +878,10 @@ func TestProgram_NilContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	program := buildProgram(newHost(modules, newTypecheckFS(nil)), files, opts)
+	program, err := buildProgram(context.Background(), newHost(newTypecheckFS(nil)), files, modules, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
 	diags, err := collectDiagnostics(nil, program)
 	if err != nil {
 		t.Fatal(err)

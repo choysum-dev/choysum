@@ -1824,10 +1824,11 @@ func TestBuildGeneratedLineSkipsNonSourceMappings(t *testing.T) {
 
 func TestFunctionBodyEntryPosOutOfRangeCode(t *testing.T) {
 	normalized := tspath.NormalizePath("/tmp/entry.js")
+	rooted := tspath.RootedFilePathFromAbsolute(normalized)
 	full := "function f(){ \"use strict\"; return 1 }"
 	sf := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
-		FileName: normalized,
-		Path:     tspath.ToPath(normalized, "", true),
+		FileName: rooted,
+		PathKey:  tspath.CaseSensitive.PathKey(rooted.AsPath()),
 	}, full, tscore.ScriptKindJS)
 	var fn *tsast.Node
 	stack := []*tsast.Node{sf.AsNode()}
@@ -1865,9 +1866,10 @@ func TestDirectivePrologueHelpers(t *testing.T) {
 
 	parse := func(code string) *tsast.SourceFile {
 		normalized := tspath.NormalizePath("/tmp/d.js")
+		rooted := tspath.RootedFilePathFromAbsolute(normalized)
 		return tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
-			FileName: normalized,
-			Path:     tspath.ToPath(normalized, "", true),
+			FileName: rooted,
+			PathKey:  tspath.CaseSensitive.PathKey(rooted.AsPath()),
 		}, code, tscore.ScriptKindJS)
 	}
 
@@ -2039,7 +2041,7 @@ func TestInstrumentJSFile_PreservesUseStrictDirectives(t *testing.T) {
 
 func TestRemapCoverageSameGeneratedLineDifferentSources(t *testing.T) {
 	// Two segments on generated line 1: col 0 → a.ts:1, col 10 → b.ts:6.
-	gen := tssourcemap.NewGenerator("out.js", "", "/repo", tspath.ComparePathsOptions{})
+	gen := tssourcemap.NewGenerator("out.js", "", tspath.RootedDirectoryPathFromAbsolute("/repo"), tspath.CaseSensitive)
 	a := gen.AddSource("/repo/a.ts")
 	b := gen.AddSource("/repo/b.ts")
 	if err := gen.AddSourceMapping(0, 0, a, 0, 0); err != nil {

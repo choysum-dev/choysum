@@ -23,6 +23,7 @@ import (
 
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
 	tscore "github.com/buke/typescript-go-internal/v7/pkg/core"
+	tspath "github.com/buke/typescript-go-internal/v7/pkg/tspath"
 	logutil "github.com/choysum-dev/choysum/internal/logger"
 )
 
@@ -1135,7 +1136,7 @@ func collectTypeImportRewriteSpans(content string) []typeImportRewriteSpan {
 		addSpan(litType.Literal)
 	}
 
-	fname := "/virtual/type.d.ts"
+	fname := tspath.RootedFilePathFromAbsolute("/virtual/type.d.ts")
 	scriptKind := tscore.GetScriptKindFromFileName(fname)
 	source := typeFetchParseSourceFileFn(tsast.SourceFileParseOptions{FileName: fname}, content, scriptKind)
 	if source != nil && source.Statements != nil {
@@ -1251,7 +1252,7 @@ func parseDTSImports(content string) []string {
 	}
 
 	// Use an absolute virtual path so the parser accepts it.
-	fname := "/virtual/type.d.ts"
+	fname := tspath.RootedFilePathFromAbsolute("/virtual/type.d.ts")
 	scriptKind := tscore.GetScriptKindFromFileName(fname)
 	source := typeFetchParseSourceFileFn(tsast.SourceFileParseOptions{
 		FileName: fname,

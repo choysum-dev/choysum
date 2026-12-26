@@ -84,9 +84,10 @@ func InstrumentJSFile(path string) error {
 
 func instrumentJSSource(absPath, code string, inputMap *rawSourceMap) (string, *coverageFileData) {
 	normalized := tspath.NormalizePath(absPath)
+	rooted := tspath.RootedFilePathFromAbsolute(normalized)
 	sf := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
-		FileName: normalized,
-		Path:     tspath.ToPath(normalized, "", true),
+		FileName: rooted,
+		PathKey:  tspath.CaseSensitive.PathKey(rooted.AsPath()),
 	}, code, tscore.ScriptKindJS)
 
 	lineMap := sf.ECMALineMap()

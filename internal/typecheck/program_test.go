@@ -4,6 +4,7 @@
 package typecheck
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -21,8 +22,11 @@ func TestProgram_ServiceOK(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	host := newHost(modules, newTypecheckFS(nil))
-	program := buildProgram(host, files, opts)
+	host := newHost(newTypecheckFS(nil))
+	program, err := buildProgram(context.Background(), host, files, modules, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
 	diags, err := collectDiagnostics(t.Context(), program)
 	if err != nil {
 		t.Fatal(err)
@@ -44,8 +48,11 @@ func TestProgram_ServiceTypeError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	host := newHost(modules, newTypecheckFS(nil))
-	program := buildProgram(host, files, opts)
+	host := newHost(newTypecheckFS(nil))
+	program, err := buildProgram(context.Background(), host, files, modules, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
 	diags, err := collectDiagnostics(t.Context(), program)
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +62,7 @@ func TestProgram_ServiceTypeError(t *testing.T) {
 		if d.Category().Name() != "error" {
 			continue
 		}
-		if f := d.File(); f != nil && strings.Contains(filepath.ToSlash(f.FileName()), "bad.ts") {
+		if f := d.File(); f != nil && strings.Contains(filepath.ToSlash(f.FileName().AsString()), "bad.ts") {
 			found = true
 			break
 		}

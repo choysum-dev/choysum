@@ -186,6 +186,7 @@ func TestSuppressVueTemplateParityNoise(t *testing.T) {
 		{File: "/a.vue", Code: 2339, Message: "Property 'default' does not exist on type '{}'."},
 		{File: "/a.vue", Code: 2339, Message: "Property 'default' does not exist on type 'Readonly<{ row?: ((props: TableV2RowSlotProps) => any) | undefined; 'header-cell'?: any }>'."},
 		{File: "/a.vue", Code: 2589, Message: "Type instantiation is excessively deep and possibly infinite."},
+		{File: "/a.vue", Code: 5114, Message: "Instantiations of type '__VLS_OverloadUnionInner' appear infinitely circular."},
 		{File: "/a.vue", Code: 2349, Message: "This expression is not callable."},
 		{File: "/a.vue", Code: 7006, Message: "Parameter 'userId' implicitly has an 'any' type."}, // script-level, keep
 		{File: "/a.vue", Code: 1000, Message: "real error"},
@@ -212,6 +213,7 @@ func TestIsVueTemplateParityNoise_RemainingCodes(t *testing.T) {
 		{Code: 2552, Message: "Cannot find name '__VLS_asFunctionalElement'. Did you mean '__VLS_asFunctionalComponent'?"},
 		{Code: 2589, Message: "Type instantiation is excessively deep and possibly infinite. __VLS_ctx"},
 		{Code: 2589, Message: "Type instantiation is excessively deep and possibly infinite."},
+		{Code: 5114, Message: "Instantiations of type '__VLS_OverloadUnionInner' appear infinitely circular."},
 		{Code: 2349, Message: "This expression is not callable. __VLS_asFunctionalComponent"},
 		{Code: 2349, Message: "This expression is not callable."},
 		{Code: 18048, Message: "'__VLS_3' is possibly 'undefined'."},
@@ -250,6 +252,9 @@ func TestIsVueTemplateParityNoise_RemainingCodes(t *testing.T) {
 	}
 	if isVueTemplateParityNoise(Diagnostic{Code: 2589, Message: "other deep type"}) {
 		t.Fatal("2589 without excessively deep")
+	}
+	if isVueTemplateParityNoise(Diagnostic{Code: 5114, Message: "Instantiations of type 'Foo' appear infinitely circular."}) {
+		t.Fatal("5114 without Vue helper types must not be noise")
 	}
 	if isVueTemplateParityNoise(Diagnostic{Code: 2349, Message: "other"}) {
 		t.Fatal("2349 without not callable")

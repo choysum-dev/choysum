@@ -22,7 +22,7 @@ func mapASTDiagnostic(d *ast.Diagnostic) Diagnostic {
 		Length:   d.Len(),
 	}
 	if f := d.File(); f != nil {
-		out.File = filepath.ToSlash(f.FileName())
+		out.File = filepath.ToSlash(f.FileName().AsString())
 		line, col := positionToLineColumn(f, d.Pos())
 		out.Line = line
 		out.Column = col

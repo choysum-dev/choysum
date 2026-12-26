@@ -11,6 +11,7 @@ import (
 
 	"github.com/buke/typescript-go-internal/v7/pkg/bundled"
 	"github.com/buke/typescript-go-internal/v7/pkg/compiler"
+	"github.com/buke/typescript-go-internal/v7/pkg/tspath"
 	"github.com/buke/typescript-go-internal/v7/pkg/vfs"
 	"github.com/buke/typescript-go-internal/v7/pkg/vfs/osvfs"
 	"github.com/buke/typescript-go-internal/v7/pkg/vfs/wrapvfs"
@@ -87,24 +88,25 @@ func isEsmShTypeFetchPath(p string) bool {
 
 func newTypecheckFS(overlays map[string]string) vfs.FS {
 	base := osvfs.FS()
-	caseSensitive := base.UseCaseSensitiveFileNames()
+	caseSensitive := base.CaseSensitivity().IsCaseSensitive()
 	normalized := normalizeOverlayMap(overlays)
 	overlay := wrapvfs.Wrap(base, wrapvfs.Replacements{
-		FileExists: func(p string) bool {
-			if _, ok := lookupOverlay(normalized, p, caseSensitive); ok {
+		FileExists: func(p tspath.RootedFilePath) bool {
+			if _, ok := lookupOverlay(normalized, p.AsString(), caseSensitive); ok {
 				return true
 			}
 			return base.FileExists(p)
 		},
-		ReadFile: func(p string) (string, bool) {
-			if content, ok := lookupOverlay(normalized, p, caseSensitive); ok {
+		ReadFile: func(p tspath.RootedFilePath) (string, bool) {
+			path := p.AsString()
+			if content, ok := lookupOverlay(normalized, path, caseSensitive); ok {
 				return rewriteEsmShDeclareModules(content), true
 			}
 			content, ok := base.ReadFile(p)
 			if !ok {
 				return "", false
 			}
-			if isEsmShTypeFetchPath(p) {
+			if isEsmShTypeFetchPath(path) {
 				content = rewriteEsmShDeclareModules(content)
 			}
 			return content, true
@@ -113,12 +115,12 @@ func newTypecheckFS(overlays map[string]string) vfs.FS {
 	return bundled.WrapFS(overlay)
 }
 
-func newHost(currentDir string, fs vfs.FS) compiler.CompilerHost {
-	currentDir = filepath.ToSlash(filepath.Clean(currentDir))
-	if currentDir == "" || currentDir == "." {
-		currentDir = "/"
-	}
-	return compiler.NewCompilerHost(currentDir, fs, bundled.LibPath(), nil, nil)
+func newHost(fs vfs.FS) compiler.CompilerHost {
+	return compiler.NewCompilerHost(fs, bundled.LibPath(), nil, nil, nil)
+}
+
+func rootedFilePath(path string) tspath.RootedFilePath {
+	return tspath.RootedFilePathFromAbsolute(filepath.ToSlash(path))
 }
 
 func normalizeOverlayMap(overlays map[string]string) map[string]string {

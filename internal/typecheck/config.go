@@ -14,6 +14,7 @@ import (
 
 	"github.com/buke/typescript-go-internal/v7/pkg/collections"
 	"github.com/buke/typescript-go-internal/v7/pkg/core"
+	"github.com/buke/typescript-go-internal/v7/pkg/tspath"
 	"github.com/tailscale/hujson"
 )
 
@@ -69,8 +70,8 @@ func BuildCompilerOptions(modulesPath, repoRoot string) (*core.CompilerOptions, 
 		NoEmit:                           core.TSTrue,
 		Lib:                              []string{"es2020", "dom", "dom.iterable"},
 		Paths:                            pathsMap,
-		PathsBasePath:                    filepath.ToSlash(pathsBase),
-		TypeRoots:                        typeRoots,
+		PathsBasePath:                    tspath.RootedDirectoryPathFromAbsolute(filepath.ToSlash(pathsBase)),
+		TypeRoots:                        rootedTypeRoots(typeRoots),
 		Types:                            types,
 		ForceConsistentCasingInFileNames: core.TSTrue,
 	}
@@ -502,6 +503,20 @@ func resolveCompilerTypes(modulesPath string, typeRoots []string) []string {
 // ResolveModulePathsForTest exposes path resolution for unit tests.
 func ResolveModulePathsForTest(modulesRoot, repoRoot string) (map[string][]string, string, error) {
 	return resolveModulePaths(modulesRoot, repoRoot)
+}
+
+func rootedTypeRoots(paths []string) []tspath.RootedDirectoryPath {
+	if len(paths) == 0 {
+		return nil
+	}
+	out := make([]tspath.RootedDirectoryPath, 0, len(paths))
+	for _, p := range paths {
+		if p == "" {
+			continue
+		}
+		out = append(out, tspath.RootedDirectoryPathFromAbsolute(filepath.ToSlash(p)))
+	}
+	return out
 }
 
 // Test hooks for hard-to-trigger filesystem failures.

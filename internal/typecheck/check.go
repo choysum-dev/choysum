@@ -71,7 +71,7 @@ func Check(ctx context.Context, opts Options) (Result, error) {
 		if opts.Coder == nil {
 			defer closeVueCoder(coder)
 		}
-		caseSensitive := newTypecheckFS(overlays).UseCaseSensitiveFileNames()
+		caseSensitive := newTypecheckFS(overlays).CaseSensitivity().IsCaseSensitive()
 		vuePaths := mergeVuePaths(
 			collectVuePaths(files),
 			collectVueOverlayPaths(modulesPath, opts.App, overlays, caseSensitive),
@@ -92,7 +92,7 @@ func Check(ctx context.Context, opts Options) (Result, error) {
 		files = rewriteVueRootsToProgramPaths(files)
 	}
 	fs := newTypecheckFS(overlays)
-	files = appendOverlayRoots(files, modulesPath, opts.App, scope, overlays, fs.UseCaseSensitiveFileNames())
+	files = appendOverlayRoots(files, modulesPath, opts.App, scope, overlays, fs.CaseSensitivity().IsCaseSensitive())
 	for _, ambient := range sortedOverlayPaths(ambientOverlays) {
 		files = appendUniqueSlash(files, ambient)
 	}
@@ -101,11 +101,11 @@ func Check(ctx context.Context, opts Options) (Result, error) {
 			files = appendUniqueSlash(files, normalizePathKey(helper))
 		}
 	}
-	if coreAmbient := filepath.ToSlash(filepath.Join(modulesPath, "core", "types", "$choysum.d.ts")); fs.FileExists(coreAmbient) {
+	if coreAmbient := filepath.ToSlash(filepath.Join(modulesPath, "core", "types", "$choysum.d.ts")); fs.FileExists(rootedFilePath(coreAmbient)) {
 		files = appendUniqueSlash(files, coreAmbient)
 	}
 	// Unit/e2e suites use choysumtest globals without imports; include ambient for every app.
-	if testGlobals := filepath.ToSlash(filepath.Join(modulesPath, "core", "service", "integration", "choysumtest-globals.d.ts")); fs.FileExists(testGlobals) {
+	if testGlobals := filepath.ToSlash(filepath.Join(modulesPath, "core", "service", "integration", "choysumtest-globals.d.ts")); fs.FileExists(rootedFilePath(testGlobals)) {
 		files = appendUniqueSlash(files, testGlobals)
 	}
 	if len(files) == 0 {
@@ -123,8 +123,11 @@ func Check(ctx context.Context, opts Options) (Result, error) {
 		return Result{}, err
 	}
 
-	host := newHost(modulesPath, fs)
-	program := buildProgram(host, files, compilerOpts)
+	host := newHost(fs)
+	program, err := buildProgram(ctx, host, files, modulesPath, compilerOpts)
+	if err != nil {
+		return Result{}, err
+	}
 	if err := ctxErr(ctx); err != nil {
 		return Result{}, err
 	}
@@ -252,6 +255,9 @@ func isVueTemplateParityNoise(d Diagnostic) bool {
 		// Vue template deep instantiation noise under typescript-go; vue-tsc
 		// does not fail the same sources.
 		return strings.Contains(d.Message, "excessively deep")
+	case 5114:
+		// TS 7.1 circular-instantiation noise on language-core overload helpers.
+		return strings.Contains(d.Message, "__VLS") || strings.Contains(d.Message, "OverloadUnion")
 	case 2349:
 		// Template call-site / slot fallout (with or without __VLS_* helpers).
 		return strings.Contains(d.Message, "not callable")
