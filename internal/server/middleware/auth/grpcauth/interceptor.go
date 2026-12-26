@@ -189,7 +189,12 @@ func authorizeInternalCallerWithOptions(ctx context.Context, opts runtimeOptions
 }
 
 func isTaskWorkerMethod(fullMethod string) bool {
-	return strings.Contains(fullMethod, ".TaskWorker/")
+	normalized := strings.TrimPrefix(strings.TrimSpace(fullMethod), "/")
+	service, method, ok := strings.Cut(normalized, "/")
+	if !ok || method == "" || strings.Contains(method, "/") {
+		return false
+	}
+	return strings.HasSuffix(service, ".TaskWorker")
 }
 
 func hasAuthorizationHeader(ctx context.Context, headerName string) bool {

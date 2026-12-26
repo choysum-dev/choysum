@@ -73,7 +73,9 @@ func IssueTaskJobToken(ctx context.Context, authCfg *config.AuthConfig, serverEn
 	if authCfg != nil {
 		key := strings.TrimSpace(authCfg.InternalKey)
 		if key != "" {
-			md := metadata.Pairs(internalKeyHeader, key)
+			md, _ := metadata.FromOutgoingContext(ctx)
+			md = md.Copy()
+			md.Set(internalKeyHeader, key)
 			ctx = metadata.NewOutgoingContext(ctx, md)
 		}
 	}

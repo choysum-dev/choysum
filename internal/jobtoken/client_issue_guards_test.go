@@ -189,6 +189,35 @@ func TestIssueTaskJobTokenAttachesInternalKeyInProduction(t *testing.T) {
 	}
 }
 
+func TestIssueTaskJobTokenPreservesExistingOutgoingMetadata(t *testing.T) {
+	dialer, capture := setupIssueTaskJobTokenCaptureBufconn(t)
+	authCfg := &config.AuthConfig{InternalKey: "secret"}
+	ctx := metadata.NewOutgoingContext(context.Background(), metadata.Pairs(
+		"traceparent", "00-abc",
+		"x-choysum-depth", "1",
+	))
+	_, err := IssueTaskJobToken(ctx, authCfg, "production", dialer, IssueRequest{
+		JobId:             "job-preserve-md",
+		TargetApp:         "auth",
+		FullMethod:        "/auth.Task/Run",
+		SchedulerUserId:   "u-prod",
+		TriggeredByUserId: "u-prod-2",
+	})
+	if err == nil {
+		t.Fatal("expected invoke to stop after metadata capture")
+	}
+	incoming, _ := capture.snapshot()
+	if got := incoming.Get(internalKeyHeader); len(got) != 1 || got[0] != "secret" {
+		t.Fatalf("internal key = %#v", got)
+	}
+	if got := incoming.Get("traceparent"); len(got) != 1 || got[0] != "00-abc" {
+		t.Fatalf("traceparent = %#v, want preserved", got)
+	}
+	if got := incoming.Get("x-choysum-depth"); len(got) != 1 || got[0] != "1" {
+		t.Fatalf("x-choysum-depth = %#v, want preserved", got)
+	}
+}
+
 func TestIssueTaskJobTokenSkipsAttachingBlankOrNilAuthInternalKey(t *testing.T) {
 	for _, tc := range []struct {
 		name string
