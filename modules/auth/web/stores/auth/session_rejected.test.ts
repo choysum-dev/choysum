@@ -40,3 +40,9 @@ test('isSessionRejectedError: keeps ordinary Browse failures', () => {
     )
   ).toBe(false);
 });
+
+test('isSessionRejectedError: duck-typed code and message-only rejections', () => {
+  expect(isSessionRejectedError({ code: Code.Unauthenticated })).toBe(true);
+  expect(isSessionRejectedError(new Error('missing authentication token'))).toBe(true);
+  expect(isSessionRejectedError('token signature is invalid')).toBe(true);
+});

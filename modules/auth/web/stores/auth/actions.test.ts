@@ -2171,6 +2171,122 @@ test('revalidateSession: keeps the session when Browse is temporarily down', asy
   expect(mockHelpers._recorders.resetAuthState.calls.length).toBe(0);
 });
 
+test('initAuth: clears the session when permission-state load is Unauthenticated', async () => {
+  const prevWarn = console.warn;
+  console.warn = () => {};
+  try {
+    const mockState = buildMockState();
+    const mockHelpers = buildMockHelpers();
+    mockState.tokens.value = {
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      expiresAt: Date.now() + 3600_000,
+    };
+    mockState.shouldRefreshToken.value = false;
+    mockHelpers.updateTokenIdentity = () => {
+      mockState.identity.value = { userId: 'usr_1', tokenId: 'tok_1' } as any;
+      return true;
+    };
+    mockState._recorders.Browse.resolve({ Id: 'usr_1', Username: 'admin' });
+    mockState._recorders.GetPermissionState.reject(
+      new ChoysumError({
+        domain: 'api',
+        code: 'UNKNOWN',
+        message: '[unauthenticated] invalid token',
+      }).withGrpcCode(GrpcCode.Unauthenticated)
+    );
+
+    const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+      isClient: true,
+      clearAuthStorage: () => {},
+    });
+
+    await actions.ensureAuthReady();
+
+    expect(mockState.initialized.value).toBe(true);
+    expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
+  } finally {
+    console.warn = prevWarn;
+  }
+});
+
+test('revalidateSession: drops the session when no refresh token remains', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.isAuthenticated.value = true;
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  expect(await actions.revalidateSession()).toBe(false);
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
+});
+
+test('revalidateSession: drops the session when token identity cannot be restored', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockHelpers.updateTokenIdentity = () => false;
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  expect(await actions.revalidateSession()).toBe(false);
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
+});
+
+test('revalidateSession: refreshes a near-expiry token and keeps a live session', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 1000,
+  };
+  mockState.shouldRefreshToken.value = true;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = { userId: 'usr_1', tokenId: 'tok_1' } as any;
+    return true;
+  };
+  mockState._recorders.RefreshTokens.resolve({
+    accessToken: 'access-2',
+    refreshToken: 'refresh-2',
+    expiresAt: Date.now() + 3600_000,
+  });
+  mockState._recorders.Browse.resolve({ Id: 'usr_1', Username: 'admin' });
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    createLanguageStore: () => ({
+      Browse: async () => null,
+      Search: async () => [],
+    }),
+    importI18nStore: async () => ({
+      useI18nStore: () => ({
+        setLang: async () => undefined,
+        lang: 'en_US',
+      }),
+    }),
+  });
+
+  expect(await actions.revalidateSession()).toBe(true);
+  expect(mockState._recorders.RefreshTokens.calls.length).toBe(1);
+  expect(mockState.tokens.value?.accessToken).toBe('access-2');
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBe(0);
+});
+
 test('initAuth: keeps session when permission-state load fails', async () => {
   const prevWarn = console.warn;
   console.warn = () => {};

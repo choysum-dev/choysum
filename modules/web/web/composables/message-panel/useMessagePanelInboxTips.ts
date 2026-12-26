@@ -59,6 +59,7 @@ export function useMessagePanelInboxTips(
   let tipController: AbortController | null = null;
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let tipDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+  let fallbackInFlight = false;
 
   function stopPollFallback(): void {
     if (pollTimer != null) clearInterval(pollTimer);
@@ -68,11 +69,15 @@ export function useMessagePanelInboxTips(
   function startPollFallback(): void {
     stopPollFallback();
     pollTimer = setInterval(() => {
+      if (fallbackInFlight) return;
+      fallbackInFlight = true;
       void (async () => {
         try {
           await handlers.onFallback?.();
         } catch {
           // Fallback failures still retry the stream when the panel stays active.
+        } finally {
+          fallbackInFlight = false;
         }
         if (!active) return;
         void startTips();
