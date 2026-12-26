@@ -526,6 +526,41 @@ class JsPeerUpgradeTest(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertEqual(dirty.read_text(encoding="utf-8"), original + "\n")
 
+    def test_restore_worktree_removes_only_new_untracked_files(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            subprocess.run(["git", "init"], cwd=root, check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.email", "ci@example.com"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "ci"], cwd=root, check=True)
+            subprocess.run(["git", "add", "modules/web/package.json"], cwd=root, check=True)
+            subprocess.run(
+                ["git", "-c", "commit.gpgsign=false", "commit", "-m", "seed"],
+                cwd=root,
+                check=True,
+                capture_output=True,
+            )
+            keep = root / "keep-me.txt"
+            keep.write_text("keep\n", encoding="utf-8")
+            baseline = mod.untracked_files(root)
+            extra = root / "generated.txt"
+            extra.write_text("temp\n", encoding="utf-8")
+            dirty = root / "modules/web/package.json"
+            dirty.write_text(dirty.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            branch = subprocess.check_output(
+                ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+                cwd=root,
+                text=True,
+            ).strip()
+            mod.restore_worktree(root, branch, baseline)
+            self.assertTrue(keep.is_file())
+            self.assertFalse(extra.exists())
+            self.assertNotIn(
+                "\n\n",
+                (root / "modules/web/package.json").read_text(encoding="utf-8"),
+            )
+
     def test_package_filter_keeps_open_pr_dedup(self):
         mod = load_mod()
         groups = [

@@ -700,8 +700,20 @@ def git(repo_root: pathlib.Path, *args: str, check: bool = True) -> subprocess.C
     )
 
 
-def restore_worktree(repo_root: pathlib.Path, base: str) -> None:
+def untracked_files(repo_root: pathlib.Path) -> set[str]:
+    proc = git(repo_root, "ls-files", "--others", "--exclude-standard")
+    return {line for line in proc.stdout.splitlines() if line}
+
+
+def restore_worktree(
+    repo_root: pathlib.Path,
+    base: str,
+    baseline_untracked: set[str] | None = None,
+) -> None:
     git(repo_root, "reset", "--hard", check=False)
+    if baseline_untracked is not None:
+        for rel in sorted(untracked_files(repo_root) - baseline_untracked):
+            git(repo_root, "clean", "-fd", "--", rel, check=False)
     git(repo_root, "checkout", base, check=False)
 
 
@@ -720,6 +732,7 @@ def open_group_pr(
     group: UpgradeGroup,
     run_generate: bool,
     base: str,
+    baseline_untracked: set[str] | None = None,
 ) -> str:
     try:
         git(repo_root, "fetch", "origin", group.branch, check=False)
@@ -765,10 +778,10 @@ def open_group_pr(
         )
         return (proc.stdout or "").strip()
     except Exception:
-        restore_worktree(repo_root, base)
+        restore_worktree(repo_root, base, baseline_untracked)
         raise
     finally:
-        restore_worktree(repo_root, base)
+        restore_worktree(repo_root, base, baseline_untracked)
 
 
 def render_report(result: ScanResult, selected: list[UpgradeGroup] | None = None) -> str:
@@ -876,15 +889,22 @@ def main(argv: list[str] | None = None) -> int:
     if args.open_prs:
         opened = []
         base = git(repo_root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+        baseline_untracked = untracked_files(repo_root)
         try:
             for group in selected:
-                url = open_group_pr(repo_root, group, run_generate=run_generate, base=base)
+                url = open_group_pr(
+                    repo_root,
+                    group,
+                    run_generate=run_generate,
+                    base=base,
+                    baseline_untracked=baseline_untracked,
+                )
                 if url:
                     opened.append(url)
                     print(f"opened {url}")
         except (subprocess.CalledProcessError, OSError, ValueError) as exc:
             print(f"js peer upgrade open-prs failed: {exc}", file=sys.stderr)
-            restore_worktree(repo_root, base)
+            restore_worktree(repo_root, base, baseline_untracked)
             return 1
         write_summary("## Opened pull requests\n" + ("\n".join(f"- {url}" for url in opened) or "None.") + "\n")
         return 0
