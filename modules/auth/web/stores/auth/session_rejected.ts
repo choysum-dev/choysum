@@ -22,9 +22,8 @@ export function isSessionRejectedError(error: unknown): boolean {
     if (code === Code.Unauthenticated) {
       return true;
     }
-    const msg = current instanceof Error ? String(current.message || '') : String(current);
     // Connect/gRPC-web sometimes surfaces Unauthenticated only as this status prefix.
-    if (/\[unauthenticated\]/i.test(msg)) {
+    if (current instanceof Error && /^\[unauthenticated\]/i.test(String(current.message || ''))) {
       return true;
     }
     const cause = current instanceof Error ? (current as Error & { cause?: unknown }).cause : undefined;

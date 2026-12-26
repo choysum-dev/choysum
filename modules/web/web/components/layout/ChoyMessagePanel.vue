@@ -1133,6 +1133,7 @@ const inboxStale = ref(false);
 let inboxGeneration = 0;
 let inboxRefreshInflight = false;
 let inboxRefreshAgain = false;
+let resumeInboxInFlight: Promise<void> | null = null;
 let discussionsRequestId = 0;
 let discussionOpenId = 0;
 let threadDirty = false;
@@ -1377,31 +1378,38 @@ const inboxTips = useInjectedMessagePanelInboxTips({
 
 /** Re-check the live session before inbox Search / Subscribe after a dropped stream. */
 async function resumeInboxAfterReconnect(): Promise<void> {
-  try {
-    const { useAuthStore } = await import('@/auth/web/stores/auth');
-    const authStore = useAuthStore();
-    if (typeof authStore.revalidateSession === 'function') {
-      const ok = await authStore.revalidateSession();
-      if (!ok) {
-        // A later login may already have replaced the session this check started with.
-        if (authStore.isAuthenticated) return;
+  if (resumeInboxInFlight) return resumeInboxInFlight;
+  resumeInboxInFlight = (async () => {
+    try {
+      const { useAuthStore } = await import('@/auth/web/stores/auth');
+      const authStore = useAuthStore();
+      if (typeof authStore.revalidateSession === 'function') {
+        const ok = await authStore.revalidateSession();
+        if (!ok) {
+          // A later login may already have replaced the session this check started with.
+          if (authStore.isAuthenticated) return;
+          isAuthenticated.value = false;
+          inboxTips.deactivate();
+          resetInboxCacheState();
+          return;
+        }
+      } else if (!authStore.isAuthenticated) {
         isAuthenticated.value = false;
         inboxTips.deactivate();
         resetInboxCacheState();
         return;
       }
-    } else if (!authStore.isAuthenticated) {
-      isAuthenticated.value = false;
-      inboxTips.deactivate();
-      resetInboxCacheState();
-      return;
+    } catch {
+      // Probe wiring failures keep the current signed-in inbox rather than logging out.
     }
-  } catch {
-    // Probe wiring failures keep the current signed-in inbox rather than logging out.
-  }
-  if (!isAuthenticated.value) return;
-  if (typeof inboxTips.isActive === 'function' && !inboxTips.isActive()) return;
-  await refreshInboxLists(true);
+    if (!isAuthenticated.value) return;
+    if (typeof inboxTips.isActive === 'function' && !inboxTips.isActive()) return;
+    if (!isAuthenticated.value) return;
+    await refreshInboxLists(true);
+  })().finally(() => {
+    resumeInboxInFlight = null;
+  });
+  return resumeInboxInFlight;
 }
 
 function resetInboxCacheState(): void {

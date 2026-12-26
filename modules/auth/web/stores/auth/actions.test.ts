@@ -2210,6 +2210,25 @@ test('initAuth: clears the session when permission-state load is Unauthenticated
   }
 });
 
+test('revalidateSession: drops the session when the access token is missing', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockHelpers.updateTokenIdentity = () => false;
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  expect(await actions.revalidateSession()).toBe(false);
+  expect(mockState._recorders.RefreshTokens.calls.length).toBe(0);
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
+});
+
 test('revalidateSession: drops the session when no refresh token remains', async () => {
   const mockState = buildMockState();
   const mockHelpers = buildMockHelpers();
@@ -2237,6 +2256,11 @@ test('revalidateSession: drops the session when token identity cannot be restore
     expiresAt: Date.now() + 3600_000,
   };
   mockHelpers.updateTokenIdentity = () => false;
+  mockState._recorders.RefreshTokens.resolve({
+    accessToken: 'access-2',
+    refreshToken: 'refresh-2',
+    expiresAt: Date.now() + 3600_000,
+  });
 
   const actions = defineAuthActions(mockState as any, mockHelpers as any, {
     isClient: true,
@@ -2244,6 +2268,7 @@ test('revalidateSession: drops the session when token identity cannot be restore
   });
 
   expect(await actions.revalidateSession()).toBe(false);
+  expect(mockState._recorders.RefreshTokens.calls.length).toBe(1);
   expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
 });
 
@@ -2330,6 +2355,276 @@ test('revalidateSession: does not clear a newer login after a stale Browse rejec
   expect(await pending).toBe(true);
   expect(mockState.tokens.value?.refreshToken).toBe('refresh-b');
   expect(mockHelpers._recorders.resetAuthState.calls.length).toBe(0);
+});
+
+test('revalidateSession: refreshes a malformed access token before treating the session as live', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'bad-access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.shouldRefreshToken.value = false;
+  let identityCalls = 0;
+  mockHelpers.updateTokenIdentity = () => {
+    identityCalls += 1;
+    if (identityCalls === 1) {
+      throw new Error('malformed access token');
+    }
+    mockState.identity.value = { userId: 'usr_1', tokenId: 'tok_1' } as any;
+    return true;
+  };
+  mockState._recorders.RefreshTokens.resolve({
+    accessToken: 'access-2',
+    refreshToken: 'refresh-2',
+    expiresAt: Date.now() + 3600_000,
+  });
+  mockState._recorders.Browse.resolve({ Id: 'usr_1', Username: 'admin' });
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    createLanguageStore: () => ({
+      Browse: async () => null,
+      Search: async () => [],
+    }),
+    importI18nStore: async () => ({
+      useI18nStore: () => ({
+        setLang: async () => undefined,
+        lang: 'en_US',
+      }),
+    }),
+  });
+
+  expect(await actions.revalidateSession()).toBe(true);
+  expect(mockState._recorders.RefreshTokens.calls.length).toBe(1);
+  expect(mockState.tokens.value?.accessToken).toBe('access-2');
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBe(0);
+});
+
+test('revalidateSession: does not adopt a newer login after a stale refresh', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 1000,
+  };
+  mockState.shouldRefreshToken.value = true;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: mockState.tokens.value?.refreshToken === 'refresh-b' ? 'usr_2' : 'usr_1',
+      tokenId: 'tok_1',
+    } as any;
+    return true;
+  };
+  let releaseRefresh: ((value: unknown) => void) | undefined;
+  mockState.userStore.RefreshTokens = () =>
+    new Promise(resolve => {
+      releaseRefresh = resolve;
+    });
+  mockState._recorders.Login.resolve({
+    accessToken: 'access-b',
+    refreshToken: 'refresh-b',
+    expiresAt: Date.now() + 3600_000,
+  });
+  let browseCalls = 0;
+  mockState.userStore.Browse = async () => {
+    browseCalls += 1;
+    if (browseCalls === 1) return { Id: 'usr_2', Username: 'newer' };
+    throw new ChoysumError({
+      domain: 'api',
+      code: 'UNKNOWN',
+      message: '[unauthenticated] invalid token',
+    }).withGrpcCode(GrpcCode.Unauthenticated);
+  };
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+    createLanguageStore: () => ({
+      Browse: async () => null,
+      Search: async () => [],
+    }),
+    importI18nStore: async () => ({
+      useI18nStore: () => ({
+        setLang: async () => undefined,
+        lang: 'en_US',
+      }),
+    }),
+  });
+
+  const pending = actions.revalidateSession();
+  await Promise.resolve();
+  await actions.login('newer', 'secret');
+  releaseRefresh?.({
+    accessToken: 'access-2',
+    refreshToken: 'refresh-2',
+    expiresAt: Date.now() + 3600_000,
+  });
+
+  expect(await pending).toBe(true);
+  expect(mockState.tokens.value?.refreshToken).toBe('refresh-b');
+  expect((mockState.currentUser.value as any)?.Id).toBe('usr_2');
+});
+
+test('revalidateSession: keeps a newer login when a malformed token refresh is superseded', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'bad-access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.shouldRefreshToken.value = false;
+  mockHelpers.updateTokenIdentity = () => {
+    if (mockState.tokens.value?.refreshToken === 'refresh-b') {
+      mockState.identity.value = { userId: 'usr_2', tokenId: 'tok_2' } as any;
+      return true;
+    }
+    throw new Error('malformed access token');
+  };
+  let releaseRefresh: ((value: unknown) => void) | undefined;
+  mockState.userStore.RefreshTokens = () =>
+    new Promise(resolve => {
+      releaseRefresh = resolve;
+    });
+  mockState._recorders.Login.resolve({
+    accessToken: 'access-b',
+    refreshToken: 'refresh-b',
+    expiresAt: Date.now() + 3600_000,
+  });
+  mockState.userStore.Browse = async () => ({ Id: 'usr_2', Username: 'newer' });
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+    createLanguageStore: () => ({
+      Browse: async () => null,
+      Search: async () => [],
+    }),
+    importI18nStore: async () => ({
+      useI18nStore: () => ({
+        setLang: async () => undefined,
+        lang: 'en_US',
+      }),
+    }),
+  });
+
+  const pending = actions.revalidateSession();
+  await Promise.resolve();
+  await actions.login('newer', 'secret');
+  releaseRefresh?.({
+    accessToken: 'access-2',
+    refreshToken: 'refresh-2',
+    expiresAt: Date.now() + 3600_000,
+  });
+
+  expect(await pending).toBe(true);
+  expect(mockState.tokens.value?.refreshToken).toBe('refresh-b');
+  expect((mockState.currentUser.value as any)?.Id).toBe('usr_2');
+});
+
+test('loadUser: drops a stale profile after a newer login', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.identity.value = { userId: 'usr_1' } as any;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: mockState.tokens.value?.refreshToken === 'refresh-b' ? 'usr_2' : 'usr_1',
+    } as any;
+    return true;
+  };
+  let releaseBrowse: ((user: unknown) => void) | undefined;
+  let browseCalls = 0;
+  mockState.userStore.Browse = () => {
+    browseCalls += 1;
+    if (browseCalls === 1) {
+      return new Promise(resolve => {
+        releaseBrowse = resolve;
+      });
+    }
+    return Promise.resolve({ Id: 'usr_2', Username: 'newer', LanguageId: 'lang_en' });
+  };
+  mockState._recorders.Login.resolve({
+    accessToken: 'access-b',
+    refreshToken: 'refresh-b',
+    expiresAt: Date.now() + 3600_000,
+  });
+  const setLang = makeFn();
+  setLang.resolve(undefined);
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+    createLanguageStore: () => ({
+      Browse: async () => ({ Code: 'en_US' }),
+      Search: async () => [],
+    }),
+    importI18nStore: async () => ({
+      useI18nStore: () => ({
+        setLang: setLang.fn,
+        lang: 'en_US',
+      }),
+    }),
+  });
+
+  const pending = actions.loadUser(true);
+  await Promise.resolve();
+  await actions.login('newer', 'secret');
+  releaseBrowse?.({ Id: 'usr_1', Username: 'stale', LanguageId: 'lang_zh' });
+
+  expect(await pending).toBe(true);
+  expect((mockState.currentUser.value as any)?.Id).toBe('usr_2');
+  expect(setLang.calls.some(call => call.args[0] === 'zh_CN')).toBe(false);
+});
+
+test('loadUser: skips stale appearance and language writes after logout', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.identity.value = { userId: 'usr_1' } as any;
+  mockState._recorders.Browse.resolve({
+    Id: 'usr_1',
+    Username: 'ada',
+    LanguageId: 'lang_zh',
+    Theme: 'dark',
+    Density: 'compact',
+  });
+  let releaseI18n: ((value: any) => void) | undefined;
+  const setLang = makeFn();
+  setLang.resolve(undefined);
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+    createLanguageStore: () => ({
+      Browse: async () => ({ Code: 'zh_CN' }),
+      Search: async () => [],
+    }),
+    importI18nStore: () =>
+      new Promise(resolve => {
+        releaseI18n = resolve;
+      }),
+  });
+
+  const pending = actions.loadUser(true);
+  await Promise.resolve();
+  await Promise.resolve();
+  actions.clearAuth();
+  releaseI18n?.({
+    useI18nStore: () => ({
+      setLang: setLang.fn,
+      lang: 'en_US',
+    }),
+  });
+
+  expect(await pending).toBe(true);
+  expect(setLang.calls.length).toBe(0);
 });
 
 test('initAuth: keeps session when permission-state load fails', async () => {

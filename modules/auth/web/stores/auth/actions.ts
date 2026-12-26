@@ -63,6 +63,12 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
   let permissionInFlightKey = '';
   const clientSide = deps?.isClient ?? isClient;
   const clearStoredAuth = deps?.clearAuthStorage ?? (() => authStorage.clearAuthStorage());
+  // Advances on login and logout. Token refresh leaves it unchanged so a
+  // rotated pair still belongs to the same signed-in session.
+  let sessionEpoch = 0;
+  const bumpSessionEpoch = () => {
+    sessionEpoch += 1;
+  };
 
   async function getLanguageStore() {
     if (deps?.createLanguageStore) return deps.createLanguageStore();
@@ -100,6 +106,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
    * Clear local auth state and any persisted auth storage.
    */
   function clearAuth(): void {
+    bumpSessionEpoch();
     // Reset in-memory auth state first.
     helpers.resetAuthState();
 
@@ -492,6 +499,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
 
       // Persist the returned token pair in local state.
       state.tokens.value = response;
+      bumpSessionEpoch();
 
       // Login is setup-gated, so a successful pair means setup is Ready.
       // clearAuth above dropped the Ready cache; restore it before Browse.
@@ -689,6 +697,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
       if (!forceRefresh && state.currentUser.value) return true;
 
       // Fetch the current user profile from the backend store.
+      const startedEpoch = sessionEpoch;
       const user = await state.userStore.Browse(userId, [
         'Id',
         'Username',
@@ -704,6 +713,8 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
         'ActiveCompanyId',
         'EnabledCompanyIds',
       ]);
+      // A later login or logout owns the store; drop this profile instead of overwriting it.
+      if (sessionEpoch !== startedEpoch) return true;
       state.currentUser.value = user;
       // Align shell theme/density with User fields (localStorage as fallback).
       try {
@@ -715,6 +726,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
           resolveUserDensity,
           resolveUserThemeMode,
         } = await import('./user_appearance');
+        if (sessionEpoch !== startedEpoch) return true;
         const local = readChoyThemePreference();
         applyUserAppearance(
           resolveUserThemeMode(user as any, local.theme),
@@ -729,6 +741,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
           ? deps.importI18nStore()
           : import('@/web/web/stores/i18nStore'));
         const { applyUserLanguagePreference } = await import('./language_preference');
+        if (sessionEpoch !== startedEpoch) return true;
         const i18nStore = useI18nStore();
         let browseLanguage: (id: string, fields: string[]) => Promise<{ Code?: string; IsActive?: boolean } | null | undefined> =
           async () => null;
@@ -738,6 +751,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
         } catch {
           // Language registry unavailable.
         }
+        if (sessionEpoch !== startedEpoch) return true;
         await applyUserLanguagePreference({
           languageId: (user as any)?.LanguageId,
           browseLanguage,
@@ -868,27 +882,57 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
    */
   async function revalidateSession(): Promise<boolean> {
     if (!clientSide) return !!state.isAuthenticated.value;
+    const ownedEpoch = sessionEpoch;
     let ownedRefresh = String(state.tokens.value?.refreshToken || '');
     if (!ownedRefresh) {
       clearAuth();
       return false;
     }
-    const stillOwnsSession = () => String(state.tokens.value?.refreshToken || '') === ownedRefresh;
-    try {
-      if (!helpers.updateTokenIdentity()) {
-        if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
-        clearAuth();
+    const stillOwnsSession = () =>
+      sessionEpoch === ownedEpoch && String(state.tokens.value?.refreshToken || '') === ownedRefresh;
+    const restoreIdentity = (): boolean => {
+      try {
+        return helpers.updateTokenIdentity();
+      } catch {
         return false;
       }
-      if (state.shouldRefreshToken.value) {
-        await refreshToken(false);
-        ownedRefresh = String(state.tokens.value?.refreshToken || '');
-        if (!ownedRefresh) return !!state.tokens.value?.accessToken;
+    };
+    const refreshOwnedSession = async (): Promise<boolean> => {
+      await refreshToken(false);
+      // A login or logout during refresh owns the store; do not adopt its pair.
+      if (sessionEpoch !== ownedEpoch) return false;
+      ownedRefresh = String(state.tokens.value?.refreshToken || '');
+      return !!ownedRefresh;
+    };
+    try {
+      let identityOk = restoreIdentity();
+      if (!identityOk) {
+        if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
+        if (!state.tokens.value?.accessToken) {
+          clearAuth();
+          return false;
+        }
+        // Malformed access token is unverified until refresh + a server check.
+        if (!(await refreshOwnedSession())) {
+          return !!state.tokens.value?.accessToken;
+        }
+        if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
+        identityOk = restoreIdentity();
+        if (!identityOk) {
+          if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
+          clearAuth();
+          return false;
+        }
+      } else if (state.shouldRefreshToken.value) {
+        if (!(await refreshOwnedSession())) {
+          return !!state.tokens.value?.accessToken;
+        }
       }
       if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
       if (state.identity.value?.userId) {
         await loadUser(true);
       }
+      if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
       return !!state.tokens.value?.accessToken;
     } catch (err) {
       if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
