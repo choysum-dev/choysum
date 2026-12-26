@@ -4,6 +4,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -12,9 +13,11 @@ import (
 	"io"
 	"log/slog"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
+	"github.com/choysum-dev/choysum/internal/server/middleware/accesslog"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/config"
@@ -23,6 +26,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/rs/xid"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/metadata"
@@ -118,6 +122,9 @@ func TestIsInternalHostIdentityMethod(t *testing.T) {
 		"/task.Schedule/UpdateById":             true,
 		"/auth.TranslationTerm/GetTranslations": true,
 		"/meta.MetaField/Search":                true,
+		"/meta.MetaModel/Browse":                true,
+		"/meta.MetaModel/Create":                false,
+		"/meta.MetaField/UpdateById":            false,
 		"/task.TaskWorker/ExecuteJob":           false,
 		"/task.Job/GetJob":                      false,
 		"/auth.User/Login":                      false,
@@ -252,6 +259,37 @@ message PingReply { string msg = 1; }
 		}
 		if gotSudo == true {
 			t.Fatal("bearer call must not receive host sudo")
+		}
+		runtimeScope.cfg.Auth.GrpcMethodAccess = true
+	})
+
+	t.Run("stamped host call is recorded on the access log", func(t *testing.T) {
+		var buf bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		interceptor := accesslog.UnaryInterceptor(accesslog.Options{Access: true}, logger)
+		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+		_, err := interceptor(ctx, dynamicpb.NewMessage(methodDesc.Input()), &grpc.UnaryServerInfo{FullMethod: "/task.Schedule/Search"}, handler)
+		if err != nil {
+			t.Fatalf("stamped access log call: %v", err)
+		}
+		if !strings.Contains(buf.String(), `"user":"`+userID+`"`) {
+			t.Fatalf("expected access log user %s, log=%s", userID, buf.String())
+		}
+	})
+
+	t.Run("bearer host call keeps the original access log user", func(t *testing.T) {
+		runtimeScope.cfg.Auth.GrpcMethodAccess = false
+		var buf bytes.Buffer
+		logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+		interceptor := accesslog.UnaryInterceptor(accesslog.Options{Access: true}, logger)
+		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+		ctx = auth.ContextWithIdentity(ctx, &testIdentity{userID: "human-1", tokenID: "tok-1"})
+		_, err := interceptor(ctx, dynamicpb.NewMessage(methodDesc.Input()), &grpc.UnaryServerInfo{FullMethod: "/task.Schedule/Search"}, handler)
+		if err != nil {
+			t.Fatalf("bearer access log call: %v", err)
+		}
+		if !strings.Contains(buf.String(), `"user":"human-1"`) {
+			t.Fatalf("expected access log user human-1, log=%s", buf.String())
 		}
 		runtimeScope.cfg.Auth.GrpcMethodAccess = true
 	})

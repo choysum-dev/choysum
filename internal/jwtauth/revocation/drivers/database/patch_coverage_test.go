@@ -241,33 +241,3 @@ func TestEnsureAuthTokenStoreColumnsNilSession(t *testing.T) {
 		t.Fatalf("nil session error = %v", err)
 	}
 }
-
-func TestDefaultAuthTokenLockTable(t *testing.T) {
-	if err := defaultAuthTokenLockTable(nil, "auth_token"); err != nil {
-		t.Fatalf("nil db lock error = %v", err)
-	}
-
-	session := newDatabaseTestSession(t, "lock-postgres.db")
-	origDialect := authTokenDialectName
-	origExec := authTokenExecSQL
-	t.Cleanup(func() {
-		authTokenDialectName = origDialect
-		authTokenExecSQL = origExec
-	})
-
-	var got string
-	authTokenExecSQL = func(_ *gorm.DB, sql string) error {
-		got = sql
-		return nil
-	}
-	for _, dialect := range []string{"postgres", "postgresql"} {
-		got = ""
-		authTokenDialectName = func(*gorm.DB) string { return dialect }
-		if err := defaultAuthTokenLockTable(session.DB, "auth_token"); err != nil {
-			t.Fatalf("%s lock error = %v", dialect, err)
-		}
-		if got != `LOCK TABLE "auth_token" IN ACCESS EXCLUSIVE MODE` {
-			t.Fatalf("%s lock SQL = %q", dialect, got)
-		}
-	}
-}

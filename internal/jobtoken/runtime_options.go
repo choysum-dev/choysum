@@ -7,16 +7,12 @@ import "github.com/choysum-dev/choysum/pkg/scope"
 
 type runtimeOptions struct {
 	authConfigured         bool
-	serverEnvironment      string
 	authInternalKey        string
 	authJobTokenAllowedSAN []string
 }
 
-func newRuntimeOptions(serverOpts scope.ServerRuntimeOptions, hasServerOpts bool, authOpts scope.AuthRuntimeOptions, hasAuthOpts bool) runtimeOptions {
+func newRuntimeOptions(authOpts scope.AuthRuntimeOptions, hasAuthOpts bool) runtimeOptions {
 	opts := runtimeOptions{}
-	if hasServerOpts {
-		opts.serverEnvironment = serverOpts.Environment
-	}
 	if hasAuthOpts {
 		opts.authConfigured = true
 		opts.authInternalKey = authOpts.InternalKey
@@ -29,9 +25,8 @@ func newRuntimeOptions(serverOpts scope.ServerRuntimeOptions, hasServerOpts bool
 
 func runtimeOptionsFromScope(runtimeScope scope.Scope) runtimeOptions {
 	if runtimeScope == nil {
-		return newRuntimeOptions(scope.ServerRuntimeOptions{}, false, scope.AuthRuntimeOptions{}, false)
+		return newRuntimeOptions(scope.AuthRuntimeOptions{}, false)
 	}
-	serverOpts, hasServerOpts := scope.ServerRuntimeOptionsFromScope(runtimeScope)
 	authOpts, hasAuthOpts := scope.AuthRuntimeOptionsFromScope(runtimeScope)
-	return newRuntimeOptions(serverOpts, hasServerOpts, authOpts, hasAuthOpts)
+	return newRuntimeOptions(authOpts, hasAuthOpts)
 }

@@ -1754,6 +1754,11 @@ func TestAuthorizeInternalCallerFromContext(t *testing.T) {
 	if !authorizeInternalCallerFromContext(ctx, runtimeScope) {
 		t.Fatal("expected matching internal key to be accepted")
 	}
+	later := metadata.MD{}
+	later.Append(internalKeyHeader, "  ", "secret")
+	if !authorizeInternalCallerFromContext(metadata.NewIncomingContext(context.Background(), later), runtimeScope) {
+		t.Fatal("expected first nonblank internal key to be accepted")
+	}
 
 	runtimeScope.cfg.Server.Environment = "production"
 	if !authorizeInternalCallerFromContext(ctx, runtimeScope) {

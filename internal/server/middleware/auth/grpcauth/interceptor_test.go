@@ -154,21 +154,8 @@ func TestHelpersDepthTLSAndSANMatching(t *testing.T) {
 	}
 }
 
-func TestIsProductionAndAuthorizeInternalCallerRejectInvalidInputs(t *testing.T) {
-	if isProduction(nil) {
-		t.Fatal("expected nil env not to be production")
-	}
+func TestAuthorizeInternalCallerRejectInvalidInputs(t *testing.T) {
 	runtimeScope := newGRPCAuthScope()
-	runtimeScope.cfg.Server = nil
-	if isProduction(runtimeScope) {
-		t.Fatal("expected nil server config not to be production")
-	}
-	runtimeScope.cfg.Server = config.NewDefaultServerConfig()
-	runtimeScope.cfg.Server.Environment = " Production "
-	if !isProduction(runtimeScope) {
-		t.Fatal("expected trimmed case-insensitive production environment to match")
-	}
-
 	if authorizeInternalCaller(context.Background(), nil) {
 		t.Fatal("expected nil env to reject internal caller")
 	}
@@ -182,6 +169,12 @@ func TestIsProductionAndAuthorizeInternalCallerRejectInvalidInputs(t *testing.T)
 	ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "wrong"))
 	if authorizeInternalCaller(ctx, runtimeScope) {
 		t.Fatal("expected wrong internal key to be rejected")
+	}
+
+	later := metadata.MD{}
+	later.Append(internalKeyHeader, "  ", "secret")
+	if !authorizeInternalCaller(metadata.NewIncomingContext(context.Background(), later), runtimeScope) {
+		t.Fatal("expected first nonblank internal key to authorize")
 	}
 }
 
@@ -276,6 +269,12 @@ func TestUnaryInterceptorBypassesSystemAndInternalMethods(t *testing.T) {
 		t.Fatalf("TranslationTerm with internal key resp=%v err=%v called=%d", resp, err, called)
 	}
 
+	called = 0
+	_, err = interceptor(ctx, nil, &grpc.UnaryServerInfo{FullMethod: "/meta.MetaModel/Create"}, handler)
+	if status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("MetaModel/Create with internal key: want Unauthenticated, got %v", err)
+	}
+
 	runtimeScope.cfg.Server.Environment = "production"
 	interceptor = NewAuthInterceptor(runtimeScope, grpcFakeAuthenticator{validateFn: func(context.Context, string, auth.TokenType, bool) (auth.Identity, error) {
 		return nil, errors.New("should not validate")
@@ -332,13 +331,18 @@ func TestUnaryInterceptorPrefersBearerOnAllowlistedMethods(t *testing.T) {
 
 func TestIsInternalAuthPreferredMethod(t *testing.T) {
 	cases := map[string]bool{
-		"/task.Schedule/Search":                 true,
-		"/task.Schedule/Create":                 true,
-		"/auth.TranslationTerm/GetTranslations": true,
-		"/meta.MetaModel/Search":                true,
-		"/task.TaskWorker/ExecuteJob":           true,
-		"/task.Job/GetJob":                      false,
-		"/auth.User/Login":                      false,
+		"/task.Schedule/Search":                   true,
+		"/task.Schedule/Create":                   true,
+		"/auth.TranslationTerm/GetTranslations":   true,
+		"/meta.MetaModel/Search":                  true,
+		"/meta.MetaModel/Browse":                  true,
+		"/meta.MetaField/Count":                   true,
+		"/meta.MetaModel/GetEffectiveConstraints": true,
+		"/meta.MetaModel/Create":                  false,
+		"/meta.MetaField/UpdateById":              false,
+		"/task.TaskWorker/ExecuteJob":             true,
+		"/task.Job/GetJob":                        false,
+		"/auth.User/Login":                        false,
 	}
 	for method, want := range cases {
 		if got := IsInternalAuthPreferredMethod(method); got != want {

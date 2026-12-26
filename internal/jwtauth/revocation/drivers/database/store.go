@@ -305,7 +305,7 @@ func NewDatabaseStore(runtimeScope scope.Scope) (revocation.Store, error) {
 		cancel:       cancel,
 	}
 
-	// Create auth_token when missing, then apply transition compatibility repair.
+	// Create auth_token when missing. Existing tables are owned by the schema migrator.
 	txRoot := runtimeScope.WithContext(runtimeScope.Context())
 	if err := txRoot.Transactor().RequiresNew(txRoot.Context(), func(txScope scope.Scope, _ scope.Transaction) error {
 		migrator := txScope.Session().Migrator()
@@ -316,10 +316,6 @@ func NewDatabaseStore(runtimeScope scope.Scope) (revocation.Store, error) {
 		}
 		if !databaseStoreTableExists(migrator, tableName) {
 			return autherrors.NewAuthError(autherrors.ErrRevocationStoreFailed, "failed to create revocation store table")
-		}
-		// Transition repair for databases created before DesiredSchema owned auth_token.
-		if err := ensureAuthTokenSchemaCompatibility(txScope.Session().DB, tableName); err != nil {
-			return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "failed to repair revocation store schema")
 		}
 		if err := ensureAuthTokenStoreColumns(txScope.Session(), tableName); err != nil {
 			return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "revocation store table is missing required columns")
@@ -427,224 +423,14 @@ func (s *DatabaseStore) RevokeToken(ctx context.Context, tokenID string, userID 
 	})
 }
 
-func ensureAuthTokenSchemaCompatibility(db *gorm.DB, tableName string) error {
-	if db == nil {
-		return nil
-	}
-
-	columnTypes, err := authTokenColumnTypes(db, tableName)
-	if err != nil {
-		return err
-	}
-
-	mismatch := authTokenSchemaMismatch(columnTypes)
-	if !mismatch {
-		return nil
-	}
-
-	rowCount, err := authTokenTableCount(db, tableName)
-	if err != nil {
-		return err
-	}
-	if rowCount == 0 {
-		if err := authTokenLockTable(db, tableName); err != nil {
-			return err
-		}
-		// Recheck after the write lock so a concurrent insert cannot be dropped.
-		rowCount, err = authTokenTableCount(db, tableName)
-		if err != nil {
-			return err
-		}
-		if rowCount == 0 {
-			return authTokenDropAndRecreate(db, tableName)
-		}
-	}
-
-	if dialect := authTokenDialectName(db); dialect != "postgres" {
-		return fmt.Errorf("auth_token schema is incompatible with Desired on %s and the table is not empty (rows=%d): manual migration required", dialect, rowCount)
-	}
-
-	quotedTable := fmt.Sprintf("\"%s\"", tableName)
-	byName := columnTypesByName(columnTypes)
-
-	if col, ok := byName["id"]; ok && authTokenIDNeedsTypeRepair(col.DatabaseTypeName()) {
-		if err := authTokenExecSQL(db, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN id DROP DEFAULT", quotedTable)); err != nil {
-			return err
-		}
-		if err := authTokenExecSQL(db, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN id TYPE char(20) USING id::text", quotedTable)); err != nil {
-			return err
-		}
-	}
-	if col, ok := byName["user_id"]; ok && authTokenIDNeedsTypeRepair(col.DatabaseTypeName()) {
-		if err := authTokenExecSQL(db, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN user_id DROP DEFAULT", quotedTable)); err != nil {
-			return err
-		}
-		if err := authTokenExecSQL(db, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN user_id TYPE char(20) USING user_id::text", quotedTable)); err != nil {
-			return err
-		}
-	}
-	for _, name := range []string{"token_id", "token_type", "expires_at"} {
-		col, ok := byName[name]
-		if !ok {
-			continue
-		}
-		nullable, ok := col.Nullable()
-		if !ok || !nullable {
-			continue
-		}
-		nulls, err := authTokenNullCount(db, tableName, name)
-		if err != nil {
-			return err
-		}
-		if nulls > 0 {
-			return fmt.Errorf("auth_token.%s is nullable with %d NULL row(s); cannot tighten to NOT NULL automatically", name, nulls)
-		}
-		if err := authTokenExecSQL(db, fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s SET NOT NULL", quotedTable, name)); err != nil {
-			return err
-		}
-	}
-
-	repaired, err := authTokenColumnTypes(db, tableName)
-	if err != nil {
-		return err
-	}
-	if authTokenSchemaMismatch(repaired) {
-		return fmt.Errorf("auth_token schema remains incompatible with Desired after postgres repair")
-	}
-	return nil
-}
-
-// Production defaults for auth_token compatibility helpers. Package vars below
-// point here so tests can override dialect-specific branches without a live
-// postgres server while still covering these bodies.
 func defaultAuthTokenDialectName(db *gorm.DB) string {
 	return db.Dialector.Name()
 }
 
-func defaultAuthTokenColumnTypes(db *gorm.DB, table string) ([]gorm.ColumnType, error) {
-	return db.Migrator().ColumnTypes(table)
-}
-
-func defaultAuthTokenTableCount(db *gorm.DB, table string) (int64, error) {
-	var n int64
-	err := db.Table(table).Count(&n).Error
-	return n, err
-}
-
-func defaultAuthTokenNullCount(db *gorm.DB, table, column string) (int64, error) {
-	var n int64
-	err := db.Table(table).Where(column + " IS NULL").Count(&n).Error
-	return n, err
-}
-
-func defaultAuthTokenDropAndRecreate(db *gorm.DB, tableName string) error {
-	if err := db.Migrator().DropTable(tableName); err != nil {
-		return err
-	}
-	return db.AutoMigrate(&revokedTokenRecord{})
-}
-
-func defaultAuthTokenExecSQL(db *gorm.DB, sql string) error {
-	return db.Exec(sql).Error
-}
-
-func defaultAuthTokenLockTable(db *gorm.DB, tableName string) error {
-	if db == nil {
-		return nil
-	}
-	switch authTokenDialectName(db) {
-	case "postgres", "postgresql":
-		return authTokenExecSQL(db, fmt.Sprintf(`LOCK TABLE "%s" IN ACCESS EXCLUSIVE MODE`, tableName))
-	default:
-		// A no-op UPDATE still takes a write lock on SQLite and similar engines.
-		return authTokenExecSQL(db, fmt.Sprintf("UPDATE %s SET id = id WHERE 0", tableName))
-	}
-}
-
 var (
 	authTokenDialectName           = defaultAuthTokenDialectName
-	authTokenColumnTypes           = defaultAuthTokenColumnTypes
-	authTokenTableCount            = defaultAuthTokenTableCount
-	authTokenNullCount             = defaultAuthTokenNullCount
-	authTokenDropAndRecreate       = defaultAuthTokenDropAndRecreate
-	authTokenExecSQL               = defaultAuthTokenExecSQL
-	authTokenLockTable             = defaultAuthTokenLockTable
 	authTokenPostgresUniqueColumns = defaultAuthTokenPostgresUniqueColumns
 )
-
-func columnTypesByName(columnTypes []gorm.ColumnType) map[string]gorm.ColumnType {
-	byName := make(map[string]gorm.ColumnType, len(columnTypes))
-	for _, col := range columnTypes {
-		byName[strings.ToLower(col.Name())] = col
-	}
-	return byName
-}
-
-// authTokenSchemaMismatch reports whether live auth_token columns diverge from
-// revokedTokenRecord / auth.Token Desired in ways that produce guarded alters.
-func authTokenSchemaMismatch(columnTypes []gorm.ColumnType) bool {
-	byName := columnTypesByName(columnTypes)
-	for _, name := range []string{"id", "user_id"} {
-		col, ok := byName[name]
-		if !ok {
-			continue
-		}
-		if authTokenIDNeedsTypeRepair(col.DatabaseTypeName()) {
-			return true
-		}
-	}
-	for _, name := range []string{"token_id", "token_type", "expires_at"} {
-		col, ok := byName[name]
-		if !ok {
-			continue
-		}
-		if nullable, ok := col.Nullable(); ok && nullable {
-			return true
-		}
-	}
-	return false
-}
-
-// authTokenIDNeedsTypeRepair reports id/user_id types that are not Desired char.
-func authTokenIDNeedsTypeRepair(raw string) bool {
-	if isVarcharDBType(raw) {
-		return true
-	}
-	return isIntegerLikeDBType(raw)
-}
-
-func isIntegerLikeDBType(raw string) bool {
-	dbType := strings.ToLower(strings.TrimSpace(raw))
-	if dbType == "" {
-		return false
-	}
-	if i := strings.IndexByte(dbType, '('); i >= 0 {
-		dbType = strings.TrimSpace(dbType[:i])
-	}
-	switch dbType {
-	case "int", "integer", "int2", "int4", "int8", "smallint", "bigint",
-		"serial", "bigserial", "smallserial", "numeric", "decimal":
-		return true
-	default:
-		return false
-	}
-}
-
-func isVarcharDBType(raw string) bool {
-	dbType := strings.ToLower(strings.TrimSpace(raw))
-	if dbType == "" {
-		return false
-	}
-	if strings.HasPrefix(dbType, "character varying") || strings.Contains(dbType, "character varying") {
-		return true
-	}
-	// Strip length: varchar(20) → varchar. Avoid matching "char" inside "varchar".
-	base := dbType
-	if i := strings.IndexByte(base, '('); i >= 0 {
-		base = strings.TrimSpace(base[:i])
-	}
-	return base == "varchar"
-}
 
 func (s *DatabaseStore) RevokeAllUserTokens(ctx context.Context, userID string, exceptTokenID string, reason string) (int, error) {
 	if !revocation.IsValidUserID(userID) {

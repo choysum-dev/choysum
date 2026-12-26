@@ -5,7 +5,6 @@ package grpcauth
 
 import (
 	"context"
-	"crypto/subtle"
 	"crypto/tls"
 	"strconv"
 	"strings"
@@ -16,9 +15,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 )
 
@@ -50,18 +47,37 @@ var systemAuthSkipMethods = []string{
 	"auth.JobTokenService/*",
 }
 
-var internalAuthPreferredMethods = []string{
-	// Lifecycle ready/ensure may Dial task.Schedule when the local JS pool misses
-	// (separate deploy or cold miss). Host InternalKey / mTLS only — not interactive clients.
-	"task.Schedule/Search",
-	"task.Schedule/Create",
-	"task.Schedule/UpdateById",
-	"*.TaskWorker/*",
-	"*.TranslationTerm/GetTranslations",
-	"meta.MetaApplication/*",
-	"meta.MetaField/*",
-	"meta.MetaModel/*",
-	"meta.MetaService/*",
+var metaCatalogReadMethods = []string{
+	"Search",
+	"Browse",
+	"BrowseMany",
+	"Count",
+	"NameSearch",
+	"DefaultGet",
+	"FieldsGet",
+	"GetFieldTranslations",
+	"ReadGroup",
+	"ReadGroupCount",
+}
+
+var internalAuthPreferredMethods = buildInternalAuthPreferredMethods()
+
+func buildInternalAuthPreferredMethods() []string {
+	methods := []string{
+		// Lifecycle ready/ensure may Dial task.Schedule when the local JS pool misses
+		// (separate deploy or cold miss). Host InternalKey / mTLS only — not interactive clients.
+		"task.Schedule/Search",
+		"task.Schedule/Create",
+		"task.Schedule/UpdateById",
+		"*.TaskWorker/*",
+		"*.TranslationTerm/GetTranslations",
+	}
+	for _, service := range []string{"meta.MetaApplication", "meta.MetaField", "meta.MetaModel", "meta.MetaService"} {
+		for _, method := range metaCatalogReadMethods {
+			methods = append(methods, service+"/"+method)
+		}
+	}
+	return append(methods, "meta.MetaModel/GetEffectiveConstraints", "meta.MetaModel/GetEffectiveOnchange")
 }
 
 // IsInternalAuthPreferredMethod reports whether fullMethod may authenticate with
@@ -70,7 +86,7 @@ func IsInternalAuthPreferredMethod(fullMethod string) bool {
 	return middleware.IsMethodExcluded(fullMethod, internalAuthPreferredMethods)
 }
 
-const internalKeyHeader = "x-choysum-internal-key"
+const internalKeyHeader = middleware.InternalKeyHeader
 
 // NewAuthInterceptor creates a gRPC authentication interceptor.
 func NewAuthInterceptor(runtimeScope scope.Scope, authenticator auth.Authenticator, opts ...Option) *AuthInterceptor {
@@ -109,89 +125,23 @@ func getDepthFromIncomingMetadata(ctx context.Context) int {
 }
 
 func tlsInfoFromContext(ctx context.Context) *tls.ConnectionState {
-	if ctx == nil {
-		return nil
-	}
-	if p, ok := peer.FromContext(ctx); ok {
-		if p.AuthInfo != nil {
-			if ti, ok := p.AuthInfo.(credentials.TLSInfo); ok {
-				return &ti.State
-			}
-		}
-	}
-	return nil
+	return middleware.TLSInfoFromContext(ctx)
 }
 
 func extractClientSANs(ctxTLS *tls.ConnectionState) []string {
-	if ctxTLS == nil {
-		return nil
-	}
-	set := map[string]struct{}{}
-	for _, cert := range ctxTLS.PeerCertificates {
-		for _, dns := range cert.DNSNames {
-			dns = strings.TrimSpace(dns)
-			if dns != "" {
-				set[dns] = struct{}{}
-			}
-		}
-	}
-	out := make([]string, 0, len(set))
-	for dns := range set {
-		out = append(out, dns)
-	}
-	return out
+	return middleware.ExtractClientSANs(ctxTLS)
 }
 
 func hasAllowedSAN(ctxTLS *tls.ConnectionState, allowed []string) bool {
-	if ctxTLS == nil || len(allowed) == 0 {
-		return false
-	}
-	allowedSet := map[string]struct{}{}
-	for _, a := range allowed {
-		a = strings.TrimSpace(strings.ToLower(a))
-		if a != "" {
-			allowedSet[a] = struct{}{}
-		}
-	}
-	for _, dns := range extractClientSANs(ctxTLS) {
-		if _, ok := allowedSet[strings.ToLower(dns)]; ok {
-			return true
-		}
-	}
-	return false
-}
-
-func isProduction(runtimeScope scope.Scope) bool {
-	return isProductionWithOptions(runtimeOptionsFromScope(runtimeScope))
+	return middleware.HasAllowedSAN(ctxTLS, allowed)
 }
 
 func authorizeInternalCaller(ctx context.Context, runtimeScope scope.Scope) bool {
 	return authorizeInternalCallerWithOptions(ctx, runtimeOptionsFromScope(runtimeScope))
 }
 
-func isProductionWithOptions(opts runtimeOptions) bool {
-	return strings.EqualFold(strings.TrimSpace(opts.serverEnvironment), "production")
-}
-
 func authorizeInternalCallerWithOptions(ctx context.Context, opts runtimeOptions) bool {
-	md, _ := metadata.FromIncomingContext(ctx)
-	ctxTLS := tlsInfoFromContext(ctx)
-	allowed := opts.jobTokenAllowedSANs
-	if hasAllowedSAN(ctxTLS, allowed) {
-		return true
-	}
-
-	key := strings.TrimSpace(opts.internalKey)
-	if key != "" {
-		vals := md.Get(internalKeyHeader)
-		if len(vals) > 0 {
-			provided := strings.TrimSpace(vals[0])
-			if subtle.ConstantTimeCompare([]byte(provided), []byte(key)) == 1 {
-				return true
-			}
-		}
-	}
-	return false
+	return middleware.AuthorizeInternalCaller(ctx, opts.internalKey, opts.jobTokenAllowedSANs)
 }
 
 func isTaskWorkerMethod(fullMethod string) bool {
@@ -220,12 +170,7 @@ func hasAuthorizationHeader(ctx context.Context, headerName string) bool {
 }
 
 func firstNonBlankMetadataValue(values []string) string {
-	for _, value := range values {
-		if strings.TrimSpace(value) != "" {
-			return value
-		}
-	}
-	return ""
+	return middleware.FirstNonBlankMetadataValue(values)
 }
 
 // UnaryInterceptor creates a unary RPC interceptor.
