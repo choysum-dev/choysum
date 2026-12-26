@@ -333,7 +333,7 @@ class JsPeerUpgradeTest(unittest.TestCase):
             [{"id": "GHSA-4"}],
             "vue",
         )
-        self.assertIsNone(target)
+        self.assertEqual(target, "3.5.39")
         self.assertTrue(security)
 
         target, security, ids, unfixed = mod.choose_target(
@@ -356,6 +356,71 @@ class JsPeerUpgradeTest(unittest.TestCase):
         )
         self.assertIsNone(target)
         self.assertTrue(security)
+
+        # latest itself can be the first published fix and still be vulnerable;
+        # the scanner must keep that candidate so a later stable can be checked.
+        target, security, ids, unfixed = mod.choose_target(
+            floor,
+            "3.5.39",
+            ["3.5.38", "3.5.39", "3.5.40"],
+            [
+                {
+                    "id": "GHSA-3",
+                    "affected": [
+                        {
+                            "package": {"name": "vue", "ecosystem": "npm"},
+                            "ranges": [{"events": [{"fixed": "3.5.39"}]}],
+                        }
+                    ],
+                }
+            ],
+            [{"id": "GHSA-4"}],
+            "vue",
+        )
+        self.assertEqual(target, "3.5.39")
+        self.assertTrue(security)
+
+    def test_scan_walks_past_vulnerable_latest_to_later_stable(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+
+            def fetch_packument(package: str) -> dict:
+                if package == "vue":
+                    return packument("3.5.39", "3.5.38", "3.5.39", "3.5.40")
+                latest = {
+                    "vue-router": "5.1.0",
+                    "reka-ui": "2.10.4",
+                    "moment-timezone": "0.6.2",
+                }[package]
+                return packument(latest, "0.6.2", "2.10.4", "5.1.0")
+
+            def fetch_osv(queries):
+                out = []
+                for package, version in queries:
+                    if package == "vue" and version in {"3.5.38", "3.5.39"}:
+                        out.append(
+                            [
+                                {
+                                    "id": "GHSA-vue",
+                                    "affected": [
+                                        {
+                                            "package": {"name": "vue", "ecosystem": "npm"},
+                                            "ranges": [{"events": [{"fixed": "3.5.39"}]}],
+                                        }
+                                    ],
+                                }
+                            ]
+                        )
+                    else:
+                        out.append([])
+                return out
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            by_pkg = {group.package: group for group in result.groups}
+            self.assertEqual(by_pkg["vue"].target, "3.5.40")
+            self.assertTrue(by_pkg["vue"].security)
 
     def test_major_and_existing_pr_selection(self):
         mod = load_mod()

@@ -415,7 +415,8 @@ def choose_target(
 
     if current_vulns:
         picked = first_stable_at_least(stables, min_target, floor)
-        if picked is not None and not (picked == latest and latest_vulns):
+        if picked is not None:
+            # first_clean_target walks later stables if this candidate is still vulnerable.
             return picked, True, current_ids, []
 
     return None, security, current_ids, unfixed
