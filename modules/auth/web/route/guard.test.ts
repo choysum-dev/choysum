@@ -118,7 +118,33 @@ test('setupGuard keeps a Login that finished while the setup probe was in flight
       path: '/setup',
       fullPath: '/setup',
       name: 'setup',
+      query: {},
       meta: { requiresAuth: false, resourceId: 'auth.route.setup' },
+    } as any,
+    {} as any,
+    depsFor(mockAuthStore)
+  );
+
+  expect(result).toEqual({ name: 'login', query: {}, replace: true });
+  expect(clearAuth.calls.length).toBe(0);
+});
+
+test('setupGuard does not send a Ready guest from login back to setup after a stale pending probe', async () => {
+  const ensureSetupStateReady = asyncFnRecorder(() => false);
+  const clearAuth = asyncFnRecorder();
+  const mockAuthStore = {
+    ensureSetupStateReady,
+    clearAuth,
+    isSetupReady: () => true,
+    tokens: { refreshToken: 'fresh-refresh' },
+  };
+
+  const result = await setupGuard(
+    {
+      path: '/login',
+      fullPath: '/login',
+      name: 'login',
+      meta: { requiresAuth: false, resourceId: 'auth.route.login' },
     } as any,
     {} as any,
     depsFor(mockAuthStore)
