@@ -17,6 +17,9 @@ import (
 
 var errTaskStoreUnavailable = errors.New("task store is unavailable")
 
+// ErrStoreUnavailable reports that the task queue has no database session.
+var ErrStoreUnavailable = errTaskStoreUnavailable
+
 var _ taskcontract.TaskQueue = (*dbTaskQueue)(nil)
 var _ taskcontract.ScheduleStore = (*dbScheduleStore)(nil)
 
@@ -30,6 +33,11 @@ type dbScheduleStore struct {
 
 func newTaskRuntimeQueue(runtimeScope scope.Scope) taskcontract.TaskQueue {
 	return &dbTaskQueue{runtimeScope: runtimeScope}
+}
+
+// RuntimeQueue returns the database-backed queue used by dispatch and workers.
+func RuntimeQueue(runtimeScope scope.Scope) taskcontract.TaskQueue {
+	return newTaskRuntimeQueue(runtimeScope)
 }
 
 func newTaskRuntimeScheduleStore(runtimeScope scope.Scope) taskcontract.ScheduleStore {

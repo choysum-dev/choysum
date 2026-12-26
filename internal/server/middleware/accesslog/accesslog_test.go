@@ -83,6 +83,51 @@ func TestUnaryFailureWarn(t *testing.T) {
 	}
 }
 
+func TestUnarySetupPendingRefreshLogsInfo(t *testing.T) {
+	t.Parallel()
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	interceptor := UnaryInterceptor(Options{}, logger)
+	_, err := interceptor(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: "/auth.User/RefreshTokens"},
+		func(context.Context, any) (any, error) {
+			return nil, status.Error(codes.FailedPrecondition, "initial setup is not complete")
+		})
+	if status.Code(err) != codes.FailedPrecondition {
+		t.Fatalf("handler error = %v", err)
+	}
+	out := buf.String()
+	if !strings.Contains(out, `"level":"INFO"`) || strings.Contains(out, `"level":"WARN"`) {
+		t.Fatalf("expected INFO for setup-pending RefreshTokens: %s", out)
+	}
+}
+
+func TestUnaryOtherFailedPreconditionStaysWarn(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name   string
+		method string
+		msg    string
+	}{
+		{name: "login setup pending", method: "/auth.User/Login", msg: "initial setup is not complete"},
+		{name: "refresh unavailable", method: "/auth.User/RefreshTokens", msg: "initial setup state unavailable"},
+		{name: "unrelated failed precondition", method: "/svc.Svc/Run", msg: "blocked"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+			interceptor := UnaryInterceptor(Options{}, logger)
+			_, _ = interceptor(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: tc.method},
+				func(context.Context, any) (any, error) {
+					return nil, status.Error(codes.FailedPrecondition, tc.msg)
+				})
+			if !strings.Contains(buf.String(), `"level":"WARN"`) {
+				t.Fatalf("expected WARN: %s", buf.String())
+			}
+		})
+	}
+}
+
 func TestUnaryNilInfoAndNilLogger(t *testing.T) {
 	t.Parallel()
 	interceptor := UnaryInterceptor(Options{Access: true}, nil)

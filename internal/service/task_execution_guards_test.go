@@ -601,7 +601,7 @@ func TestHeartbeat_DefaultsWhenChannelsFull(t *testing.T) {
 		leaseLost <- struct{}{}
 		cancelCalled := make(chan struct{}, 1)
 
-		go store.heartbeat(ctx, "job-lease-full", "owner-1", stop, nil, func() {
+		go store.heartbeat(ctx, "job-lease-full", "owner-1", stop, func() {
 			select {
 			case cancelCalled <- struct{}{}:
 			default:
@@ -615,40 +615,31 @@ func TestHeartbeat_DefaultsWhenChannelsFull(t *testing.T) {
 		}
 	})
 
-	t.Run("cancelled channel full", func(t *testing.T) {
+	t.Run("watchCancel still interrupts when cancelled channel is full", func(t *testing.T) {
 		db := newTaskExecutionStoreTestDB(t)
 		now := time.Now().UTC()
 		insertTaskJob(t, db, task.Job{Id: "job-cancel-full", Status: "dispatching", CancelRequestedAt: &now})
-		if err := db.Create(&task.Execution{
-			JobId: "job-cancel-full", Status: "running", LeaseOwner: "owner-1",
-			LeaseUntil: &now, StartedAt: &now, CreatedAt: now, UpdatedAt: now,
-		}).Error; err != nil {
-			t.Fatalf("insert: %v", err)
-		}
 		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
 			ctx: context.Background(),
 			cfg: &config.Config{Task: &config.TaskConfig{Worker: &config.TaskWorkerConfig{
-				HeartbeatIntervalMs: 5,
-				LeaseDurationMs:     20,
+				CancelPollIntervalMs: 5,
 			}}},
 			db: db,
 		}}
 
 		runCtx, cancel := context.WithCancel(context.Background())
 		t.Cleanup(cancel)
-		stop := make(chan struct{})
-		t.Cleanup(func() { close(stop) })
 
 		cancelled := make(chan struct{}, 1)
 		cancelled <- struct{}{}
 		cancelCalled := make(chan struct{}, 1)
 
-		go store.heartbeat(runCtx, "job-cancel-full", "owner-1", stop, cancelled, func() {
+		go store.watchCancel(runCtx, "job-cancel-full", cancelled, func() {
 			select {
 			case cancelCalled <- struct{}{}:
 			default:
 			}
-		}, make(chan struct{}, 1))
+		}, store.isCancelRequested)
 
 		select {
 		case <-cancelCalled:

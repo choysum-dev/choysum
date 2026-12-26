@@ -788,7 +788,7 @@ func TestTaskExecutionStoreHeartbeatLeaseLostCancels(t *testing.T) {
 	leaseLost := make(chan struct{}, 1)
 	cancelCalled := make(chan struct{}, 1)
 
-	go store.heartbeat(ctx, "job-1", "owner-1", stop, nil, func() {
+	go store.heartbeat(ctx, "job-1", "owner-1", stop, func() {
 		ctxCancel()
 		select {
 		case cancelCalled <- struct{}{}:
@@ -808,7 +808,7 @@ func TestTaskExecutionStoreHeartbeatLeaseLostCancels(t *testing.T) {
 	}
 }
 
-func TestTaskExecutionStoreHeartbeatCancelsWhenTaskRequestsCancel(t *testing.T) {
+func TestTaskExecutionStoreHeartbeatIgnoresTaskCancel(t *testing.T) {
 	db := newTaskExecutionStoreTestDB(t)
 	now := time.Now().UTC()
 	insertTaskJob(t, db, task.Job{Id: "job-cancelled", Status: "dispatching", CancelRequestedAt: &now})
@@ -833,7 +833,7 @@ func TestTaskExecutionStoreHeartbeatCancelsWhenTaskRequestsCancel(t *testing.T) 
 		cfg: &config.Config{
 			Task: &config.TaskConfig{Worker: &config.TaskWorkerConfig{
 				HeartbeatIntervalMs: 5,
-				LeaseDurationMs:     20,
+				LeaseDurationMs:     200,
 			}},
 		},
 		db: db,
@@ -843,18 +843,75 @@ func TestTaskExecutionStoreHeartbeatCancelsWhenTaskRequestsCancel(t *testing.T) 
 	ctx, ctxCancel := context.WithCancel(runtimeScope.ctx)
 	defer ctxCancel()
 	stop := make(chan struct{})
-	defer close(stop)
-	cancelled := make(chan struct{}, 1)
 	cancelCalled := make(chan struct{}, 1)
 	leaseLost := make(chan struct{}, 1)
+	done := make(chan struct{})
 
-	go store.heartbeat(ctx, "job-cancelled", "owner-1", stop, cancelled, func() {
+	go func() {
+		store.heartbeat(ctx, "job-cancelled", "owner-1", stop, func() {
+			select {
+			case cancelCalled <- struct{}{}:
+			default:
+			}
+		}, leaseLost)
+		close(done)
+	}()
+
+	time.Sleep(40 * time.Millisecond)
+	close(stop)
+	select {
+	case <-done:
+	case <-time.After(300 * time.Millisecond):
+		t.Fatal("heartbeat did not stop")
+	}
+	select {
+	case <-cancelCalled:
+		t.Fatal("heartbeat must not cancel when the job requests cancel")
+	default:
+	}
+	select {
+	case <-leaseLost:
+		t.Fatal("did not expect lease lost while heartbeat only renews the lease")
+	default:
+	}
+
+	var rec task.Execution
+	if err := db.Where("job_id = ?", "job-cancelled").First(&rec).Error; err != nil {
+		t.Fatalf("reload execution: %v", err)
+	}
+	if rec.LeaseUntil == nil || !rec.LeaseUntil.After(now) {
+		t.Fatalf("expected heartbeat to renew lease, got %#v", rec.LeaseUntil)
+	}
+}
+
+func TestTaskExecutionStoreWatchCancelWhenTaskRequestsCancel(t *testing.T) {
+	db := newTaskExecutionStoreTestDB(t)
+	now := time.Now().UTC()
+	insertTaskJob(t, db, task.Job{Id: "job-cancelled", Status: "dispatching", CancelRequestedAt: &now})
+
+	runtimeScope := &taskWorkerTestScope{
+		ctx: context.Background(),
+		cfg: &config.Config{
+			Task: &config.TaskConfig{Worker: &config.TaskWorkerConfig{
+				CancelPollIntervalMs: 5,
+			}},
+		},
+		db: db,
+	}
+	store := taskExecutionStore{runtimeScope: runtimeScope}
+
+	ctx, ctxCancel := context.WithCancel(runtimeScope.ctx)
+	defer ctxCancel()
+	cancelled := make(chan struct{}, 1)
+	cancelCalled := make(chan struct{}, 1)
+
+	go store.watchCancel(ctx, "job-cancelled", cancelled, func() {
 		ctxCancel()
 		select {
 		case cancelCalled <- struct{}{}:
 		default:
 		}
-	}, leaseLost)
+	}, store.isCancelRequested)
 
 	select {
 	case <-cancelled:
@@ -865,11 +922,6 @@ func TestTaskExecutionStoreHeartbeatCancelsWhenTaskRequestsCancel(t *testing.T) 
 	case <-cancelCalled:
 	case <-time.After(300 * time.Millisecond):
 		t.Fatalf("expected cancel callback")
-	}
-	select {
-	case <-leaseLost:
-		t.Fatalf("did not expect lease lost when cancellation is detected on task_job")
-	default:
 	}
 }
 

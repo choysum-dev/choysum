@@ -175,6 +175,38 @@ func TestDBScheduleStoreUpdateNextRunAndDisable(t *testing.T) {
 	}
 }
 
+func TestRuntimeQueueGetReturnsCancelFields(t *testing.T) {
+	ctx := context.Background()
+	db := newContractStoreTestDB(t, "queue-get.db")
+	if err := db.AutoMigrate(&Job{}); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	now := time.Date(2026, 1, 20, 12, 0, 0, 0, time.UTC)
+	if err := db.Create(&Job{
+		Id:                "job-cancel",
+		TargetApp:         "task",
+		FullMethod:        "task.WorkerEcho/Run",
+		SchedulerUserId:   "admin",
+		TriggeredByUserId: "admin",
+		Status:            "dispatching",
+		RunAfter:          now,
+		CancelRequestedAt: &now,
+		CreatedAt:         now,
+		UpdatedAt:         now,
+	}).Error; err != nil {
+		t.Fatalf("create job: %v", err)
+	}
+
+	queue := RuntimeQueue(&contractStoreTestScope{ctx: ctx, db: db})
+	got, err := queue.Get(ctx, "job-cancel")
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if got == nil || got.Status != "dispatching" || got.CancelRequestedAt == nil || !got.CancelRequestedAt.Equal(now) {
+		t.Fatalf("Get cancel fields = %#v", got)
+	}
+}
+
 func TestDBScheduleStoreUnavailableWithoutDB(t *testing.T) {
 	store := newTaskRuntimeScheduleStore(nil)
 	if err := store.UpdateNextRun(context.Background(), "x", time.Now(), time.Now()); err == nil {

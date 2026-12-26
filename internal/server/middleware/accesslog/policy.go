@@ -25,8 +25,14 @@ type Decision struct {
 	Slow  bool
 }
 
+const (
+	refreshTokensMethod    = "auth.User/RefreshTokens"
+	setupIncompleteMessage = "initial setup is not complete"
+)
+
 // ClassifyGRPC decides whether/how to log a finished gRPC call.
-func ClassifyGRPC(opts Options, code codes.Code, duration time.Duration) Decision {
+func ClassifyGRPC(opts Options, method string, err error, duration time.Duration) Decision {
+	code := CodeFromError(err)
 	if code == codes.Canceled {
 		return Decision{}
 	}
@@ -39,7 +45,23 @@ func ClassifyGRPC(opts Options, code codes.Code, duration time.Duration) Decisio
 		}
 		return Decision{}
 	}
-	return Decision{Log: true, Level: grpcFailureLevel(code)}
+	level := grpcFailureLevel(code)
+	if isSetupPendingRefreshRefusal(method, err) {
+		level = slog.LevelInfo
+	}
+	return Decision{Log: true, Level: level}
+}
+
+func isSetupPendingRefreshRefusal(method string, err error) bool {
+	if CodeFromError(err) != codes.FailedPrecondition {
+		return false
+	}
+	method = strings.TrimPrefix(strings.TrimSpace(method), "/")
+	if method != refreshTokensMethod {
+		return false
+	}
+	st, ok := status.FromError(err)
+	return ok && st.Message() == setupIncompleteMessage
 }
 
 // ClassifyHTTP decides whether/how to log a finished HTTP call.
