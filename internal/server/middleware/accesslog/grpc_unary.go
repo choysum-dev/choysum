@@ -19,13 +19,13 @@ func UnaryInterceptor(opts Options, logger *slog.Logger) grpc.UnaryServerInterce
 		resp, err := handler(ctx, req)
 		duration := time.Since(started)
 		code := CodeFromError(err)
-		decision := ClassifyGRPC(opts, code, duration)
-		if !decision.Log {
-			return resp, err
-		}
 		method := ""
 		if info != nil {
 			method = info.FullMethod
+		}
+		decision := ClassifyGRPC(opts, method, err, duration)
+		if !decision.Log {
+			return resp, err
 		}
 		LogRequest(ctx, logger, Record{
 			Protocol: "grpc",

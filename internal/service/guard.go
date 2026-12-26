@@ -48,6 +48,9 @@ func (s *ApplicationService) guard() serviceGuard {
 
 func (g serviceGuard) authorizeUnary(ctx context.Context, runtimeScope scope.Scope, jsCtx map[string]interface{}, fullMethod string) (*jsengine.JsExecutionRouting, error) {
 	g.injectMethodMetaAndEntryPolicy(jsCtx, fullMethod)
+	if stampedInternalHostIdentity(ctx) {
+		return nil, nil
+	}
 	return g.runMethodAccess(ctx, runtimeScope, jsCtx, fullMethod, false)
 }
 

@@ -284,6 +284,54 @@ func TestUnaryInterceptorBypassesSystemAndInternalMethods(t *testing.T) {
 	}
 }
 
+func TestUnaryInterceptorPrefersBearerOnAllowlistedMethods(t *testing.T) {
+	runtimeScope := newGRPCAuthScope()
+	runtimeScope.cfg.Auth.InternalKey = "secret"
+	validated := ""
+	interceptor := NewAuthInterceptor(runtimeScope, grpcFakeAuthenticator{validateFn: func(ctx context.Context, token string, tokenType auth.TokenType, checkRevoked bool) (auth.Identity, error) {
+		validated = token
+		return grpcTestIdentity{userID: "user-1", tokenID: "tok-1", valid: true}, nil
+	}}).UnaryInterceptor()
+
+	var gotCtx context.Context
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		gotCtx = ctx
+		return "ok", nil
+	}
+
+	both := metadata.NewIncomingContext(context.Background(), metadata.Pairs(
+		internalKeyHeader, "secret",
+		"authorization", "Bearer user-token",
+	))
+	resp, err := interceptor(both, nil, &grpc.UnaryServerInfo{FullMethod: "/task.Schedule/Search"}, handler)
+	if err != nil || resp != "ok" {
+		t.Fatalf("Schedule/Search with bearer resp=%v err=%v", resp, err)
+	}
+	if validated != "user-token" {
+		t.Fatalf("validated token = %q, want user-token", validated)
+	}
+	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != "user-1" {
+		t.Fatalf("identity = %#v, want user-1", id)
+	}
+}
+
+func TestIsInternalAuthPreferredMethod(t *testing.T) {
+	cases := map[string]bool{
+		"/task.Schedule/Search":                 true,
+		"/task.Schedule/Create":                 true,
+		"/auth.TranslationTerm/GetTranslations": true,
+		"/meta.MetaModel/Search":                true,
+		"/task.TaskWorker/ExecuteJob":           true,
+		"/task.Job/GetJob":                      false,
+		"/auth.User/Login":                      false,
+	}
+	for method, want := range cases {
+		if got := IsInternalAuthPreferredMethod(method); got != want {
+			t.Fatalf("IsInternalAuthPreferredMethod(%q) = %v, want %v", method, got, want)
+		}
+	}
+}
+
 func TestUnaryInterceptorExecuteJobPrefersBearerJobToken(t *testing.T) {
 	runtimeScope := newGRPCAuthScope()
 	runtimeScope.cfg.Auth.InternalKey = "secret"

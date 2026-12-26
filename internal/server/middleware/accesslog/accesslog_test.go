@@ -83,6 +83,20 @@ func TestUnaryFailureWarn(t *testing.T) {
 	}
 }
 
+func TestUnarySetupGateFailedPreconditionInfo(t *testing.T) {
+	t.Parallel()
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	interceptor := UnaryInterceptor(Options{}, logger)
+	_, _ = interceptor(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: "/auth.User/RefreshTokens"},
+		func(context.Context, any) (any, error) {
+			return nil, status.Error(codes.FailedPrecondition, "initial setup is not complete")
+		})
+	if !strings.Contains(buf.String(), `"level":"INFO"`) {
+		t.Fatalf("expected INFO: %s", buf.String())
+	}
+}
+
 func TestUnaryNilInfoAndNilLogger(t *testing.T) {
 	t.Parallel()
 	interceptor := UnaryInterceptor(Options{Access: true}, nil)

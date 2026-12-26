@@ -17,8 +17,16 @@ import (
 
 var errTaskStoreUnavailable = errors.New("task store is unavailable")
 
+// ErrTaskStoreUnavailable is returned when the queue cannot resolve a database handle.
+var ErrTaskStoreUnavailable = errTaskStoreUnavailable
+
 var _ taskcontract.TaskQueue = (*dbTaskQueue)(nil)
 var _ taskcontract.ScheduleStore = (*dbScheduleStore)(nil)
+
+// NewTaskQueue returns the default DB-backed queue for runtimeScope.
+func NewTaskQueue(runtimeScope scope.Scope) taskcontract.TaskQueue {
+	return newTaskRuntimeQueue(runtimeScope)
+}
 
 type dbTaskQueue struct {
 	runtimeScope scope.Scope

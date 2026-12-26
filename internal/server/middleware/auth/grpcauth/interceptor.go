@@ -64,6 +64,12 @@ var internalAuthPreferredMethods = []string{
 	"meta.MetaService/*",
 }
 
+// IsInternalAuthPreferredMethod reports whether fullMethod may authenticate with
+// the host internal key or mTLS when no Bearer token is presented.
+func IsInternalAuthPreferredMethod(fullMethod string) bool {
+	return middleware.IsMethodExcluded(fullMethod, internalAuthPreferredMethods)
+}
+
 const internalKeyHeader = "x-choysum-internal-key"
 
 // NewAuthInterceptor creates a gRPC authentication interceptor.
@@ -223,12 +229,10 @@ func (i *AuthInterceptor) UnaryInterceptor() grpc.UnaryServerInterceptor {
 		}
 
 		// Internal service identity (mTLS/internal key) for selected methods.
-		// ExecuteJob still prefers a Bearer job token when one is present.
+		// A Bearer token still wins so host key presence cannot rewrite a user session.
 		if middleware.IsMethodExcluded(info.FullMethod, internalAuthPreferredMethods) {
-			if authorizeInternalCallerWithOptions(ctx, i.runtimeOpts) {
-				if !isTaskWorkerMethod(info.FullMethod) || !hasAuthorizationHeader(ctx, i.headerName) {
-					return handler(ctx, req)
-				}
+			if authorizeInternalCallerWithOptions(ctx, i.runtimeOpts) && !hasAuthorizationHeader(ctx, i.headerName) {
+				return handler(ctx, req)
 			}
 		}
 
