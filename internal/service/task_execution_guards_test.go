@@ -268,6 +268,98 @@ func TestIsCancelRequested_DBGuards(t *testing.T) {
 			t.Fatalf("throttled warn count = %d, want 1", len(handler.records))
 		}
 	})
+
+	t.Run("nil runtime scope skips warn", func(t *testing.T) {
+		resetCancelCheckWarns()
+		store := taskExecutionStore{}
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-nil-scope")
+		if cancelled || ok {
+			t.Fatalf("nil runtime scope = %v,%v", cancelled, ok)
+		}
+	})
+
+	t.Run("query canceled with the context does not warn", func(t *testing.T) {
+		resetCancelCheckWarns()
+		db, err := gorm.Open(sqlite.Open("file:task_cancel_mid_query?mode=memory&cache=shared"), &gorm.Config{})
+		if err != nil {
+			t.Fatalf("open sqlite: %v", err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		if err := db.Callback().Query().Before("gorm:query").Register("test:cancel_mid_query", func(tx *gorm.DB) {
+			cancel()
+			_ = tx.AddError(errors.New("query interrupted"))
+		}); err != nil {
+			t.Fatalf("register query callback: %v", err)
+		}
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     db,
+			logger: slog.New(handler),
+		}}
+		cancelled, ok := store.isCancelRequested(ctx, "job-cancel-mid-query")
+		if cancelled || ok {
+			t.Fatalf("mid-query cancel = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 0 {
+			t.Fatalf("mid-query cancel warn count = %d, want 0", len(handler.records))
+		}
+	})
+
+	t.Run("canceled query error does not warn", func(t *testing.T) {
+		resetCancelCheckWarns()
+		db, err := gorm.Open(sqlite.Open("file:task_cancel_query_err?mode=memory&cache=shared"), &gorm.Config{})
+		if err != nil {
+			t.Fatalf("open sqlite: %v", err)
+		}
+		if err := db.Callback().Query().Before("gorm:query").Register("test:canceled_query_err", func(tx *gorm.DB) {
+			_ = tx.AddError(context.Canceled)
+		}); err != nil {
+			t.Fatalf("register query callback: %v", err)
+		}
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     db,
+			logger: slog.New(handler),
+		}}
+		cancelled, ok := store.isCancelRequested(nil, "job-canceled-query")
+		if cancelled || ok {
+			t.Fatalf("canceled query error = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 0 {
+			t.Fatalf("canceled query error warn count = %d, want 0", len(handler.records))
+		}
+	})
+
+	t.Run("deadline query error does not warn", func(t *testing.T) {
+		resetCancelCheckWarns()
+		db, err := gorm.Open(sqlite.Open("file:task_cancel_deadline_err?mode=memory&cache=shared"), &gorm.Config{})
+		if err != nil {
+			t.Fatalf("open sqlite: %v", err)
+		}
+		if err := db.Callback().Query().Before("gorm:query").Register("test:deadline_query_err", func(tx *gorm.DB) {
+			_ = tx.AddError(context.DeadlineExceeded)
+		}); err != nil {
+			t.Fatalf("register query callback: %v", err)
+		}
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     db,
+			logger: slog.New(handler),
+		}}
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-deadline-query")
+		if cancelled || ok {
+			t.Fatalf("deadline query error = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 0 {
+			t.Fatalf("deadline query error warn count = %d, want 0", len(handler.records))
+		}
+	})
 }
 
 func TestWatchCancel_QueryFailureIsNotCancelled(t *testing.T) {
@@ -340,6 +432,20 @@ func TestCancelCheckWarnThrottle_CapsMapSize(t *testing.T) {
 	}
 	if got := len(throttle.last); got != cancelCheckWarnMaxEntries {
 		t.Fatalf("throttle map size = %d, want %d", got, cancelCheckWarnMaxEntries)
+	}
+}
+
+func TestCancelCheckWarnThrottle_InitializesAndDropsExpired(t *testing.T) {
+	var throttle cancelCheckWarnThrottle
+	now := time.Now()
+	if !throttle.allow("job-expire", now) {
+		t.Fatal("expected first warn after initializing the throttle map")
+	}
+	if throttle.allow("job-expire", now.Add(time.Second)) {
+		t.Fatal("expected throttle to suppress a repeat warn inside the interval")
+	}
+	if !throttle.allow("job-expire", now.Add(cancelCheckWarnInterval)) {
+		t.Fatal("expected expired throttle entry to allow another warn")
 	}
 }
 
