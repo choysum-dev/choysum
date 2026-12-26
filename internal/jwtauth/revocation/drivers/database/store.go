@@ -78,7 +78,7 @@ type revokedTokenRecord struct {
 	DeletedAt        gorm.DeletedAt `gorm:"column:deleted_at;index"`
 	UserID           string         `gorm:"column:user_id;type:char(20);index"`
 	TokenID          string         `gorm:"column:token_id;type:varchar(36);not null;uniqueIndex"`
-	TokenType        string         `gorm:"column:token_type;type:varchar(10);not null;index"`
+	TokenType        string         `gorm:"column:token_type;type:varchar(16);not null;index"`
 	Revoked          bool           `gorm:"column:revoked;index"`
 	RevokedAt        time.Time      `gorm:"column:revoked_at;index"`
 	RevocationReason string         `gorm:"column:revocation_reason;type:varchar(255)"`
