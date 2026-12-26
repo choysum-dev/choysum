@@ -15,7 +15,6 @@ import (
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/rs/xid"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/metadata"
 )
 
 func TestTaskWorkerAdapterAppliesSystemPolicyForChoybotScheduler(t *testing.T) {
@@ -32,10 +31,11 @@ func TestTaskWorkerAdapterAppliesSystemPolicyForChoybotScheduler(t *testing.T) {
 	}
 
 	cfg := &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()}
+	cfg.Auth.Enabled = false
 	cfg.Auth.InternalKey = "secret"
 	runtimeScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: db}
 	svc := &ApplicationService{name: "task", runtimeScope: runtimeScope}
-	ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+	ctx := executeJobTokenContext("job-system-policy", "task.Job/GetJob", systemID, systemID, 1)
 
 	resp, err := svc.taskWorkerAdapter().unaryHandler()(ctx, buildTaskWorkerReqMsg(t, "task", map[string]any{
 		"job_id":               "job-system-policy",
@@ -56,7 +56,7 @@ func TestTaskWorkerAdapterAppliesSystemPolicyForChoybotScheduler(t *testing.T) {
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	interceptor := accesslog.UnaryInterceptor(accesslog.Options{Access: true}, logger)
-	_, err = interceptor(ctx, buildTaskWorkerReqMsg(t, "task", map[string]any{
+	_, err = interceptor(executeJobTokenContext("job-system-policy-log", "task.Job/GetJob", systemID, systemID, 1), buildTaskWorkerReqMsg(t, "task", map[string]any{
 		"job_id":               "job-system-policy-log",
 		"attempt":              1,
 		"full_method":          "task.Job/GetJob",

@@ -79,8 +79,6 @@ type Dispatcher struct {
 	readyQ     []Job
 }
 
-const internalKeyHeader = "x-choysum-internal-key"
-
 type unauthenticatedError struct {
 	err error
 }
@@ -694,9 +692,49 @@ func (d *Dispatcher) failJob(db *gorm.DB, job *Job, errObj any, result any) {
 		ResultHash:      resultSan.Hash,
 		ResultTruncated: resultSan.Truncated,
 	}); err == nil {
+		d.logJobFailure(job, errObj)
 		d.failModuleOpIfJobFailed(ctx, job, errObj)
 		d.publishModuleOpChanged(job, "task.Dispatcher.failJob")
 	}
+}
+
+func (d *Dispatcher) logJobFailure(job *Job, errObj any) {
+	if d == nil || d.runtimeScope == nil || d.runtimeScope.Logger() == nil || job == nil {
+		return
+	}
+	message, grpcCode, reason := jobFailureLogFields(errObj)
+	d.runtimeScope.Logger().Warn("task job failed",
+		"job_id", job.Id,
+		"target_app", job.TargetApp,
+		"full_method", job.FullMethod,
+		"attempt", job.Attempt,
+		"status", "failed",
+		"grpc_code", grpcCode,
+		"message", message,
+		"reason", reason,
+		"scheduler_user_id", job.SchedulerUserId,
+		"triggered_by_user_id", job.TriggeredByUserId,
+	)
+}
+
+func jobFailureLogFields(errObj any) (message string, grpcCode any, reason string) {
+	switch typed := errObj.(type) {
+	case map[string]any:
+		message = strings.TrimSpace(fmt.Sprintf("%v", typed["message"]))
+		if message == "<nil>" {
+			message = ""
+		}
+		grpcCode = typed["grpc_code"]
+		if details, ok := typed["details"].(map[string]any); ok {
+			reason = strings.TrimSpace(fmt.Sprintf("%v", details["reason"]))
+			if reason == "<nil>" {
+				reason = ""
+			}
+		}
+	case string:
+		message = strings.TrimSpace(typed)
+	}
+	return message, grpcCode, reason
 }
 
 func (d *Dispatcher) retryJob(db *gorm.DB, job *Job, retryAfterMs int64, errObj any, source string) {
@@ -851,11 +889,6 @@ func (d *Dispatcher) callExecuteJob(ctx context.Context, job *Job, token string)
 	}
 
 	mdOut := metadata.Pairs("authorization", "Bearer "+token)
-	opts := d.resolvedRuntimeOptions()
-	key := strings.TrimSpace(opts.authInternalKey)
-	if key != "" {
-		mdOut.Set(internalKeyHeader, key)
-	}
 	ctx = metadata.NewOutgoingContext(ctx, mdOut)
 	conn, err := d.dialer(ctx, job.TargetApp+".TaskWorker")
 	if err != nil {
