@@ -193,7 +193,7 @@ def collect_toolchain(repo_root: pathlib.Path) -> dict[str, dict[str, str]]:
     for source, rel in TOOLCHAIN_MANIFESTS:
         path = repo_root / rel
         if not path.is_file():
-            continue
+            raise FileNotFoundError(f"{rel}: toolchain manifest is missing")
         data = load_json(path)
         if not isinstance(data, dict):
             raise ValueError(f"{rel}: package.json must be an object")
@@ -612,10 +612,41 @@ def scan_upgrades(
             consumers[f"toolchain:{source}"] = raw
         highest = current_ceiling(consumers)
         if highest is not None and target_ver.as_tuple() < highest.as_tuple():
-            skipped.append(
-                f"{package}: target {target} is below current pin {highest}"
+            if not security:
+                skipped.append(
+                    f"{package}: target {target} is below current pin {highest}"
+                )
+                continue
+            start = next(
+                (
+                    item
+                    for item in stables
+                    if (parsed := parse_version(item)) is not None
+                    and parsed.as_tuple() >= highest.as_tuple()
+                ),
+                None,
             )
-            continue
+            cleaned = (
+                first_clean_target(
+                    package,
+                    start,
+                    latest,
+                    stables,
+                    spec.version,
+                    latest_vulns,
+                    fetch_osv,
+                )
+                if start is not None
+                else None
+            )
+            if cleaned is None:
+                skipped.append(
+                    f"{package}: target {target} is below current pin {highest}"
+                )
+                continue
+            target = cleaned
+            target_ver = parse_version(target)
+            assert target_ver is not None
         major = target_ver.major != spec.version.major or (
             spec.version.major == 0 and target_ver.minor != spec.version.minor
         )
