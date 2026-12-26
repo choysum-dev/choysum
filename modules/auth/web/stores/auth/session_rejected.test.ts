@@ -44,7 +44,10 @@ test('isSessionRejectedError: keeps ordinary Browse failures', () => {
 });
 
 test('isSessionRejectedError: duck-typed code and unauthenticated status prefix', () => {
-  expect(isSessionRejectedError({ code: Code.Unauthenticated })).toBe(true);
+  expect(isSessionRejectedError({ code: Code.Unauthenticated })).toBe(false);
+  const coded = new Error('denied') as Error & { code?: number };
+  coded.code = Code.Unauthenticated;
+  expect(isSessionRejectedError(coded)).toBe(true);
   expect(isSessionRejectedError(new Error('[unauthenticated] invalid token'))).toBe(true);
   expect(isSessionRejectedError(new Error('proxy [unauthenticated] upstream'))).toBe(false);
   expect(isSessionRejectedError('[unauthenticated] invalid token')).toBe(false);

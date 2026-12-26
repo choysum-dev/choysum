@@ -608,14 +608,17 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
     // Build a single refresh flow and share it across concurrent callers.
     refreshInFlight = (async (): Promise<RefreshResult> => {
       const refreshTokenUsed = state.tokens.value!.refreshToken;
+      const startedEpoch = sessionEpoch;
       // Track the pair this refresh installs so our own write is not treated as
       // a superseding writer when a later step (identity / permission load) fails.
       let installedRefreshToken: string | null = null;
       const isSupersededByOther = () => {
-        const current = state.tokens.value?.refreshToken;
-        if (!current) return false;
+        if (sessionEpoch !== startedEpoch) return true;
+        // Logout clears tokens; a missing pair is not this refresh's to restore.
+        if (!state.tokens.value) return true;
+        const current = String(state.tokens.value.refreshToken ?? '');
         if (installedRefreshToken !== null) return current !== installedRefreshToken;
-        return current !== refreshTokenUsed;
+        return current !== String(refreshTokenUsed ?? '');
       };
       try {
         const prevIdentity = state.identity.value || null;
@@ -625,15 +628,15 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
         });
 
         if (!response || !response.accessToken) {
-          if (isSupersededByOther() && state.tokens.value) {
-            return state.tokens.value as RefreshResult;
+          if (isSupersededByOther()) {
+            return (state.tokens.value || {}) as RefreshResult;
           }
           throw newAuthError({ code: AuthErrCode.REFRESH_FAILED, message: _t('RefreshTokens returned an invalid response') });
         }
 
         // Discard late refresh results after another writer replaced the session.
         if (isSupersededByOther()) {
-          return state.tokens.value as RefreshResult;
+          return (state.tokens.value || {}) as RefreshResult;
         }
 
         // Persist the refreshed token pair and identity.
@@ -654,17 +657,30 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
         const permChanged = typeof nextPermV === 'number' && nextPermV !== prevPermV;
 
         if ((loadUserAfterRefresh || userChanged) && state.identity.value?.userId) {
-          await loadUser(true);
+          try {
+            await loadUser(true);
+          } catch (error) {
+            // Token refresh already succeeded; a transient profile failure keeps the session.
+            if (isSessionRejectedError(error) || isAuthError(error, AuthErrCode.IDENTITY_EXTRACTION_FAILED)) {
+              throw error;
+            }
+          }
         }
         if (permChanged && state.identity.value?.userId) {
-          await loadPermissionState(true);
+          try {
+            await loadPermissionState(true);
+          } catch (error) {
+            if (isSessionRejectedError(error)) {
+              throw error;
+            }
+          }
         }
 
         return response;
       } catch (error) {
         // Keep the current session only when another writer replaced our pair.
-        if (isSupersededByOther() && state.tokens.value) {
-          return state.tokens.value as RefreshResult;
+        if (isSupersededByOther()) {
+          return (state.tokens.value || {}) as RefreshResult;
         }
         // Drop local auth state on unrecoverable refresh failures that still own the session.
         clearAuth();
@@ -918,7 +934,11 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
       // A login or logout during refresh owns the store; do not adopt its pair.
       if (sessionEpoch !== ownedEpoch) return false;
       ownedRefresh = String(state.tokens.value?.refreshToken || '');
-      return !!ownedRefresh;
+      if (!ownedRefresh) {
+        clearAuth();
+        return false;
+      }
+      return true;
     };
     try {
       let identityOk = restoreIdentity();

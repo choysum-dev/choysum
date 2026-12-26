@@ -80,7 +80,7 @@ export function useMessagePanelInboxTips(
         } catch {
           // Fallback failures still retry the stream when the panel stays active.
         } finally {
-          fallbackInFlight = false;
+          if (generation === activationGeneration) fallbackInFlight = false;
         }
         if (!active || generation !== activationGeneration) return;
         void startTips();
@@ -157,6 +157,7 @@ export function useMessagePanelInboxTips(
     activationGeneration += 1;
     active = false;
     lost = false;
+    fallbackInFlight = false;
     stopTips();
   }
 

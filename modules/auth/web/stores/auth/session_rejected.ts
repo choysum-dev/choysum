@@ -19,7 +19,7 @@ export function isSessionRejectedError(error: unknown): boolean {
       return true;
     }
     const code = (current as { code?: unknown }).code;
-    if (code === Code.Unauthenticated) {
+    if (current instanceof Error && code === Code.Unauthenticated) {
       return true;
     }
     // Connect/gRPC-web sometimes surfaces Unauthenticated only as this status prefix.

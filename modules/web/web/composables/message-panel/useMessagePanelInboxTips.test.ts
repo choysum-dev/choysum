@@ -244,6 +244,51 @@ describe('useMessagePanelInboxTips', () => {
     }
   });
 
+  test('lets a later activation poll while a stale fallback is still running', async () => {
+    let calls = 0;
+    let fallbackCalls = 0;
+    onTips.mockImplementation(async () => {
+      calls += 1;
+      if (calls === 1 || calls === 2) return;
+      await new Promise<void>(() => undefined);
+    });
+    let release: (() => void) | undefined;
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useMessagePanelInboxTips(
+          {
+            onTip: async () => undefined,
+            onFallback: async () => {
+              fallbackCalls += 1;
+              if (fallbackCalls === 1) {
+                await new Promise<void>(resolve => {
+                  release = resolve;
+                });
+              }
+            },
+          },
+          tipDeps()
+        )
+      );
+      tips?.activate();
+      await flushPromises();
+      await sleep(POLL_MS + 20);
+      expect(fallbackCalls).toBe(1);
+      tips?.deactivate();
+      tips?.activate();
+      await flushPromises();
+      await sleep(POLL_MS + 20);
+      expect(fallbackCalls).toBe(2);
+      release?.();
+      await flushPromises();
+      expect(tips?.isActive?.()).toBe(true);
+    } finally {
+      release?.();
+      scope.stop();
+    }
+  });
+
   test('retries the stream after a fallback handler throws', async () => {
     let calls = 0;
     onTips.mockImplementation(async () => {

@@ -1717,6 +1717,266 @@ test('refreshToken: failure after this refresh installs tokens still clears auth
   expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
 });
 
+test('refreshToken: discards a late RefreshTokens result after logout', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh-before',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockHelpers.resetAuthState = () => {
+    mockHelpers._recorders.resetAuthState.calls.push({ args: [] });
+    mockState.tokens.value = null;
+    mockState.identity.value = null;
+    mockState.currentUser.value = null;
+  };
+
+  let resolveRefresh: (value: unknown) => void = () => {};
+  const refreshDeferred = new Promise(resolve => {
+    resolveRefresh = resolve;
+  });
+  mockState._recorders.RefreshTokens.returnValue(refreshDeferred);
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+  const refreshPromise = actions.refreshToken(false);
+  actions.clearAuth();
+
+  resolveRefresh({
+    accessToken: 'stale-access',
+    refreshToken: 'stale-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+
+  await refreshPromise;
+  expect(mockState.tokens.value).toBe(null);
+  expect(mockHelpers._recorders.updateTokenIdentity.calls.length).toBe(0);
+});
+
+test('refreshToken: late refresh failure after logout does not reinstall tokens', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh-before',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockHelpers.resetAuthState = () => {
+    mockHelpers._recorders.resetAuthState.calls.push({ args: [] });
+    mockState.tokens.value = null;
+    mockState.identity.value = null;
+    mockState.currentUser.value = null;
+  };
+
+  let rejectRefresh: (reason: unknown) => void = () => {};
+  const refreshDeferred = new Promise((_resolve, reject) => {
+    rejectRefresh = reject;
+  });
+  mockState._recorders.RefreshTokens.returnValue(refreshDeferred);
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+  const refreshPromise = actions.refreshToken(false);
+  actions.clearAuth();
+  rejectRefresh(new Error('refresh aborted'));
+
+  await refreshPromise;
+  expect(mockState.tokens.value).toBe(null);
+});
+
+test('refreshToken: keeps the refreshed session when profile Browse is temporarily down', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh-before',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.identity.value = {
+    userId: 'usr_1',
+    metadata: { userVersion: 1, permStateVersion: 1 },
+  } as any;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: 'usr_1',
+      metadata: { userVersion: 2, permStateVersion: 1 },
+    } as any;
+    return true;
+  };
+  mockState._recorders.RefreshTokens.resolve({
+    accessToken: 'refreshed-access',
+    refreshToken: 'refreshed-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+  mockState._recorders.Browse.reject(new Error('browse down'));
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  const result = await actions.refreshToken(false);
+  expect(result.refreshToken).toBe('refreshed-refresh');
+  expect(mockState.tokens.value?.refreshToken).toBe('refreshed-refresh');
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBe(0);
+});
+
+test('refreshToken: clears auth when profile Browse is Unauthenticated after refresh', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh-before',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.identity.value = {
+    userId: 'usr_1',
+    metadata: { userVersion: 1, permStateVersion: 1 },
+  } as any;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: 'usr_1',
+      metadata: { userVersion: 2, permStateVersion: 1 },
+    } as any;
+    return true;
+  };
+  mockState._recorders.RefreshTokens.resolve({
+    accessToken: 'refreshed-access',
+    refreshToken: 'refreshed-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+  mockState._recorders.Browse.reject(
+    new ChoysumError({
+      domain: 'api',
+      code: 'UNKNOWN',
+      message: '[unauthenticated] invalid token',
+    }).withGrpcCode(GrpcCode.Unauthenticated)
+  );
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  let caught: unknown;
+  try {
+    await actions.refreshToken(false);
+  } catch (err) {
+    caught = err;
+  }
+  expect(Boolean(caught)).toBe(true);
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
+});
+
+test('refreshToken: keeps the refreshed session when permission load is temporarily down', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh-before',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.identity.value = {
+    userId: 'usr_1',
+    metadata: {
+      userVersion: 1,
+      permStateVersion: 1,
+      activeCompanyId: 'cmp_a',
+      enabledCompanyIds: ['cmp_a'],
+    },
+  } as any;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: 'usr_1',
+      metadata: {
+        userVersion: 1,
+        permStateVersion: 2,
+        activeCompanyId: 'cmp_a',
+        enabledCompanyIds: ['cmp_a'],
+      },
+    } as any;
+    return true;
+  };
+  mockState._recorders.RefreshTokens.resolve({
+    accessToken: 'refreshed-access',
+    refreshToken: 'refreshed-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+  mockState._recorders.GetPermissionState.reject(new Error('permission down'));
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  const result = await actions.refreshToken(false);
+  expect(result.refreshToken).toBe('refreshed-refresh');
+  expect(mockState.tokens.value?.refreshToken).toBe('refreshed-refresh');
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBe(0);
+});
+
+test('refreshToken: clears auth when permission load is Unauthenticated after refresh', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh-before',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.identity.value = {
+    userId: 'usr_1',
+    metadata: {
+      userVersion: 1,
+      permStateVersion: 1,
+      activeCompanyId: 'cmp_a',
+      enabledCompanyIds: ['cmp_a'],
+    },
+  } as any;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: 'usr_1',
+      metadata: {
+        userVersion: 1,
+        permStateVersion: 2,
+        activeCompanyId: 'cmp_a',
+        enabledCompanyIds: ['cmp_a'],
+      },
+    } as any;
+    return true;
+  };
+  mockState._recorders.RefreshTokens.resolve({
+    accessToken: 'refreshed-access',
+    refreshToken: 'refreshed-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+  mockState._recorders.GetPermissionState.reject(
+    new ChoysumError({
+      domain: 'api',
+      code: 'UNKNOWN',
+      message: '[unauthenticated] invalid token',
+    }).withGrpcCode(GrpcCode.Unauthenticated)
+  );
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  let caught: unknown;
+  try {
+    await actions.refreshToken(false);
+  } catch (err) {
+    caught = err;
+  }
+  expect(Boolean(caught)).toBe(true);
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
+});
+
 test('logout: sends the logout envelope', async () => {
   const mockState = buildMockState();
   const mockHelpers = buildMockHelpers();
@@ -2310,6 +2570,120 @@ test('revalidateSession: refreshes a near-expiry token and keeps a live session'
   expect(mockState._recorders.RefreshTokens.calls.length).toBe(1);
   expect(mockState.tokens.value?.accessToken).toBe('access-2');
   expect(mockHelpers._recorders.resetAuthState.calls.length).toBe(0);
+});
+
+test('revalidateSession: keeps the session when refresh profile Browse is temporarily down', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 1000,
+  };
+  mockState.shouldRefreshToken.value = true;
+  mockState.identity.value = {
+    userId: 'usr_1',
+    metadata: { userVersion: 1, permStateVersion: 1 },
+  } as any;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: 'usr_1',
+      metadata: { userVersion: 2, permStateVersion: 1 },
+    } as any;
+    return true;
+  };
+  mockState._recorders.RefreshTokens.resolve({
+    accessToken: 'access-2',
+    refreshToken: 'refresh-2',
+    expiresAt: Date.now() + 3600_000,
+  });
+  mockState._recorders.Browse.reject(new Error('browse down'));
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  expect(await actions.revalidateSession()).toBe(true);
+  expect(mockState.tokens.value?.refreshToken).toBe('refresh-2');
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBe(0);
+});
+
+test('revalidateSession: drops the session when refresh returns no refresh token', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 1000,
+  };
+  mockState.shouldRefreshToken.value = true;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = { userId: 'usr_1', tokenId: 'tok_1' } as any;
+    return true;
+  };
+  mockHelpers.resetAuthState = () => {
+    mockHelpers._recorders.resetAuthState.calls.push({ args: [] });
+    mockState.tokens.value = null;
+    mockState.identity.value = null;
+    mockState.currentUser.value = null;
+  };
+  mockState._recorders.RefreshTokens.resolve({
+    accessToken: 'access-2',
+    refreshToken: '',
+    expiresAt: Date.now() + 3600_000,
+  });
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  expect(await actions.revalidateSession()).toBe(false);
+  expect(mockState.tokens.value).toBe(null);
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
+});
+
+test('revalidateSession: does not restore tokens after logout during refresh', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 1000,
+  };
+  mockState.shouldRefreshToken.value = true;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = { userId: 'usr_1', tokenId: 'tok_1' } as any;
+    return true;
+  };
+  mockHelpers.resetAuthState = () => {
+    mockHelpers._recorders.resetAuthState.calls.push({ args: [] });
+    mockState.tokens.value = null;
+    mockState.identity.value = null;
+    mockState.currentUser.value = null;
+  };
+
+  let resolveRefresh: (value: unknown) => void = () => {};
+  const refreshDeferred = new Promise(resolve => {
+    resolveRefresh = resolve;
+  });
+  mockState._recorders.RefreshTokens.returnValue(refreshDeferred);
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+  const probe = actions.revalidateSession();
+  actions.clearAuth();
+  resolveRefresh({
+    accessToken: 'stale-access',
+    refreshToken: 'stale-refresh',
+    expiresAt: Date.now() + 3600_000,
+  });
+
+  expect(await probe).toBe(false);
+  expect(mockState.tokens.value).toBe(null);
 });
 
 test('revalidateSession: does not clear a newer login after a stale Browse rejection', async () => {
