@@ -234,44 +234,112 @@ func TestIdentityHelpersCoverBlankDuplicateAndInvalidTimezone(t *testing.T) {
 	}
 
 	runtimeScope := newCompanyDBScope(t)
-	if lookupLanguageCode(runtimeScope.Session(), "missing") != "" {
-		t.Fatal("missing language")
+	if code, err := lookupLanguageCode(runtimeScope.Session(), "missing"); err != nil || code != "" {
+		t.Fatal("missing language table")
+	}
+	missingLangRow := newCompanyDBScope(t)
+	if err := missingLangRow.db.Exec(`CREATE TABLE base_language (id TEXT PRIMARY KEY, code TEXT, is_active BOOLEAN)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if code, err := lookupLanguageCode(missingLangRow.Session(), "missing"); err != nil || code != "" {
+		t.Fatal("missing language row")
 	}
 	brokenLang := newCompanyDBScope(t)
 	if err := brokenLang.db.Exec(`CREATE TABLE base_language (id TEXT PRIMARY KEY)`).Error; err != nil {
 		t.Fatal(err)
 	}
-	if lookupLanguageCode(brokenLang.Session(), "lang-1") != "" {
-		t.Fatal("broken language table")
+	if code, err := lookupLanguageCode(brokenLang.Session(), "lang-1"); err == nil || code != "" {
+		t.Fatalf("broken language table = %q %v", code, err)
 	}
-	if lookupCompanyTimezone(runtimeScope.Session(), "co-1") != "" {
+	failLangScope := newCompanyDBScope(t)
+	if err := failLangScope.db.Exec(`CREATE TABLE base_language (id TEXT PRIMARY KEY, code TEXT, is_active BOOLEAN)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	const failLangRead = "fail-language-code-read"
+	if err := failLangScope.db.Callback().Query().Before("gorm:query").Register(failLangRead, func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == "base_language" {
+			_ = tx.AddError(errors.New("language db down"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = failLangScope.db.Callback().Query().Remove(failLangRead)
+	})
+	if code, err := lookupLanguageCode(failLangScope.Session(), "lang-1"); err == nil || code != "" {
+		t.Fatalf("language read error = %q %v", code, err)
+	}
+	if tz, err := lookupCompanyTimezone(runtimeScope.Session(), "co-1"); err != nil || tz != "" {
 		t.Fatal("missing company table")
 	}
-	if lookupPermStateVersion(runtimeScope.Session(), "u1") != 0 {
+	if ver, err := lookupPermStateVersion(runtimeScope.Session(), "u1"); err != nil || ver != 0 {
 		t.Fatal("missing role table")
 	}
 	if err := runtimeScope.db.Exec(`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT)`).Error; err != nil {
 		t.Fatal(err)
 	}
-	if lookupPermStateVersion(runtimeScope.Session(), "u1") != 0 {
+	if ver, err := lookupPermStateVersion(runtimeScope.Session(), "u1"); err != nil || ver != 0 {
 		t.Fatal("missing updated_at")
 	}
 	if err := runtimeScope.db.Exec(`CREATE TABLE base_company (id TEXT PRIMARY KEY)`).Error; err != nil {
 		t.Fatal(err)
 	}
-	if lookupCompanyTimezone(runtimeScope.Session(), "co-1") != "" {
+	if tz, err := lookupCompanyTimezone(runtimeScope.Session(), "co-1"); err != nil || tz != "" {
 		t.Fatal("missing timezone column")
 	}
 	if err := runtimeScope.db.Exec(`ALTER TABLE base_company ADD COLUMN timezone TEXT`).Error; err != nil {
 		t.Fatal(err)
 	}
-	if lookupCompanyTimezone(runtimeScope.Session(), "missing") != "" {
+	if tz, err := lookupCompanyTimezone(runtimeScope.Session(), "missing"); err != nil || tz != "" {
 		t.Fatal("missing company row")
 	}
 	if err := runtimeScope.db.Exec(`INSERT INTO base_company (id, timezone) VALUES (?, ?)`, "co-bad", "Not/A_Zone").Error; err != nil {
 		t.Fatal(err)
 	}
-	if lookupCompanyTimezone(runtimeScope.Session(), "co-bad") != "" {
+	if tz, err := lookupCompanyTimezone(runtimeScope.Session(), "co-bad"); err != nil || tz != "" {
 		t.Fatal("invalid company timezone")
+	}
+
+	brokenCompany := newCompanyDBScope(t)
+	if err := brokenCompany.db.Exec(`CREATE TABLE base_company (id TEXT PRIMARY KEY, timezone TEXT)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	const failCompanyTz = "fail-company-tz-read"
+	if err := brokenCompany.db.Callback().Query().Before("gorm:query").Register(failCompanyTz, func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == "base_company" {
+			_ = tx.AddError(errors.New("company tz db down"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = brokenCompany.db.Callback().Query().Remove(failCompanyTz)
+	})
+	if tz, err := lookupCompanyTimezone(brokenCompany.Session(), "co-1"); err == nil || tz != "" {
+		t.Fatalf("company timezone read error = %q %v", tz, err)
+	}
+
+	brokenPerm := newCompanyDBScope(t)
+	if err := brokenPerm.db.Exec(`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT, updated_at DATETIME)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	const failPerm = "fail-perm-state-read"
+	failPermRead := func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == "auth_user_role" {
+			_ = tx.AddError(errors.New("perm db down"))
+		}
+	}
+	if err := brokenPerm.db.Callback().Query().Before("gorm:query").Register(failPerm, failPermRead); err != nil {
+		t.Fatal(err)
+	}
+	if err := brokenPerm.db.Callback().Row().Before("gorm:row").Register(failPerm, failPermRead); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = brokenPerm.db.Callback().Query().Remove(failPerm)
+		_ = brokenPerm.db.Callback().Row().Remove(failPerm)
+	})
+	if ver, err := lookupPermStateVersion(brokenPerm.Session(), "u1"); err == nil || ver != 0 {
+		t.Fatalf("perm state read error = %d %v", ver, err)
 	}
 }

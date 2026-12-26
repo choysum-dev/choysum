@@ -95,16 +95,28 @@ func lookupUserIdentitySnapshot(session *scope.Session, userID string) (UserIden
 	if tz, ok := normalizeIANATimezone(row.Timezone); ok {
 		snap.Timezone = tz
 	}
-	if lang := lookupLanguageCode(session, row.LanguageID); lang != "" {
+	lang, err := lookupLanguageCode(session, row.LanguageID)
+	if err != nil {
+		return UserIdentitySnapshot{}, err
+	}
+	if lang != "" {
 		snap.Language = lang
 	}
-	if tz := lookupCompanyTimezone(session, active); tz != "" {
+	tz, err := lookupCompanyTimezone(session, active)
+	if err != nil {
+		return UserIdentitySnapshot{}, err
+	}
+	if tz != "" {
 		snap.CompanyTimezone = tz
 	}
 	if row.UpdatedAt != nil && !row.UpdatedAt.IsZero() {
 		snap.UserVersion = row.UpdatedAt.UnixMilli()
 	}
-	snap.PermStateVersion = lookupPermStateVersion(session, userID)
+	perm, err := lookupPermStateVersion(session, userID)
+	if err != nil {
+		return UserIdentitySnapshot{}, err
+	}
+	snap.PermStateVersion = perm
 	return snap, nil
 }
 
@@ -308,10 +320,10 @@ func computeTokenCompanyScope(allowed []string, storedActive string, storedEnabl
 	return active, enabled
 }
 
-func lookupLanguageCode(session *scope.Session, languageID string) string {
+func lookupLanguageCode(session *scope.Session, languageID string) (string, error) {
 	languageID = strings.TrimSpace(languageID)
 	if languageID == "" || session == nil || !session.Migrator().HasTable(baseLanguageTable) {
-		return ""
+		return "", nil
 	}
 	q := session.Table(baseLanguageTable).Select("code", "is_active").Where("id = ?", languageID)
 	var row struct {
@@ -319,21 +331,24 @@ func lookupLanguageCode(session *scope.Session, languageID string) string {
 		IsActive *bool  `gorm:"column:is_active"`
 	}
 	if err := q.Take(&row).Error; err != nil {
-		return ""
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return "", nil
+		}
+		return "", err
 	}
 	if row.IsActive != nil && !*row.IsActive {
-		return ""
+		return "", nil
 	}
-	return strings.TrimSpace(row.Code)
+	return strings.TrimSpace(row.Code), nil
 }
 
-func lookupCompanyTimezone(session *scope.Session, companyID string) string {
+func lookupCompanyTimezone(session *scope.Session, companyID string) (string, error) {
 	companyID = strings.TrimSpace(companyID)
 	if companyID == "" || session == nil || !session.Migrator().HasTable(baseCompanyTable) {
-		return ""
+		return "", nil
 	}
 	if !session.Migrator().HasColumn(baseCompanyTable, "timezone") {
-		return ""
+		return "", nil
 	}
 	var tz string
 	q := session.Table(baseCompanyTable).Select("timezone").Where("id = ?", companyID)
@@ -341,31 +356,37 @@ func lookupCompanyTimezone(session *scope.Session, companyID string) string {
 		q = q.Where("deleted_at IS NULL")
 	}
 	if err := q.Take(&tz).Error; err != nil {
-		return ""
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return "", nil
+		}
+		return "", err
 	}
 	normalized, ok := normalizeIANATimezone(tz)
 	if !ok {
-		return ""
+		return "", nil
 	}
-	return normalized
+	return normalized, nil
 }
 
-func lookupPermStateVersion(session *scope.Session, userID string) int64 {
+func lookupPermStateVersion(session *scope.Session, userID string) (int64, error) {
 	if session == nil || !session.Migrator().HasTable(authUserRoleTable) {
-		return 0
+		return 0, nil
 	}
 	if !session.Migrator().HasColumn(authUserRoleTable, "updated_at") {
-		return 0
+		return 0, nil
 	}
 	var maxUpdated sql.NullString
 	q := session.Table(authUserRoleTable).Select("MAX(updated_at)").Where("user_id = ?", userID)
 	if session.Migrator().HasColumn(authUserRoleTable, "deleted_at") {
 		q = q.Where("deleted_at IS NULL")
 	}
-	if err := q.Scan(&maxUpdated).Error; err != nil || !maxUpdated.Valid {
-		return 0
+	if err := q.Scan(&maxUpdated).Error; err != nil {
+		return 0, err
 	}
-	return unixMilliFromTimestamp(maxUpdated.String)
+	if !maxUpdated.Valid {
+		return 0, nil
+	}
+	return unixMilliFromTimestamp(maxUpdated.String), nil
 }
 
 func unixMilliFromTimestamp(value string) int64 {

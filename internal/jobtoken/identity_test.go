@@ -195,7 +195,8 @@ func TestIssueTaskJobTokenRetriesGrantReadError(t *testing.T) {
 		_ = runtimeScope.db.Callback().Query().Remove(failGrant)
 	})
 
-	handler := NewService(runtimeScope, &fakeAuthenticator{issueToken: "issued", issueExp: 1}).unaryHandler(methodDesc)
+	authn := &fakeAuthenticator{issueToken: "issued", issueExp: 1}
+	handler := NewService(runtimeScope, authn).unaryHandler(methodDesc)
 	req := dynamicpb.NewMessage(methodDesc.Input())
 	if err := converter.MapToMessage(map[string]interface{}{
 		"job_id":               "job-grant-read-error",
@@ -212,8 +213,170 @@ func TestIssueTaskJobTokenRetriesGrantReadError(t *testing.T) {
 	if status.Code(err) != codes.Unavailable {
 		t.Fatalf("grant read error = %v", err)
 	}
+	if authn.lastUserID != "" {
+		t.Fatalf("grant read error must not issue a token, lastUserID=%q", authn.lastUserID)
+	}
 	if LookupUserIdentitySnapshot(runtimeScope, "u-live").Found {
-		t.Fatal("grant read error should not stamp a snapshot")
+		t.Fatal("grant read error should yield an empty lookup snapshot")
+	}
+}
+
+func TestIssueTaskJobTokenRetriesCompanyTimezoneReadError(t *testing.T) {
+	methodDesc, err := MethodDesc()
+	if err != nil {
+		t.Fatalf("MethodDesc: %v", err)
+	}
+	runtimeScope := newCompanyDBScope(t)
+	if err := runtimeScope.db.Exec(`ALTER TABLE auth_user ADD COLUMN language_id TEXT`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`ALTER TABLE auth_user ADD COLUMN timezone TEXT`).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range []string{
+		`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT, role_id TEXT, grant_all_companies BOOLEAN, grant_company_id TEXT, deleted_at DATETIME, updated_at DATETIME)`,
+		`CREATE TABLE auth_role (id TEXT PRIMARY KEY, code TEXT, deleted_at DATETIME)`,
+		`CREATE TABLE base_company (id TEXT PRIMARY KEY, timezone TEXT, is_active BOOLEAN, deleted_at DATETIME)`,
+		`CREATE TABLE base_language (id TEXT PRIMARY KEY, code TEXT, is_active BOOLEAN)`,
+	} {
+		if err := runtimeScope.db.Exec(stmt).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := runtimeScope.db.Exec(
+		`INSERT INTO auth_user (id, company_id, active_company_id, enabled_company_ids, language_id, timezone) VALUES (?, ?, ?, ?, ?, ?)`,
+		"u-live", "co-1", "co-1", `["co-1"]`, "lang-1", "UTC",
+	).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO base_company (id, timezone, is_active) VALUES (?, ?, ?)`, "co-1", "Asia/Shanghai", true).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO base_language (id, code, is_active) VALUES (?, ?, ?)`, "lang-1", "zh_CN", true).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role-user", "auth.user").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(
+		`INSERT INTO auth_user_role (id, user_id, role_id, grant_all_companies, grant_company_id) VALUES (?, ?, ?, ?, ?)`,
+		"ur-live", "u-live", "role-user", false, "co-1",
+	).Error; err != nil {
+		t.Fatal(err)
+	}
+	const failCompanyTz = "fail-issue-company-tz-read"
+	if err := runtimeScope.db.Callback().Query().Before("gorm:query").Register(failCompanyTz, func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == "base_company" {
+			_ = tx.AddError(errors.New("company tz db down"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = runtimeScope.db.Callback().Query().Remove(failCompanyTz)
+	})
+
+	authn := &fakeAuthenticator{issueToken: "issued", issueExp: 1}
+	handler := NewService(runtimeScope, authn).unaryHandler(methodDesc)
+	req := dynamicpb.NewMessage(methodDesc.Input())
+	if err := converter.MapToMessage(map[string]interface{}{
+		"job_id":               "job-company-tz-read-error",
+		"target_app":           "meta",
+		"full_method":          "meta.MetaModuleOperation/Execute",
+		"scheduler_user_id":    "u-live",
+		"triggered_by_user_id": "u-2",
+		"attempt":              int64(1),
+		"ttl_ms":               int64(5000),
+	}, req); err != nil {
+		t.Fatal(err)
+	}
+	_, err = handler(metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret")), req)
+	if status.Code(err) != codes.Unavailable {
+		t.Fatalf("company timezone read error = %v", err)
+	}
+	if authn.lastUserID != "" {
+		t.Fatalf("company timezone read error must not issue a token, lastUserID=%q", authn.lastUserID)
+	}
+}
+
+func TestAttachUserIdentityMetadataRetriesLocaleAndPermReadErrors(t *testing.T) {
+	setup := func(t *testing.T) *companyDBScope {
+		t.Helper()
+		runtimeScope := newCompanyDBScope(t)
+		if err := runtimeScope.db.Exec(`ALTER TABLE auth_user ADD COLUMN language_id TEXT`).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := runtimeScope.db.Exec(`ALTER TABLE auth_user ADD COLUMN timezone TEXT`).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := runtimeScope.db.Exec(`ALTER TABLE auth_user ADD COLUMN updated_at DATETIME`).Error; err != nil {
+			t.Fatal(err)
+		}
+		for _, stmt := range []string{
+			`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT, role_id TEXT, grant_all_companies BOOLEAN, grant_company_id TEXT, deleted_at DATETIME, updated_at DATETIME)`,
+			`CREATE TABLE auth_role (id TEXT PRIMARY KEY, code TEXT, deleted_at DATETIME)`,
+			`CREATE TABLE base_company (id TEXT PRIMARY KEY, timezone TEXT, is_active BOOLEAN, deleted_at DATETIME)`,
+			`CREATE TABLE base_language (id TEXT PRIMARY KEY, code TEXT, is_active BOOLEAN)`,
+		} {
+			if err := runtimeScope.db.Exec(stmt).Error; err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := runtimeScope.db.Exec(
+			`INSERT INTO auth_user (id, company_id, active_company_id, enabled_company_ids, language_id, timezone) VALUES (?, ?, ?, ?, ?, ?)`,
+			"u-live", "co-1", "co-1", `["co-1"]`, "lang-1", "UTC",
+		).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := runtimeScope.db.Exec(`INSERT INTO base_company (id, timezone, is_active) VALUES (?, ?, ?)`, "co-1", "UTC", true).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := runtimeScope.db.Exec(`INSERT INTO base_language (id, code, is_active) VALUES (?, ?, ?)`, "lang-1", "zh_CN", true).Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := runtimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role-user", "auth.user").Error; err != nil {
+			t.Fatal(err)
+		}
+		if err := runtimeScope.db.Exec(
+			`INSERT INTO auth_user_role (id, user_id, role_id, grant_all_companies, grant_company_id, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+			"ur-live", "u-live", "role-user", false, "co-1", time.Now().UTC(),
+		).Error; err != nil {
+			t.Fatal(err)
+		}
+		return runtimeScope
+	}
+
+	langScope := setup(t)
+	const failLang = "fail-language-read"
+	if err := langScope.db.Callback().Query().Before("gorm:query").Register(failLang, func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == "base_language" {
+			_ = tx.AddError(errors.New("language db down"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = langScope.db.Callback().Query().Remove(failLang)
+	})
+	if err := AttachUserIdentityMetadata(langScope, "u-live", map[string]interface{}{}); err == nil {
+		t.Fatal("language read error should fail attach")
+	}
+
+	permScope := setup(t)
+	const failPerm = "fail-perm-max-read"
+	failPermMax := func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == "auth_user_role" {
+			_ = tx.AddError(errors.New("perm db down"))
+		}
+	}
+	if err := permScope.db.Callback().Row().Before("gorm:row").Register(failPerm, failPermMax); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = permScope.db.Callback().Row().Remove(failPerm)
+	})
+	if err := AttachUserIdentityMetadata(permScope, "u-live", map[string]interface{}{}); err == nil {
+		t.Fatal("perm state read error should fail attach")
 	}
 }
 
