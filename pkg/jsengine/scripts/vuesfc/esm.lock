@@ -2,12 +2,12 @@
   "version": 1,
   "packages": {
     "@vue/compiler-core": {
-      "version": "3.5.38",
-      "resolved": "https://esm.sh/@vue/compiler-core@3.5.38"
+      "version": "3.5.48",
+      "resolved": "https://esm.sh/@vue/compiler-core@3.5.48"
     },
     "@vue/compiler-sfc": {
-      "version": "3.5.38",
-      "resolved": "https://esm.sh/@vue/compiler-sfc@3.5.38"
+      "version": "3.5.48",
+      "resolved": "https://esm.sh/@vue/compiler-sfc@3.5.48"
     },
     "path-browserify": {
       "version": "1.0.1",

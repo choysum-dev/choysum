@@ -9,4 +9,4 @@ package choysummount
 // VuePackageVersion is the fallback Vue runtime pin (generated from
 // modules/web/package.json). Prefer ExactPinsFromPackageJSON at build time;
 // this const is for FE/unit hosts when that file is absent.
-const VuePackageVersion = "3.5.38"
+const VuePackageVersion = "3.5.48"
