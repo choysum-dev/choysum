@@ -13,7 +13,10 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
-const moduleOpCleanupTimeout = 5 * time.Second
+const (
+	moduleOpCleanupTimeout   = 5 * time.Second
+	moduleOpCleanupRetryWait = 50 * time.Millisecond
+)
 
 // failModuleOpIfJobFailed marks a still-running module operation failed when its
 // Execute job ends without the worker updating the operation row.
@@ -40,6 +43,9 @@ func (d *Dispatcher) finishModuleOpIfJobEnded(ctx context.Context, job *Job, err
 
 	var lastErr error
 	for attempt := 0; attempt < 3; attempt++ {
+		if attempt > 0 {
+			time.Sleep(moduleOpCleanupRetryWait)
+		}
 		status, err := lookupModuleOpStatus(ctx, d.runtimeScope, operationID)
 		if err != nil {
 			lastErr = err
