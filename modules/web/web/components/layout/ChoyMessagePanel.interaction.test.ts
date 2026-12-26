@@ -2470,6 +2470,63 @@ describe('ChoyMessagePanel interaction', () => {
     }
   });
 
+  test('reconnect fallback skips inbox Search after the panel deactivates', async () => {
+    const restore = installChatStores();
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const auth = useAuthStore();
+    auth.tokens = {
+      accessToken: 'tok',
+      refreshToken: 'ref',
+      expiresAt: Date.now() + 60_000,
+      refreshExpiresAt: Date.now() + 120_000,
+    } as any;
+    auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
+    auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
+    let releaseRevalidate: ((ok: boolean) => void) | undefined;
+    (auth as any).revalidateSession = () =>
+      new Promise<boolean>(resolve => {
+        releaseRevalidate = resolve;
+      });
+    let inboxFallback: (() => void | Promise<void>) | undefined;
+    let tipsActive = true;
+    const wrapper = mountApp(ChoyMessagePanel as any, {
+      plugins: [pinia],
+      provide: {
+        [CollaborationCapsKey]: capsChat,
+        [UseCommentsThreadTipsKey]: () => undefined,
+        [UseMessagePanelInboxTipsKey]: (handlers: { onFallback?: () => void | Promise<void> }) => {
+          inboxFallback = handlers.onFallback;
+          return {
+            activate() {
+              tipsActive = true;
+            },
+            deactivate() {
+              tipsActive = false;
+            },
+            isActive: () => tipsActive,
+          };
+        },
+      },
+    });
+    try {
+      await flushPromises();
+      await flushPromises();
+      const searchesBefore = restore.counts?.memberListSearches ?? 0;
+      expect(typeof inboxFallback).toBe('function');
+      const pending = inboxFallback?.();
+      await flushPromises();
+      wrapper.unmount();
+      releaseRevalidate?.(true);
+      await pending;
+      await flushPromises();
+      expect(restore.counts?.memberListSearches ?? 0).toBe(searchesBefore);
+    } finally {
+      releaseRevalidate?.(true);
+      restore();
+    }
+  });
+
   test('reconnect fallback skips inbox Search when the live session is rejected', async () => {
     const restore = installChatStores();
     const pinia = createPinia();

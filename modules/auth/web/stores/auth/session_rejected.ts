@@ -23,11 +23,8 @@ export function isSessionRejectedError(error: unknown): boolean {
       return true;
     }
     const msg = current instanceof Error ? String(current.message || '') : String(current);
-    if (
-      /\[unauthenticated\]/i.test(msg) ||
-      /missing authentication token/i.test(msg) ||
-      /token signature is invalid/i.test(msg)
-    ) {
+    // Connect/gRPC-web sometimes surfaces Unauthenticated only as this status prefix.
+    if (/\[unauthenticated\]/i.test(msg)) {
       return true;
     }
     const cause = current instanceof Error ? (current as Error & { cause?: unknown }).cause : undefined;

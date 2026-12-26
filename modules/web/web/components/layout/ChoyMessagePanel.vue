@@ -1398,6 +1398,7 @@ async function resumeInboxAfterReconnect(): Promise<void> {
     // Probe wiring failures keep the current signed-in inbox rather than logging out.
   }
   if (!isAuthenticated.value) return;
+  if (typeof inboxTips.isActive === 'function' && !inboxTips.isActive()) return;
   await refreshInboxLists(true);
 }
 

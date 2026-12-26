@@ -39,10 +39,11 @@ test('isSessionRejectedError: keeps ordinary Browse failures', () => {
       })
     )
   ).toBe(false);
+  expect(isSessionRejectedError(new Error('missing authentication token'))).toBe(false);
+  expect(isSessionRejectedError('token signature is invalid')).toBe(false);
 });
 
-test('isSessionRejectedError: duck-typed code and message-only rejections', () => {
+test('isSessionRejectedError: duck-typed code and unauthenticated status prefix', () => {
   expect(isSessionRejectedError({ code: Code.Unauthenticated })).toBe(true);
-  expect(isSessionRejectedError(new Error('missing authentication token'))).toBe(true);
-  expect(isSessionRejectedError('token signature is invalid')).toBe(true);
+  expect(isSessionRejectedError(new Error('[unauthenticated] invalid token'))).toBe(true);
 });

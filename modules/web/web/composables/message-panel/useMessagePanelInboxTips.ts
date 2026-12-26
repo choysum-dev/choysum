@@ -30,6 +30,7 @@ export type UseMessagePanelInboxTipsDeps = {
 export type MessagePanelInboxTipsController = {
   activate: () => void;
   deactivate: () => void;
+  isActive?: () => boolean;
 };
 
 export type UseMessagePanelInboxTipsFn = (
@@ -60,6 +61,7 @@ export function useMessagePanelInboxTips(
   let pollTimer: ReturnType<typeof setInterval> | undefined;
   let tipDebounceTimer: ReturnType<typeof setTimeout> | undefined;
   let fallbackInFlight = false;
+  let activationGeneration = 0;
 
   function stopPollFallback(): void {
     if (pollTimer != null) clearInterval(pollTimer);
@@ -71,6 +73,7 @@ export function useMessagePanelInboxTips(
     pollTimer = setInterval(() => {
       if (fallbackInFlight) return;
       fallbackInFlight = true;
+      const generation = activationGeneration;
       void (async () => {
         try {
           await handlers.onFallback?.();
@@ -79,7 +82,7 @@ export function useMessagePanelInboxTips(
         } finally {
           fallbackInFlight = false;
         }
-        if (!active) return;
+        if (!active || generation !== activationGeneration) return;
         void startTips();
       })();
     }, pollFallbackMs);
@@ -144,12 +147,14 @@ export function useMessagePanelInboxTips(
   }
 
   function activate(): void {
+    activationGeneration += 1;
     active = true;
     lost = false;
     void startTips();
   }
 
   function deactivate(): void {
+    activationGeneration += 1;
     active = false;
     lost = false;
     stopTips();
@@ -159,7 +164,7 @@ export function useMessagePanelInboxTips(
     deactivate();
   });
 
-  return { activate, deactivate };
+  return { activate, deactivate, isActive: () => active };
 }
 
 /** Resolve injected inbox tips, else the product default. */
