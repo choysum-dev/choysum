@@ -237,6 +237,47 @@ func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) 
 		if session.Migrator().HasColumn("auth_token", "created_uid") {
 			t.Fatal("existing auth_token table gained created_uid via AutoMigrate")
 		}
+
+		storeDB := store.(*DatabaseStore)
+		if err := storeDB.RevokeToken(context.Background(), "token-existing", "user-1", auth.AccessToken, time.Now().Add(time.Hour), "logout"); err != nil {
+			t.Fatalf("RevokeToken on existing table missing columns: %v", err)
+		}
+		if session.Migrator().HasColumn("auth_token", "metadata") || session.Migrator().HasColumn("auth_token", "created_uid") {
+			t.Fatal("revocation insert must not add missing columns")
+		}
+	})
+
+	t.Run("revokes tokens on a merge-base auth_token table without audit uid columns", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "merge-base-schema.db")
+		if err := session.AutoMigrate(&revokedTokenRecord{}); err != nil {
+			t.Fatalf("precreate auth_token table: %v", err)
+		}
+		for _, column := range []string{"created_uid", "updated_uid", "deleted_uid"} {
+			if err := session.Migrator().DropColumn(&revokedTokenRecord{}, column); err != nil {
+				t.Fatalf("drop %s: %v", column, err)
+			}
+		}
+		if err := session.Exec(`INSERT INTO auth_token(id, user_id, token_id, token_type, expires_at, revoked) VALUES ('1','u','t','access', datetime('now'), 0)`).Error; err != nil {
+			t.Fatalf("insert merge-base row: %v", err)
+		}
+
+		storeIface, err := NewDatabaseStore(newDatabaseTestScope(session))
+		if err != nil {
+			t.Fatalf("NewDatabaseStore() error = %v", err)
+		}
+		defer storeIface.Close()
+
+		if session.Migrator().HasColumn("auth_token", "created_uid") {
+			t.Fatal("expected merge-base table to keep missing audit uid columns")
+		}
+		store := storeIface.(*DatabaseStore)
+		if err := store.RevokeToken(context.Background(), "token-merge-base", "user-1", auth.AccessToken, time.Now().Add(time.Hour), "logout"); err != nil {
+			t.Fatalf("RevokeToken on merge-base table: %v", err)
+		}
+		revoked, err := store.IsRevoked(context.Background(), "token-merge-base")
+		if err != nil || !revoked {
+			t.Fatalf("IsRevoked = (%v, %v), want revoked", revoked, err)
+		}
 	})
 
 	t.Run("recreates empty legacy varchar auth_token schema", func(t *testing.T) {

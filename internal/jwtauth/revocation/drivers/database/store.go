@@ -94,6 +94,23 @@ func (revokedTokenRecord) TableName() string {
 	return "auth_token"
 }
 
+// revocationInsertColumns is the write projection for RevokeToken inserts.
+// Creation still uses the full revokedTokenRecord schema; inserts omit unused
+// audit UID columns and metadata so older auth_token tables remain writable.
+var revocationInsertColumns = []string{
+	"ID",
+	"CreatedAt",
+	"UpdatedAt",
+	"DeletedAt",
+	"UserID",
+	"TokenID",
+	"TokenType",
+	"Revoked",
+	"RevokedAt",
+	"RevocationReason",
+	"ExpiresAt",
+}
+
 func (r *revokedTokenRecord) BeforeCreate(_ *gorm.DB) error {
 	if strings.TrimSpace(r.ID) == "" {
 		r.ID = xid.New().String()
@@ -225,7 +242,9 @@ func (s *DatabaseStore) RevokeToken(ctx context.Context, tokenID string, userID 
 		}
 
 		// The token does not exist yet, so create a revocation record.
-		err = db.Table(s.tableName).Create(&revokedTokenRecord{
+		// Write only the columns this path sets. Existing tables may predate
+		// the audit UID columns, and AutoMigrate is not used to add them.
+		err = db.Table(s.tableName).Select(revocationInsertColumns).Create(&revokedTokenRecord{
 			UserID:           userID,
 			TokenID:          tokenID,
 			TokenType:        string(tokenType),
