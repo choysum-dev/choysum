@@ -6,7 +6,9 @@ package service
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -113,35 +115,182 @@ func TestWatchCancel_NilCheckerReturns(t *testing.T) {
 	}
 }
 
+func resetCancelCheckWarns() {
+	cancelCheckWarns.mu.Lock()
+	cancelCheckWarns.last = map[string]time.Time{}
+	cancelCheckWarns.mu.Unlock()
+}
+
+func cancelCheckWarnAttrs(rec slog.Record) map[string]any {
+	attrs := map[string]any{}
+	rec.Attrs(func(a slog.Attr) bool {
+		attrs[a.Key] = a.Value.Any()
+		return true
+	})
+	return attrs
+}
+
 func TestIsCancelRequested_DBGuards(t *testing.T) {
 	t.Run("missing db returns false false", func(t *testing.T) {
+		resetCancelCheckWarns()
+		handler := &capturingSlogHandler{}
 		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
-			ctx: context.Background(),
-			cfg: &config.Config{},
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			logger: slog.New(handler),
 		}}
 		cancelled, ok := store.isCancelRequested(context.Background(), "job-missing-db")
 		if cancelled || ok {
 			t.Fatalf("missing db = %v,%v", cancelled, ok)
 		}
+		if len(handler.records) != 1 {
+			t.Fatalf("missing db warn count = %d, want 1", len(handler.records))
+		}
+		rec := handler.records[0]
+		attrs := cancelCheckWarnAttrs(rec)
+		if rec.Level != slog.LevelWarn || rec.Message != "task job cancel check failed" {
+			t.Fatalf("missing db warn = %v %q", rec.Level, rec.Message)
+		}
+		if attrs["job_id"] != "job-missing-db" || attrs["reason"] != "missing_db" {
+			t.Fatalf("missing db warn attrs = %#v", attrs)
+		}
 	})
 
 	t.Run("query error returns false false", func(t *testing.T) {
+		resetCancelCheckWarns()
 		dsn := "file:task_cancel_no_table?mode=memory&cache=shared"
 		db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
 		if err != nil {
 			t.Fatalf("open sqlite: %v", err)
 		}
+		handler := &capturingSlogHandler{}
 		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
-			ctx: context.Background(),
-			cfg: &config.Config{},
-			db:  db,
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     db,
+			logger: slog.New(handler),
 		}}
 		cancelled, ok := store.isCancelRequested(context.Background(), "job-no-table")
 		if cancelled || ok {
 			t.Fatalf("query error = %v,%v", cancelled, ok)
 		}
+		if len(handler.records) != 1 {
+			t.Fatalf("query error warn count = %d, want 1", len(handler.records))
+		}
+		attrs := cancelCheckWarnAttrs(handler.records[0])
+		if attrs["job_id"] != "job-no-table" || attrs["reason"] != "query_failed" {
+			t.Fatalf("query error warn attrs = %#v", attrs)
+		}
+		if attrs["error"] == nil {
+			t.Fatal("query error warn missing error attr")
+		}
+	})
+
+	t.Run("missing row returns false false", func(t *testing.T) {
+		resetCancelCheckWarns()
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     newTaskExecutionStoreTestDB(t),
+			logger: slog.New(handler),
+		}}
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-missing-row")
+		if cancelled || ok {
+			t.Fatalf("missing row = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 1 {
+			t.Fatalf("missing row warn count = %d, want 1", len(handler.records))
+		}
+		attrs := cancelCheckWarnAttrs(handler.records[0])
+		if attrs["job_id"] != "job-missing-row" || attrs["reason"] != "missing_row" {
+			t.Fatalf("missing row warn attrs = %#v", attrs)
+		}
+	})
+
+	t.Run("repeated failures for the same job are throttled", func(t *testing.T) {
+		resetCancelCheckWarns()
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			logger: slog.New(handler),
+		}}
+		for i := 0; i < 3; i++ {
+			cancelled, ok := store.isCancelRequested(context.Background(), "job-throttle")
+			if cancelled || ok {
+				t.Fatalf("throttled check %d = %v,%v", i, cancelled, ok)
+			}
+		}
+		if len(handler.records) != 1 {
+			t.Fatalf("throttled warn count = %d, want 1", len(handler.records))
+		}
 	})
 }
+
+func TestWatchCancel_QueryFailureIsNotCancelled(t *testing.T) {
+	resetCancelCheckWarns()
+	dsn := "file:task_cancel_watch_no_table?mode=memory&cache=shared"
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	var mu sync.Mutex
+	handler := &capturingSlogHandler{}
+	store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+		ctx: context.Background(),
+		cfg: &config.Config{Task: &config.TaskConfig{Worker: &config.TaskWorkerConfig{
+			CancelPollIntervalMs: 5,
+		}}},
+		db:     db,
+		logger: slog.New(&syncSlogHandler{mu: &mu, inner: handler}),
+	}}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+
+	cancelled := make(chan struct{}, 1)
+	cancelCalled := make(chan struct{}, 1)
+	go store.watchCancel(ctx, "job-watch-query-fail", cancelled, func() {
+		select {
+		case cancelCalled <- struct{}{}:
+		default:
+		}
+	}, store.isCancelRequested)
+
+	time.Sleep(40 * time.Millisecond)
+	select {
+	case <-cancelled:
+		t.Fatal("query failure must not signal cancelled")
+	case <-cancelCalled:
+		t.Fatal("query failure must not cancel the worker")
+	default:
+	}
+	cancel()
+	mu.Lock()
+	defer mu.Unlock()
+	if len(handler.records) == 0 {
+		t.Fatal("expected throttled warn on query failure")
+	}
+	if handler.records[0].Level != slog.LevelWarn {
+		t.Fatalf("query failure log level = %v", handler.records[0].Level)
+	}
+}
+
+type syncSlogHandler struct {
+	mu    *sync.Mutex
+	inner *capturingSlogHandler
+}
+
+func (h *syncSlogHandler) Enabled(ctx context.Context, level slog.Level) bool {
+	return h.inner.Enabled(ctx, level)
+}
+func (h *syncSlogHandler) Handle(ctx context.Context, rec slog.Record) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.inner.Handle(ctx, rec)
+}
+func (h *syncSlogHandler) WithAttrs(attrs []slog.Attr) slog.Handler { return h }
+func (h *syncSlogHandler) WithGroup(string) slog.Handler            { return h }
 
 func TestParseExecuteJobReq_NumericBranchesViaMapStub(t *testing.T) {
 	_, reqDesc, _, _, err := taskWorkerDescriptors("task")
