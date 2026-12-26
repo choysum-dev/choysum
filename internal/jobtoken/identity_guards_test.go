@@ -4,8 +4,11 @@
 package jobtoken
 
 import (
+	"errors"
 	"testing"
 	"time"
+
+	"gorm.io/gorm"
 )
 
 func TestAttachUserIdentityMetadataGuardPaths(t *testing.T) {
@@ -130,34 +133,69 @@ func TestLookupUserIdentitySnapshotLocaleAndGrantGuards(t *testing.T) {
 }
 
 func TestLookupAllowedCompanyIDsQueryGuards(t *testing.T) {
-	if ids, ok := lookupAllowedCompanyIDs(nil, "u1"); ok || ids != nil {
-		t.Fatalf("nil session = %#v %v", ids, ok)
+	if ids, ok, err := lookupAllowedCompanyIDs(nil, "u1"); err != nil || ok || ids != nil {
+		t.Fatalf("nil session = %#v %v %v", ids, ok, err)
 	}
 
 	noRole := newCompanyDBScope(t)
 	if err := noRole.db.Exec(`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT, grant_all_companies BOOLEAN, deleted_at DATETIME)`).Error; err != nil {
 		t.Fatal(err)
 	}
-	if hasPlatformAdminGrant(noRole.Session(), "u1") {
-		t.Fatal("missing auth_role should not count as admin")
+	if ok, err := hasPlatformAdminGrant(noRole.Session(), "u1"); err != nil || ok {
+		t.Fatalf("missing auth_role should not count as admin: %v %v", ok, err)
 	}
 	if err := noRole.db.Exec(`CREATE TABLE auth_role (id TEXT PRIMARY KEY, deleted_at DATETIME)`).Error; err != nil {
 		t.Fatal(err)
 	}
-	if hasPlatformAdminGrant(noRole.Session(), "u1") {
-		t.Fatal("broken admin join should fail closed")
+	if ok, err := hasPlatformAdminGrant(noRole.Session(), "u1"); err == nil || ok {
+		t.Fatalf("broken admin join should return a read error: %v %v", ok, err)
+	}
+	if ids, ok, err := lookupAllowedCompanyIDs(noRole.Session(), "u1"); err == nil || ok || ids != nil {
+		t.Fatalf("admin grant read error = %#v %v %v", ids, ok, err)
 	}
 
 	brokenGrant := newCompanyDBScope(t)
 	if err := brokenGrant.db.Exec(`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT, role_id TEXT, grant_all_companies BOOLEAN, deleted_at DATETIME)`).Error; err != nil {
 		t.Fatal(err)
 	}
-	ids, ok := lookupAllowedCompanyIDs(brokenGrant.Session(), "u1")
-	if !ok {
-		t.Fatal("grant table exists")
+	ids, ok, err := lookupAllowedCompanyIDs(brokenGrant.Session(), "u1")
+	if err == nil || ok || ids != nil {
+		t.Fatalf("broken grant pluck = %#v %v %v", ids, ok, err)
 	}
-	if len(ids) != 0 {
-		t.Fatalf("broken grant pluck = %#v", ids)
+
+	adminScope := newCompanyDBScope(t)
+	for _, stmt := range []string{
+		`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT, role_id TEXT, grant_all_companies BOOLEAN, grant_company_id TEXT, deleted_at DATETIME)`,
+		`CREATE TABLE auth_role (id TEXT PRIMARY KEY, code TEXT, deleted_at DATETIME)`,
+		`CREATE TABLE base_company (id TEXT PRIMARY KEY, timezone TEXT, is_active BOOLEAN, deleted_at DATETIME)`,
+	} {
+		if err := adminScope.db.Exec(stmt).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := adminScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role-admin", "auth.admin").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := adminScope.db.Exec(
+		`INSERT INTO auth_user_role (id, user_id, role_id, grant_all_companies, grant_company_id) VALUES (?, ?, ?, ?, ?)`,
+		"ur-admin", "u-admin", "role-admin", true, "",
+	).Error; err != nil {
+		t.Fatal(err)
+	}
+	const failCompany = "fail-admin-company-read"
+	if err := adminScope.db.Callback().Query().Before("gorm:query").Register(failCompany, func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == "base_company" {
+			_ = tx.AddError(errors.New("company db down"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = adminScope.db.Callback().Query().Remove(failCompany)
+	})
+	ids, ok, err = lookupAllowedCompanyIDs(adminScope.Session(), "u-admin")
+	if err == nil || ok || ids != nil {
+		t.Fatalf("admin company pluck = %#v %v %v", ids, ok, err)
 	}
 }
 

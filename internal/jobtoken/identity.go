@@ -61,12 +61,26 @@ func LookupUserIdentitySnapshot(runtimeScope scope.Scope, userID string) UserIde
 		return UserIdentitySnapshot{}
 	}
 
-	row, found, err := loadUserIdentityRow(session, userID)
-	if err != nil || !found {
+	snap, err := lookupUserIdentitySnapshot(session, userID)
+	if err != nil {
 		return UserIdentitySnapshot{}
 	}
+	return snap
+}
 
-	allowed, grantsAvailable := lookupAllowedCompanyIDs(session, userID)
+func lookupUserIdentitySnapshot(session *scope.Session, userID string) (UserIdentitySnapshot, error) {
+	row, found, err := loadUserIdentityRow(session, userID)
+	if err != nil {
+		return UserIdentitySnapshot{}, err
+	}
+	if !found {
+		return UserIdentitySnapshot{}, nil
+	}
+
+	allowed, grantsAvailable, err := lookupAllowedCompanyIDs(session, userID)
+	if err != nil {
+		return UserIdentitySnapshot{}, err
+	}
 	if !grantsAvailable {
 		allowed = storedCompanyFallback(row)
 	}
@@ -91,7 +105,7 @@ func LookupUserIdentitySnapshot(runtimeScope scope.Scope, userID string) UserIde
 		snap.UserVersion = row.UpdatedAt.UnixMilli()
 	}
 	snap.PermStateVersion = lookupPermStateVersion(session, userID)
-	return snap
+	return snap, nil
 }
 
 // AttachUserIdentityMetadata copies the scheduler identity snapshot onto job-token metadata.
@@ -110,15 +124,13 @@ func AttachUserIdentityMetadata(runtimeScope scope.Scope, userID string, metadat
 		return nil
 	}
 
-	_, found, err := loadUserIdentityRow(session, userID)
+	snap, err := lookupUserIdentitySnapshot(session, userID)
 	if err != nil {
 		return err
 	}
-	if !found {
+	if !snap.Found {
 		return ErrSchedulerUserNotFound
 	}
-
-	snap := LookupUserIdentitySnapshot(runtimeScope, userID)
 	if snap.Language != "" {
 		metadata["language"] = snap.Language
 	}
@@ -167,12 +179,12 @@ func loadUserIdentityRow(session *scope.Session, userID string) (userIdentityRow
 	return row, true, nil
 }
 
-func lookupAllowedCompanyIDs(session *scope.Session, userID string) ([]string, bool) {
+func lookupAllowedCompanyIDs(session *scope.Session, userID string) ([]string, bool, error) {
 	if session == nil || session.DB == nil {
-		return nil, false
+		return nil, false, nil
 	}
 	if !session.Migrator().HasTable(authUserRoleTable) {
-		return nil, false
+		return nil, false, nil
 	}
 
 	ids := make([]string, 0)
@@ -189,7 +201,11 @@ func lookupAllowedCompanyIDs(session *scope.Session, userID string) ([]string, b
 		ids = append(ids, id)
 	}
 
-	if hasPlatformAdminGrant(session, userID) && session.Migrator().HasTable(baseCompanyTable) {
+	adminGrant, err := hasPlatformAdminGrant(session, userID)
+	if err != nil {
+		return nil, false, err
+	}
+	if adminGrant && session.Migrator().HasTable(baseCompanyTable) {
 		q := session.Table(baseCompanyTable).Select("id")
 		if session.Migrator().HasColumn(baseCompanyTable, "deleted_at") {
 			q = q.Where("deleted_at IS NULL")
@@ -198,10 +214,11 @@ func lookupAllowedCompanyIDs(session *scope.Session, userID string) ([]string, b
 			q = q.Where("is_active = ?", true)
 		}
 		var companyIDs []string
-		if err := q.Pluck("id", &companyIDs).Error; err == nil {
-			for _, id := range companyIDs {
-				appendID(id)
-			}
+		if err := q.Pluck("id", &companyIDs).Error; err != nil {
+			return nil, false, err
+		}
+		for _, id := range companyIDs {
+			appendID(id)
 		}
 	}
 
@@ -218,17 +235,17 @@ func lookupAllowedCompanyIDs(session *scope.Session, userID string) ([]string, b
 	}
 	var grantIDs []string
 	if err := q.Pluck("grant_company_id", &grantIDs).Error; err != nil {
-		return ids, true
+		return nil, false, err
 	}
 	for _, id := range grantIDs {
 		appendID(id)
 	}
-	return ids, true
+	return ids, true, nil
 }
 
-func hasPlatformAdminGrant(session *scope.Session, userID string) bool {
+func hasPlatformAdminGrant(session *scope.Session, userID string) (bool, error) {
 	if !session.Migrator().HasTable(authRoleTable) {
-		return false
+		return false, nil
 	}
 	q := session.Table(authUserRoleTable+" AS ur").
 		Joins("INNER JOIN "+authRoleTable+" AS r ON r.id = ur.role_id").
@@ -243,9 +260,9 @@ func hasPlatformAdminGrant(session *scope.Session, userID string) bool {
 	}
 	var count int64
 	if err := q.Count(&count).Error; err != nil {
-		return false
+		return false, err
 	}
-	return count > 0
+	return count > 0, nil
 }
 
 func storedCompanyFallback(row userIdentityRow) []string {

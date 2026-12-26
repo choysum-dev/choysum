@@ -168,6 +168,55 @@ func TestIssueTaskJobTokenRetriesIdentityReadError(t *testing.T) {
 	}
 }
 
+func TestIssueTaskJobTokenRetriesGrantReadError(t *testing.T) {
+	methodDesc, err := MethodDesc()
+	if err != nil {
+		t.Fatalf("MethodDesc: %v", err)
+	}
+	runtimeScope := newCompanyDBScope(t)
+	if err := runtimeScope.db.Exec(
+		`INSERT INTO auth_user (id, company_id, active_company_id, enabled_company_ids) VALUES (?, ?, ?, ?)`,
+		"u-live", "co-1", "co-1", `["co-1"]`,
+	).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT, role_id TEXT, grant_all_companies BOOLEAN, grant_company_id TEXT, deleted_at DATETIME)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	const failGrant = "fail-scheduler-grant-read"
+	if err := runtimeScope.db.Callback().Query().Before("gorm:query").Register(failGrant, func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == "auth_user_role" {
+			_ = tx.AddError(errors.New("grant db down"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = runtimeScope.db.Callback().Query().Remove(failGrant)
+	})
+
+	handler := NewService(runtimeScope, &fakeAuthenticator{issueToken: "issued", issueExp: 1}).unaryHandler(methodDesc)
+	req := dynamicpb.NewMessage(methodDesc.Input())
+	if err := converter.MapToMessage(map[string]interface{}{
+		"job_id":               "job-grant-read-error",
+		"target_app":           "meta",
+		"full_method":          "meta.MetaModuleOperation/Execute",
+		"scheduler_user_id":    "u-live",
+		"triggered_by_user_id": "u-2",
+		"attempt":              int64(1),
+		"ttl_ms":               int64(5000),
+	}, req); err != nil {
+		t.Fatal(err)
+	}
+	_, err = handler(metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret")), req)
+	if status.Code(err) != codes.Unavailable {
+		t.Fatalf("grant read error = %v", err)
+	}
+	if LookupUserIdentitySnapshot(runtimeScope, "u-live").Found {
+		t.Fatal("grant read error should not stamp a snapshot")
+	}
+}
+
 func TestLookupUserIdentitySnapshotPlatformAdminGetsActiveCompanies(t *testing.T) {
 	runtimeScope := newCompanyDBScope(t)
 	for _, stmt := range []string{
