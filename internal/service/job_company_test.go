@@ -41,6 +41,20 @@ func TestHydrateJobCompanyContext(t *testing.T) {
 	if ctxMap["activeCompanyId"] != "co-1" {
 		t.Fatalf("hydrated ctx = %#v", ctxMap)
 	}
+	identitySnap, _ := jsCtx["identity"].(map[string]any)
+	allowed, _ := identitySnap["allowedCompanyIds"].([]string)
+	if len(allowed) != 1 || allowed[0] != "co-1" {
+		t.Fatalf("hydrated allowed = %#v", identitySnap)
+	}
+
+	keptIdentity := map[string]interface{}{
+		"ctx":      map[string]any{"activeCompanyId": "keep-co", "lang": "en_US", "tz": "UTC"},
+		"identity": map[string]any{"allowedCompanyIds": []string{"keep-co"}},
+	}
+	hydrateJobCompanyContext(runtimeScope, keptIdentity, "scheduler-1")
+	if keptIdentity["ctx"].(map[string]any)["activeCompanyId"] != "keep-co" {
+		t.Fatalf("token company overwritten: %#v", keptIdentity["ctx"])
+	}
 
 	missing := map[string]interface{}{"ctx": map[string]any{}}
 	hydrateJobCompanyContext(runtimeScope, missing, "no-such-user")

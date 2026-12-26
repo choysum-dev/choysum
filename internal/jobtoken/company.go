@@ -12,63 +12,16 @@ import (
 
 const authUserTable = "auth_user"
 
-type userCompanyRow struct {
-	CompanyID         string `gorm:"column:company_id"`
-	ActiveCompanyID   string `gorm:"column:active_company_id"`
-	EnabledCompanyIDs []byte `gorm:"column:enabled_company_ids"`
-}
-
 // LookupUserCompanyScope returns the scheduler user's active and enabled companies.
 // Missing session, table, or user yields empty values.
 func LookupUserCompanyScope(runtimeScope scope.Scope, userID string) (active string, enabled []string) {
-	userID = strings.TrimSpace(userID)
-	if runtimeScope == nil || userID == "" {
-		return "", nil
-	}
-	session, ok := scope.SessionForScope(runtimeScope.Context(), runtimeScope)
-	if !ok || session == nil || session.DB == nil {
-		return "", nil
-	}
-	if !session.Migrator().HasTable(authUserTable) {
-		return "", nil
-	}
-
-	var row userCompanyRow
-	if err := session.Table(authUserTable).
-		Select("company_id", "active_company_id", "enabled_company_ids").
-		Where("id = ?", userID).
-		Take(&row).Error; err != nil {
-		return "", nil
-	}
-
-	active = strings.TrimSpace(row.ActiveCompanyID)
-	if active == "" {
-		active = strings.TrimSpace(row.CompanyID)
-	}
-	enabled = parseCompanyIDs(row.EnabledCompanyIDs)
-	if active != "" && !containsCompanyID(enabled, active) {
-		enabled = append([]string{active}, enabled...)
-	}
-	if active == "" && len(enabled) > 0 {
-		active = enabled[0]
-	}
-	return active, enabled
+	snap := LookupUserIdentitySnapshot(runtimeScope, userID)
+	return snap.ActiveCompanyID, append([]string(nil), snap.EnabledCompanyIDs...)
 }
 
 // AttachUserCompanyMetadata copies company scope onto job-token metadata when present.
 func AttachUserCompanyMetadata(runtimeScope scope.Scope, userID string, metadata map[string]interface{}) {
-	if metadata == nil {
-		return
-	}
-	active, enabled := LookupUserCompanyScope(runtimeScope, userID)
-	if active == "" {
-		return
-	}
-	metadata["activeCompanyId"] = active
-	if len(enabled) > 0 {
-		metadata["enabledCompanyIds"] = append([]string(nil), enabled...)
-		metadata["allowedCompanyIds"] = append([]string(nil), enabled...)
-	}
+	_ = AttachUserIdentityMetadata(runtimeScope, userID, metadata)
 }
 
 func parseCompanyIDs(raw []byte) []string {

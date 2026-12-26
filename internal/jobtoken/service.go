@@ -151,7 +151,9 @@ func (s *Service) unaryHandler(methodDesc protoreflect.MethodDescriptor) grpc.Un
 		if companyScope != nil {
 			companyScope = companyScope.WithContext(ctx)
 		}
-		AttachUserCompanyMetadata(companyScope, schedulerUserId, metadata)
+		if !AttachUserIdentityMetadata(companyScope, schedulerUserId, metadata) {
+			return nil, status.Error(codes.InvalidArgument, "scheduler user not found")
+		}
 
 		if ttlMs <= 0 {
 			ttlMs = 2 * 60 * 1000
