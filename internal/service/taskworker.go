@@ -15,6 +15,7 @@ import (
 	"github.com/choysum-dev/choysum/internal/task"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/scope"
+	taskcontract "github.com/choysum-dev/choysum/pkg/task"
 	"github.com/rs/xid"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -211,7 +212,7 @@ func (s taskExecutionStore) handleExisting(ctx context.Context, req *executeJobR
 	return "RUNNING", executeJobResponse{}, nil
 }
 
-func (s taskExecutionStore) heartbeat(ctx context.Context, jobId string, leaseOwner string, stop <-chan struct{}, cancelled chan<- struct{}, cancel context.CancelFunc, leaseLost chan<- struct{}) {
+func (s taskExecutionStore) heartbeat(ctx context.Context, jobId string, leaseOwner string, stop <-chan struct{}, cancel context.CancelFunc, leaseLost chan<- struct{}) {
 	db := s.db(ctx)
 	interval := s.heartbeatInterval()
 	ticker := time.NewTicker(interval)
@@ -238,18 +239,6 @@ func (s taskExecutionStore) heartbeat(ctx context.Context, jobId string, leaseOw
 					cancel()
 				}
 				return
-			}
-			if cancelled != nil {
-				if isCancelled, ok := s.isCancelRequested(ctx, jobId); ok && isCancelled {
-					select {
-					case cancelled <- struct{}{}:
-					default:
-					}
-					if cancel != nil {
-						cancel()
-					}
-					return
-				}
 			}
 		}
 	}
@@ -312,28 +301,23 @@ func (s taskExecutionStore) watchCancel(ctx context.Context, jobId string, cance
 	}
 }
 
-// isCancelRequested reads cancel state from task_job. ok=false means the
+// isCancelRequested reads cancel state from the task queue. ok=false means the
 // check could not be completed, so the worker keeps running.
 func (s taskExecutionStore) isCancelRequested(ctx context.Context, jobId string) (bool, bool) {
 	if ctx != nil && ctx.Err() != nil {
 		return false, false
 	}
 	jobId = strings.TrimSpace(jobId)
-	db := s.db(ctx)
-	if db == nil {
-		s.warnCancelCheckFailed(jobId, "missing_db", nil)
-		return false, false
-	}
 	if jobId == "" {
 		s.warnCancelCheckFailed(jobId, "blank_job_id", nil)
 		return false, false
 	}
-	query := db
-	if ctx != nil {
-		query = db.WithContext(ctx)
+	if s.runtimeScope == nil {
+		s.warnCancelCheckFailed(jobId, "missing_db", nil)
+		return false, false
 	}
-	var job task.Job
-	if err := query.Select("status", "cancel_requested_at").Where("id = ?", jobId).Take(&job).Error; err != nil {
+	job, err := task.NewTaskQueue(s.runtimeScope).Get(ctx, jobId)
+	if err != nil {
 		if ctx != nil && ctx.Err() != nil {
 			return false, false
 		}
@@ -341,16 +325,22 @@ func (s taskExecutionStore) isCancelRequested(ctx context.Context, jobId string)
 			return false, false
 		}
 		reason := "query_failed"
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if errors.Is(err, task.ErrTaskStoreUnavailable) {
+			reason = "missing_db"
+		} else if errors.Is(err, gorm.ErrRecordNotFound) {
 			reason = "missing_row"
 		}
 		s.warnCancelCheckFailed(jobId, reason, err)
 		return false, false
 	}
+	if job == nil {
+		s.warnCancelCheckFailed(jobId, "missing_row", nil)
+		return false, false
+	}
 	if job.CancelRequestedAt != nil && !job.CancelRequestedAt.IsZero() {
 		return true, true
 	}
-	if strings.EqualFold(strings.TrimSpace(job.Status), "cancelled") {
+	if strings.EqualFold(strings.TrimSpace(job.Status), taskcontract.JobStatusCancelled) {
 		return true, true
 	}
 	return false, true

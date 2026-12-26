@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/bufbuild/protocompile"
+	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/grpc/loader"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
@@ -133,8 +134,15 @@ func (s *ApplicationService) unaryHandler(packageName protoreflect.Name, service
 		if err := runtimeScope.Transactor().Required(ctx, func(txScope scope.Scope, tx scope.Transaction) error {
 			txCtx := tx.Context()
 			fullMethod := fmt.Sprintf("/%s.%s/%s", packageName, serviceName, methodName)
+			txCtx, stampedHost, err := injectInternalHostIdentity(txCtx, txScope, s.resolvedRuntimeOptions(), fullMethod)
+			if err != nil {
+				return err
+			}
 			jsCtx := runtime.buildJsContext(txCtx)
 			injectAnonymousSetupIdentity(txCtx, txScope, jsCtx, fullMethod)
+			if stampedHost {
+				systemidentity.ApplySystemExecutionPolicy(jsCtx)
+			}
 
 			routing, err := s.guard().authorizeUnary(txCtx, txScope, jsCtx, fullMethod)
 			if err != nil {

@@ -145,7 +145,7 @@ func (a taskWorkerAdapter) unaryHandler() grpc.UnaryHandler {
 		headbeatStop := make(chan struct{})
 		cancelled := make(chan struct{}, 1)
 		leaseLost := make(chan struct{}, 1)
-		go execStore.heartbeat(ctxExec, jobReq.JobId, jobOwner, headbeatStop, cancelled, cancel, leaseLost)
+		go execStore.heartbeat(ctxExec, jobReq.JobId, jobOwner, headbeatStop, cancel, leaseLost)
 		go execStore.watchCancel(ctxExec, jobReq.JobId, cancelled, cancel, execStore.isCancelRequested)
 		defer close(headbeatStop)
 
