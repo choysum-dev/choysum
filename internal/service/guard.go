@@ -49,8 +49,13 @@ func (g serviceGuard) authorizeUnary(ctx context.Context, runtimeScope scope.Sco
 }
 
 func (g serviceGuard) authorizeExecuteJobCaller(ctx context.Context, req *executeJobRequest) (context.Context, bool, error) {
-	internalCaller := authorizeInternalCallerWithOptions(ctx, g.runtimeOpts)
-	if internalCaller {
+	internalCaller := false
+	if identity := auth.IdentityFromContext(ctx); identity != nil && identity.IsValid() {
+		if err := g.validateJobToken(ctx, req); err != nil {
+			return ctx, false, err
+		}
+	} else if authorizeInternalCallerWithOptions(ctx, g.runtimeOpts) {
+		internalCaller = true
 		ctx = ensureInternalIdentity(ctx, g.appName, req)
 	} else if err := g.validateJobToken(ctx, req); err != nil {
 		return ctx, false, err
@@ -490,9 +495,6 @@ func authorizeInternalCallerFromContext(ctx context.Context, runtimeScope scope.
 }
 
 func authorizeInternalCallerWithOptions(ctx context.Context, opts runtimeOptions) bool {
-	if strings.EqualFold(strings.TrimSpace(opts.serverEnv), "production") {
-		return false
-	}
 	key := strings.TrimSpace(opts.authInternalKey)
 	if key == "" {
 		return false

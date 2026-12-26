@@ -69,10 +69,10 @@ func IssueTaskJobToken(ctx context.Context, authCfg *config.AuthConfig, serverEn
 		return nil, err
 	}
 
-	// Attach internal auth header if configured and not in production.
+	// Attach internal auth header when configured, including production.
 	if authCfg != nil {
 		key := strings.TrimSpace(authCfg.InternalKey)
-		if key != "" && !strings.EqualFold(strings.TrimSpace(serverEnvironment), "production") {
+		if key != "" {
 			md := metadata.Pairs(internalKeyHeader, key)
 			ctx = metadata.NewOutgoingContext(ctx, md)
 		}

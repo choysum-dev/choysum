@@ -176,7 +176,7 @@ func authorizeInternalCallerWithOptions(ctx context.Context, opts runtimeOptions
 	}
 
 	key := strings.TrimSpace(opts.internalKey)
-	if key != "" && !isProductionWithOptions(opts) {
+	if key != "" {
 		vals := md.Get(internalKeyHeader)
 		if len(vals) > 0 {
 			provided := strings.TrimSpace(vals[0])
@@ -186,6 +186,22 @@ func authorizeInternalCallerWithOptions(ctx context.Context, opts runtimeOptions
 		}
 	}
 	return false
+}
+
+func isTaskWorkerMethod(fullMethod string) bool {
+	return strings.Contains(fullMethod, ".TaskWorker/")
+}
+
+func hasAuthorizationHeader(ctx context.Context, headerName string) bool {
+	md, ok := metadata.FromIncomingContext(ctx)
+	if !ok {
+		return false
+	}
+	if strings.TrimSpace(headerName) == "" {
+		headerName = "authorization"
+	}
+	vals := md.Get(headerName)
+	return len(vals) > 0 && strings.TrimSpace(vals[0]) != ""
 }
 
 // UnaryInterceptor creates a unary RPC interceptor.
@@ -202,9 +218,12 @@ func (i *AuthInterceptor) UnaryInterceptor() grpc.UnaryServerInterceptor {
 		}
 
 		// Internal service identity (mTLS/internal key) for selected methods.
+		// ExecuteJob still prefers a Bearer job token when one is present.
 		if middleware.IsMethodExcluded(info.FullMethod, internalAuthPreferredMethods) {
 			if authorizeInternalCallerWithOptions(ctx, i.runtimeOpts) {
-				return handler(ctx, req)
+				if !isTaskWorkerMethod(info.FullMethod) || !hasAuthorizationHeader(ctx, i.headerName) {
+					return handler(ctx, req)
+				}
 			}
 		}
 

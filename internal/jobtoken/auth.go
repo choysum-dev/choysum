@@ -73,7 +73,7 @@ func authorizeInternalCaller(ctxTLS *tls.ConnectionState, md metadata.MD, runtim
 	}
 
 	key := strings.TrimSpace(runtimeOpts.authInternalKey)
-	if key != "" && !isProduction(runtimeScope) {
+	if key != "" {
 		vals := md.Get(internalKeyHeader)
 		if len(vals) > 0 {
 			provided := strings.TrimSpace(vals[0])

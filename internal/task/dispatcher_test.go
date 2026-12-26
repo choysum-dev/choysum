@@ -2023,7 +2023,7 @@ func TestDispatcherCallExecuteJobPaths(t *testing.T) {
 		}
 	})
 
-	t.Run("production omits internal header and default timeout enforces deadline", func(t *testing.T) {
+	t.Run("production attaches internal header and default timeout enforces deadline", func(t *testing.T) {
 		methodDesc, err := taskWorkerMethod("auth")
 		if err != nil {
 			t.Fatalf("taskWorkerMethod() error = %v", err)
@@ -2105,8 +2105,8 @@ func TestDispatcherCallExecuteJobPaths(t *testing.T) {
 		if got := seen.authorization; len(got) != 1 || got[0] != "Bearer token-2" {
 			t.Fatalf("authorization metadata = %#v", got)
 		}
-		if got := seen.internal; len(got) != 0 {
-			t.Fatalf("did not expect internal key metadata in production, got %#v", got)
+		if got := seen.internal; len(got) != 1 || got[0] != "secret" {
+			t.Fatalf("internal key metadata = %#v, want secret in production", got)
 		}
 	})
 

@@ -161,7 +161,7 @@ func setupIssueTaskJobTokenCaptureBufconn(t *testing.T) (func(context.Context, s
 	return dialer, capture
 }
 
-func TestIssueTaskJobTokenDoesNotAttachInternalKeyInProduction(t *testing.T) {
+func TestIssueTaskJobTokenAttachesInternalKeyInProduction(t *testing.T) {
 	dialer, capture := setupIssueTaskJobTokenCaptureBufconn(t)
 	authCfg := &config.AuthConfig{InternalKey: "secret"}
 	_, err := IssueTaskJobToken(context.Background(), authCfg, "production", dialer, IssueRequest{
@@ -184,8 +184,8 @@ func TestIssueTaskJobTokenDoesNotAttachInternalKeyInProduction(t *testing.T) {
 	if got := invoke["target_app"]; got != "auth" {
 		t.Fatalf("target_app = %#v, want auth", got)
 	}
-	if vals := incoming.Get(internalKeyHeader); len(vals) != 0 {
-		t.Fatalf("production must not attach internal key header, metadata=%#v", incoming)
+	if vals := incoming.Get(internalKeyHeader); len(vals) != 1 || vals[0] != "secret" {
+		t.Fatalf("production must attach internal key header, metadata=%#v", incoming)
 	}
 }
 

@@ -1752,8 +1752,55 @@ func TestAuthorizeInternalCallerFromContext(t *testing.T) {
 	}
 
 	runtimeScope.cfg.Server.Environment = "production"
-	if authorizeInternalCallerFromContext(ctx, runtimeScope) {
-		t.Fatal("expected production environment to reject internal key bypass")
+	if !authorizeInternalCallerFromContext(ctx, runtimeScope) {
+		t.Fatal("expected production environment to accept matching internal key")
+	}
+}
+
+func TestAuthorizeExecuteJobCallerPrefersJobTokenOverInternalKey(t *testing.T) {
+	runtimeScope := newHelperScope(t.TempDir())
+	runtimeScope.cfg.Auth.InternalKey = "secret"
+	runtimeScope.cfg.Server.Environment = "production"
+	svc := &ApplicationService{name: "task", runtimeScope: runtimeScope}
+	req := &executeJobRequest{
+		JobId:             "job-prefer-token",
+		Attempt:           1,
+		FullMethod:        "task.Job/GetJob",
+		SchedulerUserId:   "scheduler-1",
+		TriggeredByUserId: "user-1",
+	}
+
+	tokenCtx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+	tokenCtx = auth.ContextWithIdentity(tokenCtx, &testIdentity{userID: "scheduler-1", tokenID: "tok-1", meta: map[string]any{
+		"purpose":           "task_job",
+		"jobId":             req.JobId,
+		"fullMethod":        req.FullMethod,
+		"targetApp":         "task",
+		"schedulerUserId":   req.SchedulerUserId,
+		"triggeredByUserId": req.TriggeredByUserId,
+		"attempt":           float64(req.Attempt),
+	}})
+	gotCtx, internalCaller, err := svc.guard().authorizeExecuteJobCaller(tokenCtx, req)
+	if err != nil {
+		t.Fatalf("job token path: %v", err)
+	}
+	if internalCaller {
+		t.Fatal("expected job token identity to take precedence over internal key")
+	}
+	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != "scheduler-1" {
+		t.Fatalf("identity = %#v, want scheduler-1", id)
+	}
+
+	keyCtx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+	gotCtx, internalCaller, err = svc.guard().authorizeExecuteJobCaller(keyCtx, req)
+	if err != nil {
+		t.Fatalf("internal key path: %v", err)
+	}
+	if !internalCaller {
+		t.Fatal("expected key-only ExecuteJob to use the internal caller path")
+	}
+	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != req.SchedulerUserId {
+		t.Fatalf("synthesized identity = %#v, want SchedulerUserId %q", id, req.SchedulerUserId)
 	}
 }
 

@@ -202,8 +202,15 @@ func TestAuthorizeInternalCallerHonorsSANAndInternalKeyRules(t *testing.T) {
 	}
 
 	runtimeScope.cfg.Server.Environment = "production"
-	if authorizeInternalCaller(ctx, runtimeScope) {
-		t.Fatal("expected internal key to be rejected in production")
+	if !authorizeInternalCaller(ctx, runtimeScope) {
+		t.Fatal("expected internal key to authorize in production")
+	}
+
+	runtimeScope.cfg.Auth.JobTokenAllowedSANs = []string{"task.choysum.internal"}
+	tlsState = &tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"task.choysum.internal"}}}}
+	ctx = peer.NewContext(context.Background(), &peer.Peer{AuthInfo: credentials.TLSInfo{State: *tlsState}})
+	if !authorizeInternalCaller(ctx, runtimeScope) {
+		t.Fatal("expected SAN-authenticated internal caller to pass in production")
 	}
 }
 
@@ -267,6 +274,54 @@ func TestUnaryInterceptorBypassesSystemAndInternalMethods(t *testing.T) {
 	resp, err = interceptor(ctx, nil, &grpc.UnaryServerInfo{FullMethod: "/auth.TranslationTerm/GetTranslations"}, handler)
 	if err != nil || resp != "ok" || called != 1 {
 		t.Fatalf("TranslationTerm with internal key resp=%v err=%v called=%d", resp, err, called)
+	}
+
+	runtimeScope.cfg.Server.Environment = "production"
+	called = 0
+	resp, err = interceptor(ctx, nil, &grpc.UnaryServerInfo{FullMethod: "/task.Schedule/Search"}, handler)
+	if err != nil || resp != "ok" || called != 1 {
+		t.Fatalf("production Schedule/Search with internal key resp=%v err=%v called=%d", resp, err, called)
+	}
+}
+
+func TestUnaryInterceptorExecuteJobPrefersBearerJobToken(t *testing.T) {
+	runtimeScope := newGRPCAuthScope()
+	runtimeScope.cfg.Auth.InternalKey = "secret"
+	runtimeScope.cfg.Server.Environment = "production"
+	validated := ""
+	interceptor := NewAuthInterceptor(runtimeScope, grpcFakeAuthenticator{validateFn: func(ctx context.Context, token string, tokenType auth.TokenType, checkRevoked bool) (auth.Identity, error) {
+		validated = token
+		return grpcTestIdentity{userID: "scheduler-1", tokenID: "job-tok", valid: true}, nil
+	}}).UnaryInterceptor()
+
+	var gotCtx context.Context
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		gotCtx = ctx
+		return "ok", nil
+	}
+
+	keyOnly := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+	resp, err := interceptor(keyOnly, nil, &grpc.UnaryServerInfo{FullMethod: "/task.TaskWorker/ExecuteJob"}, handler)
+	if err != nil || resp != "ok" {
+		t.Fatalf("key-only ExecuteJob resp=%v err=%v", resp, err)
+	}
+	if validated != "" {
+		t.Fatalf("key-only ExecuteJob should skip bearer validation, validated=%q", validated)
+	}
+
+	both := metadata.NewIncomingContext(context.Background(), metadata.Pairs(
+		internalKeyHeader, "secret",
+		"authorization", "Bearer job-token",
+	))
+	resp, err = interceptor(both, nil, &grpc.UnaryServerInfo{FullMethod: "/task.TaskWorker/ExecuteJob"}, handler)
+	if err != nil || resp != "ok" {
+		t.Fatalf("ExecuteJob with bearer resp=%v err=%v", resp, err)
+	}
+	if validated != "job-token" {
+		t.Fatalf("validated token = %q, want job-token", validated)
+	}
+	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != "scheduler-1" {
+		t.Fatalf("identity = %#v, want scheduler-1", id)
 	}
 }
 

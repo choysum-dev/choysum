@@ -202,6 +202,44 @@ func TestServerMoreInterceptorsAndTelemetry(t *testing.T) {
 	}
 }
 
+func TestStartHTTPServerWarnsProductionInternalKeyHostAuth(t *testing.T) {
+	runtimeScope := newRichServerTestScope(t)
+	runtimeScope.cfg.Server.Environment = "production"
+	runtimeScope.cfg.Auth.InternalKey = "prod-internal-secret"
+	var logBuf bytes.Buffer
+	runtimeScope.logger = slog.New(slog.NewTextHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelWarn}))
+
+	srv := &GRPCWebServer{
+		runtimeScope: runtimeScope,
+		address:      &resolver.Address{Addr: "127.0.0.1:0"},
+	}
+	if err := srv.startHTTPServer(http.NotFoundHandler(), false); err != nil {
+		t.Fatalf("startHTTPServer() error = %v", err)
+	}
+	t.Cleanup(func() {
+		if srv.httpServer != nil {
+			_ = srv.httpServer.Shutdown(context.Background())
+		}
+		if srv.listener != nil {
+			_ = srv.listener.Close()
+		}
+	})
+
+	got := logBuf.String()
+	if !strings.Contains(got, "production is using internal key host authentication") {
+		t.Fatalf("expected production internal key host auth warning, log=%q", got)
+	}
+	if strings.Contains(got, "prod-internal-secret") {
+		t.Fatalf("warning must not print the internal key, log=%q", got)
+	}
+
+	logBuf.Reset()
+	srv.warnProductionInternalKeyHostAuth()
+	if strings.Contains(logBuf.String(), "production is using internal key host authentication") {
+		t.Fatalf("expected a single production host auth warning, log=%q", logBuf.String())
+	}
+}
+
 func TestServerMoreHTTPAndProtocolRouterPaths(t *testing.T) {
 	runtimeScope := newRichServerTestScope(t)
 	startSrv := &GRPCWebServer{
