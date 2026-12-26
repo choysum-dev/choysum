@@ -50,7 +50,23 @@ func TestCreateAuthTokenTableIfMissingGuards(t *testing.T) {
 		t.Fatal("expected incomplete competing table without token_id unique index to fail")
 	}
 	if authTokenHasTokenIDUniqueIndex(nil, "auth_token") {
-		t.Fatal("nil migrator must not report a unique index")
+		t.Fatal("nil session must not report a unique index")
+	}
+	if authTokenIndexesHaveTokenIDUnique([]gorm.Index{nil}) {
+		t.Fatal("nil index entries must be ignored")
+	}
+	if authTokenSQLiteHasTokenIDUnique(nil, "auth_token") {
+		t.Fatal("nil db must not report a sqlite unique constraint")
+	}
+	nonUnique := newDatabaseTestSession(t, "nonunique-index.db")
+	if err := nonUnique.DB.Exec(`CREATE TABLE auth_token (id text, token_id text, user_id text)`).Error; err != nil {
+		t.Fatalf("create nonunique auth_token: %v", err)
+	}
+	if err := nonUnique.DB.Exec(`CREATE INDEX idx_auth_token_user_id ON auth_token(user_id)`).Error; err != nil {
+		t.Fatalf("create nonunique index: %v", err)
+	}
+	if authTokenSQLiteHasTokenIDUnique(nonUnique.DB, "auth_token") {
+		t.Fatal("non-unique sqlite index must not count as token_id uniqueness")
 	}
 
 	closed := newDatabaseTestSession(t, "closed-index.db")
@@ -61,8 +77,49 @@ func TestCreateAuthTokenTableIfMissingGuards(t *testing.T) {
 	if err := sqlDB.Close(); err != nil {
 		t.Fatalf("close db: %v", err)
 	}
-	if authTokenHasTokenIDUniqueIndex(closed.Migrator(), "auth_token") {
+	if authTokenHasTokenIDUniqueIndex(closed, "auth_token") {
 		t.Fatal("closed database must not report a unique index")
+	}
+
+	composite := newDatabaseTestSession(t, "create-composite.db")
+	if err := composite.DB.Exec(`CREATE TABLE auth_token (id text, token_id text, user_id text)`).Error; err != nil {
+		t.Fatalf("create composite auth_token: %v", err)
+	}
+	if err := composite.DB.Exec(`CREATE UNIQUE INDEX idx_auth_token_token_user ON auth_token(token_id, user_id)`).Error; err != nil {
+		t.Fatalf("create composite unique index: %v", err)
+	}
+	if authTokenHasTokenIDUniqueIndex(composite, "auth_token") {
+		t.Fatal("composite unique index must not count as token_id uniqueness")
+	}
+	calls = 0
+	databaseStoreTableExists = func(migrator gorm.Migrator, tableName string) bool {
+		calls++
+		if calls == 1 {
+			return false
+		}
+		return original(migrator, tableName)
+	}
+	if err := createAuthTokenTableIfMissing(composite, "auth_token"); err == nil {
+		t.Fatal("expected competing table with only a composite unique index to fail")
+	}
+
+	constraint := newDatabaseTestSession(t, "create-constraint.db")
+	if err := constraint.DB.Exec(`CREATE TABLE auth_token (id text primary key, token_id text not null unique)`).Error; err != nil {
+		t.Fatalf("create constraint-backed auth_token: %v", err)
+	}
+	if !authTokenHasTokenIDUniqueIndex(constraint, "auth_token") {
+		t.Fatal("sqlite UNIQUE constraint on token_id must count as unique")
+	}
+	calls = 0
+	databaseStoreTableExists = func(migrator gorm.Migrator, tableName string) bool {
+		calls++
+		if calls == 1 {
+			return false
+		}
+		return original(migrator, tableName)
+	}
+	if err := createAuthTokenTableIfMissing(constraint, "auth_token"); err != nil {
+		t.Fatalf("constraint-backed competing table should succeed, got %v", err)
 	}
 }
 

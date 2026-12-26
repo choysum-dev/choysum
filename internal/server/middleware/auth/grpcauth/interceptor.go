@@ -219,6 +219,15 @@ func hasAuthorizationHeader(ctx context.Context, headerName string) bool {
 	return false
 }
 
+func firstNonBlankMetadataValue(values []string) string {
+	for _, value := range values {
+		if strings.TrimSpace(value) != "" {
+			return value
+		}
+	}
+	return ""
+}
+
 // UnaryInterceptor creates a unary RPC interceptor.
 func (i *AuthInterceptor) UnaryInterceptor() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
@@ -255,12 +264,13 @@ func (i *AuthInterceptor) UnaryInterceptor() grpc.UnaryServerInterceptor {
 
 		// Read the token from the Authorization header.
 		tokens := md.Get(i.headerName)
-		if len(tokens) == 0 {
+		rawToken := firstNonBlankMetadataValue(tokens)
+		if rawToken == "" {
 			return nil, status.Errorf(codes.Unauthenticated, "missing authentication token")
 		}
 
 		// Validate the token and always check revocation.
-		token := middleware.ExtractBearerToken(tokens[0])
+		token := middleware.ExtractBearerToken(rawToken)
 		identity, err := i.authenticator.ValidateToken(ctx, token, auth.AccessToken, true)
 		if err != nil {
 			// Convert auth errors to gRPC status errors.
@@ -306,12 +316,13 @@ func (i *AuthInterceptor) StreamInterceptor() grpc.StreamServerInterceptor {
 
 		// Read the token from the Authorization header.
 		tokens := md.Get(i.headerName)
-		if len(tokens) == 0 {
+		rawToken := firstNonBlankMetadataValue(tokens)
+		if rawToken == "" {
 			return status.Errorf(codes.Unauthenticated, "missing authentication token")
 		}
 
 		// Validate the token and always check revocation.
-		token := middleware.ExtractBearerToken(tokens[0])
+		token := middleware.ExtractBearerToken(rawToken)
 		identity, err := i.authenticator.ValidateToken(ctx, token, auth.AccessToken, true)
 		if err != nil {
 			// Convert auth errors to gRPC status errors.

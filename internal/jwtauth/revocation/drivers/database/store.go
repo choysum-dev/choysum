@@ -138,7 +138,7 @@ func createAuthTokenTableIfMissing(session *scope.Session, tableName string) err
 	// CreateTable, unlike AutoMigrate, does not alter a table that appears
 	// between the existence check and DDL.
 	if err := migrator.CreateTable(&revokedTokenRecord{}); err != nil {
-		if databaseStoreTableExists(migrator, tableName) && authTokenHasTokenIDUniqueIndex(migrator, tableName) {
+		if databaseStoreTableExists(migrator, tableName) && authTokenHasTokenIDUniqueIndex(session, tableName) {
 			return nil
 		}
 		return err
@@ -146,26 +146,60 @@ func createAuthTokenTableIfMissing(session *scope.Session, tableName string) err
 	return nil
 }
 
-func authTokenHasTokenIDUniqueIndex(migrator gorm.Migrator, tableName string) bool {
-	if migrator == nil {
+func authTokenHasTokenIDUniqueIndex(session *scope.Session, tableName string) bool {
+	if session == nil || session.DB == nil {
 		return false
 	}
+	migrator := session.Migrator()
 	indexes, err := migrator.GetIndexes(tableName)
 	if err != nil {
 		indexes, err = migrator.GetIndexes(&revokedTokenRecord{})
-		if err != nil {
-			return false
-		}
 	}
+	if err == nil && authTokenIndexesHaveTokenIDUnique(indexes) {
+		return true
+	}
+	return authTokenSQLiteHasTokenIDUnique(session.DB, tableName)
+}
+
+func authTokenIndexesHaveTokenIDUnique(indexes []gorm.Index) bool {
 	for _, idx := range indexes {
+		if idx == nil {
+			continue
+		}
 		unique, ok := idx.Unique()
 		if !ok || !unique {
 			continue
 		}
-		for _, column := range idx.Columns() {
-			if strings.EqualFold(strings.TrimSpace(column), "token_id") {
-				return true
-			}
+		cols := idx.Columns()
+		if len(cols) == 1 && strings.EqualFold(strings.TrimSpace(cols[0]), "token_id") {
+			return true
+		}
+	}
+	return false
+}
+
+func authTokenSQLiteHasTokenIDUnique(db *gorm.DB, tableName string) bool {
+	if db == nil {
+		return false
+	}
+	type indexListRow struct {
+		Name   string
+		Unique int
+		Origin string
+	}
+	var rows []indexListRow
+	if err := db.Raw(`SELECT name, "unique" AS "unique", origin FROM pragma_index_list(?)`, tableName).Scan(&rows).Error; err != nil {
+		return false
+	}
+	for _, row := range rows {
+		origin := strings.ToLower(strings.TrimSpace(row.Origin))
+		if row.Unique == 0 && origin != "u" && origin != "pk" {
+			continue
+		}
+		var cols []string
+		_ = db.Raw(`SELECT name FROM pragma_index_info(?)`, row.Name).Scan(&cols).Error
+		if len(cols) == 1 && strings.EqualFold(strings.TrimSpace(cols[0]), "token_id") {
+			return true
 		}
 	}
 	return false

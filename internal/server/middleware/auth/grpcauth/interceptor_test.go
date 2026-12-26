@@ -316,6 +316,18 @@ func TestUnaryInterceptorPrefersBearerOnAllowlistedMethods(t *testing.T) {
 	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != "user-1" {
 		t.Fatalf("identity = %#v, want user-1", id)
 	}
+
+	validated = ""
+	later := metadata.MD{}
+	later.Append(internalKeyHeader, "secret")
+	later.Append("authorization", "  ", "Bearer later-token")
+	resp, err = interceptor(metadata.NewIncomingContext(context.Background(), later), nil, &grpc.UnaryServerInfo{FullMethod: "/task.Schedule/Search"}, handler)
+	if err != nil || resp != "ok" {
+		t.Fatalf("Schedule/Search with later bearer resp=%v err=%v", resp, err)
+	}
+	if validated != "later-token" {
+		t.Fatalf("validated token = %q, want later-token", validated)
+	}
 }
 
 func TestIsInternalAuthPreferredMethod(t *testing.T) {
