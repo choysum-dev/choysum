@@ -1827,6 +1827,49 @@ func TestAuthorizeExecuteJobCallerPrefersJobTokenOverInternalKey(t *testing.T) {
 	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != req.SchedulerUserId {
 		t.Fatalf("SAN synthesized identity = %#v, want SchedulerUserId %q", id, req.SchedulerUserId)
 	}
+
+	badTokenCtx := auth.ContextWithIdentity(context.Background(), &testIdentity{userID: "other-user", tokenID: "tok-bad", meta: map[string]any{
+		"purpose": "task_job",
+	}})
+	if _, _, err := svc.guard().authorizeExecuteJobCaller(badTokenCtx, req); err == nil {
+		t.Fatal("expected invalid job token identity to be rejected")
+	}
+}
+
+func TestInternalCallerSANHelpers(t *testing.T) {
+	if tlsInfoFromContext(nil) != nil {
+		t.Fatal("expected nil context to have no TLS info")
+	}
+	if tlsInfoFromContext(context.Background()) != nil {
+		t.Fatal("expected context without peer to have no TLS info")
+	}
+	peerCtx := peer.NewContext(context.Background(), &peer.Peer{})
+	if tlsInfoFromContext(peerCtx) != nil {
+		t.Fatal("expected peer without TLS auth info to have no TLS info")
+	}
+	if extractClientSANs(nil) != nil {
+		t.Fatal("expected nil TLS state to have no SANs")
+	}
+	if hasAllowedSAN(nil, []string{"task.choysum.internal"}) {
+		t.Fatal("expected nil TLS state not to match SAN allowlist")
+	}
+	if hasAllowedSAN(&tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"task.choysum.internal"}}}}, nil) {
+		t.Fatal("expected empty SAN allowlist not to match")
+	}
+
+	tlsState := &tls.ConnectionState{PeerCertificates: []*x509.Certificate{{
+		DNSNames: []string{" other.choysum.internal ", "", "other.choysum.internal"},
+	}}}
+	sans := extractClientSANs(tlsState)
+	if len(sans) != 1 || sans[0] != "other.choysum.internal" {
+		t.Fatalf("extracted SANs = %#v, want other.choysum.internal", sans)
+	}
+	if hasAllowedSAN(tlsState, []string{"  ", "task.choysum.internal"}) {
+		t.Fatal("expected mismatched SAN not to authorize")
+	}
+	if !hasAllowedSAN(tlsState, []string{"OTHER.CHOYSUM.INTERNAL"}) {
+		t.Fatal("expected case-insensitive SAN allowlist match")
+	}
 }
 
 func TestParseProtoFilesEdgeCases(t *testing.T) {

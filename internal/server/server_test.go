@@ -252,6 +252,35 @@ func TestStartHTTPServerWarnsProductionInternalKeyHostAuth(t *testing.T) {
 	if strings.Contains(prodAliasLog.String(), "prod-internal-secret") {
 		t.Fatalf("warning must not print the internal key, log=%q", prodAliasLog.String())
 	}
+
+	var nilServer *GRPCWebServer
+	nilServer.warnProductionInternalKeyHostAuth()
+	(&GRPCWebServer{}).warnProductionInternalKeyHostAuth()
+
+	nilLoggerScope := newRichServerTestScope(t)
+	nilLoggerScope.cfg.Server.Environment = "production"
+	nilLoggerScope.cfg.Auth.InternalKey = "prod-internal-secret"
+	(&GRPCWebServer{runtimeScope: nilLoggerServerScope{serverTestScope: nilLoggerScope}}).warnProductionInternalKeyHostAuth()
+
+	devScope := newRichServerTestScope(t)
+	devScope.cfg.Server.Environment = "development"
+	devScope.cfg.Auth.InternalKey = "prod-internal-secret"
+	var devLog bytes.Buffer
+	devScope.logger = slog.New(slog.NewTextHandler(&devLog, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	(&GRPCWebServer{runtimeScope: devScope}).warnProductionInternalKeyHostAuth()
+	if strings.Contains(devLog.String(), "production is using internal key host authentication") {
+		t.Fatalf("did not expect host auth warning outside production, log=%q", devLog.String())
+	}
+
+	emptyKeyScope := newRichServerTestScope(t)
+	emptyKeyScope.cfg.Server.Environment = "production"
+	emptyKeyScope.cfg.Auth.InternalKey = "  "
+	var emptyKeyLog bytes.Buffer
+	emptyKeyScope.logger = slog.New(slog.NewTextHandler(&emptyKeyLog, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	(&GRPCWebServer{runtimeScope: emptyKeyScope}).warnProductionInternalKeyHostAuth()
+	if strings.Contains(emptyKeyLog.String(), "production is using internal key host authentication") {
+		t.Fatalf("did not expect host auth warning without an internal key, log=%q", emptyKeyLog.String())
+	}
 }
 
 func TestServerMoreHTTPAndProtocolRouterPaths(t *testing.T) {
@@ -716,3 +745,9 @@ func TestChainStreamServer(t *testing.T) {
 		}
 	})
 }
+
+type nilLoggerServerScope struct {
+	*serverTestScope
+}
+
+func (s nilLoggerServerScope) Logger() *slog.Logger { return nil }
