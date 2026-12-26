@@ -140,6 +140,7 @@ jobs:
           python3 scripts/ci/check_js_dep_alignment_test.py
           python3 scripts/ci/check_js_dep_alignment.py
           python3 scripts/ci/refresh_esm_lock_test.py
+          python3 scripts/ci/js_peer_upgrade_test.py
 
   build-choysum-cli:
     name: pr / build-choysum-cli
