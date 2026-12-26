@@ -54,6 +54,19 @@ func newContractStoreTestDB(t *testing.T, name string) *gorm.DB {
 	return db
 }
 
+func TestNewTaskQueueGetUnavailableWithoutSession(t *testing.T) {
+	queue := NewTaskQueue(&contractStoreTestScope{ctx: context.Background()})
+	if queue == nil {
+		t.Fatal("expected a queue")
+	}
+	if _, err := queue.Get(context.Background(), "job-1"); err != errTaskStoreUnavailable {
+		t.Fatalf("Get error = %v, want %v", err, errTaskStoreUnavailable)
+	}
+	if ErrTaskStoreUnavailable != errTaskStoreUnavailable {
+		t.Fatal("exported unavailable error must match the internal sentinel")
+	}
+}
+
 func TestTaskDBUsesContextScopeBeforeRuntimeScopeSession(t *testing.T) {
 	baseDB := newContractStoreTestDB(t, "base.db")
 	ctxDB := newContractStoreTestDB(t, "ctx.db")

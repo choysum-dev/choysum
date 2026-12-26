@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -176,33 +175,11 @@ func TestTaskWorkerUnary_LeaseLostAndCancelAfterStart(t *testing.T) {
 	})
 
 	t.Run("cancel requested after the handler starts", func(t *testing.T) {
-		registerTaskCancelProto(t, taskCancelGetJobProto)
-		t.Cleanup(func() { registerTaskCancelProto(t, taskCancelGetJobProto) })
-		md, err := loader.Global().GetMethodDescriptor("task.Job.GetJob")
-		if err != nil {
-			t.Fatalf("GetMethodDescriptor: %v", err)
-		}
-
-		var armed atomic.Bool
-		cancelHits := make(chan struct{}, 8)
-		_, dialCtx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {
-			payload := map[string]any{"result": map[string]any{}}
-			if armed.Load() {
-				payload = map[string]any{"result": map[string]any{"Status": "cancelled"}}
-				select {
-				case cancelHits <- struct{}{}:
-				default:
-				}
-			}
-			if err := converter.MapToMessage(payload, resp); err != nil {
-				t.Errorf("MapToMessage: %v", err)
-			}
-		})
-
 		cfg := taskFlowConfig()
 		cfg.Task.Worker.CancelPollIntervalMs = 5
 		cfg.Task.Worker.HeartbeatIntervalMs = 1000
 		db := newTaskExecutionStoreTestDB(t)
+		insertTaskJob(t, db, task.Job{Id: "job-cancel-late", Status: "dispatching"})
 		runtimeScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: db}
 		release := make(chan struct{})
 		var closeRelease sync.Once
@@ -217,7 +194,7 @@ func TestTaskWorkerUnary_LeaseLostAndCancelAfterStart(t *testing.T) {
 			return &jsengine.JsResponse{Id: req.Id, Result: "late"}, nil
 		})
 		svc := &ApplicationService{name: "task", runtimeScope: runtimeScope, jsExecutor: executor}
-		ctx := metadata.NewIncomingContext(dialCtx, metadata.Pairs(internalKeyHeader, "secret"))
+		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
 
 		type callResult struct {
 			resp any
@@ -233,18 +210,14 @@ func TestTaskWorkerUnary_LeaseLostAndCancelAfterStart(t *testing.T) {
 		case <-time.After(2 * time.Second):
 			t.Fatal("target method did not start")
 		}
-		armed.Store(true)
-		select {
-		case <-cancelHits:
-		case <-time.After(2 * time.Second):
-			t.Fatal("cancel poll did not observe cancelled status")
+		now := time.Now().UTC()
+		if err := db.Model(&task.Job{}).Where("id = ?", "job-cancel-late").Updates(map[string]any{
+			"status":              "cancelled",
+			"cancel_requested_at": now,
+			"updated_at":          now,
+		}).Error; err != nil {
+			t.Fatalf("mark job cancelled: %v", err)
 		}
-		// One more cancel-poll interval so the worker applies CANCELLED before we unblock the handler.
-		select {
-		case <-cancelHits:
-		case <-time.After(500 * time.Millisecond):
-		}
-		finish()
 
 		select {
 		case got := <-done:
@@ -256,8 +229,10 @@ func TestTaskWorkerUnary_LeaseLostAndCancelAfterStart(t *testing.T) {
 				t.Fatalf("status = %#v", respMap)
 			}
 		case <-time.After(2 * time.Second):
+			finish()
 			t.Fatal("handler did not return after cancel")
 		}
+		finish()
 	})
 }
 

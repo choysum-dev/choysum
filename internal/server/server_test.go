@@ -202,6 +202,86 @@ func TestServerMoreInterceptorsAndTelemetry(t *testing.T) {
 	}
 }
 
+func TestStartHTTPServerWarnsProductionInternalKeyHostAuth(t *testing.T) {
+	runtimeScope := newRichServerTestScope(t)
+	runtimeScope.cfg.Server.Environment = "production"
+	runtimeScope.cfg.Auth.InternalKey = "prod-internal-secret"
+	var logBuf bytes.Buffer
+	runtimeScope.logger = slog.New(slog.NewTextHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelWarn}))
+
+	srv := &GRPCWebServer{
+		runtimeScope: runtimeScope,
+		address:      &resolver.Address{Addr: "127.0.0.1:0"},
+	}
+	if err := srv.startHTTPServer(http.NotFoundHandler(), false); err != nil {
+		t.Fatalf("startHTTPServer() error = %v", err)
+	}
+	t.Cleanup(func() {
+		if srv.httpServer != nil {
+			_ = srv.httpServer.Shutdown(context.Background())
+		}
+		if srv.listener != nil {
+			_ = srv.listener.Close()
+		}
+	})
+
+	got := logBuf.String()
+	if !strings.Contains(got, "production is using internal key host authentication") {
+		t.Fatalf("expected production internal key host auth warning, log=%q", got)
+	}
+	if strings.Contains(got, "prod-internal-secret") {
+		t.Fatalf("warning must not print the internal key, log=%q", got)
+	}
+
+	logBuf.Reset()
+	srv.warnProductionInternalKeyHostAuth()
+	if strings.Contains(logBuf.String(), "production is using internal key host authentication") {
+		t.Fatalf("expected a single production host auth warning, log=%q", logBuf.String())
+	}
+
+	prodAliasScope := newRichServerTestScope(t)
+	prodAliasScope.cfg.Server.Environment = "prod"
+	prodAliasScope.cfg.Auth.InternalKey = "prod-internal-secret"
+	var prodAliasLog bytes.Buffer
+	prodAliasScope.logger = slog.New(slog.NewTextHandler(&prodAliasLog, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	prodAliasSrv := &GRPCWebServer{runtimeScope: prodAliasScope}
+	prodAliasSrv.warnProductionInternalKeyHostAuth()
+	if !strings.Contains(prodAliasLog.String(), "production is using internal key host authentication") {
+		t.Fatalf("expected prod environment to emit the host auth warning, log=%q", prodAliasLog.String())
+	}
+	if strings.Contains(prodAliasLog.String(), "prod-internal-secret") {
+		t.Fatalf("warning must not print the internal key, log=%q", prodAliasLog.String())
+	}
+}
+
+func TestWarnProductionInternalKeyHostAuthGuards(t *testing.T) {
+	var nilSrv *GRPCWebServer
+	nilSrv.warnProductionInternalKeyHostAuth()
+	(&GRPCWebServer{}).warnProductionInternalKeyHostAuth()
+
+	nilLoggerScope := newRichServerTestScope(t)
+	nilLoggerScope.cfg.Server.Environment = "production"
+	nilLoggerScope.cfg.Auth.InternalKey = "prod-internal-secret"
+	nilLoggerScope.logger = nil
+	(&GRPCWebServer{runtimeScope: &nilLoggerServerScope{serverTestScope: nilLoggerScope}}).warnProductionInternalKeyHostAuth()
+
+	emptyKeyScope := newRichServerTestScope(t)
+	emptyKeyScope.cfg.Server.Environment = "production"
+	emptyKeyScope.cfg.Auth.InternalKey = "   "
+	var emptyKeyLog bytes.Buffer
+	emptyKeyScope.logger = slog.New(slog.NewTextHandler(&emptyKeyLog, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	(&GRPCWebServer{runtimeScope: emptyKeyScope}).warnProductionInternalKeyHostAuth()
+	if emptyKeyLog.Len() != 0 {
+		t.Fatalf("empty internal key must skip the production warning, log=%q", emptyKeyLog.String())
+	}
+}
+
+type nilLoggerServerScope struct {
+	*serverTestScope
+}
+
+func (s *nilLoggerServerScope) Logger() *slog.Logger { return nil }
+
 func TestServerMoreHTTPAndProtocolRouterPaths(t *testing.T) {
 	runtimeScope := newRichServerTestScope(t)
 	startSrv := &GRPCWebServer{

@@ -139,13 +139,13 @@ func TestOutgoingContextForInternalRPCNilScope(t *testing.T) {
 	}
 }
 
-func TestOutgoingContextForInternalRPCSkipsKeyInProduction(t *testing.T) {
+func TestOutgoingContextForInternalRPCAttachesKeyInProduction(t *testing.T) {
 	rs := newTermsAuthTestScope(t)
 	rs.cfg.Server.Environment = "production"
 	out := OutgoingContextForInternalRPC(context.Background(), rs)
 	md, _ := metadata.FromOutgoingContext(out)
-	if len(md.Get(InternalKeyHeader)) != 0 {
-		t.Fatalf("internal key = %#v, want omitted in production", md.Get(InternalKeyHeader))
+	if got := md.Get(InternalKeyHeader); len(got) != 1 || got[0] != "test-internal-key" {
+		t.Fatalf("internal key = %#v, want attached in production", got)
 	}
 }
 

@@ -26,7 +26,8 @@ type Decision struct {
 }
 
 // ClassifyGRPC decides whether/how to log a finished gRPC call.
-func ClassifyGRPC(opts Options, code codes.Code, duration time.Duration) Decision {
+func ClassifyGRPC(opts Options, method string, err error, duration time.Duration) Decision {
+	code := CodeFromError(err)
 	if code == codes.Canceled {
 		return Decision{}
 	}
@@ -39,7 +40,28 @@ func ClassifyGRPC(opts Options, code codes.Code, duration time.Duration) Decisio
 		}
 		return Decision{}
 	}
+	if isSetupGateRejection(method, err, code) {
+		return Decision{Log: true, Level: slog.LevelInfo}
+	}
 	return Decision{Log: true, Level: grpcFailureLevel(code)}
+}
+
+func isSetupGateRejection(method string, err error, code codes.Code) bool {
+	if code != codes.FailedPrecondition || err == nil {
+		return false
+	}
+	normalized := strings.TrimPrefix(strings.TrimSpace(method), "/")
+	switch normalized {
+	case "auth.User/Login", "auth.User/Register", "auth.User/RefreshTokens",
+		"base.Company/GetInitialSetupOptions":
+	default:
+		return false
+	}
+	msg := ""
+	if st, ok := status.FromError(err); ok {
+		msg = strings.TrimSpace(st.Message())
+	}
+	return msg == "initial setup is not complete" || msg == "initial setup is not pending"
 }
 
 // ClassifyHTTP decides whether/how to log a finished HTTP call.

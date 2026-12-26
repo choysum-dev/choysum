@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func TestClassifyGRPC(t *testing.T) {
@@ -19,27 +20,32 @@ func TestClassifyGRPC(t *testing.T) {
 	tests := []struct {
 		name     string
 		opts     Options
-		code     codes.Code
+		method   string
+		err      error
 		duration time.Duration
 		wantLog  bool
 		wantLvl  slog.Level
 		wantSlow bool
 	}{
-		{name: "ok quiet", opts: optsQuiet, code: codes.OK, duration: 10 * time.Millisecond},
-		{name: "ok access", opts: optsAccess, code: codes.OK, duration: 10 * time.Millisecond, wantLog: true, wantLvl: slog.LevelInfo},
-		{name: "ok slow", opts: optsQuiet, code: codes.OK, duration: 1500 * time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn, wantSlow: true},
-		{name: "ok slow access prefers warn", opts: optsAccess, code: codes.OK, duration: 1500 * time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn, wantSlow: true},
-		{name: "canceled", opts: optsAccess, code: codes.Canceled, duration: time.Second},
-		{name: "permission denied", opts: optsQuiet, code: codes.PermissionDenied, duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn},
-		{name: "not found", opts: optsQuiet, code: codes.NotFound, duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn},
-		{name: "internal", opts: optsQuiet, code: codes.Internal, duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelError},
-		{name: "unavailable", opts: optsQuiet, code: codes.Unavailable, duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelError},
-		{name: "default warn", opts: optsQuiet, code: codes.Code(99), duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn},
-		{name: "slow disabled", opts: Options{Access: false, SlowMs: 0}, code: codes.OK, duration: 5 * time.Second},
+		{name: "ok quiet", opts: optsQuiet, duration: 10 * time.Millisecond},
+		{name: "ok access", opts: optsAccess, duration: 10 * time.Millisecond, wantLog: true, wantLvl: slog.LevelInfo},
+		{name: "ok slow", opts: optsQuiet, duration: 1500 * time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn, wantSlow: true},
+		{name: "ok slow access prefers warn", opts: optsAccess, duration: 1500 * time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn, wantSlow: true},
+		{name: "canceled", opts: optsAccess, err: status.Error(codes.Canceled, "canceled"), duration: time.Second},
+		{name: "permission denied", opts: optsQuiet, err: status.Error(codes.PermissionDenied, "no"), duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn},
+		{name: "not found", opts: optsQuiet, err: status.Error(codes.NotFound, "missing"), duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn},
+		{name: "failed precondition stays warn", opts: optsQuiet, method: "/task.Job/GetJob", err: status.Error(codes.FailedPrecondition, "not ready"), duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn},
+		{name: "setup gate refresh is info", opts: optsQuiet, method: "/auth.User/RefreshTokens", err: status.Error(codes.FailedPrecondition, "initial setup is not complete"), duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelInfo},
+		{name: "setup window closed is info", opts: optsQuiet, method: "/base.Company/GetInitialSetupOptions", err: status.Error(codes.FailedPrecondition, "initial setup is not pending"), duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelInfo},
+		{name: "setup state unavailable stays warn", opts: optsQuiet, method: "/auth.User/Login", err: status.Error(codes.FailedPrecondition, "initial setup state unavailable"), duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn},
+		{name: "internal", opts: optsQuiet, err: status.Error(codes.Internal, "boom"), duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelError},
+		{name: "unavailable", opts: optsQuiet, err: status.Error(codes.Unavailable, "down"), duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelError},
+		{name: "default warn", opts: optsQuiet, err: status.Error(codes.Code(99), "other"), duration: time.Millisecond, wantLog: true, wantLvl: slog.LevelWarn},
+		{name: "slow disabled", opts: Options{Access: false, SlowMs: 0}, duration: 5 * time.Second},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := ClassifyGRPC(tc.opts, tc.code, tc.duration)
+			got := ClassifyGRPC(tc.opts, tc.method, tc.err, tc.duration)
 			if got.Log != tc.wantLog || got.Level != tc.wantLvl || got.Slow != tc.wantSlow {
 				t.Fatalf("got %#v want log=%v lvl=%v slow=%v", got, tc.wantLog, tc.wantLvl, tc.wantSlow)
 			}

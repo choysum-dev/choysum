@@ -6,42 +6,21 @@ package service
 import (
 	"context"
 	"errors"
-	"net"
+	"fmt"
+	"log/slog"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/choysum-dev/choysum/internal/task"
 	"github.com/choysum-dev/choysum/pkg/config"
-	grpcclient "github.com/choysum-dev/choysum/pkg/grpc/client"
-	"github.com/choysum-dev/choysum/pkg/grpc/converter"
-	"github.com/choysum-dev/choysum/pkg/grpc/loader"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/dynamicpb"
+	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
-
-const taskCancelGetJobProto = `syntax = "proto3";
-package task;
-import "google/protobuf/struct.proto";
-
-service Job {
-	rpc GetJob(Job_GetJob_Req) returns (Job_GetJob_Resp);
-}
-
-message Job_GetJob_Req {
-	string jobId = 1;
-	google.protobuf.Value fields = 2;
-}
-
-message Job_GetJob_Resp {
-	google.protobuf.Value result = 1;
-}
-`
 
 func TestHandleExisting_MissingRowAndUpdateFailure(t *testing.T) {
 	t.Run("missing job is retryable", func(t *testing.T) {
@@ -137,178 +116,362 @@ func TestWatchCancel_NilCheckerReturns(t *testing.T) {
 	}
 }
 
-func TestIsCancelRequestedViaTask_DialMapAndTimestampGuards(t *testing.T) {
-	registerTaskCancelProto(t, taskCancelGetJobProto)
-	t.Cleanup(func() { registerTaskCancelProto(t, taskCancelGetJobProto) })
+func resetCancelCheckWarns() {
+	cancelCheckWarns.mu.Lock()
+	cancelCheckWarns.last = map[string]time.Time{}
+	cancelCheckWarns.mu.Unlock()
+}
 
-	t.Run("missing job descriptor", func(t *testing.T) {
-		registerTaskCancelProto(t, "syntax = \"proto3\";\npackage task;\nmessage Unused {}\n")
-		t.Cleanup(func() { registerTaskCancelProto(t, taskCancelGetJobProto) })
+func cancelCheckWarnAttrs(rec slog.Record) map[string]any {
+	attrs := map[string]any{}
+	rec.Attrs(func(a slog.Attr) bool {
+		attrs[a.Key] = a.Value.Any()
+		return true
+	})
+	return attrs
+}
 
+func TestIsCancelRequested_DBGuards(t *testing.T) {
+	t.Run("missing db returns false false", func(t *testing.T) {
+		resetCancelCheckWarns()
+		handler := &capturingSlogHandler{}
 		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
-			ctx: context.Background(),
-			cfg: &config.Config{},
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			logger: slog.New(handler),
 		}}
-		ctx := grpcclient.ContextWithServiceDialer(context.Background(), func(context.Context, string) (*grpc.ClientConn, error) {
-			t.Fatal("dialer should not run when GetJob is not registered")
-			return nil, errors.New("unreachable")
-		})
-		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-missing-desc")
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-missing-db")
 		if cancelled || ok {
-			t.Fatalf("missing descriptor = %v,%v", cancelled, ok)
+			t.Fatalf("missing db = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 1 {
+			t.Fatalf("missing db warn count = %d, want 1", len(handler.records))
+		}
+		rec := handler.records[0]
+		attrs := cancelCheckWarnAttrs(rec)
+		if rec.Level != slog.LevelWarn || rec.Message != "task job cancel check failed" {
+			t.Fatalf("missing db warn = %v %q", rec.Level, rec.Message)
+		}
+		if attrs["job_id"] != "job-missing-db" || attrs["reason"] != "missing_db" {
+			t.Fatalf("missing db warn attrs = %#v", attrs)
 		}
 	})
 
-	t.Run("dial failure", func(t *testing.T) {
-		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
-			ctx: context.Background(),
-			cfg: &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()},
-		}}
-		ctx := grpcclient.ContextWithServiceDialer(context.Background(), func(context.Context, string) (*grpc.ClientConn, error) {
-			return nil, errors.New("dial failed")
-		})
-		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-dial")
-		if cancelled || ok {
-			t.Fatalf("dial failure = %v,%v", cancelled, ok)
-		}
-	})
-
-	t.Run("request fields that do not match the descriptor", func(t *testing.T) {
-		registerTaskCancelProto(t, `syntax = "proto3";
-package task;
-import "google/protobuf/struct.proto";
-
-service Job {
-  rpc GetJob(Job_GetJob_Req) returns (Job_GetJob_Resp);
-}
-
-message Job_GetJob_Req { int32 jobId = 1; }
-message Job_GetJob_Resp { google.protobuf.Value result = 1; }
-`)
-		t.Cleanup(func() { registerTaskCancelProto(t, taskCancelGetJobProto) })
-
-		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
-			ctx: context.Background(),
-			cfg: &config.Config{},
-		}}
-		ctx := grpcclient.ContextWithServiceDialer(context.Background(), func(context.Context, string) (*grpc.ClientConn, error) {
-			t.Fatal("dialer should not run when the request cannot be encoded")
-			return nil, errors.New("unreachable")
-		})
-		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-bad-request")
-		if cancelled || ok {
-			t.Fatalf("map failure = %v,%v", cancelled, ok)
-		}
-	})
-
-	t.Run("response map failure", func(t *testing.T) {
-		store, ctx := cancelCheckStore(t, mustTaskCancelGetJobMD(t), func(*dynamicpb.Message) {})
-		prev := convertMessageToMap
-		convertMessageToMap = func(protoreflect.Message) (map[string]any, error) {
-			return nil, errors.New("map failed")
-		}
-		t.Cleanup(func() { convertMessageToMap = prev })
-
-		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-map-fail")
-		if cancelled || ok {
-			t.Fatalf("map failure = %v,%v", cancelled, ok)
-		}
-	})
-
-	t.Run("empty GetJob result is not cancelled", func(t *testing.T) {
-		md := mustTaskCancelGetJobMD(t)
-		store, ctx := cancelCheckStore(t, md, func(*dynamicpb.Message) {})
-		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-empty-result")
-		if cancelled || !ok {
-			t.Fatalf("empty result = %v,%v", cancelled, ok)
-		}
-	})
-
-	t.Run("CancelRequestedAt on generated GetJob result", func(t *testing.T) {
-		md := mustTaskCancelGetJobMD(t)
-		store, ctx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {
-			if err := fillGetJobResult(resp, map[string]any{
-				"CancelRequestedAt": "2024-01-02T03:04:05Z",
-			}); err != nil {
-				t.Fatalf("MapToMessage: %v", err)
-			}
-		})
-		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-cancel-requested-at")
-		if !cancelled || !ok {
-			t.Fatalf("CancelRequestedAt timestamp = %v,%v", cancelled, ok)
-		}
-	})
-}
-
-func registerTaskCancelProto(t *testing.T, content string) {
-	t.Helper()
-	loader.Global().RegisterProto("google/protobuf/struct.proto", googleProtobufStructProto)
-	loader.Global().RegisterProto("task/taskworker_cancel_getjob.proto", content)
-}
-
-func fillGetJobResult(resp *dynamicpb.Message, job map[string]any) error {
-	return converter.MapToMessage(map[string]any{"result": job}, resp)
-}
-
-func cancelCheckStore(t *testing.T, md protoreflect.MethodDescriptor, fill func(*dynamicpb.Message)) (taskExecutionStore, context.Context) {
-	t.Helper()
-	lis := bufconn.Listen(1024 * 1024)
-	server := grpc.NewServer()
-	server.RegisterService(&grpc.ServiceDesc{
-		ServiceName: "task.Job",
-		HandlerType: (*interface{})(nil),
-		Methods: []grpc.MethodDesc{{
-			MethodName: "GetJob",
-			Handler: func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
-				reqMsg := dynamicpb.NewMessage(md.Input())
-				if err := dec(reqMsg); err != nil {
-					return nil, err
-				}
-				resp := dynamicpb.NewMessage(md.Output())
-				fill(resp)
-				return resp, nil
-			},
-		}},
-	}, nil)
-	go func() { _ = server.Serve(lis) }()
-	t.Cleanup(server.Stop)
-
-	var conn *grpc.ClientConn
-	t.Cleanup(func() {
-		if conn != nil {
-			_ = conn.Close()
-		}
-	})
-	dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
-		if serviceName != "task.Job" {
-			return nil, errors.New("unexpected service " + serviceName)
-		}
-		if conn != nil {
-			return conn, nil
-		}
-		c, err := grpc.DialContext(ctx, "bufnet",
-			grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return lis.Dial() }),
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-		)
+	t.Run("query error returns false false", func(t *testing.T) {
+		resetCancelCheckWarns()
+		dsn := "file:task_cancel_no_table?mode=memory&cache=shared"
+		db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
 		if err != nil {
-			return nil, err
+			t.Fatalf("open sqlite: %v", err)
 		}
-		conn = c
-		return conn, nil
-	}
-	ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
-	return taskExecutionStore{runtimeScope: &taskWorkerTestScope{ctx: ctx, cfg: &config.Config{}}}, ctx
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     db,
+			logger: slog.New(handler),
+		}}
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-no-table")
+		if cancelled || ok {
+			t.Fatalf("query error = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 1 {
+			t.Fatalf("query error warn count = %d, want 1", len(handler.records))
+		}
+		attrs := cancelCheckWarnAttrs(handler.records[0])
+		if attrs["job_id"] != "job-no-table" || attrs["reason"] != "query_failed" {
+			t.Fatalf("query error warn attrs = %#v", attrs)
+		}
+		if attrs["error"] == nil {
+			t.Fatal("query error warn missing error attr")
+		}
+	})
+
+	t.Run("blank job id returns false false", func(t *testing.T) {
+		resetCancelCheckWarns()
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     newTaskExecutionStoreTestDB(t),
+			logger: slog.New(handler),
+		}}
+		cancelled, ok := store.isCancelRequested(context.Background(), "   ")
+		if cancelled || ok {
+			t.Fatalf("blank job id = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 1 {
+			t.Fatalf("blank job id warn count = %d, want 1", len(handler.records))
+		}
+		attrs := cancelCheckWarnAttrs(handler.records[0])
+		if attrs["reason"] != "blank_job_id" {
+			t.Fatalf("blank job id warn attrs = %#v", attrs)
+		}
+	})
+
+	t.Run("missing row returns false false", func(t *testing.T) {
+		resetCancelCheckWarns()
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     newTaskExecutionStoreTestDB(t),
+			logger: slog.New(handler),
+		}}
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-missing-row")
+		if cancelled || ok {
+			t.Fatalf("missing row = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 1 {
+			t.Fatalf("missing row warn count = %d, want 1", len(handler.records))
+		}
+		attrs := cancelCheckWarnAttrs(handler.records[0])
+		if attrs["job_id"] != "job-missing-row" || attrs["reason"] != "missing_row" {
+			t.Fatalf("missing row warn attrs = %#v", attrs)
+		}
+	})
+
+	t.Run("canceled context does not warn", func(t *testing.T) {
+		resetCancelCheckWarns()
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			logger: slog.New(handler),
+		}}
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		cancelled, ok := store.isCancelRequested(ctx, "job-canceled-ctx")
+		if cancelled || ok {
+			t.Fatalf("canceled context = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 0 {
+			t.Fatalf("canceled context warn count = %d, want 0", len(handler.records))
+		}
+	})
+
+	t.Run("repeated failures for the same job are throttled", func(t *testing.T) {
+		resetCancelCheckWarns()
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			logger: slog.New(handler),
+		}}
+		for i := 0; i < 3; i++ {
+			cancelled, ok := store.isCancelRequested(context.Background(), "job-throttle")
+			if cancelled || ok {
+				t.Fatalf("throttled check %d = %v,%v", i, cancelled, ok)
+			}
+		}
+		if len(handler.records) != 1 {
+			t.Fatalf("throttled warn count = %d, want 1", len(handler.records))
+		}
+	})
+
+	t.Run("nil runtime scope skips warn", func(t *testing.T) {
+		resetCancelCheckWarns()
+		store := taskExecutionStore{}
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-nil-scope")
+		if cancelled || ok {
+			t.Fatalf("nil runtime scope = %v,%v", cancelled, ok)
+		}
+	})
+
+	t.Run("query canceled with the context does not warn", func(t *testing.T) {
+		resetCancelCheckWarns()
+		db, err := gorm.Open(sqlite.Open("file:task_cancel_mid_query?mode=memory&cache=shared"), &gorm.Config{})
+		if err != nil {
+			t.Fatalf("open sqlite: %v", err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		if err := db.Callback().Query().Before("gorm:query").Register("test:cancel_mid_query", func(tx *gorm.DB) {
+			cancel()
+			_ = tx.AddError(errors.New("query interrupted"))
+		}); err != nil {
+			t.Fatalf("register query callback: %v", err)
+		}
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     db,
+			logger: slog.New(handler),
+		}}
+		cancelled, ok := store.isCancelRequested(ctx, "job-cancel-mid-query")
+		if cancelled || ok {
+			t.Fatalf("mid-query cancel = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 0 {
+			t.Fatalf("mid-query cancel warn count = %d, want 0", len(handler.records))
+		}
+	})
+
+	t.Run("canceled query error does not warn", func(t *testing.T) {
+		resetCancelCheckWarns()
+		db, err := gorm.Open(sqlite.Open("file:task_cancel_query_err?mode=memory&cache=shared"), &gorm.Config{})
+		if err != nil {
+			t.Fatalf("open sqlite: %v", err)
+		}
+		if err := db.Callback().Query().Before("gorm:query").Register("test:canceled_query_err", func(tx *gorm.DB) {
+			_ = tx.AddError(context.Canceled)
+		}); err != nil {
+			t.Fatalf("register query callback: %v", err)
+		}
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     db,
+			logger: slog.New(handler),
+		}}
+		cancelled, ok := store.isCancelRequested(nil, "job-canceled-query")
+		if cancelled || ok {
+			t.Fatalf("canceled query error = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 0 {
+			t.Fatalf("canceled query error warn count = %d, want 0", len(handler.records))
+		}
+	})
+
+	t.Run("deadline query error does not warn", func(t *testing.T) {
+		resetCancelCheckWarns()
+		db, err := gorm.Open(sqlite.Open("file:task_cancel_deadline_err?mode=memory&cache=shared"), &gorm.Config{})
+		if err != nil {
+			t.Fatalf("open sqlite: %v", err)
+		}
+		if err := db.Callback().Query().Before("gorm:query").Register("test:deadline_query_err", func(tx *gorm.DB) {
+			_ = tx.AddError(context.DeadlineExceeded)
+		}); err != nil {
+			t.Fatalf("register query callback: %v", err)
+		}
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     db,
+			logger: slog.New(handler),
+		}}
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-deadline-query")
+		if cancelled || ok {
+			t.Fatalf("deadline query error = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 0 {
+			t.Fatalf("deadline query error warn count = %d, want 0", len(handler.records))
+		}
+	})
 }
 
-func mustTaskCancelGetJobMD(t *testing.T) protoreflect.MethodDescriptor {
-	t.Helper()
-	registerTaskCancelProto(t, taskCancelGetJobProto)
-	md, err := loader.Global().GetMethodDescriptor("task.Job.GetJob")
+func TestWatchCancel_QueryFailureIsNotCancelled(t *testing.T) {
+	resetCancelCheckWarns()
+	dsn := "file:task_cancel_watch_no_table?mode=memory&cache=shared"
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
 	if err != nil {
-		t.Fatalf("GetMethodDescriptor: %v", err)
+		t.Fatalf("open sqlite: %v", err)
 	}
-	return md
+	warned := make(chan struct{}, 1)
+	handler := &capturingSlogHandler{}
+	store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+		ctx: context.Background(),
+		cfg: &config.Config{Task: &config.TaskConfig{Worker: &config.TaskWorkerConfig{
+			CancelPollIntervalMs: 5,
+		}}},
+		db:     db,
+		logger: slog.New(&notifySlogHandler{inner: handler, warned: warned}),
+	}}
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+
+	cancelled := make(chan struct{}, 1)
+	cancelCalled := make(chan struct{}, 1)
+	done := make(chan struct{})
+	go func() {
+		store.watchCancel(ctx, "job-watch-query-fail", cancelled, func() {
+			select {
+			case cancelCalled <- struct{}{}:
+			default:
+			}
+		}, store.isCancelRequested)
+		close(done)
+	}()
+
+	select {
+	case <-warned:
+	case <-time.After(time.Second):
+		t.Fatal("expected throttled warn on query failure")
+	}
+	// Logging happens inside the checker, before watchCancel evaluates the result.
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("watchCancel did not stop")
+	}
+	select {
+	case <-cancelled:
+		t.Fatal("query failure must not signal cancelled")
+	case <-cancelCalled:
+		t.Fatal("query failure must not cancel the worker")
+	default:
+	}
+	if len(handler.records) == 0 {
+		t.Fatal("expected throttled warn on query failure")
+	}
+	if handler.records[0].Level != slog.LevelWarn {
+		t.Fatalf("query failure log level = %v", handler.records[0].Level)
+	}
 }
+
+func TestCancelCheckWarnThrottle_CapsMapSize(t *testing.T) {
+	throttle := cancelCheckWarnThrottle{last: map[string]time.Time{}}
+	now := time.Now()
+	for i := 0; i < cancelCheckWarnMaxEntries+8; i++ {
+		if !throttle.allow(fmt.Sprintf("job-%d", i), now.Add(time.Duration(i)*time.Millisecond)) {
+			t.Fatalf("expected first warn for job-%d", i)
+		}
+	}
+	if got := len(throttle.last); got != cancelCheckWarnMaxEntries {
+		t.Fatalf("throttle map size = %d, want %d", got, cancelCheckWarnMaxEntries)
+	}
+}
+
+func TestCancelCheckWarnThrottle_InitializesAndDropsExpired(t *testing.T) {
+	var throttle cancelCheckWarnThrottle
+	now := time.Now()
+	if !throttle.allow("job-expire", now) {
+		t.Fatal("expected first warn after initializing the throttle map")
+	}
+	if throttle.allow("job-expire", now.Add(time.Second)) {
+		t.Fatal("expected throttle to suppress a repeat warn inside the interval")
+	}
+	if !throttle.allow("job-expire", now.Add(cancelCheckWarnInterval)) {
+		t.Fatal("expected expired throttle entry to allow another warn")
+	}
+}
+
+type notifySlogHandler struct {
+	mu     sync.Mutex
+	inner  *capturingSlogHandler
+	warned chan struct{}
+}
+
+func (h *notifySlogHandler) Enabled(ctx context.Context, level slog.Level) bool {
+	return h.inner.Enabled(ctx, level)
+}
+func (h *notifySlogHandler) Handle(ctx context.Context, rec slog.Record) error {
+	h.mu.Lock()
+	err := h.inner.Handle(ctx, rec)
+	h.mu.Unlock()
+	if h.warned != nil {
+		select {
+		case h.warned <- struct{}{}:
+		default:
+		}
+	}
+	return err
+}
+func (h *notifySlogHandler) WithAttrs(attrs []slog.Attr) slog.Handler { return h }
+func (h *notifySlogHandler) WithGroup(string) slog.Handler            { return h }
 
 func TestParseExecuteJobReq_NumericBranchesViaMapStub(t *testing.T) {
 	_, reqDesc, _, _, err := taskWorkerDescriptors("task")
@@ -438,7 +601,7 @@ func TestHeartbeat_DefaultsWhenChannelsFull(t *testing.T) {
 		leaseLost <- struct{}{}
 		cancelCalled := make(chan struct{}, 1)
 
-		go store.heartbeat(ctx, "job-lease-full", "owner-1", stop, nil, func() {
+		go store.heartbeat(ctx, "job-lease-full", "owner-1", stop, func() {
 			select {
 			case cancelCalled <- struct{}{}:
 			default:
@@ -452,54 +615,4 @@ func TestHeartbeat_DefaultsWhenChannelsFull(t *testing.T) {
 		}
 	})
 
-	t.Run("cancelled channel full", func(t *testing.T) {
-		registerTaskCancelProto(t, taskCancelGetJobProto)
-		md := mustTaskCancelGetJobMD(t)
-		_, dialCtx := cancelCheckStore(t, md, func(resp *dynamicpb.Message) {
-			if err := fillGetJobResult(resp, map[string]any{
-				"CancelRequestedAt": time.Now().UTC().Format(time.RFC3339),
-			}); err != nil {
-				t.Fatalf("MapToMessage: %v", err)
-			}
-		})
-
-		db := newTaskExecutionStoreTestDB(t)
-		now := time.Now().UTC()
-		if err := db.Create(&task.Execution{
-			JobId: "job-cancel-full", Status: "running", LeaseOwner: "owner-1",
-			LeaseUntil: &now, StartedAt: &now, CreatedAt: now, UpdatedAt: now,
-		}).Error; err != nil {
-			t.Fatalf("insert: %v", err)
-		}
-		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
-			ctx: dialCtx,
-			cfg: &config.Config{Task: &config.TaskConfig{Worker: &config.TaskWorkerConfig{
-				HeartbeatIntervalMs: 5,
-				LeaseDurationMs:     20,
-			}}},
-			db: db,
-		}}
-
-		runCtx, cancel := context.WithCancel(dialCtx)
-		t.Cleanup(cancel)
-		stop := make(chan struct{})
-		t.Cleanup(func() { close(stop) })
-
-		cancelled := make(chan struct{}, 1)
-		cancelled <- struct{}{}
-		cancelCalled := make(chan struct{}, 1)
-
-		go store.heartbeat(runCtx, "job-cancel-full", "owner-1", stop, cancelled, func() {
-			select {
-			case cancelCalled <- struct{}{}:
-			default:
-			}
-		}, make(chan struct{}, 1))
-
-		select {
-		case <-cancelCalled:
-		case <-time.After(500 * time.Millisecond):
-			t.Fatal("expected cancel callback when cancelled channel full")
-		}
-	})
 }

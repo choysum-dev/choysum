@@ -851,7 +851,7 @@ func (d *Dispatcher) callExecuteJob(ctx context.Context, job *Job, token string)
 	mdOut := metadata.Pairs("authorization", "Bearer "+token)
 	opts := d.resolvedRuntimeOptions()
 	key := strings.TrimSpace(opts.authInternalKey)
-	if key != "" && !strings.EqualFold(strings.TrimSpace(opts.serverEnvironment), "production") {
+	if key != "" {
 		mdOut.Set(internalKeyHeader, key)
 	}
 	ctx = metadata.NewOutgoingContext(ctx, mdOut)

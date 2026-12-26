@@ -38,7 +38,7 @@ func StreamInterceptor(opts Options, logger *slog.Logger) grpc.StreamServerInter
 		err := handler(srv, wrapped)
 		duration := time.Since(started)
 		code := CodeFromError(err)
-		decision := ClassifyGRPC(opts, code, duration)
+		decision := ClassifyGRPC(opts, method, err, duration)
 		if !decision.Log && code == codes.Canceled && opts.Access {
 			decision = Decision{Log: true, Level: slog.LevelInfo}
 		}

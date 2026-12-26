@@ -121,12 +121,16 @@ func applyPlan(runtimeScope scope.Scope, dialect string, plan SchemaPlan) error 
 	return nil
 }
 
-// applyAlterColumnWiden applies Auto varchar/char size increases via GORM AlterColumn.
-// Only type/size are applied so FullDataTypeOf cannot emit unvalidated NOT NULL/DEFAULT,
-// except on dialects where MODIFY COLUMN rewrites the whole definition.
+// applyAlterColumnWiden applies Auto varchar/char size increases.
+// PostgreSQL uses ALTER COLUMN TYPE so a size-only GORM field cannot DROP NOT NULL
+// or DEFAULT. Other dialects use GORM AlterColumn with a size-only payload, except
+// MySQL/SQL Server where MODIFY COLUMN rewrites the whole definition.
 func applyAlterColumnWiden(db *gorm.DB, table string, col ColumnSpec, dialect string) error {
 	if db == nil {
 		return fmt.Errorf("db is nil")
+	}
+	if isPostgresDialect(dialect) {
+		return applyPostgresWidenSize(db, table, col)
 	}
 	sizeOnly := widenColumnSpec(col, dialect)
 	inst, err := structForAddColumn(table, sizeOnly, dialect)
@@ -138,6 +142,63 @@ func applyAlterColumnWiden(db *gorm.DB, table string, col ColumnSpec, dialect st
 		return err
 	}
 	return nil
+}
+
+func isPostgresDialect(dialect string) bool {
+	switch strings.ToLower(strings.TrimSpace(dialect)) {
+	case "postgres", "postgresql":
+		return true
+	default:
+		return false
+	}
+}
+
+// applyPostgresWidenSize changes varchar/char length only. PostgreSQL TYPE keeps
+// the live NOT NULL and DEFAULT clauses.
+func applyPostgresWidenSize(db *gorm.DB, table string, col ColumnSpec) error {
+	sql, err := postgresWidenColumnSQL(table, col)
+	if err != nil {
+		return err
+	}
+	return helperExec(db, sql)
+}
+
+func postgresWidenColumnSQL(table string, col ColumnSpec) (string, error) {
+	table = strings.TrimSpace(table)
+	name := strings.TrimSpace(col.Name)
+	if table == "" || name == "" {
+		return "", fmt.Errorf("widen requires table and column names")
+	}
+	if col.Size == nil || *col.Size <= 0 {
+		return "", fmt.Errorf("widen %s.%s requires a positive size", table, name)
+	}
+	typeTag := buildColumnTypeTagFromSpec("postgres", col)
+	sqlType := strings.TrimPrefix(typeTag, "type:")
+	if sqlType == "" || sqlType == typeTag || !validPostgresWidenType(sqlType) {
+		return "", fmt.Errorf("widen %s.%s has unsupported type %q", table, name, col.PhysicalType)
+	}
+	qTable := quoteIdent("postgres", table)
+	qCol := quoteIdent("postgres", name)
+	return fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s TYPE %s USING %s::%s", qTable, qCol, sqlType, qCol, sqlType), nil
+}
+
+func validPostgresWidenType(sqlType string) bool {
+	for _, prefix := range []string{"varchar(", "char("} {
+		if !strings.HasPrefix(sqlType, prefix) || !strings.HasSuffix(sqlType, ")") {
+			continue
+		}
+		size := sqlType[len(prefix) : len(sqlType)-1]
+		if size == "" {
+			return false
+		}
+		for _, ch := range size {
+			if ch < '0' || ch > '9' {
+				return false
+			}
+		}
+		return size != "0"
+	}
+	return false
 }
 
 func renameColumn(db *gorm.DB, table, fromCol string, to ColumnSpec, dialect string) error {

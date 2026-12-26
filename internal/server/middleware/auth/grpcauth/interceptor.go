@@ -51,7 +51,6 @@ var systemAuthSkipMethods = []string{
 }
 
 var internalAuthPreferredMethods = []string{
-	"task.Job/GetJob",
 	// Lifecycle ready/ensure may Dial task.Schedule when the local JS pool misses
 	// (separate deploy or cold miss). Host InternalKey / mTLS only — not interactive clients.
 	"task.Schedule/Search",
@@ -63,6 +62,12 @@ var internalAuthPreferredMethods = []string{
 	"meta.MetaField/*",
 	"meta.MetaModel/*",
 	"meta.MetaService/*",
+}
+
+// IsInternalAuthPreferredMethod reports whether fullMethod may authenticate with
+// the host internal key or mTLS when no Bearer token is presented.
+func IsInternalAuthPreferredMethod(fullMethod string) bool {
+	return middleware.IsMethodExcluded(fullMethod, internalAuthPreferredMethods)
 }
 
 const internalKeyHeader = "x-choysum-internal-key"
@@ -177,7 +182,7 @@ func authorizeInternalCallerWithOptions(ctx context.Context, opts runtimeOptions
 	}
 
 	key := strings.TrimSpace(opts.internalKey)
-	if key != "" && !isProductionWithOptions(opts) {
+	if key != "" {
 		vals := md.Get(internalKeyHeader)
 		if len(vals) > 0 {
 			provided := strings.TrimSpace(vals[0])
@@ -187,6 +192,40 @@ func authorizeInternalCallerWithOptions(ctx context.Context, opts runtimeOptions
 		}
 	}
 	return false
+}
+
+func isTaskWorkerMethod(fullMethod string) bool {
+	normalized := strings.TrimPrefix(strings.TrimSpace(fullMethod), "/")
+	service, method, ok := strings.Cut(normalized, "/")
+	if !ok || method == "" || strings.Contains(method, "/") {
+		return false
+	}
+	return strings.HasSuffix(service, ".TaskWorker")
+}
+
+func hasAuthorizationHeader(ctx context.Context, headerName string) bool {
+	md, ok := metadata.FromIncomingContext(ctx)
+	if !ok {
+		return false
+	}
+	if strings.TrimSpace(headerName) == "" {
+		headerName = "authorization"
+	}
+	for _, value := range md.Get(headerName) {
+		if strings.TrimSpace(value) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+func firstNonBlankMetadataValue(values []string) string {
+	for _, value := range values {
+		if strings.TrimSpace(value) != "" {
+			return value
+		}
+	}
+	return ""
 }
 
 // UnaryInterceptor creates a unary RPC interceptor.
@@ -203,8 +242,9 @@ func (i *AuthInterceptor) UnaryInterceptor() grpc.UnaryServerInterceptor {
 		}
 
 		// Internal service identity (mTLS/internal key) for selected methods.
+		// A Bearer token still wins so host key presence cannot rewrite a user session.
 		if middleware.IsMethodExcluded(info.FullMethod, internalAuthPreferredMethods) {
-			if authorizeInternalCallerWithOptions(ctx, i.runtimeOpts) {
+			if authorizeInternalCallerWithOptions(ctx, i.runtimeOpts) && !hasAuthorizationHeader(ctx, i.headerName) {
 				return handler(ctx, req)
 			}
 		}
@@ -224,12 +264,13 @@ func (i *AuthInterceptor) UnaryInterceptor() grpc.UnaryServerInterceptor {
 
 		// Read the token from the Authorization header.
 		tokens := md.Get(i.headerName)
-		if len(tokens) == 0 {
+		rawToken := firstNonBlankMetadataValue(tokens)
+		if rawToken == "" {
 			return nil, status.Errorf(codes.Unauthenticated, "missing authentication token")
 		}
 
 		// Validate the token and always check revocation.
-		token := middleware.ExtractBearerToken(tokens[0])
+		token := middleware.ExtractBearerToken(rawToken)
 		identity, err := i.authenticator.ValidateToken(ctx, token, auth.AccessToken, true)
 		if err != nil {
 			// Convert auth errors to gRPC status errors.
@@ -275,12 +316,13 @@ func (i *AuthInterceptor) StreamInterceptor() grpc.StreamServerInterceptor {
 
 		// Read the token from the Authorization header.
 		tokens := md.Get(i.headerName)
-		if len(tokens) == 0 {
+		rawToken := firstNonBlankMetadataValue(tokens)
+		if rawToken == "" {
 			return status.Errorf(codes.Unauthenticated, "missing authentication token")
 		}
 
 		// Validate the token and always check revocation.
-		token := middleware.ExtractBearerToken(tokens[0])
+		token := middleware.ExtractBearerToken(rawToken)
 		identity, err := i.authenticator.ValidateToken(ctx, token, auth.AccessToken, true)
 		if err != nil {
 			// Convert auth errors to gRPC status errors.

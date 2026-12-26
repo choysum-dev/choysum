@@ -6,9 +6,11 @@ package server
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/choysum-dev/choysum/internal/server/transport"
+	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/improbable-eng/grpc-web/go/grpcweb"
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/h2c"
@@ -36,7 +38,36 @@ func (s *GRPCWebServer) startHTTPServer(h http.Handler, suppressListeningLog boo
 	}
 	s.listener = serverHandle.Listener
 	s.httpServer = serverHandle.Server
+	if !suppressListeningLog {
+		s.warnProductionInternalKeyHostAuth()
+	}
 	return nil
+}
+
+func (s *GRPCWebServer) warnProductionInternalKeyHostAuth() {
+	if s == nil || s.runtimeScope == nil || s.runtimeScope.Logger() == nil {
+		return
+	}
+	serverOpts, hasServer := scope.ServerRuntimeOptionsFromScope(s.runtimeScope)
+	authOpts, hasAuth := scope.AuthRuntimeOptionsFromScope(s.runtimeScope)
+	if !hasServer || !isProductionEnvironmentName(serverOpts.Environment) {
+		return
+	}
+	if !hasAuth || strings.TrimSpace(authOpts.InternalKey) == "" {
+		return
+	}
+	s.internalKeyHostAuthWarnOnce.Do(func() {
+		s.runtimeScope.Logger().Warn("production is using internal key host authentication")
+	})
+}
+
+func isProductionEnvironmentName(environment string) bool {
+	switch strings.ToLower(strings.TrimSpace(environment)) {
+	case "production", "prod":
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *GRPCWebServer) stopHTTPRuntime(reload bool) {

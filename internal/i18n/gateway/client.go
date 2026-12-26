@@ -132,11 +132,7 @@ func outgoingContextForInternalRPC(ctx context.Context, runtimeScope scope.Scope
 	md := metadata.MD{}
 	if authOpts, ok := scope.AuthRuntimeOptionsFromScope(runtimeScope); ok {
 		key := strings.TrimSpace(authOpts.InternalKey)
-		env := ""
-		if serverOpts, ok := scope.ServerRuntimeOptionsFromScope(runtimeScope); ok {
-			env = strings.TrimSpace(serverOpts.Environment)
-		}
-		if key != "" && !strings.EqualFold(env, "production") {
+		if key != "" {
 			md.Set(internalKeyHeader, key)
 		}
 	}

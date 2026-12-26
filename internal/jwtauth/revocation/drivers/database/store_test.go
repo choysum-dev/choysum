@@ -171,6 +171,9 @@ func TestDatabaseDriverRegistrationAndStoreLifecycle(t *testing.T) {
 	if !session.Migrator().HasTable("auth_token") {
 		t.Fatal("expected auth_token table to be auto-created")
 	}
+	if !session.Migrator().HasColumn("auth_token", "created_uid") {
+		t.Fatal("expected missing auth_token table to be created with DesiredSchema columns")
+	}
 	if err := store.Close(); err != nil {
 		t.Fatalf("Close() error = %v", err)
 	}
@@ -208,6 +211,73 @@ func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) 
 			t.Fatalf("NewDatabaseStore() error = %v", err)
 		}
 		defer store.Close()
+	})
+
+	t.Run("does not automigrate columns on an existing auth_token table", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "existing-no-automigrate.db")
+		if err := session.AutoMigrate(&revokedTokenRecord{}); err != nil {
+			t.Fatalf("precreate auth_token table: %v", err)
+		}
+		if err := session.Migrator().DropColumn(&revokedTokenRecord{}, "metadata"); err != nil {
+			t.Fatalf("drop metadata column: %v", err)
+		}
+		if err := session.Migrator().DropColumn(&revokedTokenRecord{}, "created_uid"); err != nil {
+			t.Fatalf("drop created_uid column: %v", err)
+		}
+
+		store, err := NewDatabaseStore(newDatabaseTestScope(session))
+		if err != nil {
+			t.Fatalf("NewDatabaseStore() error = %v", err)
+		}
+		defer store.Close()
+
+		if session.Migrator().HasColumn("auth_token", "metadata") {
+			t.Fatal("existing auth_token table gained metadata via AutoMigrate")
+		}
+		if session.Migrator().HasColumn("auth_token", "created_uid") {
+			t.Fatal("existing auth_token table gained created_uid via AutoMigrate")
+		}
+
+		storeDB := store.(*DatabaseStore)
+		if err := storeDB.RevokeToken(context.Background(), "token-existing", "user-1", auth.AccessToken, time.Now().Add(time.Hour), "logout"); err != nil {
+			t.Fatalf("RevokeToken on existing table missing columns: %v", err)
+		}
+		if session.Migrator().HasColumn("auth_token", "metadata") || session.Migrator().HasColumn("auth_token", "created_uid") {
+			t.Fatal("revocation insert must not add missing columns")
+		}
+	})
+
+	t.Run("revokes tokens on a merge-base auth_token table without audit uid columns", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "merge-base-schema.db")
+		if err := session.AutoMigrate(&revokedTokenRecord{}); err != nil {
+			t.Fatalf("precreate auth_token table: %v", err)
+		}
+		for _, column := range []string{"created_uid", "updated_uid", "deleted_uid"} {
+			if err := session.Migrator().DropColumn(&revokedTokenRecord{}, column); err != nil {
+				t.Fatalf("drop %s: %v", column, err)
+			}
+		}
+		if err := session.Exec(`INSERT INTO auth_token(id, user_id, token_id, token_type, expires_at, revoked) VALUES ('1','u','t','access', datetime('now'), 0)`).Error; err != nil {
+			t.Fatalf("insert merge-base row: %v", err)
+		}
+
+		storeIface, err := NewDatabaseStore(newDatabaseTestScope(session))
+		if err != nil {
+			t.Fatalf("NewDatabaseStore() error = %v", err)
+		}
+		defer storeIface.Close()
+
+		if session.Migrator().HasColumn("auth_token", "created_uid") {
+			t.Fatal("expected merge-base table to keep missing audit uid columns")
+		}
+		store := storeIface.(*DatabaseStore)
+		if err := store.RevokeToken(context.Background(), "token-merge-base", "user-1", auth.AccessToken, time.Now().Add(time.Hour), "logout"); err != nil {
+			t.Fatalf("RevokeToken on merge-base table: %v", err)
+		}
+		revoked, err := store.IsRevoked(context.Background(), "token-merge-base")
+		if err != nil || !revoked {
+			t.Fatalf("IsRevoked = (%v, %v), want revoked", revoked, err)
+		}
 	})
 
 	t.Run("recreates empty legacy varchar auth_token schema", func(t *testing.T) {
@@ -277,6 +347,30 @@ func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) 
 			t.Fatalf("NewDatabaseStore() error = %v", err)
 		}
 		defer store.Close()
+	})
+
+	t.Run("rejects existing auth_token table missing revocation columns", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "missing-revoked.db")
+		if err := session.AutoMigrate(&revokedTokenRecord{}); err != nil {
+			t.Fatalf("precreate auth_token table: %v", err)
+		}
+		if err := session.Migrator().DropColumn(&revokedTokenRecord{}, "revoked"); err != nil {
+			t.Fatalf("drop revoked column: %v", err)
+		}
+		if err := session.Exec(`INSERT INTO auth_token(id, user_id, token_id, token_type, expires_at) VALUES ('1','u','t','access', datetime('now'))`).Error; err != nil {
+			t.Fatalf("insert row: %v", err)
+		}
+
+		_, err := NewDatabaseStore(newDatabaseTestScope(session))
+		if err == nil || !autherrors.IsAuthError(err, autherrors.ErrRevocationStoreFailed) {
+			t.Fatalf("expected init error for table missing revoked, got %v", err)
+		}
+		if !strings.Contains(err.Error(), "auth_token.revoked") {
+			t.Fatalf("expected missing revoked column error, got %v", err)
+		}
+		if session.Migrator().HasColumn("auth_token", "revoked") {
+			t.Fatal("store must not add missing revocation columns on an existing table")
+		}
 	})
 
 	t.Run("returns init errors when database session is unavailable", func(t *testing.T) {

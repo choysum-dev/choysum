@@ -7,22 +7,34 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
+	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/choysum-dev/choysum/internal/task"
-	grpcclient "github.com/choysum-dev/choysum/pkg/grpc/client"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/scope"
+	taskcontract "github.com/choysum-dev/choysum/pkg/task"
 	"github.com/rs/xid"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/dynamicpb"
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
+
+const (
+	cancelCheckWarnInterval   = 30 * time.Second
+	cancelCheckWarnMaxEntries = 1024
+)
+
+type cancelCheckWarnThrottle struct {
+	mu   sync.Mutex
+	last map[string]time.Time
+}
+
+var cancelCheckWarns = cancelCheckWarnThrottle{last: map[string]time.Time{}}
 
 const internalKeyHeader = "x-choysum-internal-key"
 
@@ -200,7 +212,7 @@ func (s taskExecutionStore) handleExisting(ctx context.Context, req *executeJobR
 	return "RUNNING", executeJobResponse{}, nil
 }
 
-func (s taskExecutionStore) heartbeat(ctx context.Context, jobId string, leaseOwner string, stop <-chan struct{}, cancelled chan<- struct{}, cancel context.CancelFunc, leaseLost chan<- struct{}) {
+func (s taskExecutionStore) heartbeat(ctx context.Context, jobId string, leaseOwner string, stop <-chan struct{}, cancel context.CancelFunc, leaseLost chan<- struct{}) {
 	db := s.db(ctx)
 	interval := s.heartbeatInterval()
 	ticker := time.NewTicker(interval)
@@ -227,18 +239,6 @@ func (s taskExecutionStore) heartbeat(ctx context.Context, jobId string, leaseOw
 					cancel()
 				}
 				return
-			}
-			if cancelled != nil {
-				if isCancelled, ok := s.isCancelRequestedViaTask(ctx, jobId); ok && isCancelled {
-					select {
-					case cancelled <- struct{}{}:
-					default:
-					}
-					if cancel != nil {
-						cancel()
-					}
-					return
-				}
 			}
 		}
 	}
@@ -301,79 +301,110 @@ func (s taskExecutionStore) watchCancel(ctx context.Context, jobId string, cance
 	}
 }
 
-func (s taskExecutionStore) isCancelRequestedViaTask(ctx context.Context, jobId string) (bool, bool) {
-	dialer, ok := grpcclient.ServiceDialerFromContext(ctx)
-	if !ok {
+// isCancelRequested reads cancel state from the task queue. ok=false means the
+// check could not be completed, so the worker keeps running.
+func (s taskExecutionStore) isCancelRequested(ctx context.Context, jobId string) (bool, bool) {
+	if ctx != nil && ctx.Err() != nil {
 		return false, false
 	}
-	md, err := serviceCodec.methodDescriptor("task.Job.GetJob")
+	jobId = strings.TrimSpace(jobId)
+	if jobId == "" {
+		s.warnCancelCheckFailed(jobId, "blank_job_id", nil)
+		return false, false
+	}
+	if s.runtimeScope == nil {
+		s.warnCancelCheckFailed(jobId, "missing_db", nil)
+		return false, false
+	}
+	job, err := task.NewTaskQueue(s.runtimeScope).Get(ctx, jobId)
 	if err != nil {
-		return false, false
-	}
-
-	reqMsg := serviceCodec.newMessage(md.Input())
-	request := map[string]any{
-		"jobId":  jobId,
-		"fields": []any{"CancelRequestedAt", "Status"},
-	}
-	if err := serviceCodec.mapToMessage(request, reqMsg); err != nil {
-		return false, false
-	}
-
-	// Attach internal auth header if configured and not in production.
-	opts := s.resolvedRuntimeOptions()
-	key := strings.TrimSpace(opts.authInternalKey)
-	if key != "" && !strings.EqualFold(strings.TrimSpace(opts.serverEnv), "production") {
-		md := metadata.Pairs(internalKeyHeader, key)
-		ctx = metadata.NewOutgoingContext(ctx, md)
-	}
-
-	conn, err := dialer(ctx, "task.Job")
-	if err != nil {
-		return false, false
-	}
-
-	resp := serviceCodec.newMessage(md.Output())
-	if err := conn.Invoke(ctx, "/task.Job/GetJob", reqMsg, resp); err != nil {
-		return false, false
-	}
-
-	out, err := serviceCodec.messageToMap(resp)
-	if err != nil {
-		return false, false
-	}
-	jobMap, _ := out["result"].(map[string]any)
-	if jobMap == nil {
-		return false, true
-	}
-	if v, ok := jobMap["CancelRequestedAt"]; ok {
-		if hasTimestampValue(v) {
-			return true, true
+		if ctx != nil && ctx.Err() != nil {
+			return false, false
 		}
-	}
-	if statusVal, ok := jobMap["Status"]; ok {
-		if statusStr := strings.TrimSpace(fmt.Sprintf("%v", statusVal)); strings.EqualFold(statusStr, "cancelled") {
-			return true, true
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return false, false
 		}
+		reason := "query_failed"
+		if errors.Is(err, task.ErrTaskStoreUnavailable) {
+			reason = "missing_db"
+		} else if errors.Is(err, gorm.ErrRecordNotFound) {
+			reason = "missing_row"
+		}
+		s.warnCancelCheckFailed(jobId, reason, err)
+		return false, false
+	}
+	if job.CancelRequestedAt != nil && !job.CancelRequestedAt.IsZero() {
+		return true, true
+	}
+	if strings.EqualFold(strings.TrimSpace(job.Status), taskcontract.JobStatusCancelled) {
+		return true, true
 	}
 	return false, true
 }
 
-func hasTimestampValue(v any) bool {
-	switch tv := v.(type) {
-	case string:
-		return strings.TrimSpace(tv) != ""
-	case map[string]any:
-		if sec, ok := tv["seconds"]; ok {
-			if n, ok := sec.(float64); ok && n > 0 {
-				return true
-			}
-			if n, ok := sec.(int64); ok && n > 0 {
-				return true
-			}
+func (s taskExecutionStore) warnCancelCheckFailed(jobId, reason string, err error) {
+	logger := s.cancelCheckLogger()
+	if logger == nil {
+		return
+	}
+	if !cancelCheckWarns.allow(jobId, time.Now()) {
+		return
+	}
+	attrs := []any{"job_id", jobId, "reason", reason}
+	if err != nil {
+		attrs = append(attrs, "error", err)
+	}
+	logger.Warn("task job cancel check failed", attrs...)
+}
+
+func (s taskExecutionStore) cancelCheckLogger() *slog.Logger {
+	if s.runtimeScope == nil {
+		return nil
+	}
+	return s.runtimeScope.Logger()
+}
+
+func (t *cancelCheckWarnThrottle) allow(jobId string, now time.Time) bool {
+	key := jobId
+	if key == "" {
+		key = "<blank>"
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.last == nil {
+		t.last = map[string]time.Time{}
+	}
+	t.dropExpiredLocked(now)
+	if prev, ok := t.last[key]; ok && now.Sub(prev) < cancelCheckWarnInterval {
+		return false
+	}
+	t.last[key] = now
+	t.capLocked()
+	return true
+}
+
+func (t *cancelCheckWarnThrottle) dropExpiredLocked(now time.Time) {
+	for id, at := range t.last {
+		if now.Sub(at) >= cancelCheckWarnInterval {
+			delete(t.last, id)
 		}
 	}
-	return false
+}
+
+func (t *cancelCheckWarnThrottle) capLocked() {
+	for len(t.last) > cancelCheckWarnMaxEntries {
+		var oldestID string
+		var oldestAt time.Time
+		first := true
+		for id, at := range t.last {
+			if first || at.Before(oldestAt) {
+				oldestID = id
+				oldestAt = at
+				first = false
+			}
+		}
+		delete(t.last, oldestID)
+	}
 }
 
 func (s taskExecutionStore) finalizeSuccess(ctx context.Context, jobId string, leaseOwner string, result any) {

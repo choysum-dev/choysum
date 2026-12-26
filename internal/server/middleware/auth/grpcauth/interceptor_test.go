@@ -202,8 +202,15 @@ func TestAuthorizeInternalCallerHonorsSANAndInternalKeyRules(t *testing.T) {
 	}
 
 	runtimeScope.cfg.Server.Environment = "production"
-	if authorizeInternalCaller(ctx, runtimeScope) {
-		t.Fatal("expected internal key to be rejected in production")
+	if !authorizeInternalCaller(ctx, runtimeScope) {
+		t.Fatal("expected internal key to authorize in production")
+	}
+
+	runtimeScope.cfg.Auth.JobTokenAllowedSANs = []string{"task.choysum.internal"}
+	tlsState = &tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"task.choysum.internal"}}}}
+	ctx = peer.NewContext(context.Background(), &peer.Peer{AuthInfo: credentials.TLSInfo{State: *tlsState}})
+	if !authorizeInternalCaller(ctx, runtimeScope) {
+		t.Fatal("expected SAN-authenticated internal caller to pass in production")
 	}
 }
 
@@ -237,12 +244,6 @@ func TestUnaryInterceptorBypassesSystemAndInternalMethods(t *testing.T) {
 
 	called = 0
 	ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
-	resp, err = interceptor(ctx, nil, &grpc.UnaryServerInfo{FullMethod: "/task.Job/GetJob"}, handler)
-	if err != nil || resp != "ok" || called != 1 {
-		t.Fatalf("internal method resp=%v err=%v called=%d", resp, err, called)
-	}
-
-	called = 0
 	_, err = interceptor(context.Background(), nil, &grpc.UnaryServerInfo{FullMethod: "/task.Schedule/Search"}, handler)
 	if status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("Schedule/Search without auth: want Unauthenticated, got %v", err)
@@ -273,6 +274,190 @@ func TestUnaryInterceptorBypassesSystemAndInternalMethods(t *testing.T) {
 	resp, err = interceptor(ctx, nil, &grpc.UnaryServerInfo{FullMethod: "/auth.TranslationTerm/GetTranslations"}, handler)
 	if err != nil || resp != "ok" || called != 1 {
 		t.Fatalf("TranslationTerm with internal key resp=%v err=%v called=%d", resp, err, called)
+	}
+
+	runtimeScope.cfg.Server.Environment = "production"
+	interceptor = NewAuthInterceptor(runtimeScope, grpcFakeAuthenticator{validateFn: func(context.Context, string, auth.TokenType, bool) (auth.Identity, error) {
+		return nil, errors.New("should not validate")
+	}}).UnaryInterceptor()
+	called = 0
+	resp, err = interceptor(ctx, nil, &grpc.UnaryServerInfo{FullMethod: "/task.Schedule/Search"}, handler)
+	if err != nil || resp != "ok" || called != 1 {
+		t.Fatalf("production Schedule/Search with internal key resp=%v err=%v called=%d", resp, err, called)
+	}
+}
+
+func TestUnaryInterceptorPrefersBearerOnAllowlistedMethods(t *testing.T) {
+	runtimeScope := newGRPCAuthScope()
+	runtimeScope.cfg.Auth.InternalKey = "secret"
+	validated := ""
+	interceptor := NewAuthInterceptor(runtimeScope, grpcFakeAuthenticator{validateFn: func(ctx context.Context, token string, tokenType auth.TokenType, checkRevoked bool) (auth.Identity, error) {
+		validated = token
+		return grpcTestIdentity{userID: "user-1", tokenID: "tok-1", valid: true}, nil
+	}}).UnaryInterceptor()
+
+	var gotCtx context.Context
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		gotCtx = ctx
+		return "ok", nil
+	}
+
+	both := metadata.NewIncomingContext(context.Background(), metadata.Pairs(
+		internalKeyHeader, "secret",
+		"authorization", "Bearer user-token",
+	))
+	resp, err := interceptor(both, nil, &grpc.UnaryServerInfo{FullMethod: "/task.Schedule/Search"}, handler)
+	if err != nil || resp != "ok" {
+		t.Fatalf("Schedule/Search with bearer resp=%v err=%v", resp, err)
+	}
+	if validated != "user-token" {
+		t.Fatalf("validated token = %q, want user-token", validated)
+	}
+	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != "user-1" {
+		t.Fatalf("identity = %#v, want user-1", id)
+	}
+
+	validated = ""
+	later := metadata.MD{}
+	later.Append(internalKeyHeader, "secret")
+	later.Append("authorization", "  ", "Bearer later-token")
+	resp, err = interceptor(metadata.NewIncomingContext(context.Background(), later), nil, &grpc.UnaryServerInfo{FullMethod: "/task.Schedule/Search"}, handler)
+	if err != nil || resp != "ok" {
+		t.Fatalf("Schedule/Search with later bearer resp=%v err=%v", resp, err)
+	}
+	if validated != "later-token" {
+		t.Fatalf("validated token = %q, want later-token", validated)
+	}
+}
+
+func TestIsInternalAuthPreferredMethod(t *testing.T) {
+	cases := map[string]bool{
+		"/task.Schedule/Search":                 true,
+		"/task.Schedule/Create":                 true,
+		"/auth.TranslationTerm/GetTranslations": true,
+		"/meta.MetaModel/Search":                true,
+		"/task.TaskWorker/ExecuteJob":           true,
+		"/task.Job/GetJob":                      false,
+		"/auth.User/Login":                      false,
+	}
+	for method, want := range cases {
+		if got := IsInternalAuthPreferredMethod(method); got != want {
+			t.Fatalf("IsInternalAuthPreferredMethod(%q) = %v, want %v", method, got, want)
+		}
+	}
+}
+
+func TestUnaryInterceptorExecuteJobPrefersBearerJobToken(t *testing.T) {
+	runtimeScope := newGRPCAuthScope()
+	runtimeScope.cfg.Auth.InternalKey = "secret"
+	runtimeScope.cfg.Server.Environment = "production"
+	validated := ""
+	interceptor := NewAuthInterceptor(runtimeScope, grpcFakeAuthenticator{validateFn: func(ctx context.Context, token string, tokenType auth.TokenType, checkRevoked bool) (auth.Identity, error) {
+		validated = token
+		return grpcTestIdentity{userID: "scheduler-1", tokenID: "job-tok", valid: true}, nil
+	}}).UnaryInterceptor()
+
+	var gotCtx context.Context
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		gotCtx = ctx
+		return "ok", nil
+	}
+
+	keyOnly := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+	resp, err := interceptor(keyOnly, nil, &grpc.UnaryServerInfo{FullMethod: "/task.TaskWorker/ExecuteJob"}, handler)
+	if err != nil || resp != "ok" {
+		t.Fatalf("key-only ExecuteJob resp=%v err=%v", resp, err)
+	}
+	if validated != "" {
+		t.Fatalf("key-only ExecuteJob should skip bearer validation, validated=%q", validated)
+	}
+
+	both := metadata.NewIncomingContext(context.Background(), metadata.Pairs(
+		internalKeyHeader, "secret",
+		"authorization", "Bearer job-token",
+	))
+	resp, err = interceptor(both, nil, &grpc.UnaryServerInfo{FullMethod: "/task.TaskWorker/ExecuteJob"}, handler)
+	if err != nil || resp != "ok" {
+		t.Fatalf("ExecuteJob with bearer resp=%v err=%v", resp, err)
+	}
+	if validated != "job-token" {
+		t.Fatalf("validated token = %q, want job-token", validated)
+	}
+	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != "scheduler-1" {
+		t.Fatalf("identity = %#v, want scheduler-1", id)
+	}
+
+	validated = ""
+	resp, err = interceptor(both, nil, &grpc.UnaryServerInfo{FullMethod: "/auth.TaskWorker/ExecuteJob"}, handler)
+	if err != nil || resp != "ok" {
+		t.Fatalf("app-prefixed ExecuteJob with bearer resp=%v err=%v", resp, err)
+	}
+	if validated != "job-token" {
+		t.Fatalf("app-prefixed validated token = %q, want job-token", validated)
+	}
+}
+
+func TestTaskWorkerMethodAndAuthHeaderHelpers(t *testing.T) {
+	for _, tc := range []struct {
+		method string
+		want   bool
+	}{
+		{method: "/task.TaskWorker/ExecuteJob", want: true},
+		{method: "/auth.TaskWorker/ExecuteJob", want: true},
+		{method: "/meta.TaskWorker/ExecuteJob", want: true},
+		{method: "/document.TaskWorker/ExecuteJob", want: true},
+		{method: "auth.TaskWorker/ExecuteJob", want: true},
+		{method: "/task.Schedule/Search", want: false},
+		{method: "/svc.FooTaskWorker/Bar", want: false},
+		{method: "/svc.Other/Do.TaskWorker/Thing", want: false},
+		{method: "/evil.TaskWorkerExtra/ExecuteJob", want: false},
+	} {
+		if got := isTaskWorkerMethod(tc.method); got != tc.want {
+			t.Fatalf("isTaskWorkerMethod(%q) = %v, want %v", tc.method, got, tc.want)
+		}
+	}
+
+	if hasAuthorizationHeader(context.Background(), "authorization") {
+		t.Fatal("expected missing metadata not to count as an auth header")
+	}
+	ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs("x-auth-token", "Bearer tok"))
+	if hasAuthorizationHeader(ctx, "authorization") {
+		t.Fatal("expected default authorization header to be absent")
+	}
+	if !hasAuthorizationHeader(ctx, "x-auth-token") {
+		t.Fatal("expected custom auth header to be detected")
+	}
+	if hasAuthorizationHeader(ctx, "") {
+		t.Fatal("blank header name should fall back to authorization")
+	}
+	multi := metadata.MD{}
+	multi.Append("authorization", "  ", "Bearer later-token")
+	if !hasAuthorizationHeader(metadata.NewIncomingContext(context.Background(), multi), "authorization") {
+		t.Fatal("expected a later non-empty authorization value to count")
+	}
+}
+
+func TestUnaryInterceptorExecuteJobUsesConfiguredAuthHeader(t *testing.T) {
+	runtimeScope := newGRPCAuthScope()
+	runtimeScope.cfg.Auth.InternalKey = "secret"
+	validated := ""
+	interceptor := NewAuthInterceptor(runtimeScope, grpcFakeAuthenticator{validateFn: func(ctx context.Context, token string, tokenType auth.TokenType, checkRevoked bool) (auth.Identity, error) {
+		validated = token
+		return grpcTestIdentity{userID: "scheduler-1", tokenID: "job-tok", valid: true}, nil
+	}}, WithHeaderName("x-auth-token")).UnaryInterceptor()
+
+	ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(
+		internalKeyHeader, "secret",
+		"x-auth-token", "Bearer custom-job-token",
+	))
+	resp, err := interceptor(ctx, nil, &grpc.UnaryServerInfo{FullMethod: "/auth.TaskWorker/ExecuteJob"}, func(ctx context.Context, req interface{}) (interface{}, error) {
+		return "ok", nil
+	})
+	if err != nil || resp != "ok" {
+		t.Fatalf("custom header ExecuteJob resp=%v err=%v", resp, err)
+	}
+	if validated != "custom-job-token" {
+		t.Fatalf("validated token = %q, want custom-job-token", validated)
 	}
 }
 
