@@ -263,7 +263,9 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
       if (complete) {
         setupCompleteCache = true;
       }
-      return complete;
+      // A concurrent CompleteInitialSetup/Login may have marked Ready while this
+      // probe was in flight; keep that terminal result instead of a stale pending.
+      return setupCompleteCache === true || complete;
     } catch (error) {
       throw wrapAuthError(error, {
         code: AuthErrCode.INITIALIZATION_FAILED,

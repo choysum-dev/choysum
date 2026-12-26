@@ -688,6 +688,25 @@ test('ensureSetupStateReady: does not cache a pending probe result', async () =>
   expect(mockState._recorders.GetInitialSetupState.calls.length).toBe(2);
 });
 
+test('ensureSetupStateReady: keeps Ready when CompleteInitialSetup finishes during the probe', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  let resolveProbe: (value: unknown) => void = () => {};
+  mockState.userStore.GetInitialSetupState = () =>
+    new Promise(resolve => {
+      resolveProbe = resolve;
+    });
+  mockState._recorders.CompleteInitialSetup.resolve({ UserId: 'usr_admin' });
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, { isClient: true });
+  const probe = actions.ensureSetupStateReady();
+  await actions.completeInitialSetup(setupInput());
+  resolveProbe({ Complete: false });
+
+  expect(await probe).toBe(true);
+  expect(actions.isSetupReady()).toBe(true);
+});
+
 test('ensureSetupStateReady: caches Ready and accepts lowercase complete', async () => {
   const mockState = buildMockState();
   const mockHelpers = buildMockHelpers();
