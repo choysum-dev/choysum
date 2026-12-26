@@ -81,9 +81,10 @@ func insertTaskJob(t *testing.T, db *gorm.DB, job task.Job) {
 }
 
 type taskWorkerTestScope struct {
-	ctx context.Context
-	cfg *config.Config
-	db  *gorm.DB
+	ctx    context.Context
+	cfg    *config.Config
+	db     *gorm.DB
+	logger *slog.Logger
 }
 
 func (e *taskWorkerTestScope) Run(fn func(runtimeScope scope.Scope) error) error { return fn(e) }
@@ -98,6 +99,9 @@ func (e *taskWorkerTestScope) WithContext(ctx context.Context) scope.Scope {
 }
 func (e *taskWorkerTestScope) Context() context.Context { return e.ctx }
 func (e *taskWorkerTestScope) Logger() *slog.Logger {
+	if e.logger != nil {
+		return e.logger
+	}
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
 func (e *taskWorkerTestScope) Config() *config.Config { return e.cfg }
