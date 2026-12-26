@@ -1,0 +1,239 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+package jobtoken
+
+import (
+	"testing"
+	"time"
+)
+
+func TestAttachUserIdentityMetadataGuardPaths(t *testing.T) {
+	if !AttachUserIdentityMetadata(nil, "u1", nil) {
+		t.Fatal("nil metadata should be a no-op")
+	}
+	if !AttachUserIdentityMetadata(nil, "  ", map[string]interface{}{}) {
+		t.Fatal("blank user should be a no-op")
+	}
+	if !AttachUserIdentityMetadata(nil, "u1", map[string]interface{}{}) {
+		t.Fatal("nil scope should be a no-op")
+	}
+}
+
+func TestLookupUserIdentitySnapshotGuardAndFallbackPaths(t *testing.T) {
+	if LookupUserIdentitySnapshot(nil, "u1").Found {
+		t.Fatal("nil scope should miss")
+	}
+	if LookupUserIdentitySnapshot(newCompanyDBScope(t), "  ").Found {
+		t.Fatal("blank user should miss")
+	}
+
+	noTable := newCompanyDBScope(t)
+	if err := noTable.db.Exec(`DROP TABLE auth_user`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if LookupUserIdentitySnapshot(noTable, "u1").Found {
+		t.Fatal("missing user table should miss")
+	}
+
+	runtimeScope := newCompanyDBScope(t)
+	if err := runtimeScope.db.Exec(
+		`INSERT INTO auth_user (id, company_id, active_company_id, enabled_company_ids) VALUES (?, ?, ?, ?)`,
+		"u-fallback", "co-home", "co-home", `[]`,
+	).Error; err != nil {
+		t.Fatal(err)
+	}
+	snap := LookupUserIdentitySnapshot(runtimeScope, "u-fallback")
+	if !snap.Found || snap.ActiveCompanyID != "co-home" || len(snap.AllowedCompanyIDs) != 1 {
+		t.Fatalf("grant-table fallback = %#v", snap)
+	}
+
+	meta := map[string]interface{}{}
+	if !AttachUserIdentityMetadata(runtimeScope, "u-fallback", meta) {
+		t.Fatal("fallback attach failed")
+	}
+}
+
+func TestLookupUserIdentitySnapshotLocaleAndGrantGuards(t *testing.T) {
+	runtimeScope := newCompanyDBScope(t)
+	if err := runtimeScope.db.Exec(`ALTER TABLE auth_user ADD COLUMN language_id TEXT`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`ALTER TABLE auth_user ADD COLUMN timezone TEXT`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`ALTER TABLE auth_user ADD COLUMN updated_at DATETIME`).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, stmt := range []string{
+		`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT, role_id TEXT, grant_all_companies BOOLEAN, grant_company_id TEXT, deleted_at DATETIME, updated_at DATETIME)`,
+		`CREATE TABLE auth_role (id TEXT PRIMARY KEY, code TEXT, deleted_at DATETIME)`,
+		`CREATE TABLE base_company (id TEXT PRIMARY KEY, timezone TEXT, is_active BOOLEAN, deleted_at DATETIME)`,
+		`CREATE TABLE base_language (id TEXT PRIMARY KEY, code TEXT, is_active BOOLEAN)`,
+	} {
+		if err := runtimeScope.db.Exec(stmt).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	updated := time.Date(2026, 12, 2, 9, 0, 0, 0, time.UTC)
+	if err := runtimeScope.db.Exec(
+		`INSERT INTO auth_user (id, company_id, active_company_id, enabled_company_ids, language_id, timezone, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		"u-locale", "co-b", "co-missing", `["co-a"]`, "lang-off", "Local", updated,
+	).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO base_company (id, timezone, is_active) VALUES (?, ?, ?), (?, ?, ?)`,
+		"co-a", "Not/A_Zone", true, "co-b", "UTC", true).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO base_language (id, code, is_active) VALUES (?, ?, ?)`, "lang-off", "zh_CN", false).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO auth_role (id, code) VALUES (?, ?)`, "role-user", "auth.user").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(
+		`INSERT INTO auth_user_role (id, user_id, role_id, grant_all_companies, grant_company_id, updated_at) VALUES (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?)`,
+		"ur-a", "u-locale", "role-user", false, "co-a", updated,
+		"ur-b", "u-locale", "role-user", false, "co-b", updated,
+		"ur-dup", "u-locale", "role-user", false, "co-a", updated,
+		"ur-blank", "u-locale", "role-user", false, "  ", updated,
+	).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	snap := LookupUserIdentitySnapshot(runtimeScope, "u-locale")
+	if !snap.Found {
+		t.Fatal("expected snapshot")
+	}
+	if snap.ActiveCompanyID != "co-b" {
+		t.Fatalf("home fallback active = %q", snap.ActiveCompanyID)
+	}
+	if snap.Language != "" || snap.Timezone != "" {
+		t.Fatalf("inactive language and Local tz should be dropped: %#v", snap)
+	}
+	if snap.CompanyTimezone != "UTC" {
+		t.Fatalf("company tz = %q", snap.CompanyTimezone)
+	}
+	if snap.PermStateVersion != updated.UnixMilli() {
+		t.Fatalf("permStateVersion = %d want %d", snap.PermStateVersion, updated.UnixMilli())
+	}
+
+	meta := map[string]interface{}{}
+	if !AttachUserIdentityMetadata(runtimeScope, "u-locale", meta) {
+		t.Fatal("attach failed")
+	}
+	if meta["permStateVersion"] != updated.UnixMilli() {
+		t.Fatalf("metadata permStateVersion = %#v", meta["permStateVersion"])
+	}
+}
+
+func TestLookupAllowedCompanyIDsQueryGuards(t *testing.T) {
+	if ids, ok := lookupAllowedCompanyIDs(nil, "u1"); ok || ids != nil {
+		t.Fatalf("nil session = %#v %v", ids, ok)
+	}
+
+	noRole := newCompanyDBScope(t)
+	if err := noRole.db.Exec(`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT, grant_all_companies BOOLEAN, deleted_at DATETIME)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if hasPlatformAdminGrant(noRole.Session(), "u1") {
+		t.Fatal("missing auth_role should not count as admin")
+	}
+	if err := noRole.db.Exec(`CREATE TABLE auth_role (id TEXT PRIMARY KEY, deleted_at DATETIME)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if hasPlatformAdminGrant(noRole.Session(), "u1") {
+		t.Fatal("broken admin join should fail closed")
+	}
+
+	brokenGrant := newCompanyDBScope(t)
+	if err := brokenGrant.db.Exec(`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT, role_id TEXT, grant_all_companies BOOLEAN, deleted_at DATETIME)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	ids, ok := lookupAllowedCompanyIDs(brokenGrant.Session(), "u1")
+	if !ok {
+		t.Fatal("grant table exists")
+	}
+	if len(ids) != 0 {
+		t.Fatalf("broken grant pluck = %#v", ids)
+	}
+}
+
+func TestIdentityHelpersCoverBlankDuplicateAndInvalidTimezone(t *testing.T) {
+	if got := uniqueCompanyIDs([]string{"", " co-a ", "co-a", "co-b"}); len(got) != 2 || got[0] != "co-a" || got[1] != "co-b" {
+		t.Fatalf("unique = %#v", got)
+	}
+	if _, ok := normalizeIANATimezone("Local"); ok {
+		t.Fatal("Local should be rejected")
+	}
+	if _, ok := normalizeIANATimezone("Not/A_Zone"); ok {
+		t.Fatal("invalid zone should be rejected")
+	}
+	if unixMilliFromTimestamp("") != 0 || unixMilliFromTimestamp("nope") != 0 {
+		t.Fatal("empty timestamps should be 0")
+	}
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	if unixMilliFromTimestamp(now.Format(time.RFC3339)) != now.UnixMilli() {
+		t.Fatal("timestamp conversion")
+	}
+
+	active, enabled := computeTokenCompanyScope([]string{"co-a", "co-b"}, "gone", []string{"co-a"}, "also-gone")
+	if active != "co-a" {
+		t.Fatalf("allowed fallback active = %q", active)
+	}
+	if len(enabled) != 1 || enabled[0] != "co-a" {
+		t.Fatalf("enabled should keep granted companies: %#v", enabled)
+	}
+	active, enabled = computeTokenCompanyScope([]string{"co-a", "co-b"}, "co-b", []string{"co-a"}, "co-a")
+	if active != "co-b" || len(enabled) != 2 || enabled[0] != "co-b" {
+		t.Fatalf("active should be prepended: %q %#v", active, enabled)
+	}
+
+	if got := storedCompanyFallback(userIdentityRow{CompanyID: "co-home"}); len(got) != 1 || got[0] != "co-home" {
+		t.Fatalf("stored fallback = %#v", got)
+	}
+
+	runtimeScope := newCompanyDBScope(t)
+	if lookupLanguageCode(runtimeScope.Session(), "missing") != "" {
+		t.Fatal("missing language")
+	}
+	brokenLang := newCompanyDBScope(t)
+	if err := brokenLang.db.Exec(`CREATE TABLE base_language (id TEXT PRIMARY KEY)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if lookupLanguageCode(brokenLang.Session(), "lang-1") != "" {
+		t.Fatal("broken language table")
+	}
+	if lookupCompanyTimezone(runtimeScope.Session(), "co-1") != "" {
+		t.Fatal("missing company table")
+	}
+	if lookupPermStateVersion(runtimeScope.Session(), "u1") != 0 {
+		t.Fatal("missing role table")
+	}
+	if err := runtimeScope.db.Exec(`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if lookupPermStateVersion(runtimeScope.Session(), "u1") != 0 {
+		t.Fatal("missing updated_at")
+	}
+	if err := runtimeScope.db.Exec(`CREATE TABLE base_company (id TEXT PRIMARY KEY)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if lookupCompanyTimezone(runtimeScope.Session(), "co-1") != "" {
+		t.Fatal("missing timezone column")
+	}
+	if err := runtimeScope.db.Exec(`ALTER TABLE base_company ADD COLUMN timezone TEXT`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if lookupCompanyTimezone(runtimeScope.Session(), "missing") != "" {
+		t.Fatal("missing company row")
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO base_company (id, timezone) VALUES (?, ?)`, "co-bad", "Not/A_Zone").Error; err != nil {
+		t.Fatal(err)
+	}
+	if lookupCompanyTimezone(runtimeScope.Session(), "co-bad") != "" {
+		t.Fatal("invalid company timezone")
+	}
+}
