@@ -169,6 +169,180 @@ describe('useMessagePanelInboxTips', () => {
     }
   });
 
+  test('does not start a second fallback while the previous poll is still running', async () => {
+    onTips.mockImplementation(async () => undefined);
+    let started = 0;
+    let release: (() => void) | undefined;
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useMessagePanelInboxTips(
+          {
+            onTip: async () => undefined,
+            onFallback: async () => {
+              started += 1;
+              await new Promise<void>(resolve => {
+                release = resolve;
+              });
+            },
+          },
+          tipDeps()
+        )
+      );
+      tips?.activate();
+      await flushPromises();
+      await sleep(POLL_MS + 20);
+      expect(started).toBe(1);
+      await sleep(POLL_MS + 20);
+      expect(started).toBe(1);
+      release?.();
+      await flushPromises();
+    } finally {
+      release?.();
+      scope.stop();
+    }
+  });
+
+  test('does not restart a later activation from a stale fallback', async () => {
+    let calls = 0;
+    onTips.mockImplementation(async () => {
+      calls += 1;
+      if (calls === 1) return;
+      await new Promise<void>(() => undefined);
+    });
+    let release: (() => void) | undefined;
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useMessagePanelInboxTips(
+          {
+            onTip: async () => undefined,
+            onFallback: async () => {
+              await new Promise<void>(resolve => {
+                release = resolve;
+              });
+            },
+          },
+          tipDeps()
+        )
+      );
+      tips?.activate();
+      await flushPromises();
+      await sleep(POLL_MS + 20);
+      expect(typeof release).toBe('function');
+      tips?.deactivate();
+      tips?.activate();
+      await flushPromises();
+      const startsAfterReactivate = subscribeNotifications.calls.length;
+      release?.();
+      await flushPromises();
+      expect(subscribeNotifications.calls.length).toBe(startsAfterReactivate);
+      expect(tips?.isActive?.()).toBe(true);
+    } finally {
+      release?.();
+      scope.stop();
+    }
+  });
+
+  test('lets a later activation poll while a stale fallback is still running', async () => {
+    let calls = 0;
+    let fallbackCalls = 0;
+    onTips.mockImplementation(async () => {
+      calls += 1;
+      if (calls === 1 || calls === 2) return;
+      await new Promise<void>(() => undefined);
+    });
+    let release: (() => void) | undefined;
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useMessagePanelInboxTips(
+          {
+            onTip: async () => undefined,
+            onFallback: async () => {
+              fallbackCalls += 1;
+              if (fallbackCalls === 1) {
+                await new Promise<void>(resolve => {
+                  release = resolve;
+                });
+              }
+            },
+          },
+          tipDeps()
+        )
+      );
+      tips?.activate();
+      await flushPromises();
+      await sleep(POLL_MS + 20);
+      expect(fallbackCalls).toBe(1);
+      tips?.deactivate();
+      tips?.activate();
+      await flushPromises();
+      await sleep(POLL_MS + 20);
+      expect(fallbackCalls).toBe(2);
+      release?.();
+      await flushPromises();
+      expect(tips?.isActive?.()).toBe(true);
+    } finally {
+      release?.();
+      scope.stop();
+    }
+  });
+
+  test('retries the stream after a fallback handler throws', async () => {
+    let calls = 0;
+    onTips.mockImplementation(async () => {
+      calls += 1;
+      if (calls === 1) return;
+      await new Promise<void>(() => undefined);
+    });
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useMessagePanelInboxTips(
+          {
+            onTip: async () => undefined,
+            onFallback: async () => {
+              throw new Error('fallback down');
+            },
+          },
+          tipDeps()
+        )
+      );
+      tips?.activate();
+      await flushPromises();
+      await sleep(POLL_MS + 20);
+      expect(calls).toBeGreaterThan(1);
+    } finally {
+      scope.stop();
+    }
+  });
+
+  test('does not resubscribe when fallback deactivates the panel', async () => {
+    onTips.mockImplementation(async () => undefined);
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useMessagePanelInboxTips(
+          {
+            onTip: async () => undefined,
+            onFallback: async () => {
+              tips?.deactivate();
+            },
+          },
+          tipDeps()
+        )
+      );
+      tips?.activate();
+      await flushPromises();
+      const startsAfterLoss = subscribeNotifications.calls.length;
+      await sleep(POLL_MS + 20);
+      expect(subscribeNotifications.calls.length).toBe(startsAfterLoss);
+    } finally {
+      scope.stop();
+    }
+  });
+
   test('stops polling after deactivate', async () => {
     onTips.mockImplementation(async () => undefined);
     const onFallback = asyncFnRecorder(async () => undefined);

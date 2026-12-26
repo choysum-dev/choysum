@@ -60,13 +60,24 @@ export function setupApp(app: ChoysumWebApp): void {
   // Warm up permission state early after login to avoid long fail-closed menus.
   watch(
     () => authStore.isAuthenticated,
-    isAuthed => {
+    (isAuthed, wasAuthed) => {
       if (isAuthed) {
         authStore.loadPermissionState(false).catch(() => {
           // Ignore failures here and keep the menu fail-closed.
         });
       }
       refreshMenuPermission();
+      // A live tab can lose its session after key rotation or a rejected leftover
+      // token. Leave the authenticated shell instead of retrying protected RPCs.
+      if (wasAuthed && !isAuthed) {
+        const route = app.router.currentRoute.value;
+        if (route.meta?.requiresAuth !== false) {
+          void app.router.replace({
+            path: '/login',
+            query: { redirect: route.fullPath },
+          });
+        }
+      }
     },
     { immediate: true }
   );

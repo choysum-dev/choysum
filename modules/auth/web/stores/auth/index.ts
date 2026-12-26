@@ -53,6 +53,7 @@ export const useAuthStore = defineStore(
       refreshToken: actions.refreshToken,
       clearAuth: actions.clearAuth,
       initAuth: actions.initAuth,
+      revalidateSession: actions.revalidateSession,
       ensureAuthReady: actions.ensureAuthReady,
       ensureSetupStateReady: actions.ensureSetupStateReady,
       isSetupReady: actions.isSetupReady,

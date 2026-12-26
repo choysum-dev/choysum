@@ -11,6 +11,7 @@ import {
   type ClientDeviceInfo,
 } from './utils';
 import { newAuthError, wrapAuthError, AuthErrCode, isAuthError, ChoysumError } from '../../error';
+import { isSessionRejectedError } from './session_rejected';
 import type { AuthState } from './state';
 import type { CompleteInitialSetupInput, InitialSetupOptions, PublicAuthPolicy } from './setup_types';
 import { DEFAULT_PUBLIC_AUTH_POLICY } from './setup_types';
@@ -62,6 +63,12 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
   let permissionInFlightKey = '';
   const clientSide = deps?.isClient ?? isClient;
   const clearStoredAuth = deps?.clearAuthStorage ?? (() => authStorage.clearAuthStorage());
+  // Advances on login and logout. Token refresh leaves it unchanged so a
+  // rotated pair still belongs to the same signed-in session.
+  let sessionEpoch = 0;
+  const bumpSessionEpoch = () => {
+    sessionEpoch += 1;
+  };
 
   async function getLanguageStore() {
     if (deps?.createLanguageStore) return deps.createLanguageStore();
@@ -99,6 +106,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
    * Clear local auth state and any persisted auth storage.
    */
   function clearAuth(): void {
+    bumpSessionEpoch();
     // Reset in-memory auth state first.
     helpers.resetAuthState();
 
@@ -491,6 +499,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
 
       // Persist the returned token pair in local state.
       state.tokens.value = response;
+      bumpSessionEpoch();
 
       // Login is setup-gated, so a successful pair means setup is Ready.
       // clearAuth above dropped the Ready cache; restore it before Browse.
@@ -599,14 +608,17 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
     // Build a single refresh flow and share it across concurrent callers.
     refreshInFlight = (async (): Promise<RefreshResult> => {
       const refreshTokenUsed = state.tokens.value!.refreshToken;
+      const startedEpoch = sessionEpoch;
       // Track the pair this refresh installs so our own write is not treated as
       // a superseding writer when a later step (identity / permission load) fails.
       let installedRefreshToken: string | null = null;
       const isSupersededByOther = () => {
-        const current = state.tokens.value?.refreshToken;
-        if (!current) return false;
+        if (sessionEpoch !== startedEpoch) return true;
+        // Logout clears tokens; a missing pair is not this refresh's to restore.
+        if (!state.tokens.value) return true;
+        const current = String(state.tokens.value.refreshToken ?? '');
         if (installedRefreshToken !== null) return current !== installedRefreshToken;
-        return current !== refreshTokenUsed;
+        return current !== String(refreshTokenUsed ?? '');
       };
       try {
         const prevIdentity = state.identity.value || null;
@@ -616,15 +628,15 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
         });
 
         if (!response || !response.accessToken) {
-          if (isSupersededByOther() && state.tokens.value) {
-            return state.tokens.value as RefreshResult;
+          if (isSupersededByOther()) {
+            return (state.tokens.value || {}) as RefreshResult;
           }
           throw newAuthError({ code: AuthErrCode.REFRESH_FAILED, message: _t('RefreshTokens returned an invalid response') });
         }
 
         // Discard late refresh results after another writer replaced the session.
         if (isSupersededByOther()) {
-          return state.tokens.value as RefreshResult;
+          return (state.tokens.value || {}) as RefreshResult;
         }
 
         // Persist the refreshed token pair and identity.
@@ -645,17 +657,30 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
         const permChanged = typeof nextPermV === 'number' && nextPermV !== prevPermV;
 
         if ((loadUserAfterRefresh || userChanged) && state.identity.value?.userId) {
-          await loadUser(true);
+          try {
+            await loadUser(true);
+          } catch (error) {
+            // Token refresh already succeeded; a transient profile failure keeps the session.
+            if (isSessionRejectedError(error) || isAuthError(error, AuthErrCode.IDENTITY_EXTRACTION_FAILED)) {
+              throw error;
+            }
+          }
         }
         if (permChanged && state.identity.value?.userId) {
-          await loadPermissionState(true);
+          try {
+            await loadPermissionState(true);
+          } catch (error) {
+            if (isSessionRejectedError(error)) {
+              throw error;
+            }
+          }
         }
 
         return response;
       } catch (error) {
         // Keep the current session only when another writer replaced our pair.
-        if (isSupersededByOther() && state.tokens.value) {
-          return state.tokens.value as RefreshResult;
+        if (isSupersededByOther()) {
+          return (state.tokens.value || {}) as RefreshResult;
         }
         // Drop local auth state on unrecoverable refresh failures that still own the session.
         clearAuth();
@@ -688,6 +713,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
       if (!forceRefresh && state.currentUser.value) return true;
 
       // Fetch the current user profile from the backend store.
+      const startedEpoch = sessionEpoch;
       const user = await state.userStore.Browse(userId, [
         'Id',
         'Username',
@@ -703,6 +729,8 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
         'ActiveCompanyId',
         'EnabledCompanyIds',
       ]);
+      // A later login or logout owns the store; drop this profile instead of overwriting it.
+      if (sessionEpoch !== startedEpoch) return true;
       state.currentUser.value = user;
       // Align shell theme/density with User fields (localStorage as fallback).
       try {
@@ -714,6 +742,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
           resolveUserDensity,
           resolveUserThemeMode,
         } = await import('./user_appearance');
+        if (sessionEpoch !== startedEpoch) return true;
         const local = readChoyThemePreference();
         applyUserAppearance(
           resolveUserThemeMode(user as any, local.theme),
@@ -728,6 +757,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
           ? deps.importI18nStore()
           : import('@/web/web/stores/i18nStore'));
         const { applyUserLanguagePreference } = await import('./language_preference');
+        if (sessionEpoch !== startedEpoch) return true;
         const i18nStore = useI18nStore();
         let browseLanguage: (id: string, fields: string[]) => Promise<{ Code?: string; IsActive?: boolean } | null | undefined> =
           async () => null;
@@ -737,10 +767,26 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
         } catch {
           // Language registry unavailable.
         }
+        if (sessionEpoch !== startedEpoch) return true;
+        const applyLanguage = (languageId: unknown) =>
+          applyUserLanguagePreference({
+            languageId,
+            browseLanguage,
+            setLang: key => i18nStore.setLang(key),
+            getCurrentLang: () => i18nStore.lang ?? null,
+          });
         await applyUserLanguagePreference({
           languageId: (user as any)?.LanguageId,
           browseLanguage,
-          setLang: key => i18nStore.setLang(key),
+          setLang: async key => {
+            // Language Browse can finish after a later login; skip the stale write.
+            if (sessionEpoch !== startedEpoch) return;
+            await i18nStore.setLang(key);
+            // An in-flight stale setLang must not keep the previous session's language.
+            if (sessionEpoch !== startedEpoch && state.currentUser.value) {
+              await applyLanguage((state.currentUser.value as any)?.LanguageId);
+            }
+          },
           getCurrentLang: () => i18nStore.lang ?? null,
         });
       } catch {
@@ -808,17 +854,28 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
       }
 
       // Tokens alone do not carry a display name; hydrate the profile for shell chrome.
-      // Failure here must not clear the session — labels fall back to a generic Account string.
+      // A rejected session must drop leftover tokens so the shell cannot keep calling RPCs.
+      // Other Browse failures keep the session — labels fall back to a generic Account string.
       if (state.identity.value?.userId) {
         try {
           await loadUser(false);
         } catch (err) {
+          if (isSessionRejectedError(err) || !state.tokens.value?.refreshToken) {
+            clearAuth();
+            state.initialized.value = true;
+            return;
+          }
           const msg = err instanceof Error ? err.message : String(err);
           console.warn('[auth] Failed to load user profile during auth initialization:', msg);
         }
         try {
           await loadPermissionState(false);
         } catch (err) {
+          if (isSessionRejectedError(err) || !state.tokens.value?.refreshToken) {
+            clearAuth();
+            state.initialized.value = true;
+            return;
+          }
           const msg = err instanceof Error ? err.message : String(err);
           console.warn('[auth] Failed to load permission state during auth initialization:', msg);
         }
@@ -846,6 +903,81 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
    */
   async function getCsrfToken(): Promise<string | null> {
     return getCsrfTokenFromCookie();
+  }
+
+  /**
+   * Re-check a still-present local session against the current server.
+   * Used after a tip-stream reconnect: leftover tokens from a previous key or
+   * database must not keep driving inbox RPCs. Transient Browse failures keep
+   * the session. Returns whether a local access token is still present after
+   * the check, including when a later login replaced the session this call started with.
+   */
+  async function revalidateSession(): Promise<boolean> {
+    if (!clientSide) return !!state.isAuthenticated.value;
+    const ownedEpoch = sessionEpoch;
+    let ownedRefresh = String(state.tokens.value?.refreshToken || '');
+    if (!ownedRefresh) {
+      clearAuth();
+      return false;
+    }
+    const stillOwnsSession = () =>
+      sessionEpoch === ownedEpoch && String(state.tokens.value?.refreshToken || '') === ownedRefresh;
+    const restoreIdentity = (): boolean => {
+      try {
+        return helpers.updateTokenIdentity();
+      } catch {
+        return false;
+      }
+    };
+    const refreshOwnedSession = async (): Promise<boolean> => {
+      await refreshToken(false);
+      // A login or logout during refresh owns the store; do not adopt its pair.
+      if (sessionEpoch !== ownedEpoch) return false;
+      ownedRefresh = String(state.tokens.value?.refreshToken || '');
+      if (!ownedRefresh) {
+        clearAuth();
+        return false;
+      }
+      return true;
+    };
+    try {
+      let identityOk = restoreIdentity();
+      if (!identityOk) {
+        if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
+        if (!state.tokens.value?.accessToken) {
+          clearAuth();
+          return false;
+        }
+        // Malformed access token is unverified until refresh + a server check.
+        if (!(await refreshOwnedSession())) {
+          return !!state.tokens.value?.accessToken;
+        }
+        if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
+        identityOk = restoreIdentity();
+        if (!identityOk) {
+          if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
+          clearAuth();
+          return false;
+        }
+      } else if (state.shouldRefreshToken.value) {
+        if (!(await refreshOwnedSession())) {
+          return !!state.tokens.value?.accessToken;
+        }
+      }
+      if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
+      if (state.identity.value?.userId) {
+        await loadUser(true);
+      }
+      if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
+      return !!state.tokens.value?.accessToken;
+    } catch (err) {
+      if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
+      if (isSessionRejectedError(err) || !state.tokens.value?.refreshToken) {
+        clearAuth();
+        return false;
+      }
+      return !!state.tokens.value?.accessToken;
+    }
   }
 
   /**
@@ -975,6 +1107,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
     logout,
     refreshToken,
     initAuth,
+    revalidateSession,
     ensureAuthReady,
     ensureSetupStateReady,
     isSetupReady,
