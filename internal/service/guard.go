@@ -6,6 +6,7 @@ package service
 import (
 	"context"
 	"crypto/subtle"
+	"crypto/tls"
 	"fmt"
 	"sort"
 	"strings"
@@ -21,7 +22,9 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/rs/xid"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 )
 
@@ -49,8 +52,13 @@ func (g serviceGuard) authorizeUnary(ctx context.Context, runtimeScope scope.Sco
 }
 
 func (g serviceGuard) authorizeExecuteJobCaller(ctx context.Context, req *executeJobRequest) (context.Context, bool, error) {
-	internalCaller := authorizeInternalCallerWithOptions(ctx, g.runtimeOpts)
-	if internalCaller {
+	internalCaller := false
+	if identity := auth.IdentityFromContext(ctx); identity != nil && identity.IsValid() {
+		if err := g.validateJobToken(ctx, req); err != nil {
+			return ctx, false, err
+		}
+	} else if authorizeInternalCallerWithOptions(ctx, g.runtimeOpts) {
+		internalCaller = true
 		ctx = ensureInternalIdentity(ctx, g.appName, req)
 	} else if err := g.validateJobToken(ctx, req); err != nil {
 		return ctx, false, err
@@ -490,9 +498,10 @@ func authorizeInternalCallerFromContext(ctx context.Context, runtimeScope scope.
 }
 
 func authorizeInternalCallerWithOptions(ctx context.Context, opts runtimeOptions) bool {
-	if strings.EqualFold(strings.TrimSpace(opts.serverEnv), "production") {
-		return false
+	if hasAllowedSAN(tlsInfoFromContext(ctx), opts.authJobTokenAllowedSANs) {
+		return true
 	}
+
 	key := strings.TrimSpace(opts.authInternalKey)
 	if key == "" {
 		return false
@@ -507,6 +516,59 @@ func authorizeInternalCallerWithOptions(ctx context.Context, opts runtimeOptions
 	}
 	provided := strings.TrimSpace(values[0])
 	return subtle.ConstantTimeCompare([]byte(provided), []byte(key)) == 1
+}
+
+func tlsInfoFromContext(ctx context.Context) *tls.ConnectionState {
+	if ctx == nil {
+		return nil
+	}
+	if p, ok := peer.FromContext(ctx); ok {
+		if p.AuthInfo != nil {
+			if ti, ok := p.AuthInfo.(credentials.TLSInfo); ok {
+				return &ti.State
+			}
+		}
+	}
+	return nil
+}
+
+func extractClientSANs(ctxTLS *tls.ConnectionState) []string {
+	if ctxTLS == nil {
+		return nil
+	}
+	set := map[string]struct{}{}
+	for _, cert := range ctxTLS.PeerCertificates {
+		for _, dns := range cert.DNSNames {
+			dns = strings.TrimSpace(dns)
+			if dns != "" {
+				set[dns] = struct{}{}
+			}
+		}
+	}
+	out := make([]string, 0, len(set))
+	for dns := range set {
+		out = append(out, dns)
+	}
+	return out
+}
+
+func hasAllowedSAN(ctxTLS *tls.ConnectionState, allowed []string) bool {
+	if ctxTLS == nil || len(allowed) == 0 {
+		return false
+	}
+	allowedSet := map[string]struct{}{}
+	for _, a := range allowed {
+		a = strings.TrimSpace(strings.ToLower(a))
+		if a != "" {
+			allowedSet[a] = struct{}{}
+		}
+	}
+	for _, dns := range extractClientSANs(ctxTLS) {
+		if _, ok := allowedSet[strings.ToLower(dns)]; ok {
+			return true
+		}
+	}
+	return false
 }
 
 func ensureInternalIdentity(ctx context.Context, appName string, req *executeJobRequest) context.Context {

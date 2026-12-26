@@ -161,7 +161,7 @@ func setupIssueTaskJobTokenCaptureBufconn(t *testing.T) (func(context.Context, s
 	return dialer, capture
 }
 
-func TestIssueTaskJobTokenDoesNotAttachInternalKeyInProduction(t *testing.T) {
+func TestIssueTaskJobTokenAttachesInternalKeyInProduction(t *testing.T) {
 	dialer, capture := setupIssueTaskJobTokenCaptureBufconn(t)
 	authCfg := &config.AuthConfig{InternalKey: "secret"}
 	_, err := IssueTaskJobToken(context.Background(), authCfg, "production", dialer, IssueRequest{
@@ -184,8 +184,37 @@ func TestIssueTaskJobTokenDoesNotAttachInternalKeyInProduction(t *testing.T) {
 	if got := invoke["target_app"]; got != "auth" {
 		t.Fatalf("target_app = %#v, want auth", got)
 	}
-	if vals := incoming.Get(internalKeyHeader); len(vals) != 0 {
-		t.Fatalf("production must not attach internal key header, metadata=%#v", incoming)
+	if vals := incoming.Get(internalKeyHeader); len(vals) != 1 || vals[0] != "secret" {
+		t.Fatalf("production must attach internal key header, metadata=%#v", incoming)
+	}
+}
+
+func TestIssueTaskJobTokenPreservesExistingOutgoingMetadata(t *testing.T) {
+	dialer, capture := setupIssueTaskJobTokenCaptureBufconn(t)
+	authCfg := &config.AuthConfig{InternalKey: "secret"}
+	ctx := metadata.NewOutgoingContext(context.Background(), metadata.Pairs(
+		"traceparent", "00-abc",
+		"x-choysum-depth", "1",
+	))
+	_, err := IssueTaskJobToken(ctx, authCfg, "production", dialer, IssueRequest{
+		JobId:             "job-preserve-md",
+		TargetApp:         "auth",
+		FullMethod:        "/auth.Task/Run",
+		SchedulerUserId:   "u-prod",
+		TriggeredByUserId: "u-prod-2",
+	})
+	if err == nil {
+		t.Fatal("expected invoke to stop after metadata capture")
+	}
+	incoming, _ := capture.snapshot()
+	if got := incoming.Get(internalKeyHeader); len(got) != 1 || got[0] != "secret" {
+		t.Fatalf("internal key = %#v", got)
+	}
+	if got := incoming.Get("traceparent"); len(got) != 1 || got[0] != "00-abc" {
+		t.Fatalf("traceparent = %#v, want preserved", got)
+	}
+	if got := incoming.Get("x-choysum-depth"); len(got) != 1 || got[0] != "1" {
+		t.Fatalf("x-choysum-depth = %#v, want preserved", got)
 	}
 }
 

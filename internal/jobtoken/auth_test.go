@@ -166,8 +166,8 @@ func TestAuthHelpers(t *testing.T) {
 	}
 	prodRuntimeScope := newJobTokenScope("production")
 	prodRuntimeScope.cfg.Auth.InternalKey = "secret"
-	if err := authorizeInternalCaller(nil, metadata.Pairs(internalKeyHeader, "secret"), prodRuntimeScope); status.Code(err) != codes.Unauthenticated {
-		t.Fatalf("expected production internal key fallback to be rejected, got %v", err)
+	if err := authorizeInternalCaller(nil, metadata.Pairs(internalKeyHeader, "secret"), prodRuntimeScope); err != nil {
+		t.Fatalf("expected production internal key fallback to succeed, got %v", err)
 	}
 	if err := authorizeInternalCaller(nil, metadata.MD{}, &jobtokenTestScope{}); status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("expected missing auth config error, got %v", err)

@@ -7,6 +7,7 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"sync"
 	"sync/atomic"
 
 	"github.com/choysum-dev/choysum/internal/provision"
@@ -62,6 +63,9 @@ type GRPCWebServer struct {
 	deferredRestartFn func() error
 
 	ready atomic.Bool
+
+	// internalKeyHostAuthWarnOnce logs the production internal-key host auth warning once.
+	internalKeyHostAuthWarnOnce sync.Once
 }
 
 func (s *GRPCWebServer) Serve(ctx context.Context, serviceNames ...string) error {

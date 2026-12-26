@@ -148,6 +148,12 @@ func TestOutgoingContextForInternalRPC(t *testing.T) {
 	if !ok || len(md.Get(internalKeyHeader)) == 0 {
 		t.Fatalf("expected internal key metadata, md=%v", md)
 	}
+
+	rs.cfg.Server.Environment = "production"
+	md, ok = metadata.FromOutgoingContext(outgoingContextForInternalRPC(context.Background(), rs))
+	if !ok || len(md.Get(internalKeyHeader)) != 1 || md.Get(internalKeyHeader)[0] != "test-internal-key" {
+		t.Fatalf("expected production internal key metadata, md=%v", md)
+	}
 }
 
 func TestSearchAppUsesInjectedHook(t *testing.T) {

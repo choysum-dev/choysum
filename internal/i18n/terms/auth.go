@@ -59,11 +59,7 @@ func OutgoingContextForInternalRPC(ctx context.Context, runtimeScope scope.Scope
 	}
 	if authOpts, ok := scope.AuthRuntimeOptionsFromScope(runtimeScope); ok {
 		key := strings.TrimSpace(authOpts.InternalKey)
-		env := ""
-		if serverOpts, ok := scope.ServerRuntimeOptionsFromScope(runtimeScope); ok {
-			env = strings.TrimSpace(serverOpts.Environment)
-		}
-		if key != "" && !strings.EqualFold(env, "production") && len(md.Get(internalKeyHeader)) == 0 {
+		if key != "" && len(md.Get(internalKeyHeader)) == 0 {
 			md.Set(internalKeyHeader, key)
 		}
 	}
