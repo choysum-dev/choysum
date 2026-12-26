@@ -2287,6 +2287,51 @@ test('revalidateSession: refreshes a near-expiry token and keeps a live session'
   expect(mockHelpers._recorders.resetAuthState.calls.length).toBe(0);
 });
 
+test('revalidateSession: does not clear a newer login after a stale Browse rejection', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.shouldRefreshToken.value = false;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = { userId: 'usr_1', tokenId: 'tok_1' } as any;
+    return true;
+  };
+  let releaseBrowse: ((err: unknown) => void) | undefined;
+  mockState.userStore.Browse = () =>
+    new Promise((_, reject) => {
+      releaseBrowse = reject;
+    });
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  const pending = actions.revalidateSession();
+  await Promise.resolve();
+  mockState.tokens.value = {
+    accessToken: 'access-b',
+    refreshToken: 'refresh-b',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.isAuthenticated.value = true;
+  releaseBrowse?.(
+    new ChoysumError({
+      domain: 'api',
+      code: 'UNKNOWN',
+      message: '[unauthenticated] invalid token',
+    }).withGrpcCode(GrpcCode.Unauthenticated)
+  );
+
+  expect(await pending).toBe(true);
+  expect(mockState.tokens.value?.refreshToken).toBe('refresh-b');
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBe(0);
+});
+
 test('initAuth: keeps session when permission-state load fails', async () => {
   const prevWarn = console.warn;
   console.warn = () => {};

@@ -1383,6 +1383,8 @@ async function resumeInboxAfterReconnect(): Promise<void> {
     if (typeof authStore.revalidateSession === 'function') {
       const ok = await authStore.revalidateSession();
       if (!ok) {
+        // A later login may already have replaced the session this check started with.
+        if (authStore.isAuthenticated) return;
         isAuthenticated.value = false;
         inboxTips.deactivate();
         resetInboxCacheState();

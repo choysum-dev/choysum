@@ -2527,7 +2527,7 @@ describe('ChoyMessagePanel interaction', () => {
     }
   });
 
-  test('reconnect fallback skips inbox Search when the live session is rejected', async () => {
+  test('reconnect fallback keeps a newer login when a stale revalidate fails', async () => {
     const restore = installChatStores();
     const pinia = createPinia();
     setActivePinia(pinia);
@@ -2541,6 +2541,57 @@ describe('ChoyMessagePanel interaction', () => {
     auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
     auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
     (auth as any).revalidateSession = async () => false;
+    let inboxFallback: (() => void | Promise<void>) | undefined;
+    let deactivated = 0;
+    const wrapper = mountApp(ChoyMessagePanel as any, {
+      plugins: [pinia],
+      provide: {
+        [CollaborationCapsKey]: capsChat,
+        [UseCommentsThreadTipsKey]: () => undefined,
+        [UseMessagePanelInboxTipsKey]: (handlers: { onFallback?: () => void | Promise<void> }) => {
+          inboxFallback = handlers.onFallback;
+          return {
+            activate() {},
+            deactivate() {
+              deactivated += 1;
+            },
+            isActive: () => true,
+          };
+        },
+      },
+    });
+    try {
+      await flushPromises();
+      await flushPromises();
+      expect(typeof inboxFallback).toBe('function');
+      deactivated = 0;
+      await inboxFallback?.();
+      await flushPromises();
+      expect(deactivated).toBe(0);
+      expect(wrapper.setupState().isAuthenticated).toBe(true);
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('reconnect fallback skips inbox Search when the live session is rejected', async () => {
+    const restore = installChatStores();
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const auth = useAuthStore();
+    auth.tokens = {
+      accessToken: 'tok',
+      refreshToken: 'ref',
+      expiresAt: Date.now() + 60_000,
+      refreshExpiresAt: Date.now() + 120_000,
+    } as any;
+    auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
+    auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
+    (auth as any).revalidateSession = async () => {
+      auth.tokens = null as any;
+      return false;
+    };
     let inboxFallback: (() => void | Promise<void>) | undefined;
     const wrapper = mountApp(ChoyMessagePanel as any, {
       plugins: [pinia],

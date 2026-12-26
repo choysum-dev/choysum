@@ -868,23 +868,30 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
    */
   async function revalidateSession(): Promise<boolean> {
     if (!clientSide) return !!state.isAuthenticated.value;
-    if (!state.tokens.value?.refreshToken) {
+    let ownedRefresh = String(state.tokens.value?.refreshToken || '');
+    if (!ownedRefresh) {
       clearAuth();
       return false;
     }
+    const stillOwnsSession = () => String(state.tokens.value?.refreshToken || '') === ownedRefresh;
     try {
       if (!helpers.updateTokenIdentity()) {
+        if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
         clearAuth();
         return false;
       }
       if (state.shouldRefreshToken.value) {
         await refreshToken(false);
+        ownedRefresh = String(state.tokens.value?.refreshToken || '');
+        if (!ownedRefresh) return !!state.tokens.value?.accessToken;
       }
+      if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
       if (state.identity.value?.userId) {
         await loadUser(true);
       }
       return !!state.tokens.value?.accessToken;
     } catch (err) {
+      if (!stillOwnsSession()) return !!state.tokens.value?.accessToken;
       if (isSessionRejectedError(err) || !state.tokens.value?.refreshToken) {
         clearAuth();
         return false;
