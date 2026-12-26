@@ -69,7 +69,6 @@ func buildInternalAuthPreferredMethods() []string {
 		"task.Schedule/Search",
 		"task.Schedule/Create",
 		"task.Schedule/UpdateById",
-		"*.TaskWorker/*",
 		"*.TranslationTerm/GetTranslations",
 	}
 	for _, service := range []string{"meta.MetaApplication", "meta.MetaField", "meta.MetaModel", "meta.MetaService"} {

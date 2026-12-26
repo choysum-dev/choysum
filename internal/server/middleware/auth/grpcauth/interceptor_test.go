@@ -340,7 +340,8 @@ func TestIsInternalAuthPreferredMethod(t *testing.T) {
 		"/meta.MetaModel/GetEffectiveConstraints": true,
 		"/meta.MetaModel/Create":                  false,
 		"/meta.MetaField/UpdateById":              false,
-		"/task.TaskWorker/ExecuteJob":             true,
+		"/task.TaskWorker/ExecuteJob":             false,
+		"/auth.TaskWorker/ExecuteJob":             false,
 		"/task.Job/GetJob":                        false,
 		"/auth.User/Login":                        false,
 	}
@@ -367,20 +368,44 @@ func TestUnaryInterceptorExecuteJobPrefersBearerJobToken(t *testing.T) {
 		return "ok", nil
 	}
 
+	called := 0
+	countingHandler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		called++
+		return handler(ctx, req)
+	}
+
 	keyOnly := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
-	resp, err := interceptor(keyOnly, nil, &grpc.UnaryServerInfo{FullMethod: "/task.TaskWorker/ExecuteJob"}, handler)
-	if err != nil || resp != "ok" {
-		t.Fatalf("key-only ExecuteJob resp=%v err=%v", resp, err)
+	_, err := interceptor(keyOnly, nil, &grpc.UnaryServerInfo{FullMethod: "/task.TaskWorker/ExecuteJob"}, countingHandler)
+	if status.Code(err) != codes.Unauthenticated || !strings.Contains(err.Error(), "missing authentication token") {
+		t.Fatalf("key-only ExecuteJob: want Unauthenticated missing token, got %v", err)
+	}
+	if called != 0 {
+		t.Fatalf("key-only ExecuteJob called handler %d times", called)
 	}
 	if validated != "" {
-		t.Fatalf("key-only ExecuteJob should skip bearer validation, validated=%q", validated)
+		t.Fatalf("key-only ExecuteJob should not validate a bearer token, validated=%q", validated)
+	}
+
+	runtimeScope.cfg.Auth.JobTokenAllowedSANs = []string{"task.choysum.internal"}
+	sanInterceptor := NewAuthInterceptor(runtimeScope, grpcFakeAuthenticator{validateFn: func(ctx context.Context, token string, tokenType auth.TokenType, checkRevoked bool) (auth.Identity, error) {
+		validated = token
+		return grpcTestIdentity{userID: "scheduler-1", tokenID: "job-tok", valid: true}, nil
+	}}).UnaryInterceptor()
+	tlsState := &tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"task.choysum.internal"}}}}
+	sanOnly := peer.NewContext(metadata.NewIncomingContext(context.Background(), metadata.MD{}), &peer.Peer{AuthInfo: credentials.TLSInfo{State: *tlsState}})
+	_, err = sanInterceptor(sanOnly, nil, &grpc.UnaryServerInfo{FullMethod: "/task.TaskWorker/ExecuteJob"}, countingHandler)
+	if status.Code(err) != codes.Unauthenticated || !strings.Contains(err.Error(), "missing authentication token") {
+		t.Fatalf("SAN-only ExecuteJob: want Unauthenticated missing token, got %v", err)
+	}
+	if called != 0 {
+		t.Fatalf("SAN-only ExecuteJob called handler %d times", called)
 	}
 
 	both := metadata.NewIncomingContext(context.Background(), metadata.Pairs(
 		internalKeyHeader, "secret",
 		"authorization", "Bearer job-token",
 	))
-	resp, err = interceptor(both, nil, &grpc.UnaryServerInfo{FullMethod: "/task.TaskWorker/ExecuteJob"}, handler)
+	resp, err := interceptor(both, nil, &grpc.UnaryServerInfo{FullMethod: "/task.TaskWorker/ExecuteJob"}, handler)
 	if err != nil || resp != "ok" {
 		t.Fatalf("ExecuteJob with bearer resp=%v err=%v", resp, err)
 	}
