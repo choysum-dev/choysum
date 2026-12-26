@@ -340,6 +340,45 @@ func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) 
 		}
 	})
 
+	t.Run("rejects populated auth_token table with integer id columns", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "integer-id.db")
+		if err := session.Exec(`CREATE TABLE auth_token (
+			id integer PRIMARY KEY,
+			created_at datetime,
+			updated_at datetime,
+			deleted_at datetime,
+			user_id integer,
+			token_id varchar(36) NOT NULL,
+			token_type varchar(16) NOT NULL,
+			revoked boolean,
+			revoked_at datetime,
+			revocation_reason varchar(255),
+			expires_at datetime NOT NULL
+		)`).Error; err != nil {
+			t.Fatalf("precreate integer auth_token: %v", err)
+		}
+		if err := session.Exec(`INSERT INTO auth_token(id, user_id, token_id, token_type, expires_at, revoked) VALUES (1, 2, 't', 'access', datetime('now'), 0)`).Error; err != nil {
+			t.Fatalf("insert integer row: %v", err)
+		}
+
+		_, err := NewDatabaseStore(newDatabaseTestScope(session))
+		if err == nil || !autherrors.IsAuthError(err, autherrors.ErrRevocationStoreFailed) {
+			t.Fatalf("expected init error for integer id columns, got %v", err)
+		}
+		if !strings.Contains(err.Error(), "incompatible id columns") {
+			t.Fatalf("expected incompatible id columns error, got %v", err)
+		}
+		cols, colErr := session.Migrator().ColumnTypes("auth_token")
+		if colErr != nil {
+			t.Fatalf("column types: %v", colErr)
+		}
+		for _, col := range cols {
+			if col.Name() == "id" && !strings.Contains(strings.ToLower(col.DatabaseTypeName()), "int") {
+				t.Fatalf("store must not rewrite integer id, got %q", col.DatabaseTypeName())
+			}
+		}
+	})
+
 	t.Run("returns init errors when database session is unavailable", func(t *testing.T) {
 		session := newDatabaseTestSession(t, "closed.db")
 		sqlDB, err := session.DB.DB()
@@ -610,5 +649,56 @@ func TestDatabaseStoreBackgroundCleanupStopsWhenCanceled(t *testing.T) {
 	case <-done:
 	case <-time.After(time.Second):
 		t.Fatal("backgroundCleanup did not stop after cancellation")
+	}
+}
+
+func TestEnsureAuthTokenStoreColumnTypes(t *testing.T) {
+	if err := ensureAuthTokenStoreColumnTypes(nil, "auth_token"); err == nil || !strings.Contains(err.Error(), "database session is unavailable") {
+		t.Fatalf("nil session error = %v", err)
+	}
+
+	missing := newDatabaseTestSession(t, "missing-table-types.db")
+	if err := ensureAuthTokenStoreColumnTypes(missing, "auth_token"); err == nil {
+		t.Fatal("expected column type lookup to fail for a missing table")
+	}
+
+	incomplete := newDatabaseTestSession(t, "missing-id-types.db")
+	if err := incomplete.Exec(`CREATE TABLE auth_token (token_id varchar(36))`).Error; err != nil {
+		t.Fatalf("create incomplete auth_token: %v", err)
+	}
+	if err := ensureAuthTokenStoreColumnTypes(incomplete, "auth_token"); err == nil || !strings.Contains(err.Error(), "auth_token.id") {
+		t.Fatalf("missing id error = %v", err)
+	}
+
+	userMismatch := newDatabaseTestSession(t, "user-id-mismatch.db")
+	if err := userMismatch.Exec(`CREATE TABLE auth_token (
+		id char(20) PRIMARY KEY,
+		user_id integer
+	)`).Error; err != nil {
+		t.Fatalf("create user_id mismatch table: %v", err)
+	}
+	if err := ensureAuthTokenStoreColumnTypes(userMismatch, "auth_token"); err == nil || !strings.Contains(err.Error(), "auth_token.user_id") {
+		t.Fatalf("user_id mismatch error = %v", err)
+	}
+
+	compatible := newDatabaseTestSession(t, "compatible-types.db")
+	if err := compatible.AutoMigrate(&revokedTokenRecord{}); err != nil {
+		t.Fatalf("precreate compatible auth_token: %v", err)
+	}
+	if err := ensureAuthTokenStoreColumnTypes(compatible, "auth_token"); err != nil {
+		t.Fatalf("compatible types error = %v", err)
+	}
+}
+
+func TestAuthTokenIDTypeCompatible(t *testing.T) {
+	for _, raw := range []string{"char", "CHAR(20)", " character ", "bpchar", "nchar(20)"} {
+		if !authTokenIDTypeCompatible(raw) {
+			t.Fatalf("%q should match char(20) identifiers", raw)
+		}
+	}
+	for _, raw := range []string{"", "integer", "varchar(20)", "text"} {
+		if authTokenIDTypeCompatible(raw) {
+			t.Fatalf("%q should not match char(20) identifiers", raw)
+		}
 	}
 }

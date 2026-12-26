@@ -58,3 +58,20 @@ func TestAuthorizeInternalCallerKeyAndSAN(t *testing.T) {
 		t.Fatal("expected TLS info from peer context")
 	}
 }
+
+func TestInternalCallerGuards(t *testing.T) {
+	if TLSInfoFromContext(nil) != nil {
+		t.Fatal("nil context must not yield TLS info")
+	}
+	if ExtractClientSANs(nil) != nil {
+		t.Fatal("nil TLS must not yield SANs")
+	}
+
+	tlsState := tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"worker.choysum.internal"}}}}
+	if HasAllowedSAN(&tlsState, []string{"other.choysum.internal"}) {
+		t.Fatal("non-matching SAN must not authorize")
+	}
+	if AuthorizeInternalCallerMD(&tlsState, nil, "", []string{"other.choysum.internal"}) {
+		t.Fatal("empty internal key must not authorize")
+	}
+}

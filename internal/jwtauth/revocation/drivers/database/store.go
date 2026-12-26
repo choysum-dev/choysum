@@ -275,6 +275,51 @@ func ensureAuthTokenStoreColumns(session *scope.Session, tableName string) error
 	return nil
 }
 
+// ensureAuthTokenStoreColumnTypes rejects an existing auth_token table whose
+// id or user_id type cannot store char(20) revocation identifiers. The check
+// does not alter the table; type changes belong to the schema migrator.
+func ensureAuthTokenStoreColumnTypes(session *scope.Session, tableName string) error {
+	if session == nil {
+		return fmt.Errorf("database session is unavailable")
+	}
+	columnTypes, err := session.Migrator().ColumnTypes(tableName)
+	if err != nil {
+		return err
+	}
+	byName := make(map[string]gorm.ColumnType, len(columnTypes))
+	for _, column := range columnTypes {
+		byName[strings.ToLower(strings.TrimSpace(column.Name()))] = column
+	}
+	for _, name := range []string{"id", "user_id"} {
+		column, ok := byName[name]
+		if !ok {
+			return fmt.Errorf("auth_token.%s is required for revocation reads and writes", name)
+		}
+		if !authTokenIDTypeCompatible(column.DatabaseTypeName()) {
+			return fmt.Errorf("auth_token.%s type %q is incompatible with char(20)", name, column.DatabaseTypeName())
+		}
+	}
+	return nil
+}
+
+// authTokenIDTypeCompatible reports whether a live id/user_id type matches
+// revokedTokenRecord's char(20) identifier columns.
+func authTokenIDTypeCompatible(raw string) bool {
+	dbType := strings.ToLower(strings.TrimSpace(raw))
+	if dbType == "" {
+		return false
+	}
+	if i := strings.IndexByte(dbType, '('); i >= 0 {
+		dbType = strings.TrimSpace(dbType[:i])
+	}
+	switch dbType {
+	case "char", "character", "bpchar", "nchar":
+		return true
+	default:
+		return false
+	}
+}
+
 func (r *revokedTokenRecord) BeforeCreate(_ *gorm.DB) error {
 	if strings.TrimSpace(r.ID) == "" {
 		r.ID = xid.New().String()
@@ -319,6 +364,9 @@ func NewDatabaseStore(runtimeScope scope.Scope) (revocation.Store, error) {
 		}
 		if err := ensureAuthTokenStoreColumns(txScope.Session(), tableName); err != nil {
 			return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "revocation store table is missing required columns")
+		}
+		if err := ensureAuthTokenStoreColumnTypes(txScope.Session(), tableName); err != nil {
+			return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "revocation store table has incompatible id columns")
 		}
 		return nil
 	}); err != nil {
