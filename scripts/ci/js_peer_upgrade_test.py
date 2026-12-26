@@ -61,6 +61,8 @@ def seed_repo(root: pathlib.Path) -> None:
             "dependencies": {
                 "@vue/compiler-core": "3.5.38",
                 "@vue/compiler-sfc": "3.5.38",
+                "path-browserify": "1.0.1",
+                "sass": "1.101.0",
             },
         },
     )
@@ -68,7 +70,11 @@ def seed_repo(root: pathlib.Path) -> None:
         root / "pkg/jsengine/scripts/vuevirtual/package.json",
         {
             "private": True,
-            "dependencies": {"@vue/language-core": "3.3.7", "typescript": "6.0.3"},
+            "dependencies": {
+                "@vue/language-core": "3.3.7",
+                "path-browserify": "1.0.1",
+                "typescript": "6.0.3",
+            },
         },
     )
     write_json(
@@ -85,11 +91,20 @@ def seed_repo(root: pathlib.Path) -> None:
     for rel, deps in (
         (
             "pkg/jsengine/scripts/vuesfc",
-            {"@vue/compiler-core": "3.5.38", "@vue/compiler-sfc": "3.5.38"},
+            {
+                "@vue/compiler-core": "3.5.38",
+                "@vue/compiler-sfc": "3.5.38",
+                "path-browserify": "1.0.1",
+                "sass": "1.101.0",
+            },
         ),
         (
             "pkg/jsengine/scripts/vuevirtual",
-            {"@vue/language-core": "3.3.7", "typescript": "6.0.3"},
+            {
+                "@vue/language-core": "3.3.7",
+                "path-browserify": "1.0.1",
+                "typescript": "6.0.3",
+            },
         ),
     ):
         packages = {
@@ -97,6 +112,18 @@ def seed_repo(root: pathlib.Path) -> None:
             for name, ver in deps.items()
         }
         write_json(root / rel / "esm.lock", {"version": 1, "packages": packages})
+
+
+SEED_LATEST = {
+    "vue": "3.5.38",
+    "vue-router": "5.1.0",
+    "reka-ui": "2.10.4",
+    "moment-timezone": "0.6.2",
+    "path-browserify": "1.0.1",
+    "sass": "1.101.0",
+    "@vue/language-core": "3.3.7",
+    "typescript": "6.0.3",
+}
 
 
 def packument(latest: str, *versions: str) -> dict:
@@ -153,12 +180,11 @@ class JsPeerUpgradeTest(unittest.TestCase):
 
             def fetch_packument(package: str) -> dict:
                 latest = {
+                    **SEED_LATEST,
                     "vue": "3.5.39",
-                    "vue-router": "5.1.0",
-                    "reka-ui": "2.10.4",
                     "moment-timezone": "0.6.3",
                 }[package]
-                return packument(latest, "0.6.2", "2.10.4", "3.5.38", "3.5.39", "5.1.0")
+                return packument(latest, *SEED_LATEST.values(), "3.5.39", "0.6.3")
 
             def fetch_osv(queries):
                 return [[] for _ in queries]
@@ -195,13 +221,8 @@ class JsPeerUpgradeTest(unittest.TestCase):
             def fetch_packument(package: str) -> dict:
                 if package == "dompurify":
                     return packument("3.4.8", "3.4.6", "3.4.8")
-                latest = {
-                    "vue": "3.5.38",
-                    "vue-router": "5.1.0",
-                    "reka-ui": "2.10.4",
-                    "moment-timezone": "0.6.2",
-                }[package]
-                return packument(latest, "0.6.2", "2.10.4", "3.5.38", "5.1.0")
+                latest = SEED_LATEST[package]
+                return packument(latest, *SEED_LATEST.values())
 
             def fetch_osv(queries):
                 out = []
@@ -389,12 +410,8 @@ class JsPeerUpgradeTest(unittest.TestCase):
             def fetch_packument(package: str) -> dict:
                 if package == "vue":
                     return packument("3.5.39", "3.5.38", "3.5.39", "3.5.40")
-                latest = {
-                    "vue-router": "5.1.0",
-                    "reka-ui": "2.10.4",
-                    "moment-timezone": "0.6.2",
-                }[package]
-                return packument(latest, "0.6.2", "2.10.4", "5.1.0")
+                latest = SEED_LATEST[package]
+                return packument(latest, *SEED_LATEST.values())
 
             def fetch_osv(queries):
                 out = []
@@ -574,6 +591,400 @@ class JsPeerUpgradeTest(unittest.TestCase):
             limit=5,
         )
         self.assertEqual(selected, [])
+
+    def test_scan_toolchain_groups_and_skips_compilers(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+
+            def fetch_packument(package: str) -> dict:
+                latest = {
+                    **SEED_LATEST,
+                    "sass": "1.102.0",
+                    "@vue/language-core": "3.4.0",
+                    "path-browserify": "1.0.2",
+                }[package]
+                return packument(latest, *SEED_LATEST.values(), "1.102.0", "3.4.0", "1.0.2")
+
+            def fetch_osv(queries):
+                return [[] for _ in queries]
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            by_pkg = {group.package: group for group in result.groups}
+            self.assertNotIn("@vue/compiler-core", by_pkg)
+            self.assertNotIn("@vue/compiler-sfc", by_pkg)
+            sass = by_pkg["sass"]
+            self.assertEqual(sass.target, "1.102.0")
+            self.assertEqual(sass.toolchain, ["vuesfc"])
+            self.assertIn("pkg/jsengine/scripts/vuesfc/package.json", sass.files)
+            self.assertIn("pkg/jsengine/scripts/vuesfc/esm.lock", sass.files)
+            language = by_pkg["@vue/language-core"]
+            self.assertEqual(
+                language.toolchain,
+                ["typecheck_vue_codegen", "vuevirtual"],
+            )
+            path_pkg = by_pkg["path-browserify"]
+            self.assertEqual(path_pkg.toolchain, ["vuesfc", "vuevirtual"])
+            self.assertIn("pkg/jsengine/scripts/vuevirtual/esm.lock", path_pkg.files)
+
+    def test_apply_toolchain_updates_cross_dir_pins_and_lock(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            language = mod.UpgradeGroup(
+                key="@vue/language-core",
+                package="@vue/language-core",
+                current="3.3.7",
+                target="3.4.0",
+                major=False,
+                security=False,
+                toolchain=["typecheck_vue_codegen", "vuevirtual"],
+            )
+            sass = mod.UpgradeGroup(
+                key="sass",
+                package="sass",
+                current="1.101.0",
+                target="1.102.0",
+                major=False,
+                security=False,
+                toolchain=["vuesfc"],
+            )
+            mod.apply_group(root, language, run_generate=False)
+            virtual = json.loads(
+                (root / "pkg/jsengine/scripts/vuevirtual/package.json").read_text(encoding="utf-8")
+            )
+            codegen = json.loads(
+                (root / "scripts/typecheck_vue_codegen/package.json").read_text(encoding="utf-8")
+            )
+            virtual_lock = json.loads(
+                (root / "pkg/jsengine/scripts/vuevirtual/esm.lock").read_text(encoding="utf-8")
+            )
+            self.assertEqual(virtual["dependencies"]["@vue/language-core"], "3.4.0")
+            self.assertEqual(codegen["dependencies"]["@vue/language-core"], "3.4.0")
+            self.assertEqual(virtual_lock["packages"]["@vue/language-core"]["version"], "3.4.0")
+            vuesfc = json.loads(
+                (root / "pkg/jsengine/scripts/vuesfc/package.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(vuesfc["dependencies"]["@vue/compiler-core"], "3.5.38")
+
+            seed_repo(root)
+            mod.apply_group(root, sass, run_generate=False)
+            vuesfc = json.loads(
+                (root / "pkg/jsengine/scripts/vuesfc/package.json").read_text(encoding="utf-8")
+            )
+            vuesfc_lock = json.loads(
+                (root / "pkg/jsengine/scripts/vuesfc/esm.lock").read_text(encoding="utf-8")
+            )
+            self.assertEqual(vuesfc["dependencies"]["sass"], "1.102.0")
+            self.assertEqual(vuesfc_lock["packages"]["sass"]["version"], "1.102.0")
+            self.assertEqual(vuesfc["dependencies"]["@vue/compiler-sfc"], "3.5.38")
+
+    def test_scan_skips_inexact_toolchain_pins(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            write_json(
+                root / "pkg/jsengine/scripts/vuesfc/package.json",
+                {
+                    "private": True,
+                    "dependencies": {
+                        "@vue/compiler-core": "3.5.38",
+                        "@vue/compiler-sfc": "3.5.38",
+                        "path-browserify": "1.0.1",
+                        "sass": "^1.101.0",
+                    },
+                },
+            )
+
+            def fetch_packument(package: str) -> dict:
+                latest = {**SEED_LATEST, "sass": "1.102.0"}[package]
+                return packument(latest, *SEED_LATEST.values(), "1.102.0")
+
+            def fetch_osv(queries):
+                return [[] for _ in queries]
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            self.assertNotIn("sass", {group.package for group in result.groups})
+            self.assertTrue(
+                any("sass: toolchain pins must be exact" in item for item in result.skipped)
+            )
+
+    def test_scan_and_apply_shared_module_and_toolchain_package(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            write_json(
+                root / "modules/web/package.json",
+                {
+                    "peerDependencies": {
+                        "vue": "3.5.38",
+                        "vue-router": "^5.1.0",
+                        "reka-ui": "2.10.4",
+                        "path-browserify": "^1.0.1",
+                    }
+                },
+            )
+
+            def fetch_packument(package: str) -> dict:
+                latest = {**SEED_LATEST, "path-browserify": "1.0.2"}[package]
+                return packument(latest, *SEED_LATEST.values(), "1.0.2")
+
+            def fetch_osv(queries):
+                return [[] for _ in queries]
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            group = {item.package: item for item in result.groups}["path-browserify"]
+            self.assertEqual(group.modules, ["web"])
+            self.assertEqual(group.toolchain, ["vuesfc", "vuevirtual"])
+            self.assertIn("modules/web/package.json", group.files)
+            self.assertIn("pkg/jsengine/scripts/vuesfc/package.json", group.files)
+            self.assertIn("pkg/jsengine/scripts/vuevirtual/package.json", group.files)
+            mod.apply_group(root, group, run_generate=False)
+            web = json.loads((root / "modules/web/package.json").read_text(encoding="utf-8"))
+            vuesfc = json.loads(
+                (root / "pkg/jsengine/scripts/vuesfc/package.json").read_text(encoding="utf-8")
+            )
+            virtual = json.loads(
+                (root / "pkg/jsengine/scripts/vuevirtual/package.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(web["peerDependencies"]["path-browserify"], "^1.0.2")
+            self.assertEqual(vuesfc["dependencies"]["path-browserify"], "1.0.2")
+            self.assertEqual(virtual["dependencies"]["path-browserify"], "1.0.2")
+
+    def test_scan_does_not_lower_higher_existing_pins(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            write_json(
+                root / "modules/web/package.json",
+                {
+                    "peerDependencies": {
+                        "vue": "3.5.38",
+                        "vue-router": "^5.1.0",
+                        "reka-ui": "2.10.4",
+                        "path-browserify": "^1.0.0",
+                    }
+                },
+            )
+            write_json(
+                root / "pkg/jsengine/scripts/vuevirtual/package.json",
+                {
+                    "private": True,
+                    "dependencies": {
+                        "@vue/language-core": "3.3.7",
+                        "path-browserify": "1.0.2",
+                        "typescript": "6.0.3",
+                    },
+                },
+            )
+
+            def fetch_packument(package: str) -> dict:
+                latest = {**SEED_LATEST, "path-browserify": "1.0.1"}[package]
+                return packument(latest, *SEED_LATEST.values(), "1.0.0", "1.0.2")
+
+            def fetch_osv(queries):
+                return [[] for _ in queries]
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            self.assertNotIn("path-browserify", {group.package for group in result.groups})
+            self.assertTrue(
+                any(
+                    "path-browserify: target 1.0.1 is below current pin 1.0.2" in item
+                    for item in result.skipped
+                )
+            )
+
+            def fetch_catchup(package: str) -> dict:
+                latest = {**SEED_LATEST, "path-browserify": "1.0.2"}[package]
+                return packument(latest, *SEED_LATEST.values(), "1.0.0", "1.0.2")
+
+            catchup = mod.scan_upgrades(root, fetch_catchup, fetch_osv)
+            group = {item.package: item for item in catchup.groups}["path-browserify"]
+            self.assertEqual(group.current, "1.0.0")
+            self.assertEqual(group.target, "1.0.2")
+
+    def test_scan_continues_security_search_above_highest_pin(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            write_json(
+                root / "modules/web/package.json",
+                {
+                    "peerDependencies": {
+                        "vue": "3.5.38",
+                        "vue-router": "^5.1.0",
+                        "reka-ui": "2.10.4",
+                        "path-browserify": "^1.0.0",
+                    }
+                },
+            )
+            write_json(
+                root / "pkg/jsengine/scripts/vuevirtual/package.json",
+                {
+                    "private": True,
+                    "dependencies": {
+                        "@vue/language-core": "3.3.7",
+                        "path-browserify": "1.0.2",
+                        "typescript": "6.0.3",
+                    },
+                },
+            )
+
+            def fetch_packument(package: str) -> dict:
+                if package == "path-browserify":
+                    return packument("1.0.2", "1.0.0", "1.0.1", "1.0.2", "1.0.3")
+                latest = SEED_LATEST[package]
+                return packument(latest, *SEED_LATEST.values())
+
+            def fetch_osv(queries):
+                out = []
+                for package, version in queries:
+                    if package == "path-browserify" and version == "1.0.0":
+                        out.append(
+                            [
+                                {
+                                    "id": "GHSA-low",
+                                    "affected": [
+                                        {
+                                            "package": {
+                                                "name": "path-browserify",
+                                                "ecosystem": "npm",
+                                            },
+                                            "ranges": [
+                                                {"events": [{"fixed": "1.0.1"}]}
+                                            ],
+                                        }
+                                    ],
+                                }
+                            ]
+                        )
+                    elif package == "path-browserify" and version == "1.0.2":
+                        out.append(
+                            [
+                                {
+                                    "id": "GHSA-high",
+                                    "affected": [
+                                        {
+                                            "package": {
+                                                "name": "path-browserify",
+                                                "ecosystem": "npm",
+                                            },
+                                            "ranges": [
+                                                {"events": [{"fixed": "1.0.3"}]}
+                                            ],
+                                        }
+                                    ],
+                                }
+                            ]
+                        )
+                    else:
+                        out.append([])
+                return out
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            group = {item.package: item for item in result.groups}["path-browserify"]
+            self.assertEqual(group.target, "1.0.3")
+            self.assertTrue(group.security)
+
+    def test_scan_queries_osv_for_higher_current_pins(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            write_json(
+                root / "modules/web/package.json",
+                {
+                    "peerDependencies": {
+                        "vue": "3.5.38",
+                        "vue-router": "^5.1.0",
+                        "reka-ui": "2.10.4",
+                        "path-browserify": "^1.0.0",
+                    }
+                },
+            )
+            write_json(
+                root / "pkg/jsengine/scripts/vuevirtual/package.json",
+                {
+                    "private": True,
+                    "dependencies": {
+                        "@vue/language-core": "3.3.7",
+                        "path-browserify": "1.0.2",
+                        "typescript": "6.0.3",
+                    },
+                },
+            )
+
+            queried: list[tuple[str, str]] = []
+
+            def fetch_packument(package: str) -> dict:
+                if package == "path-browserify":
+                    return packument("1.0.2", "1.0.0", "1.0.1", "1.0.2", "1.0.3")
+                latest = SEED_LATEST[package]
+                return packument(latest, *SEED_LATEST.values())
+
+            advisory = {
+                "id": "GHSA-high",
+                "affected": [
+                    {
+                        "package": {
+                            "name": "path-browserify",
+                            "ecosystem": "npm",
+                        },
+                        "ranges": [{"events": [{"fixed": "1.0.3"}]}],
+                    }
+                ],
+            }
+
+            def fetch_osv(queries):
+                queried.extend(queries)
+                out = []
+                for package, version in queries:
+                    if package == "path-browserify" and version == "1.0.2":
+                        out.append(
+                            [
+                                advisory,
+                                advisory,
+                                {
+                                    "affected": [
+                                        {
+                                            "package": {
+                                                "name": "path-browserify",
+                                                "ecosystem": "npm",
+                                            },
+                                            "ranges": [
+                                                {"events": [{"fixed": "1.0.3"}]}
+                                            ],
+                                        }
+                                    ],
+                                },
+                            ]
+                        )
+                    else:
+                        out.append([])
+                return out
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            self.assertIn(("path-browserify", "1.0.0"), queried)
+            self.assertIn(("path-browserify", "1.0.2"), queried)
+            group = {item.package: item for item in result.groups}["path-browserify"]
+            self.assertEqual(group.current, "1.0.0")
+            self.assertEqual(group.target, "1.0.3")
+            self.assertTrue(group.security)
+
+    def test_collect_toolchain_requires_manifests(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            (root / "scripts/typecheck_vue_codegen/package.json").unlink()
+            with self.assertRaises(FileNotFoundError):
+                mod.collect_toolchain(root)
 
 
 if __name__ == "__main__":

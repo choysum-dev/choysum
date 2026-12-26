@@ -10,7 +10,7 @@
   "author": "Choysum Team",
   "type": "module",
   "peerDependencies": {
-    "vue": "^3.5.38",
+    "vue": "^3.5.48",
     "vue-router": "^5.1.0"
   },
   "choysum": {
