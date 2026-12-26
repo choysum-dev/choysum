@@ -14,6 +14,7 @@ import (
 
 	"github.com/bufbuild/protocompile"
 	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
+	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/config"
 	"github.com/choysum-dev/choysum/pkg/grpc/loader"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
@@ -140,7 +141,15 @@ func (s *ApplicationService) unaryHandler(packageName protoreflect.Name, service
 			}
 			jsCtx := runtime.buildJsContext(txCtx)
 			injectAnonymousSetupIdentity(txCtx, txScope, jsCtx, fullMethod)
+			observeAuthenticatedIdentity(txCtx)
 			if stampedHost {
+				if logger := txScope.Logger(); logger != nil {
+					userID := ""
+					if identity := auth.IdentityFromContext(txCtx); identity != nil {
+						userID = strings.TrimSpace(identity.GetUserID())
+					}
+					logger.Debug("host internal identity stamped", "method", fullMethod, "user_id", userID, "purpose", "host_internal")
+				}
 				systemidentity.ApplySystemExecutionPolicy(jsCtx)
 			}
 

@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -280,8 +281,8 @@ func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) 
 		}
 	})
 
-	t.Run("recreates empty legacy varchar auth_token schema", func(t *testing.T) {
-		session := newDatabaseTestSession(t, "legacy-varchar.db")
+	t.Run("rejects existing auth_token table missing required store columns", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "legacy-missing-columns.db")
 		if err := session.Exec(`CREATE TABLE auth_token (
 			id varchar(20) PRIMARY KEY,
 			user_id varchar(20),
@@ -290,47 +291,14 @@ func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) 
 			expires_at datetime
 		)`).Error; err != nil {
 			t.Fatalf("precreate legacy auth_token: %v", err)
-		}
-
-		store, err := NewDatabaseStore(newDatabaseTestScope(session))
-		if err != nil {
-			t.Fatalf("NewDatabaseStore() error = %v", err)
-		}
-		defer store.Close()
-
-		cols, err := session.Migrator().ColumnTypes("auth_token")
-		if err != nil {
-			t.Fatalf("ColumnTypes: %v", err)
-		}
-		if authTokenSchemaMismatch(cols) {
-			t.Fatalf("expected repaired auth_token schema to match Desired; summary=%v", columnTypeSummary(cols))
-		}
-	})
-
-	t.Run("errors when legacy auth_token is non-empty on sqlite", func(t *testing.T) {
-		session := newDatabaseTestSession(t, "legacy-populated.db")
-		if err := session.Exec(`CREATE TABLE auth_token (
-			id varchar(20) PRIMARY KEY,
-			user_id varchar(20),
-			token_id varchar(36),
-			token_type varchar(10),
-			expires_at datetime
-		)`).Error; err != nil {
-			t.Fatalf("precreate legacy auth_token: %v", err)
-		}
-		if err := session.Exec(`INSERT INTO auth_token(id, user_id, token_id, token_type, expires_at) VALUES ('1','u','t','access', datetime('now'))`).Error; err != nil {
-			t.Fatalf("insert legacy row: %v", err)
 		}
 
 		_, err := NewDatabaseStore(newDatabaseTestScope(session))
 		if err == nil || !autherrors.IsAuthError(err, autherrors.ErrRevocationStoreFailed) {
-			t.Fatalf("expected revocation store init error for populated legacy table, got %v", err)
+			t.Fatalf("expected revocation store init error for incomplete legacy table, got %v", err)
 		}
-		if !strings.Contains(err.Error(), "not empty") {
-			t.Fatalf("expected not-empty incompatibility error, got %v", err)
-		}
-		if !strings.Contains(err.Error(), "sqlite") || !strings.Contains(err.Error(), "manual migration required") {
-			t.Fatalf("expected dialect and manual-migration hint, got %v", err)
+		if !strings.Contains(err.Error(), "missing required columns") {
+			t.Fatalf("expected missing required columns error, got %v", err)
 		}
 	})
 
@@ -370,6 +338,84 @@ func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) 
 		}
 		if session.Migrator().HasColumn("auth_token", "revoked") {
 			t.Fatal("store must not add missing revocation columns on an existing table")
+		}
+	})
+
+	t.Run("rejects populated auth_token table with short char id columns", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "short-char-id.db")
+		if err := session.Exec(`CREATE TABLE auth_token (
+			id char(1) PRIMARY KEY,
+			created_at datetime,
+			updated_at datetime,
+			deleted_at datetime,
+			user_id char(1),
+			token_id varchar(36) NOT NULL,
+			token_type varchar(16) NOT NULL,
+			revoked boolean,
+			revoked_at datetime,
+			revocation_reason varchar(255),
+			expires_at datetime NOT NULL
+		)`).Error; err != nil {
+			t.Fatalf("precreate short char auth_token: %v", err)
+		}
+		if err := session.Exec(`INSERT INTO auth_token(id, user_id, token_id, token_type, expires_at, revoked) VALUES ('1','2','t','access', datetime('now'), 0)`).Error; err != nil {
+			t.Fatalf("insert short char row: %v", err)
+		}
+
+		_, err := NewDatabaseStore(newDatabaseTestScope(session))
+		if err == nil || !autherrors.IsAuthError(err, autherrors.ErrRevocationStoreFailed) {
+			t.Fatalf("expected init error for short char id columns, got %v", err)
+		}
+		if !strings.Contains(err.Error(), "incompatible id columns") {
+			t.Fatalf("expected incompatible id columns error, got %v", err)
+		}
+		cols, colErr := session.Migrator().ColumnTypes("auth_token")
+		if colErr != nil {
+			t.Fatalf("column types: %v", colErr)
+		}
+		for _, col := range cols {
+			if col.Name() == "id" && !strings.EqualFold(col.DatabaseTypeName(), "char(1)") {
+				t.Fatalf("store must not rewrite short char id, got %q", col.DatabaseTypeName())
+			}
+		}
+	})
+
+	t.Run("rejects populated auth_token table with integer id columns", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "integer-id.db")
+		if err := session.Exec(`CREATE TABLE auth_token (
+			id integer PRIMARY KEY,
+			created_at datetime,
+			updated_at datetime,
+			deleted_at datetime,
+			user_id integer,
+			token_id varchar(36) NOT NULL,
+			token_type varchar(16) NOT NULL,
+			revoked boolean,
+			revoked_at datetime,
+			revocation_reason varchar(255),
+			expires_at datetime NOT NULL
+		)`).Error; err != nil {
+			t.Fatalf("precreate integer auth_token: %v", err)
+		}
+		if err := session.Exec(`INSERT INTO auth_token(id, user_id, token_id, token_type, expires_at, revoked) VALUES (1, 2, 't', 'access', datetime('now'), 0)`).Error; err != nil {
+			t.Fatalf("insert integer row: %v", err)
+		}
+
+		_, err := NewDatabaseStore(newDatabaseTestScope(session))
+		if err == nil || !autherrors.IsAuthError(err, autherrors.ErrRevocationStoreFailed) {
+			t.Fatalf("expected init error for integer id columns, got %v", err)
+		}
+		if !strings.Contains(err.Error(), "incompatible id columns") {
+			t.Fatalf("expected incompatible id columns error, got %v", err)
+		}
+		cols, colErr := session.Migrator().ColumnTypes("auth_token")
+		if colErr != nil {
+			t.Fatalf("column types: %v", colErr)
+		}
+		for _, col := range cols {
+			if col.Name() == "id" && !strings.Contains(strings.ToLower(col.DatabaseTypeName()), "int") {
+				t.Fatalf("store must not rewrite integer id, got %q", col.DatabaseTypeName())
+			}
 		}
 	})
 
@@ -646,64 +692,166 @@ func TestDatabaseStoreBackgroundCleanupStopsWhenCanceled(t *testing.T) {
 	}
 }
 
-func TestIsVarcharDBType(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		raw  string
-		want bool
-	}{
-		{"varchar", true},
-		{"VARCHAR(20)", true},
-		{"varchar (20)", true},
-		{"character varying", true},
-		{"character varying(20)", true},
-		{"char", false},
-		{"char(20)", false},
-		{"bpchar", false},
-		{"text", false},
-		{"", false},
+func TestEnsureAuthTokenStoreColumnTypes(t *testing.T) {
+	if err := ensureAuthTokenStoreColumnTypes(nil, "auth_token"); err == nil || !strings.Contains(err.Error(), "database session is unavailable") {
+		t.Fatalf("nil session error = %v", err)
 	}
-	for _, tc := range cases {
-		if got := isVarcharDBType(tc.raw); got != tc.want {
-			t.Fatalf("isVarcharDBType(%q)=%v want %v", tc.raw, got, tc.want)
+
+	missing := newDatabaseTestSession(t, "missing-table-types.db")
+	if err := ensureAuthTokenStoreColumnTypes(missing, "auth_token"); err == nil {
+		t.Fatal("expected column type lookup to fail for a missing table")
+	}
+
+	incomplete := newDatabaseTestSession(t, "missing-id-types.db")
+	if err := incomplete.Exec(`CREATE TABLE auth_token (token_id varchar(36))`).Error; err != nil {
+		t.Fatalf("create incomplete auth_token: %v", err)
+	}
+	if err := ensureAuthTokenStoreColumnTypes(incomplete, "auth_token"); err == nil || !strings.Contains(err.Error(), "auth_token.id") {
+		t.Fatalf("missing id error = %v", err)
+	}
+
+	userMismatch := newDatabaseTestSession(t, "user-id-mismatch.db")
+	if err := userMismatch.Exec(`CREATE TABLE auth_token (
+		id char(20) PRIMARY KEY,
+		user_id integer
+	)`).Error; err != nil {
+		t.Fatalf("create user_id mismatch table: %v", err)
+	}
+	if err := ensureAuthTokenStoreColumnTypes(userMismatch, "auth_token"); err == nil || !strings.Contains(err.Error(), "auth_token.user_id") {
+		t.Fatalf("user_id mismatch error = %v", err)
+	}
+
+	shortChar := newDatabaseTestSession(t, "short-char-types.db")
+	if err := shortChar.Exec(`CREATE TABLE auth_token (
+		id char(1) PRIMARY KEY,
+		user_id char(1)
+	)`).Error; err != nil {
+		t.Fatalf("create short char table: %v", err)
+	}
+	if err := ensureAuthTokenStoreColumnTypes(shortChar, "auth_token"); err == nil || !strings.Contains(err.Error(), "auth_token.id") {
+		t.Fatalf("short char error = %v", err)
+	}
+
+	unsized := newDatabaseTestSession(t, "unsized-char-types.db")
+	if err := unsized.Exec(`CREATE TABLE auth_token (
+		id char PRIMARY KEY,
+		user_id character
+	)`).Error; err != nil {
+		t.Fatalf("create unsized char table: %v", err)
+	}
+	if err := ensureAuthTokenStoreColumnTypes(unsized, "auth_token"); err != nil {
+		t.Fatalf("unsized char types error = %v", err)
+	}
+
+	compatible := newDatabaseTestSession(t, "compatible-types.db")
+	if err := compatible.AutoMigrate(&revokedTokenRecord{}); err != nil {
+		t.Fatalf("precreate compatible auth_token: %v", err)
+	}
+	if err := ensureAuthTokenStoreColumnTypes(compatible, "auth_token"); err != nil {
+		t.Fatalf("compatible types error = %v", err)
+	}
+}
+
+func TestAuthTokenIDTypeCompatible(t *testing.T) {
+	for _, raw := range []string{"char", "CHAR(20)", " character ", "bpchar", "nchar(20)"} {
+		if !authTokenIDTypeCompatible(raw) {
+			t.Fatalf("%q should match char(20) identifiers", raw)
+		}
+	}
+	for _, raw := range []string{"", "integer", "varchar(20)", "text"} {
+		if authTokenIDTypeCompatible(raw) {
+			t.Fatalf("%q should not match char(20) identifiers", raw)
 		}
 	}
 }
 
-func TestIsIntegerLikeDBType(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		raw  string
-		want bool
-	}{
-		{"integer", true},
-		{"INT4", true},
-		{"serial", true},
-		{"numeric", true},
-		{"numeric (10, 2)", true},
-		{"varchar", false},
-		{"char", false},
-		{"", false},
+func TestAuthTokenIDColumnCompatible(t *testing.T) {
+	if authTokenIDColumnCompatible(nil) {
+		t.Fatal("nil column must be incompatible")
 	}
-	for _, tc := range cases {
-		if got := isIntegerLikeDBType(tc.raw); got != tc.want {
-			t.Fatalf("isIntegerLikeDBType(%q)=%v want %v", tc.raw, got, tc.want)
+	if authTokenIDColumnTypeLabel(nil) != "" {
+		t.Fatal("nil column label must be empty")
+	}
+	if _, known := authTokenIDColumnLength(nil); known {
+		t.Fatal("nil column length must be unknown")
+	}
+
+	if !authTokenIDColumnCompatible(fakeAuthTokenColumnType{dbType: "char", length: 20, lengthOK: true}) {
+		t.Fatal("char(20) must be compatible")
+	}
+	if authTokenIDColumnCompatible(fakeAuthTokenColumnType{dbType: "char", length: 1, lengthOK: true}) {
+		t.Fatal("char(1) must be incompatible")
+	}
+	if !authTokenIDColumnCompatible(fakeAuthTokenColumnType{dbType: "bpchar", columnType: "character(20)", columnTypeOK: true}) {
+		t.Fatal("character(20) from ColumnType must be compatible")
+	}
+	if !authTokenIDColumnCompatible(fakeAuthTokenColumnType{dbType: "char(20)", columnType: "char", columnTypeOK: true}) {
+		t.Fatal("char(20) from DatabaseTypeName must be compatible")
+	}
+	if !authTokenIDColumnCompatible(fakeAuthTokenColumnType{dbType: "char", columnType: "char(20)", columnTypeOK: true, length: 1, lengthOK: true}) {
+		t.Fatal("declared char(20) must win over a shorter driver Length()")
+	}
+	if authTokenIDColumnCompatible(fakeAuthTokenColumnType{dbType: "nchar", dbTypeOnly: "nchar(8)"}) {
+		t.Fatal("nchar(8) from DatabaseTypeName must be incompatible")
+	}
+	if !authTokenIDColumnCompatible(fakeAuthTokenColumnType{dbType: "char", length: 0, lengthOK: true}) {
+		t.Fatal("unknown zero length on a char column must stay compatible")
+	}
+	if authTokenIDColumnCompatible(fakeAuthTokenColumnType{dbType: "integer", length: 20, lengthOK: true}) {
+		t.Fatal("integer must be incompatible")
+	}
+	if got := authTokenIDColumnTypeLabel(fakeAuthTokenColumnType{dbType: "char", columnType: "char(20)", columnTypeOK: true}); got != "char(20)" {
+		t.Fatalf("column type label = %q", got)
+	}
+	if got := authTokenIDColumnTypeLabel(fakeAuthTokenColumnType{dbType: "char"}); got != "char" {
+		t.Fatalf("database type label = %q", got)
+	}
+}
+
+func TestAuthTokenIDTypeLength(t *testing.T) {
+	if length, ok := authTokenIDTypeLength("CHAR(20)"); !ok || length != 20 {
+		t.Fatalf("CHAR(20) length = %d ok=%v", length, ok)
+	}
+	if length, ok := authTokenIDTypeLength("char(20) character set utf8"); !ok || length != 20 {
+		t.Fatalf("charset suffix length = %d ok=%v", length, ok)
+	}
+	if length, ok := authTokenIDTypeLength("numeric(20,0)"); !ok || length != 20 {
+		t.Fatalf("numeric precision length = %d ok=%v", length, ok)
+	}
+	for _, raw := range []string{"", "char", "char()", "char(0)", "char(x)", "char(20"} {
+		if _, ok := authTokenIDTypeLength(raw); ok {
+			t.Fatalf("%q should not parse a length", raw)
 		}
 	}
 }
 
-func columnTypeSummary(cols []gorm.ColumnType) []string {
-	out := make([]string, 0, len(cols))
-	for _, col := range cols {
-		null := "?"
-		if n, ok := col.Nullable(); ok {
-			if n {
-				null = "null"
-			} else {
-				null = "notnull"
-			}
-		}
-		out = append(out, col.Name()+":"+col.DatabaseTypeName()+":"+null)
-	}
-	return out
+type fakeAuthTokenColumnType struct {
+	dbType       string
+	dbTypeOnly   string
+	columnType   string
+	columnTypeOK bool
+	length       int64
+	lengthOK     bool
 }
+
+func (f fakeAuthTokenColumnType) Name() string { return "id" }
+func (f fakeAuthTokenColumnType) DatabaseTypeName() string {
+	if f.dbTypeOnly != "" {
+		return f.dbTypeOnly
+	}
+	return f.dbType
+}
+func (f fakeAuthTokenColumnType) ColumnType() (string, bool) { return f.columnType, f.columnTypeOK }
+func (f fakeAuthTokenColumnType) PrimaryKey() (bool, bool)   { return false, false }
+func (f fakeAuthTokenColumnType) AutoIncrement() (bool, bool) {
+	return false, false
+}
+func (f fakeAuthTokenColumnType) Length() (int64, bool) { return f.length, f.lengthOK }
+func (f fakeAuthTokenColumnType) DecimalSize() (int64, int64, bool) {
+	return 0, 0, false
+}
+func (f fakeAuthTokenColumnType) Nullable() (bool, bool)       { return true, true }
+func (f fakeAuthTokenColumnType) Unique() (bool, bool)         { return false, false }
+func (f fakeAuthTokenColumnType) ScanType() reflect.Type       { return nil }
+func (f fakeAuthTokenColumnType) Comment() (string, bool)      { return "", false }
+func (f fakeAuthTokenColumnType) DefaultValue() (string, bool) { return "", false }

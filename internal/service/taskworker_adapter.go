@@ -100,6 +100,7 @@ func (a taskWorkerAdapter) unaryHandler() grpc.UnaryHandler {
 				Error:  errToTaskError(err),
 			})
 		}
+		observeAuthenticatedIdentity(ctx)
 
 		runtimeScope := a.runtimeScope.WithContext(ctx)
 		jsCtx := a.runtime.buildJsContext(ctx)

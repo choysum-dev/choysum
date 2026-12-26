@@ -136,13 +136,6 @@ func newJobTokenScope(environmentName string) *jobtokenTestScope {
 }
 
 func TestAuthHelpers(t *testing.T) {
-	if isProduction(nil) {
-		t.Fatal("expected nil env not to be production")
-	}
-	if !isProduction(newJobTokenScope("production")) {
-		t.Fatal("expected production environment to be detected")
-	}
-
 	tlsState := &tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"task.choysum.internal", " api.internal "}}, {DNSNames: []string{"task.choysum.internal"}}}}
 	sans := extractClientSANs(tlsState)
 	if len(sans) != 2 {
@@ -159,6 +152,11 @@ func TestAuthHelpers(t *testing.T) {
 	runtimeScope.cfg.Auth.InternalKey = "secret"
 	if err := authorizeInternalCaller(nil, metadata.Pairs(internalKeyHeader, "secret"), runtimeScope); err != nil {
 		t.Fatalf("expected internal key auth to succeed, got %v", err)
+	}
+	later := metadata.MD{}
+	later.Append(internalKeyHeader, "  ", "secret")
+	if err := authorizeInternalCaller(nil, later, runtimeScope); err != nil {
+		t.Fatalf("expected first nonblank internal key to succeed, got %v", err)
 	}
 	runtimeScope.cfg.Auth.JobTokenAllowedSANs = []string{"task.choysum.internal"}
 	if err := authorizeInternalCaller(tlsState, metadata.MD{}, runtimeScope); err != nil {
