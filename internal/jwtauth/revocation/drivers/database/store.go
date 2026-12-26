@@ -150,15 +150,21 @@ func authTokenHasTokenIDUniqueIndex(session *scope.Session, tableName string) bo
 	if session == nil || session.DB == nil {
 		return false
 	}
-	migrator := session.Migrator()
-	indexes, err := migrator.GetIndexes(tableName)
-	if err != nil {
-		indexes, err = migrator.GetIndexes(&revokedTokenRecord{})
+	switch strings.ToLower(strings.TrimSpace(authTokenDialectName(session.DB))) {
+	case "sqlite", "sqlite3":
+		// GORM GetIndexes omits UNIQUE-constraint indexes and does not report partial indexes.
+		return authTokenSQLiteHasTokenIDUnique(session.DB, tableName)
+	case "postgres", "postgresql":
+		// GORM GetIndexes reports unique indexes without whether they are partial.
+		return authTokenPostgresHasTokenIDUnique(session.DB, tableName)
+	default:
+		migrator := session.Migrator()
+		indexes, err := migrator.GetIndexes(tableName)
+		if err != nil {
+			indexes, err = migrator.GetIndexes(&revokedTokenRecord{})
+		}
+		return err == nil && authTokenIndexesHaveTokenIDUnique(indexes)
 	}
-	if err == nil && authTokenIndexesHaveTokenIDUnique(indexes) {
-		return true
-	}
-	return authTokenSQLiteHasTokenIDUnique(session.DB, tableName)
 }
 
 func authTokenIndexesHaveTokenIDUnique(indexes []gorm.Index) bool {
@@ -183,21 +189,72 @@ func authTokenSQLiteHasTokenIDUnique(db *gorm.DB, tableName string) bool {
 		return false
 	}
 	type indexListRow struct {
-		Name   string
-		Unique int
-		Origin string
+		Name    string
+		Unique  int
+		Origin  string
+		Partial int
 	}
 	var rows []indexListRow
-	if err := db.Raw(`SELECT name, "unique" AS "unique", origin FROM pragma_index_list(?)`, tableName).Scan(&rows).Error; err != nil {
+	if err := db.Raw(`SELECT name, "unique" AS "unique", origin, partial FROM pragma_index_list(?)`, tableName).Scan(&rows).Error; err != nil {
 		return false
 	}
 	for _, row := range rows {
+		if row.Partial != 0 {
+			continue
+		}
 		origin := strings.ToLower(strings.TrimSpace(row.Origin))
 		if row.Unique == 0 && origin != "u" && origin != "pk" {
 			continue
 		}
 		var cols []string
 		_ = db.Raw(`SELECT name FROM pragma_index_info(?)`, row.Name).Scan(&cols).Error
+		if len(cols) == 1 && strings.EqualFold(strings.TrimSpace(cols[0]), "token_id") {
+			return true
+		}
+	}
+	return false
+}
+
+type authTokenIndexColumn struct {
+	IndexName  string `gorm:"column:index_name"`
+	ColumnName string `gorm:"column:column_name"`
+}
+
+func defaultAuthTokenPostgresUniqueColumns(db *gorm.DB, tableName string) ([]authTokenIndexColumn, error) {
+	var rows []authTokenIndexColumn
+	err := db.Raw(`
+SELECT ci.relname AS index_name, a.attname AS column_name
+FROM pg_index i
+JOIN pg_class t ON t.oid = i.indrelid
+JOIN pg_class ci ON ci.oid = i.indexrelid
+JOIN pg_namespace n ON n.oid = t.relnamespace
+JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = ANY (i.indkey)
+WHERE t.relname = ?
+  AND n.nspname = current_schema()
+  AND i.indisunique
+  AND i.indpred IS NULL
+  AND a.attnum > 0
+`, tableName).Scan(&rows).Error
+	return rows, err
+}
+
+func authTokenPostgresHasTokenIDUnique(db *gorm.DB, tableName string) bool {
+	if db == nil {
+		return false
+	}
+	rows, err := authTokenPostgresUniqueColumns(db, tableName)
+	if err != nil {
+		return false
+	}
+	return authTokenIndexColumnsHaveTokenIDUnique(rows)
+}
+
+func authTokenIndexColumnsHaveTokenIDUnique(rows []authTokenIndexColumn) bool {
+	byIndex := make(map[string][]string, len(rows))
+	for _, row := range rows {
+		byIndex[row.IndexName] = append(byIndex[row.IndexName], row.ColumnName)
+	}
+	for _, cols := range byIndex {
 		if len(cols) == 1 && strings.EqualFold(strings.TrimSpace(cols[0]), "token_id") {
 			return true
 		}
@@ -505,13 +562,14 @@ func defaultAuthTokenLockTable(db *gorm.DB, tableName string) error {
 }
 
 var (
-	authTokenDialectName     = defaultAuthTokenDialectName
-	authTokenColumnTypes     = defaultAuthTokenColumnTypes
-	authTokenTableCount      = defaultAuthTokenTableCount
-	authTokenNullCount       = defaultAuthTokenNullCount
-	authTokenDropAndRecreate = defaultAuthTokenDropAndRecreate
-	authTokenExecSQL         = defaultAuthTokenExecSQL
-	authTokenLockTable       = defaultAuthTokenLockTable
+	authTokenDialectName           = defaultAuthTokenDialectName
+	authTokenColumnTypes           = defaultAuthTokenColumnTypes
+	authTokenTableCount            = defaultAuthTokenTableCount
+	authTokenNullCount             = defaultAuthTokenNullCount
+	authTokenDropAndRecreate       = defaultAuthTokenDropAndRecreate
+	authTokenExecSQL               = defaultAuthTokenExecSQL
+	authTokenLockTable             = defaultAuthTokenLockTable
+	authTokenPostgresUniqueColumns = defaultAuthTokenPostgresUniqueColumns
 )
 
 func columnTypesByName(columnTypes []gorm.ColumnType) map[string]gorm.ColumnType {
