@@ -27,6 +27,16 @@ func TestPostgresWidenColumnSQL(t *testing.T) {
 	if sql != want {
 		t.Fatalf("sql = %q, want %q", sql, want)
 	}
+	charSQL, err := postgresWidenColumnSQL("auth_token", ColumnSpec{
+		Name: "token_type", FieldName: "TokenType", PhysicalType: "char", Size: intPtrValue(8),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	charWant := `ALTER TABLE "auth_token" ALTER COLUMN "token_type" TYPE char(8) USING "token_type"::char(8)`
+	if charSQL != charWant {
+		t.Fatalf("char sql = %q, want %q", charSQL, charWant)
+	}
 	if _, err := postgresWidenColumnSQL("", ColumnSpec{Name: "token_type", Size: intPtrValue(16)}); err == nil {
 		t.Fatal("expected missing table error")
 	}
@@ -35,6 +45,17 @@ func TestPostgresWidenColumnSQL(t *testing.T) {
 	}
 	if _, err := postgresWidenColumnSQL("auth_token", ColumnSpec{Name: "token_type", Size: intPtrValue(16)}); err == nil || !strings.Contains(err.Error(), "unsupported type") {
 		t.Fatal("expected unsupported type error")
+	}
+	if _, err := postgresWidenColumnSQL("auth_token", ColumnSpec{
+		Name: "token_type", PhysicalType: "integer", Size: intPtrValue(16),
+	}); err == nil || !strings.Contains(err.Error(), "unsupported type") {
+		t.Fatal("expected non varchar/char widen type to be rejected")
+	}
+	if validPostgresWidenType("varchar(16);drop") || validPostgresWidenType("varchar()") || validPostgresWidenType("varchar(1a)") || validPostgresWidenType("char(0)") || validPostgresWidenType("text") {
+		t.Fatal("expected crafted or unsized types to be rejected")
+	}
+	if !validPostgresWidenType("varchar(16)") || !validPostgresWidenType("char(8)") {
+		t.Fatal("expected sized varchar/char types to be accepted")
 	}
 }
 

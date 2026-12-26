@@ -33,6 +33,37 @@ func TestCreateAuthTokenTableIfMissingGuards(t *testing.T) {
 	if err := createAuthTokenTableIfMissing(session, "auth_token"); err != nil {
 		t.Fatalf("competing create should succeed, got %v", err)
 	}
+
+	incomplete := newDatabaseTestSession(t, "create-incomplete.db")
+	if err := incomplete.DB.Exec(`CREATE TABLE auth_token (id text)`).Error; err != nil {
+		t.Fatalf("create incomplete auth_token: %v", err)
+	}
+	calls = 0
+	databaseStoreTableExists = func(migrator gorm.Migrator, tableName string) bool {
+		calls++
+		if calls == 1 {
+			return false
+		}
+		return original(migrator, tableName)
+	}
+	if err := createAuthTokenTableIfMissing(incomplete, "auth_token"); err == nil {
+		t.Fatal("expected incomplete competing table without token_id unique index to fail")
+	}
+	if authTokenHasTokenIDUniqueIndex(nil, "auth_token") {
+		t.Fatal("nil migrator must not report a unique index")
+	}
+
+	closed := newDatabaseTestSession(t, "closed-index.db")
+	sqlDB, err := closed.DB.DB()
+	if err != nil {
+		t.Fatalf("sql db: %v", err)
+	}
+	if err := sqlDB.Close(); err != nil {
+		t.Fatalf("close db: %v", err)
+	}
+	if authTokenHasTokenIDUniqueIndex(closed.Migrator(), "auth_token") {
+		t.Fatal("closed database must not report a unique index")
+	}
 }
 
 func TestEnsureAuthTokenStoreColumnsNilSession(t *testing.T) {

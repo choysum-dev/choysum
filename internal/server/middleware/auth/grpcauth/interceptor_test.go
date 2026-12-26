@@ -277,6 +277,9 @@ func TestUnaryInterceptorBypassesSystemAndInternalMethods(t *testing.T) {
 	}
 
 	runtimeScope.cfg.Server.Environment = "production"
+	interceptor = NewAuthInterceptor(runtimeScope, grpcFakeAuthenticator{validateFn: func(context.Context, string, auth.TokenType, bool) (auth.Identity, error) {
+		return nil, errors.New("should not validate")
+	}}).UnaryInterceptor()
 	called = 0
 	resp, err = interceptor(ctx, nil, &grpc.UnaryServerInfo{FullMethod: "/task.Schedule/Search"}, handler)
 	if err != nil || resp != "ok" || called != 1 {
@@ -414,6 +417,11 @@ func TestTaskWorkerMethodAndAuthHeaderHelpers(t *testing.T) {
 	}
 	if hasAuthorizationHeader(ctx, "") {
 		t.Fatal("blank header name should fall back to authorization")
+	}
+	multi := metadata.MD{}
+	multi.Append("authorization", "  ", "Bearer later-token")
+	if !hasAuthorizationHeader(metadata.NewIncomingContext(context.Background(), multi), "authorization") {
+		t.Fatal("expected a later non-empty authorization value to count")
 	}
 }
 

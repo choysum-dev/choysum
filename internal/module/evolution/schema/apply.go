@@ -174,12 +174,31 @@ func postgresWidenColumnSQL(table string, col ColumnSpec) (string, error) {
 	}
 	typeTag := buildColumnTypeTagFromSpec("postgres", col)
 	sqlType := strings.TrimPrefix(typeTag, "type:")
-	if sqlType == "" || sqlType == typeTag {
+	if sqlType == "" || sqlType == typeTag || !validPostgresWidenType(sqlType) {
 		return "", fmt.Errorf("widen %s.%s has unsupported type %q", table, name, col.PhysicalType)
 	}
 	qTable := quoteIdent("postgres", table)
 	qCol := quoteIdent("postgres", name)
 	return fmt.Sprintf("ALTER TABLE %s ALTER COLUMN %s TYPE %s USING %s::%s", qTable, qCol, sqlType, qCol, sqlType), nil
+}
+
+func validPostgresWidenType(sqlType string) bool {
+	for _, prefix := range []string{"varchar(", "char("} {
+		if !strings.HasPrefix(sqlType, prefix) || !strings.HasSuffix(sqlType, ")") {
+			continue
+		}
+		size := sqlType[len(prefix) : len(sqlType)-1]
+		if size == "" {
+			return false
+		}
+		for _, ch := range size {
+			if ch < '0' || ch > '9' {
+				return false
+			}
+		}
+		return size != "0"
+	}
+	return false
 }
 
 func renameColumn(db *gorm.DB, table, fromCol string, to ColumnSpec, dialect string) error {

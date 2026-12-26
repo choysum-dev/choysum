@@ -138,12 +138,37 @@ func createAuthTokenTableIfMissing(session *scope.Session, tableName string) err
 	// CreateTable, unlike AutoMigrate, does not alter a table that appears
 	// between the existence check and DDL.
 	if err := migrator.CreateTable(&revokedTokenRecord{}); err != nil {
-		if databaseStoreTableExists(migrator, tableName) {
+		if databaseStoreTableExists(migrator, tableName) && authTokenHasTokenIDUniqueIndex(migrator, tableName) {
 			return nil
 		}
 		return err
 	}
 	return nil
+}
+
+func authTokenHasTokenIDUniqueIndex(migrator gorm.Migrator, tableName string) bool {
+	if migrator == nil {
+		return false
+	}
+	indexes, err := migrator.GetIndexes(tableName)
+	if err != nil {
+		indexes, err = migrator.GetIndexes(&revokedTokenRecord{})
+		if err != nil {
+			return false
+		}
+	}
+	for _, idx := range indexes {
+		unique, ok := idx.Unique()
+		if !ok || !unique {
+			continue
+		}
+		for _, column := range idx.Columns() {
+			if strings.EqualFold(strings.TrimSpace(column), "token_id") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func ensureAuthTokenStoreColumns(session *scope.Session, tableName string) error {

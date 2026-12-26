@@ -211,8 +211,12 @@ func hasAuthorizationHeader(ctx context.Context, headerName string) bool {
 	if strings.TrimSpace(headerName) == "" {
 		headerName = "authorization"
 	}
-	vals := md.Get(headerName)
-	return len(vals) > 0 && strings.TrimSpace(vals[0]) != ""
+	for _, value := range md.Get(headerName) {
+		if strings.TrimSpace(value) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // UnaryInterceptor creates a unary RPC interceptor.
