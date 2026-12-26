@@ -6,6 +6,7 @@ package database
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -295,11 +296,62 @@ func ensureAuthTokenStoreColumnTypes(session *scope.Session, tableName string) e
 		if !ok {
 			return fmt.Errorf("auth_token.%s is required for revocation reads and writes", name)
 		}
-		if !authTokenIDTypeCompatible(column.DatabaseTypeName()) {
-			return fmt.Errorf("auth_token.%s type %q is incompatible with char(20)", name, column.DatabaseTypeName())
+		if !authTokenIDColumnCompatible(column) {
+			return fmt.Errorf("auth_token.%s type %q is incompatible with char(20)", name, authTokenIDColumnTypeLabel(column))
 		}
 	}
 	return nil
+}
+
+const authTokenIDMinLength = 20
+
+// authTokenIDColumnCompatible reports whether a live id/user_id column can store
+// revokedTokenRecord's char(20) identifier values.
+func authTokenIDColumnCompatible(column gorm.ColumnType) bool {
+	if column == nil || !authTokenIDTypeCompatible(column.DatabaseTypeName()) {
+		return false
+	}
+	length, known := authTokenIDColumnLength(column)
+	return !known || length >= authTokenIDMinLength
+}
+
+func authTokenIDColumnTypeLabel(column gorm.ColumnType) string {
+	if column == nil {
+		return ""
+	}
+	if full, ok := column.ColumnType(); ok && strings.TrimSpace(full) != "" {
+		return full
+	}
+	return column.DatabaseTypeName()
+}
+
+func authTokenIDColumnLength(column gorm.ColumnType) (int64, bool) {
+	if column == nil {
+		return 0, false
+	}
+	if length, ok := column.Length(); ok && length > 0 {
+		return length, true
+	}
+	if full, ok := column.ColumnType(); ok {
+		if length, parsed := authTokenIDTypeLength(full); parsed {
+			return length, true
+		}
+	}
+	return authTokenIDTypeLength(column.DatabaseTypeName())
+}
+
+func authTokenIDTypeLength(raw string) (int64, bool) {
+	raw = strings.TrimSpace(raw)
+	start := strings.IndexByte(raw, '(')
+	end := strings.LastIndexByte(raw, ')')
+	if start < 0 || end <= start+1 {
+		return 0, false
+	}
+	length, err := strconv.ParseInt(strings.TrimSpace(raw[start+1:end]), 10, 64)
+	if err != nil || length <= 0 {
+		return 0, false
+	}
+	return length, true
 }
 
 // authTokenIDTypeCompatible reports whether a live id/user_id type matches
