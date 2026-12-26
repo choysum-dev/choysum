@@ -543,12 +543,29 @@ def scan_upgrades(
             skipped.append(f"{package}: unsupported version range {specs}")
             continue
         floors[package] = floor
-        queries.append((package, str(floor[1].version)))
+        seen_versions: set[str] = set()
+        for raw in specs.values():
+            parsed = parse_spec(raw)
+            assert parsed is not None
+            version = str(parsed.version)
+            if version in seen_versions:
+                continue
+            seen_versions.add(version)
+            queries.append((package, version))
 
     osv_results = fetch_osv(queries)
-    osv_by_pkg = {
-        package: vulns for (package, _version), vulns in zip(queries, osv_results)
-    }
+    osv_by_pkg: dict[str, list[dict]] = {package: [] for package in floors}
+    seen_vuln_ids: dict[str, set[str]] = {package: set() for package in floors}
+    for (package, _version), vulns in zip(queries, osv_results):
+        bucket = osv_by_pkg[package]
+        ids = seen_vuln_ids[package]
+        for vuln in vulns:
+            vuln_id = str(vuln.get("id") or "")
+            if vuln_id:
+                if vuln_id in ids:
+                    continue
+                ids.add(vuln_id)
+            bucket.append(vuln)
 
     latest_queries: list[tuple[str, str]] = []
     latest_by_pkg: dict[str, str] = {}

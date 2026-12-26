@@ -892,6 +892,91 @@ class JsPeerUpgradeTest(unittest.TestCase):
             self.assertEqual(group.target, "1.0.3")
             self.assertTrue(group.security)
 
+    def test_scan_queries_osv_for_higher_current_pins(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            write_json(
+                root / "modules/web/package.json",
+                {
+                    "peerDependencies": {
+                        "vue": "3.5.38",
+                        "vue-router": "^5.1.0",
+                        "reka-ui": "2.10.4",
+                        "path-browserify": "^1.0.0",
+                    }
+                },
+            )
+            write_json(
+                root / "pkg/jsengine/scripts/vuevirtual/package.json",
+                {
+                    "private": True,
+                    "dependencies": {
+                        "@vue/language-core": "3.3.7",
+                        "path-browserify": "1.0.2",
+                        "typescript": "6.0.3",
+                    },
+                },
+            )
+
+            queried: list[tuple[str, str]] = []
+
+            def fetch_packument(package: str) -> dict:
+                if package == "path-browserify":
+                    return packument("1.0.2", "1.0.0", "1.0.1", "1.0.2", "1.0.3")
+                latest = SEED_LATEST[package]
+                return packument(latest, *SEED_LATEST.values())
+
+            advisory = {
+                "id": "GHSA-high",
+                "affected": [
+                    {
+                        "package": {
+                            "name": "path-browserify",
+                            "ecosystem": "npm",
+                        },
+                        "ranges": [{"events": [{"fixed": "1.0.3"}]}],
+                    }
+                ],
+            }
+
+            def fetch_osv(queries):
+                queried.extend(queries)
+                out = []
+                for package, version in queries:
+                    if package == "path-browserify" and version == "1.0.2":
+                        out.append(
+                            [
+                                advisory,
+                                advisory,
+                                {
+                                    "affected": [
+                                        {
+                                            "package": {
+                                                "name": "path-browserify",
+                                                "ecosystem": "npm",
+                                            },
+                                            "ranges": [
+                                                {"events": [{"fixed": "1.0.3"}]}
+                                            ],
+                                        }
+                                    ],
+                                },
+                            ]
+                        )
+                    else:
+                        out.append([])
+                return out
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            self.assertIn(("path-browserify", "1.0.0"), queried)
+            self.assertIn(("path-browserify", "1.0.2"), queried)
+            group = {item.package: item for item in result.groups}["path-browserify"]
+            self.assertEqual(group.current, "1.0.0")
+            self.assertEqual(group.target, "1.0.3")
+            self.assertTrue(group.security)
+
     def test_collect_toolchain_requires_manifests(self):
         mod = load_mod()
         with tempfile.TemporaryDirectory() as tmp:
