@@ -5,6 +5,7 @@ package jobtoken
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -151,8 +152,11 @@ func (s *Service) unaryHandler(methodDesc protoreflect.MethodDescriptor) grpc.Un
 		if companyScope != nil {
 			companyScope = companyScope.WithContext(ctx)
 		}
-		if !AttachUserIdentityMetadata(companyScope, schedulerUserId, metadata) {
-			return nil, status.Error(codes.InvalidArgument, "scheduler user not found")
+		if err := AttachUserIdentityMetadata(companyScope, schedulerUserId, metadata); err != nil {
+			if errors.Is(err, ErrSchedulerUserNotFound) {
+				return nil, status.Error(codes.InvalidArgument, "scheduler user not found")
+			}
+			return nil, status.Error(codes.Unavailable, "scheduler user lookup failed")
 		}
 
 		if ttlMs <= 0 {

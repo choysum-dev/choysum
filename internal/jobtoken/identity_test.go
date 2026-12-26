@@ -5,6 +5,7 @@ package jobtoken
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/dynamicpb"
+	"gorm.io/gorm"
 )
 
 func TestLookupUserIdentitySnapshotUsesGrantAllowedCompanies(t *testing.T) {
@@ -79,7 +81,7 @@ func TestLookupUserIdentitySnapshotUsesGrantAllowedCompanies(t *testing.T) {
 	}
 
 	meta := map[string]interface{}{"purpose": "task_job"}
-	if !AttachUserIdentityMetadata(runtimeScope, "u-grant", meta) {
+	if err := AttachUserIdentityMetadata(runtimeScope, "u-grant", meta); err != nil {
 		t.Fatal("attach failed")
 	}
 	if meta["allowedCompanyIds"].([]string)[0] != "co-home" {
@@ -93,8 +95,8 @@ func TestLookupUserIdentitySnapshotUsesGrantAllowedCompanies(t *testing.T) {
 func TestAttachUserIdentityMetadataMissingUser(t *testing.T) {
 	runtimeScope := newCompanyDBScope(t)
 	meta := map[string]interface{}{"purpose": "task_job"}
-	if AttachUserIdentityMetadata(runtimeScope, "missing", meta) {
-		t.Fatal("missing user should fail closed")
+	if err := AttachUserIdentityMetadata(runtimeScope, "missing", meta); err != ErrSchedulerUserNotFound {
+		t.Fatalf("missing user should fail closed: %v", err)
 	}
 }
 
@@ -120,6 +122,49 @@ func TestIssueTaskJobTokenRejectsMissingSchedulerUser(t *testing.T) {
 	_, err = handler(metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret")), req)
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("missing scheduler user = %v", err)
+	}
+}
+
+func TestIssueTaskJobTokenRetriesIdentityReadError(t *testing.T) {
+	methodDesc, err := MethodDesc()
+	if err != nil {
+		t.Fatalf("MethodDesc: %v", err)
+	}
+	runtimeScope := newCompanyDBScope(t)
+	if err := runtimeScope.db.Exec(
+		`INSERT INTO auth_user (id, company_id, active_company_id, enabled_company_ids) VALUES (?, ?, ?, ?)`,
+		"u-live", "co-1", "co-1", `["co-1"]`,
+	).Error; err != nil {
+		t.Fatal(err)
+	}
+	const failRead = "fail-scheduler-user-read"
+	if err := runtimeScope.db.Callback().Query().Before("gorm:query").Register(failRead, func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == "auth_user" {
+			_ = tx.AddError(errors.New("db down"))
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = runtimeScope.db.Callback().Query().Remove(failRead)
+	})
+
+	handler := NewService(runtimeScope, &fakeAuthenticator{issueToken: "issued", issueExp: 1}).unaryHandler(methodDesc)
+	req := dynamicpb.NewMessage(methodDesc.Input())
+	if err := converter.MapToMessage(map[string]interface{}{
+		"job_id":               "job-read-error",
+		"target_app":           "meta",
+		"full_method":          "meta.MetaModuleOperation/Execute",
+		"scheduler_user_id":    "u-live",
+		"triggered_by_user_id": "u-2",
+		"attempt":              int64(1),
+		"ttl_ms":               int64(5000),
+	}, req); err != nil {
+		t.Fatal(err)
+	}
+	_, err = handler(metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret")), req)
+	if status.Code(err) != codes.Unavailable {
+		t.Fatalf("identity read error = %v", err)
 	}
 }
 

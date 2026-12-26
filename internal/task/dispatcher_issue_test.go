@@ -20,13 +20,19 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"net"
+	"path/filepath"
 )
 
 func TestDispatcherFailsWhenSchedulerUserMissing(t *testing.T) {
-	db, err := gorm.Open(sqlite.Open("file:task_dispatcher_missing_scheduler?mode=memory&cache=shared"), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "missing-scheduler.sqlite")), &gorm.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = sqlDB.Close() })
 	if err := db.AutoMigrate(&Job{}); err != nil {
 		t.Fatal(err)
 	}

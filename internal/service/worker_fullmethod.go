@@ -25,7 +25,7 @@ var workerOnlyFullMethods = map[string]struct{}{
 }
 
 func isWorkerOnlyFullMethod(fullMethod string) bool {
-	_, ok := workerOnlyFullMethods[strings.TrimSpace(fullMethod)]
+	_, ok := workerOnlyFullMethods[strings.TrimPrefix(strings.TrimSpace(fullMethod), "/")]
 	return ok
 }
 

@@ -25,6 +25,9 @@ func TestIsWorkerOnlyFullMethod(t *testing.T) {
 	if isWorkerOnlyFullMethod("document.AttachmentContent/PrepareUpload") {
 		t.Fatal("interactive method must not be worker-only")
 	}
+	if !isWorkerOnlyFullMethod("/auth.Session/CleanExpiredSessions") {
+		t.Fatal("leading slash should still match worker-only methods")
+	}
 }
 
 func TestWorkerJsServicePath(t *testing.T) {

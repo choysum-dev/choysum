@@ -9,13 +9,13 @@ import (
 )
 
 func TestAttachUserIdentityMetadataGuardPaths(t *testing.T) {
-	if !AttachUserIdentityMetadata(nil, "u1", nil) {
+	if err := AttachUserIdentityMetadata(nil, "u1", nil); err != nil {
 		t.Fatal("nil metadata should be a no-op")
 	}
-	if !AttachUserIdentityMetadata(nil, "  ", map[string]interface{}{}) {
+	if err := AttachUserIdentityMetadata(nil, "  ", map[string]interface{}{}); err != nil {
 		t.Fatal("blank user should be a no-op")
 	}
-	if !AttachUserIdentityMetadata(nil, "u1", map[string]interface{}{}) {
+	if err := AttachUserIdentityMetadata(nil, "u1", map[string]interface{}{}); err != nil {
 		t.Fatal("nil scope should be a no-op")
 	}
 }
@@ -49,7 +49,7 @@ func TestLookupUserIdentitySnapshotGuardAndFallbackPaths(t *testing.T) {
 	}
 
 	meta := map[string]interface{}{}
-	if !AttachUserIdentityMetadata(runtimeScope, "u-fallback", meta) {
+	if err := AttachUserIdentityMetadata(runtimeScope, "u-fallback", meta); err != nil {
 		t.Fatal("fallback attach failed")
 	}
 }
@@ -121,7 +121,7 @@ func TestLookupUserIdentitySnapshotLocaleAndGrantGuards(t *testing.T) {
 	}
 
 	meta := map[string]interface{}{}
-	if !AttachUserIdentityMetadata(runtimeScope, "u-locale", meta) {
+	if err := AttachUserIdentityMetadata(runtimeScope, "u-locale", meta); err != nil {
 		t.Fatal("attach failed")
 	}
 	if meta["permStateVersion"] != updated.UnixMilli() {

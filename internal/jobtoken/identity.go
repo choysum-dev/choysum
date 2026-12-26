@@ -5,11 +5,16 @@ package jobtoken
 
 import (
 	"database/sql"
+	"errors"
 	"strings"
 	"time"
 
 	"github.com/choysum-dev/choysum/pkg/scope"
+	"gorm.io/gorm"
 )
+
+// ErrSchedulerUserNotFound is returned when the scheduler user row is absent.
+var ErrSchedulerUserNotFound = errors.New("scheduler user not found")
 
 const (
 	authUserRoleTable = "auth_user_role"
@@ -56,8 +61,8 @@ func LookupUserIdentitySnapshot(runtimeScope scope.Scope, userID string) UserIde
 		return UserIdentitySnapshot{}
 	}
 
-	row, found := loadUserIdentityRow(session, userID)
-	if !found {
+	row, found, err := loadUserIdentityRow(session, userID)
+	if err != nil || !found {
 		return UserIdentitySnapshot{}
 	}
 
@@ -90,24 +95,30 @@ func LookupUserIdentitySnapshot(runtimeScope scope.Scope, userID string) UserIde
 }
 
 // AttachUserIdentityMetadata copies the scheduler identity snapshot onto job-token metadata.
-// When the user table exists and the scheduler user is missing, it returns false.
-func AttachUserIdentityMetadata(runtimeScope scope.Scope, userID string, metadata map[string]interface{}) bool {
+// A missing user table is a no-op. A missing user returns ErrSchedulerUserNotFound.
+// Other identity read failures are returned so callers can retry.
+func AttachUserIdentityMetadata(runtimeScope scope.Scope, userID string, metadata map[string]interface{}) error {
 	if metadata == nil {
-		return true
+		return nil
 	}
 	userID = strings.TrimSpace(userID)
 	if runtimeScope == nil || userID == "" {
-		return true
+		return nil
 	}
 	session, ok := scope.SessionForScope(runtimeScope.Context(), runtimeScope)
 	if !ok || session == nil || session.DB == nil || !session.Migrator().HasTable(authUserTable) {
-		return true
+		return nil
+	}
+
+	_, found, err := loadUserIdentityRow(session, userID)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return ErrSchedulerUserNotFound
 	}
 
 	snap := LookupUserIdentitySnapshot(runtimeScope, userID)
-	if !snap.Found {
-		return false
-	}
 	if snap.Language != "" {
 		metadata["language"] = snap.Language
 	}
@@ -132,10 +143,10 @@ func AttachUserIdentityMetadata(runtimeScope scope.Scope, userID string, metadat
 	if snap.PermStateVersion > 0 {
 		metadata["permStateVersion"] = snap.PermStateVersion
 	}
-	return true
+	return nil
 }
 
-func loadUserIdentityRow(session *scope.Session, userID string) (userIdentityRow, bool) {
+func loadUserIdentityRow(session *scope.Session, userID string) (userIdentityRow, bool, error) {
 	cols := []string{"company_id", "active_company_id", "enabled_company_ids"}
 	if session.Migrator().HasColumn(authUserTable, "language_id") {
 		cols = append(cols, "language_id")
@@ -148,9 +159,12 @@ func loadUserIdentityRow(session *scope.Session, userID string) (userIdentityRow
 	}
 	var row userIdentityRow
 	if err := session.Table(authUserTable).Select(cols).Where("id = ?", userID).Take(&row).Error; err != nil {
-		return userIdentityRow{}, false
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return userIdentityRow{}, false, nil
+		}
+		return userIdentityRow{}, false, err
 	}
-	return row, true
+	return row, true, nil
 }
 
 func lookupAllowedCompanyIDs(session *scope.Session, userID string) ([]string, bool) {

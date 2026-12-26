@@ -175,12 +175,29 @@ func TestFailModuleOpIfJobFailed(t *testing.T) {
 		t.Fatalf("succeeded overwritten: %#v", stillSucceeded)
 	}
 
+	cancelledOpLive := &modmeta.ModuleOperation{
+		Action:     ops.ActionInstall,
+		ModuleName: "audit",
+		Status:     ops.StatusQueued,
+		Phase:      ops.PhaseQueued,
+	}
+	if err := db.Create(cancelledOpLive).Error; err != nil {
+		t.Fatal(err)
+	}
 	cancelledCtx, cancel := context.WithCancel(context.Background())
 	cancel()
 	d.failModuleOpIfJobFailed(cancelledCtx, &Job{
+		Id:          "job-cancelled-ctx",
 		FullMethod:  "meta.MetaModuleOperation/Execute",
-		PayloadJson: metaOpPayload("missing-cancelled-ctx"),
+		PayloadJson: metaOpPayload(cancelledOpLive.Id.String),
 	}, "gone")
+	var afterCancel modmeta.ModuleOperation
+	if err := db.Where("id = ?", cancelledOpLive.Id.String).Take(&afterCancel).Error; err != nil {
+		t.Fatal(err)
+	}
+	if afterCancel.Status != ops.StatusFailed {
+		t.Fatalf("cancelled context cleanup = %#v", afterCancel)
+	}
 
 	writeFail := &modmeta.ModuleOperation{
 		Action:     ops.ActionInstall,
