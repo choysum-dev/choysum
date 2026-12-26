@@ -88,7 +88,7 @@ class UpgradeGroup:
 
     @property
     def branch(self) -> str:
-        slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", self.package).strip("-").lower()
+        slug = package_slug(self.package)
         kind = "security-" if self.security else ""
         major = "major-" if self.major else ""
         return f"{BRANCH_PREFIX}{kind}{major}{slug}-{self.target}"
@@ -223,8 +223,9 @@ def affected_for_package(vuln: dict, package: str) -> list[dict]:
     return matched
 
 
-def osv_fixed_versions(vuln: dict, package: str = "") -> list[str]:
+def osv_range_bounds(vuln: dict, package: str = "") -> tuple[list[str], list[str]]:
     fixed: list[str] = []
+    last_affected: list[str] = []
     affected_list = affected_for_package(vuln, package) if package else list(vuln.get("affected") or [])
     for affected in affected_list:
         for rng in affected.get("ranges") or []:
@@ -233,14 +234,49 @@ def osv_fixed_versions(vuln: dict, package: str = "") -> list[str]:
                 if parse_version(value) is not None:
                     fixed.append(value)
                     continue
-                last = parse_version(str(event.get("last_affected") or "").strip())
-                if last is not None:
-                    fixed.append(f"{last.major}.{last.minor}.{last.patch + 1}")
-    return fixed
+                last = str(event.get("last_affected") or "").strip()
+                if parse_version(last) is not None:
+                    last_affected.append(last)
+    return fixed, last_affected
 
 
-def osv_has_unfixed(vuln: dict, package: str = "") -> bool:
-    return not osv_fixed_versions(vuln, package)
+def osv_fixed_versions(vuln: dict, package: str = "") -> list[str]:
+    return osv_range_bounds(vuln, package)[0]
+
+
+def osv_last_affected_versions(vuln: dict, package: str = "") -> list[str]:
+    return osv_range_bounds(vuln, package)[1]
+
+
+def next_stable_after(stables: list[str], last: Version) -> str | None:
+    for item in stables:
+        parsed = parse_version(item)
+        if parsed is not None and parsed.as_tuple() > last.as_tuple():
+            return item
+    return None
+
+
+def vuln_fix_floor(vuln: dict, package: str, stables: list[str]) -> Version | None:
+    """Lowest published version that clears this advisory, or None if unfixed."""
+    fixed, lasts = osv_range_bounds(vuln, package)
+    floors: list[Version] = []
+    for item in fixed:
+        parsed = parse_version(item)
+        if parsed is not None:
+            floors.append(parsed)
+    for item in lasts:
+        last = parse_version(item)
+        if last is None:
+            continue
+        nxt = next_stable_after(stables, last)
+        if nxt is None:
+            return None
+        parsed = parse_version(nxt)
+        if parsed is not None:
+            floors.append(parsed)
+    if not floors:
+        return None
+    return max(floors, key=lambda item: item.as_tuple())
 
 
 def hydrate_vuln(vuln: dict, fetcher=http_json) -> dict:
@@ -281,14 +317,13 @@ def query_osv_batch(queries: list[tuple[str, str]], fetcher=http_json) -> list[l
     return out
 
 
-def required_fix_version(vulns: list[dict], package: str = "") -> Version | None:
+def required_fix_version(vulns: list[dict], package: str, stables: list[str]) -> Version | None:
     needed: list[Version] = []
     for vuln in vulns:
-        fixes = [parse_version(item) for item in osv_fixed_versions(vuln, package)]
-        parsed = [item for item in fixes if item is not None]
-        if not parsed:
+        floor = vuln_fix_floor(vuln, package, stables)
+        if floor is None:
             return None
-        needed.append(max(parsed, key=lambda item: item.as_tuple()))
+        needed.append(floor)
     if not needed:
         return None
     return max(needed, key=lambda item: item.as_tuple())
@@ -300,6 +335,40 @@ def first_stable_at_least(stables: list[str], minimum: Version, floor: Version) 
         if parsed is None:
             continue
         if parsed.as_tuple() >= minimum.as_tuple() and parsed.as_tuple() > floor.as_tuple():
+            return item
+    return None
+
+
+def first_clean_target(
+    package: str,
+    target: str,
+    latest: str,
+    stables: list[str],
+    floor: Version,
+    latest_vulns: list[dict],
+    fetch_osv,
+) -> str | None:
+    """Return target or a later published stable that OSV does not flag."""
+    start = parse_version(target)
+    if start is None:
+        return None
+    candidates = []
+    for item in stables:
+        parsed = parse_version(item)
+        if parsed is None:
+            continue
+        if parsed.as_tuple() >= start.as_tuple() and parsed.as_tuple() > floor.as_tuple():
+            candidates.append(item)
+    if target not in candidates and parse_version(target) is not None:
+        return None
+    known = {latest: latest_vulns}
+    pending = [item for item in candidates if item not in known]
+    if pending:
+        results = fetch_osv([(package, item) for item in pending])
+        for item, vulns in zip(pending, results):
+            known[item] = vulns
+    for item in candidates:
+        if not known.get(item):
             return item
     return None
 
@@ -321,7 +390,7 @@ def choose_target(
     unfixed = [
         str(v.get("id") or "unknown")
         for v in current_vulns
-        if osv_has_unfixed(v, package)
+        if vuln_fix_floor(v, package, stables) is None
     ]
     security = bool(current_vulns)
 
@@ -330,7 +399,7 @@ def choose_target(
 
     min_target = floor
     if current_vulns:
-        needed = required_fix_version(current_vulns, package)
+        needed = required_fix_version(current_vulns, package, stables)
         if needed is None:
             return None, True, current_ids, current_ids or ["unknown"]
         if needed.as_tuple() > min_target.as_tuple():
@@ -346,10 +415,8 @@ def choose_target(
 
     if current_vulns:
         picked = first_stable_at_least(stables, min_target, floor)
-        if picked is not None:
+        if picked is not None and not (picked == latest and latest_vulns):
             return picked, True, current_ids, []
-        if min_target.as_tuple() > floor.as_tuple():
-            return str(min_target), True, current_ids, []
 
     return None, security, current_ids, unfixed
 
@@ -416,14 +483,31 @@ def scan_upgrades(
         if latest is None:
             continue
         stables = stable_versions(packuments[package])
+        current_vulns = osv_by_pkg.get(package) or []
+        latest_vulns = latest_osv_by_pkg.get(package) or []
         target, security, advisory_ids, unfixed_ids = choose_target(
             spec.version,
             latest,
             stables,
-            osv_by_pkg.get(package) or [],
-            latest_osv_by_pkg.get(package) or [],
+            current_vulns,
+            latest_vulns,
             package,
         )
+        if target is not None:
+            target = first_clean_target(
+                package,
+                target,
+                latest,
+                stables,
+                spec.version,
+                latest_vulns,
+                fetch_osv,
+            )
+            if target is None:
+                skipped.append(
+                    f"{package}: no published stable target without OSV advisories"
+                )
+                continue
         for item in unfixed_ids:
             unfixed.append(f"{package}@{spec.version}: {item} has no fixed version")
         if target is None:
@@ -533,7 +617,7 @@ def sync_vue_package_version(repo_root: pathlib.Path, version: str) -> None:
     path.write_text(updated, encoding="utf-8")
 
 
-def existing_upgrade_prs(run=subprocess.run) -> list[dict]:
+def existing_upgrade_prs(repo_root: pathlib.Path, run=subprocess.run) -> list[dict]:
     proc = run(
         [
             "gh",
@@ -549,6 +633,7 @@ def existing_upgrade_prs(run=subprocess.run) -> list[dict]:
         check=True,
         capture_output=True,
         text=True,
+        cwd=str(repo_root),
     )
     data = json.loads(proc.stdout or "[]")
     return [
@@ -559,12 +644,29 @@ def existing_upgrade_prs(run=subprocess.run) -> list[dict]:
     ]
 
 
+def package_slug(package: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9._-]+", "-", package).strip("-").lower()
+
+
+def branch_package_slug(branch: str) -> str | None:
+    text = branch.lower()
+    if not text.startswith(BRANCH_PREFIX):
+        return None
+    rest = text[len(BRANCH_PREFIX) :]
+    match = re.match(r"^(?:security-)?(?:major-)?(.+)-(\d+\.\d+\.\d+)$", rest)
+    if match is None:
+        return None
+    return match.group(1)
+
+
 def group_already_open(group: UpgradeGroup, prs: list[dict]) -> bool:
     needle = group.package.lower()
+    slug = package_slug(group.package)
+    title_token = f"bump {needle} to "
     for item in prs:
         title = str(item.get("title") or "").lower()
-        branch = str(item.get("headRefName") or "").lower()
-        if needle in title or needle.replace("@", "").replace("/", "-") in branch:
+        branch = str(item.get("headRefName") or "")
+        if title_token in title or branch_package_slug(branch) == slug:
             return True
     return False
 
@@ -597,49 +699,70 @@ def git(repo_root: pathlib.Path, *args: str, check: bool = True) -> subprocess.C
     )
 
 
-def open_group_pr(repo_root: pathlib.Path, group: UpgradeGroup, run_generate: bool) -> str:
-    git(repo_root, "checkout", "-B", group.branch)
-    apply_group(repo_root, group, run_generate=run_generate)
-    git(repo_root, "add", "-A")
-    status = git(repo_root, "status", "--porcelain")
-    if not status.stdout.strip():
-        git(repo_root, "checkout", "-")
-        return ""
-    body = [
-        f"Upgrade `{group.package}` from {group.current} to {group.target}.",
-        "",
-        "Modules: " + ", ".join(group.modules),
-    ]
-    if group.security:
-        body.extend(["", "Security advisories: " + ", ".join(group.advisories or ["(see OSV)"])])
-    git(
-        repo_root,
-        "commit",
-        "-m",
-        group.title,
-    )
-    git(repo_root, "push", "-u", "origin", "HEAD")
-    proc = subprocess.run(
-        [
-            "gh",
-            "pr",
-            "create",
-            "--title",
-            group.title,
-            "--body",
-            "\n".join(body) + "\n",
-            "--label",
-            "dependencies",
-            "--label",
-            "javascript",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-        cwd=repo_root,
-    )
-    git(repo_root, "checkout", "-")
-    return (proc.stdout or "").strip()
+def restore_worktree(repo_root: pathlib.Path, base: str) -> None:
+    git(repo_root, "reset", "--hard", check=False)
+    git(repo_root, "checkout", base, check=False)
+
+
+def remote_branch_exists(repo_root: pathlib.Path, branch: str) -> bool:
+    proc = git(repo_root, "ls-remote", "--heads", "origin", branch, check=False)
+    return bool((proc.stdout or "").strip())
+
+
+def open_group_pr(
+    repo_root: pathlib.Path,
+    group: UpgradeGroup,
+    run_generate: bool,
+    base: str,
+) -> str:
+    try:
+        git(repo_root, "fetch", "origin", group.branch, check=False)
+        reused = remote_branch_exists(repo_root, group.branch)
+        if reused:
+            git(repo_root, "checkout", "-B", group.branch, f"origin/{group.branch}")
+        else:
+            git(repo_root, "checkout", "-B", group.branch, base)
+        apply_group(repo_root, group, run_generate=run_generate)
+        git(repo_root, "add", "-u")
+        status = git(repo_root, "status", "--porcelain")
+        dirty = bool(status.stdout.strip())
+        if not dirty and not reused:
+            return ""
+        body = [
+            f"Upgrade `{group.package}` from {group.current} to {group.target}.",
+            "",
+            "Modules: " + ", ".join(group.modules),
+        ]
+        if group.security:
+            body.extend(["", "Security advisories: " + ", ".join(group.advisories or ["(see OSV)"])])
+        if dirty:
+            git(repo_root, "commit", "-m", group.title)
+            git(repo_root, "push", "-u", "origin", "HEAD")
+        proc = subprocess.run(
+            [
+                "gh",
+                "pr",
+                "create",
+                "--title",
+                group.title,
+                "--body",
+                "\n".join(body) + "\n",
+                "--label",
+                "dependencies",
+                "--label",
+                "javascript",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+            cwd=repo_root,
+        )
+        return (proc.stdout or "").strip()
+    except Exception:
+        restore_worktree(repo_root, base)
+        raise
+    finally:
+        restore_worktree(repo_root, base)
 
 
 def render_report(result: ScanResult, selected: list[UpgradeGroup] | None = None) -> str:
@@ -722,13 +845,14 @@ def main(argv: list[str] | None = None) -> int:
     open_prs: list[dict] = []
     if args.open_prs:
         try:
-            open_prs = existing_upgrade_prs()
+            open_prs = existing_upgrade_prs(repo_root)
         except (subprocess.CalledProcessError, json.JSONDecodeError, FileNotFoundError) as exc:
             print(f"js peer upgrade could not list open PRs: {exc}", file=sys.stderr)
             return 1
-    selected = select_groups(result.groups, open_prs, args.limit)
+    groups = result.groups
     if args.package:
-        selected = [group for group in result.groups if group.package == args.package]
+        groups = [group for group in groups if group.package == args.package]
+    selected = select_groups(groups, open_prs, args.limit)
     report = render_report(result, selected if args.open_prs or dry_run else selected)
     print(report, end="")
     write_summary(report)
@@ -740,20 +864,21 @@ def main(argv: list[str] | None = None) -> int:
     if args.open_prs:
         opened = []
         base = git(repo_root, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-        for group in selected:
-            git(repo_root, "checkout", base)
-            url = open_group_pr(repo_root, group, run_generate=run_generate)
-            if url:
-                opened.append(url)
-                print(f"opened {url}")
+        try:
+            for group in selected:
+                url = open_group_pr(repo_root, group, run_generate=run_generate, base=base)
+                if url:
+                    opened.append(url)
+                    print(f"opened {url}")
+        except (subprocess.CalledProcessError, OSError, ValueError) as exc:
+            print(f"js peer upgrade open-prs failed: {exc}", file=sys.stderr)
+            restore_worktree(repo_root, base)
+            return 1
         write_summary("## Opened pull requests\n" + ("\n".join(f"- {url}" for url in opened) or "None.") + "\n")
         return 0
 
     if args.apply:
-        if args.package:
-            matches = [group for group in result.groups if group.package == args.package]
-        else:
-            matches = selected
+        matches = groups if args.package else selected
         if len(matches) != 1:
             print(
                 "js peer upgrade --apply requires exactly one group; "
@@ -761,7 +886,11 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 1
-        apply_group(repo_root, matches[0], run_generate=run_generate)
+        try:
+            apply_group(repo_root, matches[0], run_generate=run_generate)
+        except (subprocess.CalledProcessError, OSError, ValueError) as exc:
+            print(f"js peer upgrade apply failed: {exc}", file=sys.stderr)
+            return 1
         print(f"applied {matches[0].title}")
         return 0
     return 0

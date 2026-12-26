@@ -120,20 +120,21 @@ class JsPeerUpgradeTest(unittest.TestCase):
         self.assertEqual(tilde.prefix, "~")
         self.assertIsNone(mod.parse_spec(">=3.5.38"))
         self.assertIsNone(mod.parse_version("3.5.39-beta.1"))
-        self.assertEqual(
-            mod.osv_fixed_versions(
+        vuln = {
+            "affected": [
                 {
-                    "affected": [
-                        {
-                            "package": {"name": "dompurify", "ecosystem": "npm"},
-                            "ranges": [{"events": [{"introduced": "0"}, {"last_affected": "3.4.6"}]}],
-                        }
-                    ]
-                },
-                "dompurify",
-            ),
-            ["3.4.7"],
+                    "package": {"name": "dompurify", "ecosystem": "npm"},
+                    "ranges": [{"events": [{"introduced": "0"}, {"last_affected": "3.4.6"}]}],
+                }
+            ]
+        }
+        self.assertEqual(mod.osv_fixed_versions(vuln, "dompurify"), [])
+        self.assertEqual(mod.osv_last_affected_versions(vuln, "dompurify"), ["3.4.6"])
+        self.assertEqual(
+            str(mod.vuln_fix_floor(vuln, "dompurify", ["3.4.6", "3.4.8"])),
+            "3.4.8",
         )
+        self.assertIsNone(mod.vuln_fix_floor(vuln, "dompurify", ["3.4.6"]))
 
     def test_latest_ignores_prerelease_tag(self):
         mod = load_mod()
@@ -172,6 +173,67 @@ class JsPeerUpgradeTest(unittest.TestCase):
             self.assertIn("pkg/jsengine/scripts/vuesfc/package.json", vue.files)
             moment = by_pkg["moment-timezone"]
             self.assertEqual(sorted(moment.modules), ["base", "core"])
+
+    def test_scan_last_affected_uses_next_published_stable(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            write_json(
+                root / "modules/web/package.json",
+                {
+                    "peerDependencies": {
+                        "vue": "3.5.38",
+                        "vue-router": "^5.1.0",
+                        "reka-ui": "2.10.4",
+                        "dompurify": "3.4.6",
+                    }
+                },
+            )
+
+            def fetch_packument(package: str) -> dict:
+                if package == "dompurify":
+                    return packument("3.4.8", "3.4.6", "3.4.8")
+                latest = {
+                    "vue": "3.5.38",
+                    "vue-router": "5.1.0",
+                    "reka-ui": "2.10.4",
+                    "moment-timezone": "0.6.2",
+                }[package]
+                return packument(latest, "0.6.2", "2.10.4", "3.5.38", "5.1.0")
+
+            def fetch_osv(queries):
+                out = []
+                for package, version in queries:
+                    if package == "dompurify" and version == "3.4.6":
+                        out.append(
+                            [
+                                {
+                                    "id": "GHSA-last",
+                                    "affected": [
+                                        {
+                                            "package": {"name": "dompurify", "ecosystem": "npm"},
+                                            "ranges": [
+                                                {
+                                                    "events": [
+                                                        {"introduced": "0"},
+                                                        {"last_affected": "3.4.6"},
+                                                    ]
+                                                }
+                                            ],
+                                        }
+                                    ],
+                                }
+                            ]
+                        )
+                    else:
+                        out.append([])
+                return out
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            by_pkg = {group.package: group for group in result.groups}
+            self.assertEqual(by_pkg["dompurify"].target, "3.4.8")
+            self.assertTrue(by_pkg["dompurify"].security)
 
     def test_apply_vue_train_and_caret_floor(self):
         mod = load_mod()
@@ -252,6 +314,48 @@ class JsPeerUpgradeTest(unittest.TestCase):
         self.assertTrue(security)
         self.assertEqual(unfixed, ["GHSA-2"])
 
+        target, security, ids, unfixed = mod.choose_target(
+            floor,
+            "3.5.39",
+            ["3.5.38", "3.5.39"],
+            [
+                {
+                    "id": "GHSA-3",
+                    "affected": [
+                        {
+                            "package": {"name": "vue", "ecosystem": "npm"},
+                            "ranges": [{"events": [{"fixed": "3.5.39"}]}],
+                        }
+                    ],
+                }
+            ],
+            [{"id": "GHSA-4"}],
+            "vue",
+        )
+        self.assertIsNone(target)
+        self.assertTrue(security)
+
+        target, security, ids, unfixed = mod.choose_target(
+            floor,
+            "3.5.38",
+            ["3.5.38"],
+            [
+                {
+                    "id": "GHSA-5",
+                    "affected": [
+                        {
+                            "package": {"name": "vue", "ecosystem": "npm"},
+                            "ranges": [{"events": [{"fixed": "3.5.39"}]}],
+                        }
+                    ],
+                }
+            ],
+            [],
+            "vue",
+        )
+        self.assertIsNone(target)
+        self.assertTrue(security)
+
     def test_major_and_existing_pr_selection(self):
         mod = load_mod()
         groups = [
@@ -276,6 +380,34 @@ class JsPeerUpgradeTest(unittest.TestCase):
             limit=5,
         )
         self.assertNotIn("pinia", [group.package for group in skipped])
+        vue_open = mod.select_groups(
+            groups,
+            [
+                {
+                    "title": "chore(js): bump vue-router to 5.2.0",
+                    "headRefName": "chore/js-peer-vue-router-5.2.0",
+                }
+            ],
+            limit=5,
+        )
+        self.assertIn("vue", [group.package for group in vue_open])
+        self.assertFalse(
+            mod.group_already_open(
+                groups[0],
+                [
+                    {
+                        "title": "chore(js): bump vue-router to 5.2.0",
+                        "headRefName": "chore/js-peer-vue-router-5.2.0",
+                    }
+                ],
+            )
+        )
+        self.assertTrue(
+            mod.group_already_open(
+                groups[0],
+                [{"title": "chore(js): bump vue to 3.5.39", "headRefName": "chore/js-peer-vue-3.5.39"}],
+            )
+        )
 
     def test_dry_run_does_not_write(self):
         mod = load_mod()
@@ -296,6 +428,20 @@ class JsPeerUpgradeTest(unittest.TestCase):
             self.assertEqual(code, 0)
             after = (root / "modules/web/package.json").read_text(encoding="utf-8")
             self.assertEqual(before, after)
+
+    def test_package_filter_keeps_open_pr_dedup(self):
+        mod = load_mod()
+        groups = [
+            mod.UpgradeGroup("vue", "vue", "3.5.38", "3.5.39", False, False, ["web"]),
+            mod.UpgradeGroup("pinia", "pinia", "3.0.4", "3.0.5", False, False, ["web"]),
+        ]
+        filtered = [group for group in groups if group.package == "vue"]
+        selected = mod.select_groups(
+            filtered,
+            [{"title": "chore(js): bump vue to 3.5.39", "headRefName": "chore/js-peer-vue-3.5.39"}],
+            limit=5,
+        )
+        self.assertEqual(selected, [])
 
 
 if __name__ == "__main__":

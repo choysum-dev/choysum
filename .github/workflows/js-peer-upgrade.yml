@@ -16,8 +16,7 @@ on:
         default: true
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: js-peer-upgrade
@@ -29,11 +28,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Require upgrade token for live runs
+        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run != true) }}
+        env:
+          JS_PEER_UPGRADE_TOKEN: ${{ secrets.JS_PEER_UPGRADE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${JS_PEER_UPGRADE_TOKEN}" ]; then
+            echo "JS_PEER_UPGRADE_TOKEN is required to open pull requests that retrigger pr-gate"
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
           token: ${{ secrets.JS_PEER_UPGRADE_TOKEN || github.token }}
-          persist-credentials: true
+          persist-credentials: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dry_run != true) }}
           fetch-depth: 0
 
       - name: Setup Go
@@ -60,10 +70,6 @@ jobs:
           if [ "${DRY_RUN}" = "true" ]; then
             python3 scripts/ci/js_peer_upgrade.py --dry-run
             exit 0
-          fi
-          if [ -z "${JS_PEER_UPGRADE_TOKEN}" ]; then
-            echo "JS_PEER_UPGRADE_TOKEN is required to open pull requests that retrigger pr-gate"
-            exit 1
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
