@@ -7,7 +7,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/choysum-dev/choysum/internal/task"
@@ -20,6 +22,18 @@ import (
 	"gorm.io/datatypes"
 	"gorm.io/gorm"
 )
+
+const (
+	cancelCheckWarnInterval   = 30 * time.Second
+	cancelCheckWarnMaxEntries = 1024
+)
+
+type cancelCheckWarnThrottle struct {
+	mu   sync.Mutex
+	last map[string]time.Time
+}
+
+var cancelCheckWarns = cancelCheckWarnThrottle{last: map[string]time.Time{}}
 
 const internalKeyHeader = "x-choysum-internal-key"
 
@@ -301,12 +315,17 @@ func (s taskExecutionStore) watchCancel(ctx context.Context, jobId string, cance
 // isCancelRequested reads cancel state from task_job. ok=false means the
 // check could not be completed, so the worker keeps running.
 func (s taskExecutionStore) isCancelRequested(ctx context.Context, jobId string) (bool, bool) {
-	db := s.db(ctx)
-	if db == nil {
+	if ctx != nil && ctx.Err() != nil {
 		return false, false
 	}
 	jobId = strings.TrimSpace(jobId)
+	db := s.db(ctx)
+	if db == nil {
+		s.warnCancelCheckFailed(jobId, "missing_db", nil)
+		return false, false
+	}
 	if jobId == "" {
+		s.warnCancelCheckFailed(jobId, "blank_job_id", nil)
 		return false, false
 	}
 	query := db
@@ -315,6 +334,17 @@ func (s taskExecutionStore) isCancelRequested(ctx context.Context, jobId string)
 	}
 	var job task.Job
 	if err := query.Select("status", "cancel_requested_at").Where("id = ?", jobId).Take(&job).Error; err != nil {
+		if ctx != nil && ctx.Err() != nil {
+			return false, false
+		}
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return false, false
+		}
+		reason := "query_failed"
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			reason = "missing_row"
+		}
+		s.warnCancelCheckFailed(jobId, reason, err)
 		return false, false
 	}
 	if job.CancelRequestedAt != nil && !job.CancelRequestedAt.IsZero() {
@@ -324,6 +354,71 @@ func (s taskExecutionStore) isCancelRequested(ctx context.Context, jobId string)
 		return true, true
 	}
 	return false, true
+}
+
+func (s taskExecutionStore) warnCancelCheckFailed(jobId, reason string, err error) {
+	logger := s.cancelCheckLogger()
+	if logger == nil {
+		return
+	}
+	if !cancelCheckWarns.allow(jobId, time.Now()) {
+		return
+	}
+	attrs := []any{"job_id", jobId, "reason", reason}
+	if err != nil {
+		attrs = append(attrs, "error", err)
+	}
+	logger.Warn("task job cancel check failed", attrs...)
+}
+
+func (s taskExecutionStore) cancelCheckLogger() *slog.Logger {
+	if s.runtimeScope == nil {
+		return nil
+	}
+	return s.runtimeScope.Logger()
+}
+
+func (t *cancelCheckWarnThrottle) allow(jobId string, now time.Time) bool {
+	key := jobId
+	if key == "" {
+		key = "<blank>"
+	}
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.last == nil {
+		t.last = map[string]time.Time{}
+	}
+	t.dropExpiredLocked(now)
+	if prev, ok := t.last[key]; ok && now.Sub(prev) < cancelCheckWarnInterval {
+		return false
+	}
+	t.last[key] = now
+	t.capLocked()
+	return true
+}
+
+func (t *cancelCheckWarnThrottle) dropExpiredLocked(now time.Time) {
+	for id, at := range t.last {
+		if now.Sub(at) >= cancelCheckWarnInterval {
+			delete(t.last, id)
+		}
+	}
+}
+
+func (t *cancelCheckWarnThrottle) capLocked() {
+	for len(t.last) > cancelCheckWarnMaxEntries {
+		var oldestID string
+		var oldestAt time.Time
+		first := true
+		for id, at := range t.last {
+			if first || at.Before(oldestAt) {
+				oldestID = id
+				oldestAt = at
+				first = false
+			}
+		}
+		delete(t.last, oldestID)
+	}
 }
 
 func (s taskExecutionStore) finalizeSuccess(ctx context.Context, jobId string, leaseOwner string, result any) {
