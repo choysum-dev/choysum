@@ -50,7 +50,7 @@ func (s *GRPCWebServer) warnProductionInternalKeyHostAuth() {
 	}
 	serverOpts, hasServer := scope.ServerRuntimeOptionsFromScope(s.runtimeScope)
 	authOpts, hasAuth := scope.AuthRuntimeOptionsFromScope(s.runtimeScope)
-	if !hasServer || !strings.EqualFold(strings.TrimSpace(serverOpts.Environment), "production") {
+	if !hasServer || !isProductionEnvironmentName(serverOpts.Environment) {
 		return
 	}
 	if !hasAuth || strings.TrimSpace(authOpts.InternalKey) == "" {
@@ -59,6 +59,15 @@ func (s *GRPCWebServer) warnProductionInternalKeyHostAuth() {
 	s.internalKeyHostAuthWarnOnce.Do(func() {
 		s.runtimeScope.Logger().Warn("production is using internal key host authentication")
 	})
+}
+
+func isProductionEnvironmentName(environment string) bool {
+	switch strings.ToLower(strings.TrimSpace(environment)) {
+	case "production", "prod":
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *GRPCWebServer) stopHTTPRuntime(reload bool) {

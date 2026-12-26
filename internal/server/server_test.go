@@ -238,6 +238,20 @@ func TestStartHTTPServerWarnsProductionInternalKeyHostAuth(t *testing.T) {
 	if strings.Contains(logBuf.String(), "production is using internal key host authentication") {
 		t.Fatalf("expected a single production host auth warning, log=%q", logBuf.String())
 	}
+
+	prodAliasScope := newRichServerTestScope(t)
+	prodAliasScope.cfg.Server.Environment = "prod"
+	prodAliasScope.cfg.Auth.InternalKey = "prod-internal-secret"
+	var prodAliasLog bytes.Buffer
+	prodAliasScope.logger = slog.New(slog.NewTextHandler(&prodAliasLog, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	prodAliasSrv := &GRPCWebServer{runtimeScope: prodAliasScope}
+	prodAliasSrv.warnProductionInternalKeyHostAuth()
+	if !strings.Contains(prodAliasLog.String(), "production is using internal key host authentication") {
+		t.Fatalf("expected prod environment to emit the host auth warning, log=%q", prodAliasLog.String())
+	}
+	if strings.Contains(prodAliasLog.String(), "prod-internal-secret") {
+		t.Fatalf("warning must not print the internal key, log=%q", prodAliasLog.String())
+	}
 }
 
 func TestServerMoreHTTPAndProtocolRouterPaths(t *testing.T) {

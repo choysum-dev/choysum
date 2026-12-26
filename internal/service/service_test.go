@@ -6,6 +6,8 @@ package service
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	_ "github.com/choysum-dev/choysum/internal/defaultjsexecutor"
 	"github.com/choysum-dev/choysum/internal/testing/jsexecutortest"
@@ -20,7 +22,9 @@ import (
 	"go.opentelemetry.io/otel/baggage"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
@@ -1755,6 +1759,13 @@ func TestAuthorizeInternalCallerFromContext(t *testing.T) {
 	if !authorizeInternalCallerFromContext(ctx, runtimeScope) {
 		t.Fatal("expected production environment to accept matching internal key")
 	}
+
+	runtimeScope.cfg.Auth.JobTokenAllowedSANs = []string{"task.choysum.internal"}
+	tlsState := tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"task.choysum.internal"}}}}
+	sanCtx := peer.NewContext(context.Background(), &peer.Peer{AuthInfo: credentials.TLSInfo{State: tlsState}})
+	if !authorizeInternalCallerFromContext(sanCtx, runtimeScope) {
+		t.Fatal("expected production mTLS SAN to authorize internal caller")
+	}
 }
 
 func TestAuthorizeExecuteJobCallerPrefersJobTokenOverInternalKey(t *testing.T) {
@@ -1801,6 +1812,20 @@ func TestAuthorizeExecuteJobCallerPrefersJobTokenOverInternalKey(t *testing.T) {
 	}
 	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != req.SchedulerUserId {
 		t.Fatalf("synthesized identity = %#v, want SchedulerUserId %q", id, req.SchedulerUserId)
+	}
+
+	runtimeScope.cfg.Auth.JobTokenAllowedSANs = []string{"task.choysum.internal"}
+	tlsState := tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"task.choysum.internal"}}}}
+	sanCtx := peer.NewContext(context.Background(), &peer.Peer{AuthInfo: credentials.TLSInfo{State: tlsState}})
+	gotCtx, internalCaller, err = svc.guard().authorizeExecuteJobCaller(sanCtx, req)
+	if err != nil {
+		t.Fatalf("mTLS SAN path: %v", err)
+	}
+	if !internalCaller {
+		t.Fatal("expected SAN-only ExecuteJob to use the internal caller path")
+	}
+	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != req.SchedulerUserId {
+		t.Fatalf("SAN synthesized identity = %#v, want SchedulerUserId %q", id, req.SchedulerUserId)
 	}
 }
 

@@ -2101,7 +2101,12 @@ func TestDispatcherCallExecuteJobPaths(t *testing.T) {
 		if _, err := d.callExecuteJob(context.Background(), job, "token-2"); status.Code(err) != codes.DeadlineExceeded {
 			t.Fatalf("expected deadline exceeded, got %v", err)
 		}
-		seen := <-seenHeadersCh
+		var seen seenHeaders
+		select {
+		case seen = <-seenHeadersCh:
+		case <-time.After(2 * time.Second):
+			t.Fatal("timed out waiting for ExecuteJob metadata")
+		}
 		if got := seen.authorization; len(got) != 1 || got[0] != "Bearer token-2" {
 			t.Fatalf("authorization metadata = %#v", got)
 		}

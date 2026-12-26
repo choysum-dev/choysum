@@ -18,15 +18,16 @@ type runtimeOptions struct {
 	rootRedirectURL string
 	serverEnv       string
 
-	authEnabled           bool
-	authGrpcMethodAccess  bool
-	authGrpcRecordRule    bool
-	authGrpcCompanyFilter bool
-	authGrpcFieldRule     bool
-	authGrpcEntryPolicy   map[string]*config.EntryMethodConfig
-	authInternalKey       string
-	authzDecisionLog      string
-	authzDecisionAudit    bool
+	authEnabled             bool
+	authGrpcMethodAccess    bool
+	authGrpcRecordRule      bool
+	authGrpcCompanyFilter   bool
+	authGrpcFieldRule       bool
+	authGrpcEntryPolicy     map[string]*config.EntryMethodConfig
+	authInternalKey         string
+	authJobTokenAllowedSANs []string
+	authzDecisionLog        string
+	authzDecisionAudit      bool
 
 	taskWorkerHeartbeatIntervalMs           int64
 	taskWorkerLeaseDurationMs               int64
@@ -74,6 +75,9 @@ func newRuntimeOptions(pathOpts scope.PathsRuntimeOptions, hasPathOpts bool, com
 		opts.authGrpcFieldRule = authOpts.GrpcFieldRule
 		opts.authGrpcEntryPolicy = authOpts.GrpcEntryPolicy
 		opts.authInternalKey = authOpts.InternalKey
+		if len(authOpts.JobTokenAllowedSANs) > 0 {
+			opts.authJobTokenAllowedSANs = append([]string{}, authOpts.JobTokenAllowedSANs...)
+		}
 		opts.authzDecisionLog = authOpts.AuthzDecisionLog
 		opts.authzDecisionAudit = authOpts.AuthzDecisionAudit
 	}
