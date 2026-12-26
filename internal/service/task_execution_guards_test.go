@@ -289,18 +289,19 @@ func TestWatchCancel_QueryFailureIsNotCancelled(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("expected throttled warn on query failure")
 	}
+	// Logging happens inside the checker, before watchCancel evaluates the result.
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("watchCancel did not stop")
+	}
 	select {
 	case <-cancelled:
 		t.Fatal("query failure must not signal cancelled")
 	case <-cancelCalled:
 		t.Fatal("query failure must not cancel the worker")
 	default:
-	}
-	cancel()
-	select {
-	case <-done:
-	case <-time.After(time.Second):
-		t.Fatal("watchCancel did not stop")
 	}
 	if len(handler.records) == 0 {
 		t.Fatal("expected throttled warn on query failure")
