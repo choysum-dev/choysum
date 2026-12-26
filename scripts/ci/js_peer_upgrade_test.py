@@ -755,6 +755,59 @@ class JsPeerUpgradeTest(unittest.TestCase):
             self.assertEqual(vuesfc["dependencies"]["path-browserify"], "1.0.2")
             self.assertEqual(virtual["dependencies"]["path-browserify"], "1.0.2")
 
+    def test_scan_does_not_lower_higher_existing_pins(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            write_json(
+                root / "modules/web/package.json",
+                {
+                    "peerDependencies": {
+                        "vue": "3.5.38",
+                        "vue-router": "^5.1.0",
+                        "reka-ui": "2.10.4",
+                        "path-browserify": "^1.0.0",
+                    }
+                },
+            )
+            write_json(
+                root / "pkg/jsengine/scripts/vuevirtual/package.json",
+                {
+                    "private": True,
+                    "dependencies": {
+                        "@vue/language-core": "3.3.7",
+                        "path-browserify": "1.0.2",
+                        "typescript": "6.0.3",
+                    },
+                },
+            )
+
+            def fetch_packument(package: str) -> dict:
+                latest = {**SEED_LATEST, "path-browserify": "1.0.1"}[package]
+                return packument(latest, *SEED_LATEST.values(), "1.0.0", "1.0.2")
+
+            def fetch_osv(queries):
+                return [[] for _ in queries]
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            self.assertNotIn("path-browserify", {group.package for group in result.groups})
+            self.assertTrue(
+                any(
+                    "path-browserify: target 1.0.1 is below current pin 1.0.2" in item
+                    for item in result.skipped
+                )
+            )
+
+            def fetch_catchup(package: str) -> dict:
+                latest = {**SEED_LATEST, "path-browserify": "1.0.2"}[package]
+                return packument(latest, *SEED_LATEST.values(), "1.0.0", "1.0.2")
+
+            catchup = mod.scan_upgrades(root, fetch_catchup, fetch_osv)
+            group = {item.package: item for item in catchup.groups}["path-browserify"]
+            self.assertEqual(group.current, "1.0.0")
+            self.assertEqual(group.target, "1.0.2")
+
 
 if __name__ == "__main__":
     unittest.main()

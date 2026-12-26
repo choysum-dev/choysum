@@ -241,6 +241,18 @@ def current_floor(specs: dict[str, str]) -> tuple[str, PeerSpec] | None:
     return module, spec
 
 
+def current_ceiling(specs: dict[str, str]) -> Version | None:
+    parsed: list[Version] = []
+    for raw in specs.values():
+        spec = parse_spec(raw)
+        if spec is None:
+            return None
+        parsed.append(spec.version)
+    if not parsed:
+        return None
+    return max(parsed, key=lambda item: item.as_tuple())
+
+
 def http_json(url: str, payload: dict | None = None, timeout: int = 30):
     data = None if payload is None else json.dumps(payload).encode("utf-8")
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
@@ -595,6 +607,15 @@ def scan_upgrades(
             continue
         target_ver = parse_version(target)
         assert target_ver is not None
+        consumers = dict(peers.get(package) or {})
+        for source, raw in (toolchain.get(package) or {}).items():
+            consumers[f"toolchain:{source}"] = raw
+        highest = current_ceiling(consumers)
+        if highest is not None and target_ver.as_tuple() < highest.as_tuple():
+            skipped.append(
+                f"{package}: target {target} is below current pin {highest}"
+            )
+            continue
         major = target_ver.major != spec.version.major or (
             spec.version.major == 0 and target_ver.minor != spec.version.minor
         )
