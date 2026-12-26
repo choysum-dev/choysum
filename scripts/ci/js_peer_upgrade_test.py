@@ -681,6 +681,80 @@ class JsPeerUpgradeTest(unittest.TestCase):
             self.assertEqual(vuesfc_lock["packages"]["sass"]["version"], "1.102.0")
             self.assertEqual(vuesfc["dependencies"]["@vue/compiler-sfc"], "3.5.38")
 
+    def test_scan_skips_inexact_toolchain_pins(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            write_json(
+                root / "pkg/jsengine/scripts/vuesfc/package.json",
+                {
+                    "private": True,
+                    "dependencies": {
+                        "@vue/compiler-core": "3.5.38",
+                        "@vue/compiler-sfc": "3.5.38",
+                        "path-browserify": "1.0.1",
+                        "sass": "^1.101.0",
+                    },
+                },
+            )
+
+            def fetch_packument(package: str) -> dict:
+                latest = {**SEED_LATEST, "sass": "1.102.0"}[package]
+                return packument(latest, *SEED_LATEST.values(), "1.102.0")
+
+            def fetch_osv(queries):
+                return [[] for _ in queries]
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            self.assertNotIn("sass", {group.package for group in result.groups})
+            self.assertTrue(
+                any("sass: toolchain pins must be exact" in item for item in result.skipped)
+            )
+
+    def test_scan_and_apply_shared_module_and_toolchain_package(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            write_json(
+                root / "modules/web/package.json",
+                {
+                    "peerDependencies": {
+                        "vue": "3.5.38",
+                        "vue-router": "^5.1.0",
+                        "reka-ui": "2.10.4",
+                        "path-browserify": "^1.0.1",
+                    }
+                },
+            )
+
+            def fetch_packument(package: str) -> dict:
+                latest = {**SEED_LATEST, "path-browserify": "1.0.2"}[package]
+                return packument(latest, *SEED_LATEST.values(), "1.0.2")
+
+            def fetch_osv(queries):
+                return [[] for _ in queries]
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            group = {item.package: item for item in result.groups}["path-browserify"]
+            self.assertEqual(group.modules, ["web"])
+            self.assertEqual(group.toolchain, ["vuesfc", "vuevirtual"])
+            self.assertIn("modules/web/package.json", group.files)
+            self.assertIn("pkg/jsengine/scripts/vuesfc/package.json", group.files)
+            self.assertIn("pkg/jsengine/scripts/vuevirtual/package.json", group.files)
+            mod.apply_group(root, group, run_generate=False)
+            web = json.loads((root / "modules/web/package.json").read_text(encoding="utf-8"))
+            vuesfc = json.loads(
+                (root / "pkg/jsengine/scripts/vuesfc/package.json").read_text(encoding="utf-8")
+            )
+            virtual = json.loads(
+                (root / "pkg/jsengine/scripts/vuevirtual/package.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(web["peerDependencies"]["path-browserify"], "^1.0.2")
+            self.assertEqual(vuesfc["dependencies"]["path-browserify"], "1.0.2")
+            self.assertEqual(virtual["dependencies"]["path-browserify"], "1.0.2")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -513,7 +513,18 @@ def scan_upgrades(
     packages = sorted(set(peers) | set(toolchain))
     for package in packages:
         specs = dict(peers.get(package) or {})
-        for source, raw in (toolchain.get(package) or {}).items():
+        tool_pins = toolchain.get(package) or {}
+        inexact = {
+            source: raw
+            for source, raw in tool_pins.items()
+            if parse_version(raw) is None
+        }
+        if inexact:
+            skipped.append(
+                f"{package}: toolchain pins must be exact major.minor.patch {inexact}"
+            )
+            continue
+        for source, raw in tool_pins.items():
             specs[f"toolchain:{source}"] = raw
         floor = current_floor(specs)
         if floor is None:
