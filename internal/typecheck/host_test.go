@@ -16,7 +16,7 @@ func TestNewTypecheckFS_EsmShDiskRewrite(t *testing.T) {
 	mustWrite(t, esmFile, `declare module 'https://esm.sh/vue@3.5.35/dist/vue.d.mts' { export const x: number; }`+"\n")
 
 	fs := newTypecheckFS(nil)
-	got, ok := fs.ReadFile(filepath.ToSlash(esmFile))
+	got, ok := fs.ReadFile(rootedFilePath(esmFile))
 	if !ok {
 		t.Fatal("expected disk read")
 	}
@@ -27,7 +27,7 @@ func TestNewTypecheckFS_EsmShDiskRewrite(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 
-	if content, ok := fs.ReadFile(filepath.ToSlash(filepath.Join(dir, "missing.ts"))); ok || content != "" {
+	if content, ok := fs.ReadFile(rootedFilePath(filepath.Join(dir, "missing.ts"))); ok || content != "" {
 		t.Fatalf("missing file should miss, ok=%v content=%q", ok, content)
 	}
 }
@@ -50,16 +50,15 @@ func TestOverlayReadFile(t *testing.T) {
 		overlayPath: "export const fromOverlay = 2;\n",
 	})
 
-	got, ok := fs.ReadFile(overlayPath)
+	got, ok := fs.ReadFile(rootedFilePath(overlayPath))
 	if !ok || got != "export const fromOverlay = 2;\n" {
 		t.Fatalf("overlay read = %q ok=%v", got, ok)
 	}
-	if !fs.FileExists(overlayPath) {
+	if !fs.FileExists(rootedFilePath(overlayPath)) {
 		t.Fatal("expected overlay FileExists")
 	}
 
-	diskSlash := filepath.ToSlash(diskFile)
-	gotDisk, ok := fs.ReadFile(diskSlash)
+	gotDisk, ok := fs.ReadFile(rootedFilePath(diskFile))
 	if !ok || gotDisk != "export const fromDisk = 1;\n" {
 		t.Fatalf("disk read = %q ok=%v", gotDisk, ok)
 	}

@@ -4,6 +4,7 @@
 package typecheck
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -21,8 +22,11 @@ func TestProgram_ServiceOK(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	host := newHost(modules, newTypecheckFS(nil))
-	program := buildProgram(host, files, opts)
+	host := newHost(newTypecheckFS(nil))
+	program, err := buildProgram(context.Background(), host, files, modules, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
 	diags, err := collectDiagnostics(t.Context(), program)
 	if err != nil {
 		t.Fatal(err)
@@ -44,8 +48,11 @@ func TestProgram_ServiceTypeError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	host := newHost(modules, newTypecheckFS(nil))
-	program := buildProgram(host, files, opts)
+	host := newHost(newTypecheckFS(nil))
+	program, err := buildProgram(context.Background(), host, files, modules, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
 	diags, err := collectDiagnostics(t.Context(), program)
 	if err != nil {
 		t.Fatal(err)
@@ -55,12 +62,34 @@ func TestProgram_ServiceTypeError(t *testing.T) {
 		if d.Category().Name() != "error" {
 			continue
 		}
-		if f := d.File(); f != nil && strings.Contains(filepath.ToSlash(f.FileName()), "bad.ts") {
+		if f := d.File(); f != nil && strings.Contains(filepath.ToSlash(f.FileName().AsString()), "bad.ts") {
 			found = true
 			break
 		}
 	}
 	if !found {
 		t.Fatalf("expected error on bad.ts, got %d diagnostics", len(diags))
+	}
+}
+
+func TestBuildProgram_NormalizesCurrentDir(t *testing.T) {
+	repo, modules := fixtureRoots(t, "service_ok")
+	opts, err := BuildCompilerOptions(modules, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := CollectRootFiles(t.Context(), modules, "demo", ScopeService)
+	if err != nil {
+		t.Fatal(err)
+	}
+	host := newHost(newTypecheckFS(nil))
+	for _, currentDir := range []string{"", ".", "modules"} {
+		program, err := buildProgram(context.Background(), host, files, currentDir, opts)
+		if err != nil {
+			t.Fatalf("currentDir %q: %v", currentDir, err)
+		}
+		if program == nil {
+			t.Fatalf("currentDir %q: nil program", currentDir)
+		}
 	}
 }

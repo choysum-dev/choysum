@@ -31,10 +31,11 @@ func ParseTSTree(ctx context.Context, path string, content string) (*AstTree, er
 		normalized = tspath.NormalizePath(absPath)
 	}
 
-	scriptKind := tscore.GetScriptKindFromFileName(normalized)
+	rooted := tspath.RootedFilePathFromAbsolute(normalized)
+	scriptKind := tscore.GetScriptKindFromFileName(rooted)
 	source := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
-		FileName: normalized,
-		Path:     tspath.ToPath(normalized, "", true),
+		FileName: rooted,
+		PathKey:  tspath.CaseSensitive.PathKey(rooted.AsPath()),
 	}, content, scriptKind)
 
 	return source, nil
@@ -238,10 +239,11 @@ func (p *TsParser) parseTSGoImportExportCtx() (*tsgoImportExportCtx, error) {
 		normalized = tspath.NormalizePath(absPath)
 	}
 
-	scriptKind := tscore.GetScriptKindFromFileName(normalized)
+	rooted := tspath.RootedFilePathFromAbsolute(normalized)
+	scriptKind := tscore.GetScriptKindFromFileName(rooted)
 	source := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
-		FileName: normalized,
-		Path:     tspath.ToPath(normalized, "", true),
+		FileName: rooted,
+		PathKey:  tspath.CaseSensitive.PathKey(rooted.AsPath()),
 	}, p.Content, scriptKind)
 	if tsgoAfterParseSourceHookFn != nil {
 		tsgoAfterParseSourceHookFn(source)

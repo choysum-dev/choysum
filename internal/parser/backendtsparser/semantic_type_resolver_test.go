@@ -20,6 +20,7 @@ import (
 	"github.com/buke/typescript-go-internal/v7/pkg/bundled"
 	"github.com/buke/typescript-go-internal/v7/pkg/checker"
 	"github.com/buke/typescript-go-internal/v7/pkg/compiler"
+	"github.com/buke/typescript-go-internal/v7/pkg/tspath"
 	"github.com/choysum-dev/choysum/internal/parser"
 	"github.com/choysum-dev/choysum/pkg/meta"
 )
@@ -680,15 +681,29 @@ export default class Demo {
 		}
 	})
 
+	t.Run("new program error path", func(t *testing.T) {
+		prev := semanticNewProgram
+		semanticNewProgram = func(context.Context, compiler.ProgramOptions) (*compiler.Program, error) {
+			return nil, errors.New("program failed")
+		}
+		defer func() { semanticNewProgram = prev }()
+
+		_, _, err := buildSemanticProgram("/virtual/program-fail.ts", "export class X {}")
+		if err == nil || err.Error() != "program failed" {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	})
+
 	t.Run("relative path currentDir fallback and overlay miss", func(t *testing.T) {
 		fs := newSemanticOverlayFS("model.ts", "export const x = 1")
-		if !fs.FileExists("model.ts") {
+		abs := absoluteSemanticPath("model.ts")
+		if !fs.FileExists(tspath.RootedFilePathFromAbsolute(abs)) {
 			t.Fatal("expected overlay file")
 		}
-		if _, ok := fs.ReadFile("/definitely-missing-choysum-semantic-file"); ok {
+		if _, ok := fs.ReadFile(tspath.RootedFilePathFromAbsolute("/definitely-missing-choysum-semantic-file")); ok {
 			t.Fatal("unexpected hit for missing file")
 		}
-		// Bare relative paths exercise filepath.Dir → "." → "/" currentDir fallback.
+		// Bare relative paths are absolutized before Program construction.
 		_, _, _ = buildSemanticProgram("model.ts", `
 export default class Demo {
   public static async Ping(): Promise<boolean> { return true }
@@ -1053,7 +1068,7 @@ func TestMapCheckerTypeToProto_NilSafe(t *testing.T) {
 func TestSemanticOverlayRejectsEmptyPathMatch(t *testing.T) {
 	fs := newSemanticOverlayFS("   ", "secret")
 	// Empty/blank source paths must not become a catch-all overlay match.
-	if got, ok := fs.ReadFile("/virtual/modules/demo/service/x.ts"); ok && got == "secret" {
+	if got, ok := fs.ReadFile(tspath.RootedFilePathFromAbsolute("/virtual/modules/demo/service/x.ts")); ok && got == "secret" {
 		t.Fatal("empty overlay path must not serve overlay content for other lookups")
 	}
 }
@@ -1082,7 +1097,7 @@ func TestSemanticOverlayUsesAbsPathAndOSFallback(t *testing.T) {
 		t.Fatalf("write: %v", err)
 	}
 	fs := newSemanticOverlayFS(path, "export const overlay = 1\n")
-	got, ok := fs.ReadFile(path)
+	got, ok := fs.ReadFile(tspath.RootedFilePathFromAbsolute(filepath.ToSlash(path)))
 	if !ok || got != "export const overlay = 1\n" {
 		t.Fatalf("overlay read got %q ok=%v", got, ok)
 	}
@@ -1090,11 +1105,11 @@ func TestSemanticOverlayUsesAbsPathAndOSFallback(t *testing.T) {
 	if err := os.WriteFile(other, []byte("export const other = 2\n"), 0o644); err != nil {
 		t.Fatalf("write other: %v", err)
 	}
-	got, ok = fs.ReadFile(other)
+	got, ok = fs.ReadFile(tspath.RootedFilePathFromAbsolute(filepath.ToSlash(other)))
 	if !ok || got != "export const other = 2\n" {
 		t.Fatalf("os fallback got %q ok=%v", got, ok)
 	}
-	if !fs.FileExists(other) {
+	if !fs.FileExists(tspath.RootedFilePathFromAbsolute(filepath.ToSlash(other))) {
 		t.Fatal("expected other to exist via os fallback")
 	}
 }

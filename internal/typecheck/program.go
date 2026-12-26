@@ -5,22 +5,34 @@ package typecheck
 
 import (
 	"context"
+	"path/filepath"
 
 	"github.com/buke/typescript-go-internal/v7/pkg/ast"
 	"github.com/buke/typescript-go-internal/v7/pkg/compiler"
 	"github.com/buke/typescript-go-internal/v7/pkg/core"
 	"github.com/buke/typescript-go-internal/v7/pkg/tsoptions"
+	"github.com/buke/typescript-go-internal/v7/pkg/tspath"
 )
 
-func buildProgram(host compiler.CompilerHost, fileNames []string, opts *core.CompilerOptions) *compiler.Program {
-	return compiler.NewProgram(compiler.ProgramOptions{
-		Host: host,
-		Config: &tsoptions.ParsedCommandLine{
-			ParsedConfig: &core.ParsedOptions{
-				FileNames:       fileNames,
-				CompilerOptions: opts,
-			},
-		},
+func buildProgram(ctx context.Context, host compiler.CompilerHost, fileNames []string, currentDir string, opts *core.CompilerOptions) (*compiler.Program, error) {
+	rooted := make([]tspath.RootedFilePath, 0, len(fileNames))
+	for _, name := range fileNames {
+		rooted = append(rooted, rootedFilePath(name))
+	}
+	currentDir = filepath.ToSlash(filepath.Clean(currentDir))
+	if currentDir == "" || currentDir == "." {
+		currentDir = "/"
+	}
+	if !filepath.IsAbs(currentDir) {
+		if abs, err := filepath.Abs(currentDir); err == nil {
+			currentDir = filepath.ToSlash(abs)
+		}
+	}
+	base := tspath.RootedDirectoryPathFromAbsolute(currentDir)
+	config := tsoptions.NewParsedCommandLine(opts, rooted, nil, base, host.FS().CaseSensitivity())
+	return compiler.NewProgram(ctx, compiler.ProgramOptions{
+		Host:           host,
+		Config:         config,
 		SingleThreaded: core.TSTrue,
 	})
 }

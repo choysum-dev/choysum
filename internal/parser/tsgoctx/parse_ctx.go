@@ -60,14 +60,15 @@ func ParseWithKind(pathAlias map[string]string, path string, content string, for
 		normalized = tspath.NormalizePath(absPath)
 	}
 
-	scriptKind := tscore.GetScriptKindFromFileName(normalized)
+	rooted := tspath.RootedFilePathFromAbsolute(normalized)
+	scriptKind := tscore.GetScriptKindFromFileName(rooted)
 	if useForcedScriptKind {
 		scriptKind = forcedScriptKind
 	}
 
 	source := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
-		FileName: normalized,
-		Path:     tspath.ToPath(normalized, "", true),
+		FileName: rooted,
+		PathKey:  tspath.CaseSensitive.PathKey(rooted.AsPath()),
 	}, content, scriptKind)
 
 	ctx := &ParseCtx{

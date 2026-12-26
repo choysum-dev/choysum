@@ -510,9 +510,10 @@ const ignored = helper({ title: 'Ignored' })
 func newUIParseCtxForTest(t *testing.T, source string) *uiParseCtx {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "sample.ts")
+	rooted := tspath.RootedFilePathFromAbsolute(path)
 	sourceFile := tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
-		FileName: path,
-		Path:     tspath.ToPath(path, "", true),
+		FileName: rooted,
+		PathKey:  tspath.CaseSensitive.PathKey(rooted.AsPath()),
 	}, source, tscore.ScriptKindTS)
 	return &uiParseCtx{
 		sourcePath: path,

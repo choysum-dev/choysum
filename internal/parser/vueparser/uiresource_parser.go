@@ -25,9 +25,10 @@ var uiResourceAbsPathFn = func(path string) (string, error) {
 }
 
 var uiResourceParseSourceFileFn = func(fileName string, source string, scriptKind tscore.ScriptKind) *tsast.SourceFile {
+	rooted := tspath.RootedFilePathFromAbsolute(fileName)
 	return tsparser.ParseSourceFile(tsast.SourceFileParseOptions{
-		FileName: fileName,
-		Path:     tspath.ToPath(fileName, "", true),
+		FileName: rooted,
+		PathKey:  tspath.CaseSensitive.PathKey(rooted.AsPath()),
 	}, source, scriptKind)
 }
 
@@ -77,7 +78,7 @@ func collectUiResourceDecls(sourcePath string, source string) ([]*parser.UiResou
 		normalized = tspath.NormalizePath(absPath)
 	}
 
-	scriptKind := tscore.GetScriptKindFromFileName(normalized)
+	scriptKind := tscore.GetScriptKindFromFileName(tspath.RootedFilePathFromAbsolute(normalized))
 	if strings.EqualFold(filepath.Ext(normalized), ".vue") {
 		scriptKind = tscore.ScriptKindTS
 	}

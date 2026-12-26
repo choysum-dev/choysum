@@ -14,12 +14,13 @@ import (
 
 	tsast "github.com/buke/typescript-go-internal/v7/pkg/ast"
 	tscore "github.com/buke/typescript-go-internal/v7/pkg/core"
+	tspath "github.com/buke/typescript-go-internal/v7/pkg/tspath"
 
 	logutil "github.com/choysum-dev/choysum/internal/logger"
 )
 
 func typeFetchSourceClearImportTypeLiteral(content string) *tsast.SourceFile {
-	sf := defaultTypeFetchParseSourceFile(tsast.SourceFileParseOptions{FileName: "/virtual/type.d.ts"}, content, tscore.ScriptKindTS)
+	sf := defaultTypeFetchParseSourceFile(tsast.SourceFileParseOptions{FileName: tspath.RootedFilePathFromAbsolute("/virtual/type.d.ts")}, content, tscore.ScriptKindTS)
 	var visit func(*tsast.Node)
 	visit = func(node *tsast.Node) {
 		if node == nil {

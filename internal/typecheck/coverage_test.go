@@ -524,7 +524,10 @@ func TestCollectDiagnostics_CancelPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	program := buildProgram(newHost(modules, newTypecheckFS(nil)), files, opts)
+	program, err := buildProgram(context.Background(), newHost(newTypecheckFS(nil)), files, modules, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	orig := runProgramDiagnostics
 	t.Cleanup(func() { runProgramDiagnostics = orig })
@@ -675,7 +678,7 @@ func TestBuildCompilerOptions_BaseURLAndErrors(t *testing.T) {
 	if !ok || abs[0] != "/abs/*" {
 		t.Fatalf("abs = %v", abs)
 	}
-	if opts.PathsBasePath != filepath.ToSlash(filepath.Join(modules, "lib")) {
+	if opts.PathsBasePath.AsString() != filepath.ToSlash(filepath.Join(modules, "lib")) {
 		t.Fatalf("PathsBasePath = %q", opts.PathsBasePath)
 	}
 
@@ -707,8 +710,25 @@ func TestBuildCompilerOptions_AbsBaseURL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if opts.PathsBasePath != filepath.ToSlash(base) {
+	if opts.PathsBasePath.AsString() != filepath.ToSlash(base) {
 		t.Fatalf("PathsBasePath = %q want %q", opts.PathsBasePath, base)
+	}
+}
+
+func TestRootedTypeRoots(t *testing.T) {
+	if got := rootedTypeRoots(nil); got != nil {
+		t.Fatalf("nil = %v", got)
+	}
+	if got := rootedTypeRoots([]string{}); got != nil {
+		t.Fatalf("empty = %v", got)
+	}
+	dir := t.TempDir()
+	got := rootedTypeRoots([]string{"", dir})
+	if len(got) != 1 {
+		t.Fatalf("roots = %v", got)
+	}
+	if got[0].AsString() != filepath.ToSlash(dir) {
+		t.Fatalf("root = %q want %q", got[0].AsString(), filepath.ToSlash(dir))
 	}
 }
 
@@ -802,13 +822,9 @@ func TestHostLookupCaseInsensitive(t *testing.T) {
 	if _, ok := lookupOverlay(map[string]string{"/a.ts": "x"}, "  ", true); ok {
 		t.Fatal("blank lookup must miss")
 	}
-	h := newHost(".", newTypecheckFS(nil))
+	h := newHost(newTypecheckFS(nil))
 	if h == nil {
 		t.Fatal("host")
-	}
-	h = newHost("", newTypecheckFS(nil))
-	if h == nil {
-		t.Fatal("host empty")
 	}
 }
 
@@ -879,7 +895,10 @@ func TestProgram_NilContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	program := buildProgram(newHost(modules, newTypecheckFS(nil)), files, opts)
+	program, err := buildProgram(context.Background(), newHost(newTypecheckFS(nil)), files, modules, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
 	diags, err := collectDiagnostics(nil, program)
 	if err != nil {
 		t.Fatal(err)
@@ -1000,6 +1019,25 @@ func TestCheck_BuildCompilerOptionsError(t *testing.T) {
 		return nil, errors.New("opts boom")
 	}
 	if _, err := Check(t.Context(), Options{ModulesPath: modules, RepoRoot: repo, App: "demo"}); err == nil || !strings.Contains(err.Error(), "opts boom") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestCheck_BuildProgramError(t *testing.T) {
+	repo, modules := fixtureRoots(t, "service_ok")
+	ctx, cancel := context.WithCancel(t.Context())
+	origErr := ctxErr
+	origRead := readFile
+	t.Cleanup(func() {
+		ctxErr = origErr
+		readFile = origRead
+	})
+	ctxErr = func(context.Context) error { return nil }
+	readFile = func(name string) ([]byte, error) {
+		cancel()
+		return origRead(name)
+	}
+	if _, err := Check(ctx, Options{ModulesPath: modules, RepoRoot: repo, App: "demo"}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v", err)
 	}
 }
