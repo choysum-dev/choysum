@@ -1,0 +1,70 @@
+# Weekly module JS peer upgrades. Opens pull requests; does not merge them.
+# Requires repository secret JS_PEER_UPGRADE_TOKEN: a PAT or GitHub App token
+# with contents:write and pull-requests:write that can retrigger pull_request
+# workflows. The default GITHUB_TOKEN cannot.
+name: JS Peer Upgrade
+
+on:
+  schedule:
+    # Tuesday 05:00 Asia/Shanghai
+    - cron: "0 21 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Scan and report without opening pull requests
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: js-peer-upgrade
+  cancel-in-progress: false
+
+jobs:
+  upgrade:
+    name: js-peer-upgrade
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.JS_PEER_UPGRADE_TOKEN || github.token }}
+          persist-credentials: true
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test upgrade scanner
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/js_peer_upgrade_test.py
+          python3 scripts/ci/check_js_dep_alignment.py
+          python3 scripts/ci/refresh_esm_lock.py --check
+
+      - name: Scan and open upgrade pull requests
+        env:
+          GH_TOKEN: ${{ secrets.JS_PEER_UPGRADE_TOKEN || github.token }}
+          JS_PEER_UPGRADE_TOKEN: ${{ secrets.JS_PEER_UPGRADE_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          CHOYSUM_HOME: ${{ github.workspace }}/.choysum
+        run: |
+          set -euo pipefail
+          if [ "${DRY_RUN}" = "true" ]; then
+            python3 scripts/ci/js_peer_upgrade.py --dry-run
+            exit 0
+          fi
+          if [ -z "${JS_PEER_UPGRADE_TOKEN}" ]; then
+            echo "JS_PEER_UPGRADE_TOKEN is required to open pull requests that retrigger pr-gate"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/ci/js_peer_upgrade.py --open-prs

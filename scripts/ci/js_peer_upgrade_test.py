@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+# SPDX-License-Identifier: LGPL-3.0-or-later
+"""Unit tests for js_peer_upgrade.py."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+
+SCRIPT = pathlib.Path(__file__).resolve().parent / "js_peer_upgrade.py"
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+
+def load_mod():
+    spec = importlib.util.spec_from_file_location("js_peer_upgrade", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules["js_peer_upgrade"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def write(path: pathlib.Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def write_json(path: pathlib.Path, data) -> None:
+    write(path, json.dumps(data, indent=2) + "\n")
+
+
+def seed_repo(root: pathlib.Path) -> None:
+    write_json(
+        root / "modules/web/package.json",
+        {"peerDependencies": {"vue": "3.5.38", "vue-router": "^5.1.0", "reka-ui": "2.10.4"}},
+    )
+    write_json(
+        root / "modules/core/package.json",
+        {
+            "peerDependencies": {
+                "vue": "^3.5.38",
+                "vue-router": "^5.1.0",
+                "moment-timezone": "^0.6.2",
+            }
+        },
+    )
+    write_json(
+        root / "modules/base/package.json",
+        {"peerDependencies": {"vue-router": "^5.1.0", "moment-timezone": "^0.6.2"}},
+    )
+    write_json(
+        root / "pkg/jsengine/scripts/vuesfc/package.json",
+        {
+            "private": True,
+            "dependencies": {
+                "@vue/compiler-core": "3.5.38",
+                "@vue/compiler-sfc": "3.5.38",
+            },
+        },
+    )
+    write_json(
+        root / "pkg/jsengine/scripts/vuevirtual/package.json",
+        {
+            "private": True,
+            "dependencies": {"@vue/language-core": "3.3.7", "typescript": "6.0.3"},
+        },
+    )
+    write_json(
+        root / "scripts/typecheck_vue_codegen/package.json",
+        {
+            "private": True,
+            "dependencies": {"@vue/language-core": "3.3.7", "typescript": "6.0.3"},
+        },
+    )
+    write(
+        root / "pkg/jsengine/scripts/choysummount/vue_version.go",
+        'package choysummount\n\nconst VuePackageVersion = "3.5.38"\n',
+    )
+    for rel, deps in (
+        (
+            "pkg/jsengine/scripts/vuesfc",
+            {"@vue/compiler-core": "3.5.38", "@vue/compiler-sfc": "3.5.38"},
+        ),
+        (
+            "pkg/jsengine/scripts/vuevirtual",
+            {"@vue/language-core": "3.3.7", "typescript": "6.0.3"},
+        ),
+    ):
+        packages = {
+            name: {"version": ver, "resolved": f"https://esm.sh/{name}@{ver}"}
+            for name, ver in deps.items()
+        }
+        write_json(root / rel / "esm.lock", {"version": 1, "packages": packages})
+
+
+def packument(latest: str, *versions: str) -> dict:
+    vers = list(versions) or [latest]
+    if latest not in vers:
+        vers.append(latest)
+    return {
+        "dist-tags": {"latest": latest},
+        "versions": {ver: {} for ver in vers},
+    }
+
+
+class JsPeerUpgradeTest(unittest.TestCase):
+    def test_parse_spec_keeps_prefix(self):
+        mod = load_mod()
+        caret = mod.parse_spec("^3.5.38")
+        exact = mod.parse_spec("3.5.38")
+        tilde = mod.parse_spec("~0.6.2")
+        self.assertEqual(caret.prefix, "^")
+        self.assertEqual(str(caret.version), "3.5.38")
+        self.assertTrue(exact.exact)
+        self.assertEqual(tilde.prefix, "~")
+        self.assertIsNone(mod.parse_spec(">=3.5.38"))
+        self.assertIsNone(mod.parse_version("3.5.39-beta.1"))
+        self.assertEqual(
+            mod.osv_fixed_versions(
+                {
+                    "affected": [
+                        {
+                            "package": {"name": "dompurify", "ecosystem": "npm"},
+                            "ranges": [{"events": [{"introduced": "0"}, {"last_affected": "3.4.6"}]}],
+                        }
+                    ]
+                },
+                "dompurify",
+            ),
+            ["3.4.7"],
+        )
+
+    def test_latest_ignores_prerelease_tag(self):
+        mod = load_mod()
+        data = {
+            "dist-tags": {"latest": "3.6.0-beta.1"},
+            "versions": {"3.5.38": {}, "3.5.39": {}, "3.6.0-beta.1": {}},
+        }
+        self.assertEqual(mod.latest_stable(data), "3.5.39")
+
+    def test_groups_shared_package_and_vue_train(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+
+            def fetch_packument(package: str) -> dict:
+                latest = {
+                    "vue": "3.5.39",
+                    "vue-router": "5.1.0",
+                    "reka-ui": "2.10.4",
+                    "moment-timezone": "0.6.3",
+                }[package]
+                return packument(latest, "0.6.2", "2.10.4", "3.5.38", "3.5.39", "5.1.0")
+
+            def fetch_osv(queries):
+                return [[] for _ in queries]
+
+            result = mod.scan_upgrades(root, fetch_packument, fetch_osv)
+            by_pkg = {group.package: group for group in result.groups}
+            self.assertIn("vue", by_pkg)
+            self.assertIn("moment-timezone", by_pkg)
+            self.assertNotIn("vue-router", by_pkg)
+            vue = by_pkg["vue"]
+            self.assertEqual(vue.target, "3.5.39")
+            self.assertIn("modules/web/package.json", vue.files)
+            self.assertIn("pkg/jsengine/scripts/vuesfc/package.json", vue.files)
+            moment = by_pkg["moment-timezone"]
+            self.assertEqual(sorted(moment.modules), ["base", "core"])
+
+    def test_apply_vue_train_and_caret_floor(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            vue = mod.UpgradeGroup(
+                key="vue",
+                package="vue",
+                current="3.5.38",
+                target="3.5.39",
+                major=False,
+                security=False,
+                modules=["core", "web"],
+                generate=[],
+            )
+            moment = mod.UpgradeGroup(
+                key="moment-timezone",
+                package="moment-timezone",
+                current="0.6.2",
+                target="0.6.3",
+                major=False,
+                security=False,
+                modules=["base", "core"],
+            )
+            mod.apply_group(root, vue, run_generate=False)
+            web = json.loads((root / "modules/web/package.json").read_text(encoding="utf-8"))
+            core = json.loads((root / "modules/core/package.json").read_text(encoding="utf-8"))
+            vuesfc = json.loads(
+                (root / "pkg/jsengine/scripts/vuesfc/package.json").read_text(encoding="utf-8")
+            )
+            lock = json.loads(
+                (root / "pkg/jsengine/scripts/vuesfc/esm.lock").read_text(encoding="utf-8")
+            )
+            go_text = (root / "pkg/jsengine/scripts/choysummount/vue_version.go").read_text(
+                encoding="utf-8"
+            )
+            self.assertEqual(web["peerDependencies"]["vue"], "3.5.39")
+            self.assertEqual(core["peerDependencies"]["vue"], "^3.5.39")
+            self.assertEqual(vuesfc["dependencies"]["@vue/compiler-core"], "3.5.39")
+            self.assertEqual(lock["packages"]["@vue/compiler-sfc"]["version"], "3.5.39")
+            self.assertIn('const VuePackageVersion = "3.5.39"', go_text)
+
+            seed_repo(root)
+            mod.apply_group(root, moment, run_generate=False)
+            core = json.loads((root / "modules/core/package.json").read_text(encoding="utf-8"))
+            base = json.loads((root / "modules/base/package.json").read_text(encoding="utf-8"))
+            self.assertEqual(core["peerDependencies"]["moment-timezone"], "^0.6.3")
+            self.assertEqual(base["peerDependencies"]["moment-timezone"], "^0.6.3")
+            web = json.loads((root / "modules/web/package.json").read_text(encoding="utf-8"))
+            self.assertEqual(web["peerDependencies"]["reka-ui"], "2.10.4")
+
+    def test_osv_fix_bumps_and_unfixed_is_reported(self):
+        mod = load_mod()
+        floor = mod.parse_version("3.5.38")
+        target, security, ids, unfixed = mod.choose_target(
+            floor,
+            "3.5.40",
+            ["3.5.38", "3.5.39", "3.5.40"],
+            [{"id": "GHSA-1", "affected": [{"package": {"name": "vue", "ecosystem": "npm"}, "ranges": [{"events": [{"fixed": "3.5.39"}]}]}]}],
+            [],
+            "vue",
+        )
+        self.assertEqual(target, "3.5.40")
+        self.assertTrue(security)
+        self.assertEqual(ids, ["GHSA-1"])
+        self.assertEqual(unfixed, [])
+
+        target, security, ids, unfixed = mod.choose_target(
+            floor,
+            "3.5.38",
+            ["3.5.38"],
+            [{"id": "GHSA-2", "affected": [{"package": {"name": "vue", "ecosystem": "npm"}, "ranges": [{"events": [{"introduced": "0"}]}]}]}],
+            [],
+            "vue",
+        )
+        self.assertIsNone(target)
+        self.assertTrue(security)
+        self.assertEqual(unfixed, ["GHSA-2"])
+
+    def test_major_and_existing_pr_selection(self):
+        mod = load_mod()
+        groups = [
+            mod.UpgradeGroup("vue", "vue", "3.5.38", "4.0.0", True, False, ["web"]),
+            mod.UpgradeGroup(
+                "moment-timezone",
+                "moment-timezone",
+                "0.6.2",
+                "0.6.3",
+                False,
+                True,
+                ["core"],
+            ),
+            mod.UpgradeGroup("pinia", "pinia", "3.0.4", "3.0.5", False, False, ["web"]),
+        ]
+        selected = mod.select_groups(groups, [], limit=1)
+        packages = [group.package for group in selected]
+        self.assertEqual(packages, ["vue", "moment-timezone"])
+        skipped = mod.select_groups(
+            groups,
+            [{"title": "chore(js): bump pinia to 3.0.5", "headRefName": "chore/js-peer-pinia-3.0.5"}],
+            limit=5,
+        )
+        self.assertNotIn("pinia", [group.package for group in skipped])
+
+    def test_dry_run_does_not_write(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            before = (root / "modules/web/package.json").read_text(encoding="utf-8")
+
+            def fake_scan(repo_root, fetch_packument, fetch_osv):
+                return mod.ScanResult(groups=[], skipped=[], unfixed=[])
+
+            original = mod.scan_upgrades
+            mod.scan_upgrades = fake_scan
+            try:
+                code = mod.main(["--repo", str(root), "--dry-run"])
+            finally:
+                mod.scan_upgrades = original
+            self.assertEqual(code, 0)
+            after = (root / "modules/web/package.json").read_text(encoding="utf-8")
+            self.assertEqual(before, after)
+
+
+if __name__ == "__main__":
+    unittest.main()
