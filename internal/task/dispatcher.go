@@ -694,6 +694,7 @@ func (d *Dispatcher) failJob(db *gorm.DB, job *Job, errObj any, result any) {
 		ResultHash:      resultSan.Hash,
 		ResultTruncated: resultSan.Truncated,
 	}); err == nil {
+		d.failModuleOpIfJobFailed(ctx, job, errObj)
 		d.publishModuleOpChanged(job, "task.Dispatcher.failJob")
 	}
 }
@@ -778,6 +779,7 @@ func (d *Dispatcher) markCancelled(db *gorm.DB, job *Job, reason string) {
 		UpdatedAt:   now,
 		ErrorJSON:   errJSON,
 	}); err == nil {
+		d.failModuleOpIfJobFailed(ctx, job, map[string]any{"message": reason})
 		d.publishModuleOpChanged(job, "task.Dispatcher.markCancelled")
 	}
 }

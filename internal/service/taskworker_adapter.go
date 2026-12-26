@@ -112,6 +112,9 @@ func (a taskWorkerAdapter) unaryHandler() grpc.UnaryHandler {
 			ctxMap["triggeredByUserId"] = jobReq.TriggeredByUserId
 			ctxMap["jobId"] = jobReq.JobId
 		}
+		if jobReq != nil {
+			hydrateJobCompanyContext(runtimeScope, jsCtx, jobReq.SchedulerUserId)
+		}
 		if jobReq != nil && strings.TrimSpace(jobReq.SchedulerUserId) != "" &&
 			strings.TrimSpace(jobReq.SchedulerUserId) == systemidentity.LookupSystemUserID(ctx, runtimeScope) {
 			systemidentity.ApplySystemExecutionPolicy(jsCtx)
