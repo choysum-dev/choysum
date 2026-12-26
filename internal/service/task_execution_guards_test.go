@@ -231,6 +231,25 @@ func TestIsCancelRequested_DBGuards(t *testing.T) {
 		}
 	})
 
+	t.Run("canceled context does not warn", func(t *testing.T) {
+		resetCancelCheckWarns()
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			logger: slog.New(handler),
+		}}
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		cancelled, ok := store.isCancelRequested(ctx, "job-canceled-ctx")
+		if cancelled || ok {
+			t.Fatalf("canceled context = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 0 {
+			t.Fatalf("canceled context warn count = %d, want 0", len(handler.records))
+		}
+	})
+
 	t.Run("repeated failures for the same job are throttled", func(t *testing.T) {
 		resetCancelCheckWarns()
 		handler := &capturingSlogHandler{}

@@ -315,6 +315,9 @@ func (s taskExecutionStore) watchCancel(ctx context.Context, jobId string, cance
 // isCancelRequested reads cancel state from task_job. ok=false means the
 // check could not be completed, so the worker keeps running.
 func (s taskExecutionStore) isCancelRequested(ctx context.Context, jobId string) (bool, bool) {
+	if ctx != nil && ctx.Err() != nil {
+		return false, false
+	}
 	jobId = strings.TrimSpace(jobId)
 	db := s.db(ctx)
 	if db == nil {
@@ -331,6 +334,12 @@ func (s taskExecutionStore) isCancelRequested(ctx context.Context, jobId string)
 	}
 	var job task.Job
 	if err := query.Select("status", "cancel_requested_at").Where("id = ?", jobId).Take(&job).Error; err != nil {
+		if ctx != nil && ctx.Err() != nil {
+			return false, false
+		}
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			return false, false
+		}
 		reason := "query_failed"
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			reason = "missing_row"
