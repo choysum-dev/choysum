@@ -7,17 +7,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 
 	"github.com/choysum-dev/choysum/internal/task"
-	grpcclient "github.com/choysum-dev/choysum/pkg/grpc/client"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/rs/xid"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/dynamicpb"
 	"gorm.io/datatypes"
@@ -229,7 +226,7 @@ func (s taskExecutionStore) heartbeat(ctx context.Context, jobId string, leaseOw
 				return
 			}
 			if cancelled != nil {
-				if isCancelled, ok := s.isCancelRequestedViaTask(ctx, jobId); ok && isCancelled {
+				if isCancelled, ok := s.isCancelRequested(ctx, jobId); ok && isCancelled {
 					select {
 					case cancelled <- struct{}{}:
 					default:
@@ -301,79 +298,32 @@ func (s taskExecutionStore) watchCancel(ctx context.Context, jobId string, cance
 	}
 }
 
-func (s taskExecutionStore) isCancelRequestedViaTask(ctx context.Context, jobId string) (bool, bool) {
-	dialer, ok := grpcclient.ServiceDialerFromContext(ctx)
-	if !ok {
+// isCancelRequested reads cancel state from task_job. ok=false means the
+// check could not be completed, so the worker keeps running.
+func (s taskExecutionStore) isCancelRequested(ctx context.Context, jobId string) (bool, bool) {
+	db := s.db(ctx)
+	if db == nil {
 		return false, false
 	}
-	md, err := serviceCodec.methodDescriptor("task.Job.GetJob")
-	if err != nil {
+	jobId = strings.TrimSpace(jobId)
+	if jobId == "" {
 		return false, false
 	}
-
-	reqMsg := serviceCodec.newMessage(md.Input())
-	request := map[string]any{
-		"jobId":  jobId,
-		"fields": []any{"CancelRequestedAt", "Status"},
+	query := db
+	if ctx != nil {
+		query = db.WithContext(ctx)
 	}
-	if err := serviceCodec.mapToMessage(request, reqMsg); err != nil {
+	var job task.Job
+	if err := query.Select("status", "cancel_requested_at").Where("id = ?", jobId).Take(&job).Error; err != nil {
 		return false, false
 	}
-
-	// Attach internal auth header if configured and not in production.
-	opts := s.resolvedRuntimeOptions()
-	key := strings.TrimSpace(opts.authInternalKey)
-	if key != "" && !strings.EqualFold(strings.TrimSpace(opts.serverEnv), "production") {
-		md := metadata.Pairs(internalKeyHeader, key)
-		ctx = metadata.NewOutgoingContext(ctx, md)
+	if job.CancelRequestedAt != nil && !job.CancelRequestedAt.IsZero() {
+		return true, true
 	}
-
-	conn, err := dialer(ctx, "task.Job")
-	if err != nil {
-		return false, false
-	}
-
-	resp := serviceCodec.newMessage(md.Output())
-	if err := conn.Invoke(ctx, "/task.Job/GetJob", reqMsg, resp); err != nil {
-		return false, false
-	}
-
-	out, err := serviceCodec.messageToMap(resp)
-	if err != nil {
-		return false, false
-	}
-	jobMap, _ := out["result"].(map[string]any)
-	if jobMap == nil {
-		return false, true
-	}
-	if v, ok := jobMap["CancelRequestedAt"]; ok {
-		if hasTimestampValue(v) {
-			return true, true
-		}
-	}
-	if statusVal, ok := jobMap["Status"]; ok {
-		if statusStr := strings.TrimSpace(fmt.Sprintf("%v", statusVal)); strings.EqualFold(statusStr, "cancelled") {
-			return true, true
-		}
+	if strings.EqualFold(strings.TrimSpace(job.Status), "cancelled") {
+		return true, true
 	}
 	return false, true
-}
-
-func hasTimestampValue(v any) bool {
-	switch tv := v.(type) {
-	case string:
-		return strings.TrimSpace(tv) != ""
-	case map[string]any:
-		if sec, ok := tv["seconds"]; ok {
-			if n, ok := sec.(float64); ok && n > 0 {
-				return true
-			}
-			if n, ok := sec.(int64); ok && n > 0 {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 func (s taskExecutionStore) finalizeSuccess(ctx context.Context, jobId string, leaseOwner string, result any) {

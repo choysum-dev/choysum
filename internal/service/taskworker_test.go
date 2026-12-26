@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
 	"strings"
 	"testing"
 	"time"
@@ -22,7 +21,6 @@ import (
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/config"
-	grpcclient "github.com/choysum-dev/choysum/pkg/grpc/client"
 	"github.com/choysum-dev/choysum/pkg/grpc/converter"
 	"github.com/choysum-dev/choysum/pkg/grpc/loader"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
@@ -30,10 +28,8 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
-	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/dynamicpb"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -46,10 +42,42 @@ func newTaskExecutionStoreTestDB(t *testing.T) *gorm.DB {
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
 	}
-	if err := db.AutoMigrate(&task.Execution{}); err != nil {
-		t.Fatalf("auto migrate execution: %v", err)
+	if err := db.AutoMigrate(&task.Execution{}, &task.Job{}); err != nil {
+		t.Fatalf("auto migrate execution/job: %v", err)
 	}
 	return db
+}
+
+func insertTaskJob(t *testing.T, db *gorm.DB, job task.Job) {
+	t.Helper()
+	now := time.Now().UTC()
+	if strings.TrimSpace(job.TargetApp) == "" {
+		job.TargetApp = "task"
+	}
+	if strings.TrimSpace(job.FullMethod) == "" {
+		job.FullMethod = "task.WorkerEcho/Run"
+	}
+	if strings.TrimSpace(job.SchedulerUserId) == "" {
+		job.SchedulerUserId = "scheduler-1"
+	}
+	if strings.TrimSpace(job.TriggeredByUserId) == "" {
+		job.TriggeredByUserId = "user-1"
+	}
+	if strings.TrimSpace(job.Status) == "" {
+		job.Status = "dispatching"
+	}
+	if job.RunAfter.IsZero() {
+		job.RunAfter = now
+	}
+	if job.CreatedAt.IsZero() {
+		job.CreatedAt = now
+	}
+	if job.UpdatedAt.IsZero() {
+		job.UpdatedAt = now
+	}
+	if err := db.Create(&job).Error; err != nil {
+		t.Fatalf("insert task job: %v", err)
+	}
 }
 
 type taskWorkerTestScope struct {
@@ -202,23 +230,6 @@ func TestTaskWorkerHelperFunctions(t *testing.T) {
 	ownerB := leaseOwner("job-1")
 	if ownerA == "" || ownerB == "" || ownerA == ownerB {
 		t.Fatalf("expected leaseOwner to generate distinct non-empty ids, got %q and %q", ownerA, ownerB)
-	}
-
-	for _, testCase := range []struct {
-		name string
-		in   any
-		want bool
-	}{
-		{name: "string", in: "2024-01-02T03:04:05Z", want: true},
-		{name: "blank string", in: "   ", want: false},
-		{name: "float seconds", in: map[string]any{"seconds": float64(1)}, want: true},
-		{name: "int seconds", in: map[string]any{"seconds": int64(2)}, want: true},
-		{name: "zero seconds", in: map[string]any{"seconds": float64(0)}, want: false},
-		{name: "other", in: 123, want: false},
-	} {
-		if got := hasTimestampValue(testCase.in); got != testCase.want {
-			t.Fatalf("hasTimestampValue(%s) = %v, want %v", testCase.name, got, testCase.want)
-		}
 	}
 }
 
@@ -581,17 +592,17 @@ func TestEnsureInternalIdentityAndCancelRequestedShortPaths(t *testing.T) {
 	}
 
 	store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{cfg: &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()}}}
-	if cancelled, ok := store.isCancelRequestedViaTask(context.Background(), "job-1"); cancelled || ok {
-		t.Fatalf("expected missing dialer to return false,false, got %v,%v", cancelled, ok)
+	if cancelled, ok := store.isCancelRequested(context.Background(), "job-1"); cancelled || ok {
+		t.Fatalf("expected missing db to return false,false, got %v,%v", cancelled, ok)
 	}
 
-	ctxWithDialer := auth.ContextWithIdentity(context.Background(), existing)
-	ctxWithDialer = metadata.NewIncomingContext(ctxWithDialer, metadata.Pairs("x-test", "v"))
-	ctxWithDialer = grpcclient.ContextWithServiceDialer(ctxWithDialer, func(context.Context, string) (*grpc.ClientConn, error) {
-		return nil, errors.New("dial failed")
-	})
-	if cancelled, ok := store.isCancelRequestedViaTask(ctxWithDialer, "job-1"); cancelled || ok {
-		t.Fatalf("expected dial failure path to return false,false, got %v,%v", cancelled, ok)
+	db := newTaskExecutionStoreTestDB(t)
+	store = taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+		cfg: &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()},
+		db:  db,
+	}}
+	if cancelled, ok := store.isCancelRequested(context.Background(), "job-missing"); cancelled || ok {
+		t.Fatalf("expected missing job to return false,false, got %v,%v", cancelled, ok)
 	}
 }
 
@@ -794,22 +805,9 @@ func TestTaskExecutionStoreHeartbeatLeaseLostCancels(t *testing.T) {
 }
 
 func TestTaskExecutionStoreHeartbeatCancelsWhenTaskRequestsCancel(t *testing.T) {
-	registerTaskCancelProto(t, taskCancelGetJobProto)
-	md, err := loader.Global().GetMethodDescriptor("task.Job.GetJob")
-	if err != nil {
-		t.Fatalf("GetMethodDescriptor(task.Job.GetJob) error = %v", err)
-	}
-
-	dsn := "file:task_worker_heartbeat_cancelled?mode=memory&cache=shared"
-	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
-	if err != nil {
-		t.Fatalf("open sqlite: %v", err)
-	}
-	if err := db.AutoMigrate(&task.Execution{}); err != nil {
-		t.Fatalf("auto migrate: %v", err)
-	}
-
+	db := newTaskExecutionStoreTestDB(t)
 	now := time.Now().UTC()
+	insertTaskJob(t, db, task.Job{Id: "job-cancelled", Status: "dispatching", CancelRequestedAt: &now})
 	exec := task.Execution{
 		JobId:       "job-cancelled",
 		Status:      "running",
@@ -826,65 +824,9 @@ func TestTaskExecutionStoreHeartbeatCancelsWhenTaskRequestsCancel(t *testing.T) 
 		t.Fatalf("insert execution: %v", err)
 	}
 
-	lis := bufconn.Listen(1024 * 1024)
-	server := grpc.NewServer()
-	var seenMD metadata.MD
-	serviceDesc := &grpc.ServiceDesc{
-		ServiceName: "task.Job",
-		HandlerType: (*interface{})(nil),
-		Methods: []grpc.MethodDesc{{
-			MethodName: "GetJob",
-			Handler: func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
-				if mdIn, ok := metadata.FromIncomingContext(ctx); ok {
-					seenMD = mdIn
-				}
-				reqMsg := dynamicpb.NewMessage(md.Input())
-				if err := dec(reqMsg); err != nil {
-					return nil, err
-				}
-				respMsg := dynamicpb.NewMessage(md.Output())
-				if err := fillGetJobResult(respMsg, map[string]any{
-					"CancelRequestedAt": now.Format(time.RFC3339),
-					"Status":            "running",
-				}); err != nil {
-					return nil, err
-				}
-				return respMsg, nil
-			},
-		}},
-	}
-	server.RegisterService(serviceDesc, nil)
-	go func() { _ = server.Serve(lis) }()
-	t.Cleanup(server.Stop)
-
-	var conn *grpc.ClientConn
-	dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
-		if serviceName != "task.Job" {
-			t.Fatalf("serviceName = %q, want task.Job", serviceName)
-		}
-		if conn != nil {
-			return conn, nil
-		}
-		c, err := grpc.DialContext(ctx, "bufnet", grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
-			return lis.Dial()
-		}), grpc.WithTransportCredentials(insecure.NewCredentials()))
-		if err != nil {
-			return nil, err
-		}
-		conn = c
-		return conn, nil
-	}
-	t.Cleanup(func() {
-		if conn != nil {
-			_ = conn.Close()
-		}
-	})
-
 	runtimeScope := &taskWorkerTestScope{
-		ctx: grpcclient.ContextWithServiceDialer(context.Background(), dialer),
+		ctx: context.Background(),
 		cfg: &config.Config{
-			Auth:   &config.AuthConfig{InternalKey: "secret"},
-			Server: &config.ServerConfig{Environment: "development"},
 			Task: &config.TaskConfig{Worker: &config.TaskWorkerConfig{
 				HeartbeatIntervalMs: 5,
 				LeaseDurationMs:     20,
@@ -922,11 +864,8 @@ func TestTaskExecutionStoreHeartbeatCancelsWhenTaskRequestsCancel(t *testing.T) 
 	}
 	select {
 	case <-leaseLost:
-		t.Fatalf("did not expect lease lost when cancellation is detected via task service")
+		t.Fatalf("did not expect lease lost when cancellation is detected on task_job")
 	default:
-	}
-	if got := seenMD.Get(internalKeyHeader); len(got) != 1 || got[0] != "secret" {
-		t.Fatalf("internal auth metadata = %#v", got)
 	}
 }
 
@@ -1639,63 +1578,12 @@ message WorkerEchoRunResp { string result = 1; }
 		}
 	})
 
-	t.Run("internal caller cancels before invoke when task service reports cancelled", func(t *testing.T) {
-		registerTaskCancelProto(t, taskCancelGetJobProto)
-		md, err := loader.Global().GetMethodDescriptor("task.Job.GetJob")
-		if err != nil {
-			t.Fatalf("GetMethodDescriptor(task.Job.GetJob) error = %v", err)
-		}
-
-		lis := bufconn.Listen(1024 * 1024)
-		server := grpc.NewServer()
-		serviceDesc := &grpc.ServiceDesc{
-			ServiceName: "task.Job",
-			HandlerType: (*interface{})(nil),
-			Methods: []grpc.MethodDesc{{
-				MethodName: "GetJob",
-				Handler: func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
-					reqMsg := dynamicpb.NewMessage(md.Input())
-					if err := dec(reqMsg); err != nil {
-						return nil, err
-					}
-					respMsg := dynamicpb.NewMessage(md.Output())
-					if err := fillGetJobResult(respMsg, map[string]any{"Status": "cancelled"}); err != nil {
-						return nil, err
-					}
-					return respMsg, nil
-				},
-			}},
-		}
-		server.RegisterService(serviceDesc, nil)
-		go func() { _ = server.Serve(lis) }()
-		t.Cleanup(server.Stop)
-
-		var conn *grpc.ClientConn
-		dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
-			if serviceName != "task.Job" {
-				t.Fatalf("serviceName = %q, want task.Job", serviceName)
-			}
-			if conn != nil {
-				return conn, nil
-			}
-			c, err := grpc.DialContext(ctx, "bufnet", grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
-				return lis.Dial()
-			}), grpc.WithTransportCredentials(insecure.NewCredentials()))
-			if err != nil {
-				return nil, err
-			}
-			conn = c
-			return conn, nil
-		}
-		t.Cleanup(func() {
-			if conn != nil {
-				_ = conn.Close()
-			}
-		})
-
+	t.Run("internal caller cancels before invoke when task_job is cancelled", func(t *testing.T) {
 		cfg := &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()}
 		cfg.Auth.InternalKey = "secret"
-		runtimeScope := &taskWorkerTestScope{ctx: grpcclient.ContextWithServiceDialer(context.Background(), dialer), cfg: cfg, db: newTaskExecutionStoreTestDB(t)}
+		db := newTaskExecutionStoreTestDB(t)
+		insertTaskJob(t, db, task.Job{Id: "job-cancel-before-invoke", Status: "cancelled"})
+		runtimeScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: db}
 		svc := &ApplicationService{name: "task", runtimeScope: runtimeScope}
 		ctx := metadata.NewIncomingContext(runtimeScope.ctx, metadata.Pairs(internalKeyHeader, "secret"))
 
@@ -1776,125 +1664,46 @@ message WorkerEchoRetryRunResp { string result = 1; }
 	})
 }
 
-func TestIsCancelRequestedViaTaskResponsePaths(t *testing.T) {
-	registerTaskCancelProto(t, taskCancelGetJobProto)
-	md, err := loader.Global().GetMethodDescriptor("task.Job.GetJob")
-	if err != nil {
-		t.Fatalf("GetMethodDescriptor(task.Job.GetJob) error = %v", err)
-	}
+func TestIsCancelRequestedFromTaskJob(t *testing.T) {
+	db := newTaskExecutionStoreTestDB(t)
+	store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{ctx: context.Background(), db: db}}
+	now := time.Now().UTC()
 
-	newCancelCheckStore := func(t *testing.T, envName string, response map[string]any, invokeErr error) (taskExecutionStore, context.Context, *metadata.MD) {
-		t.Helper()
-
-		lis := bufconn.Listen(1024 * 1024)
-		server := grpc.NewServer()
-		var seenMD metadata.MD
-		serviceDesc := &grpc.ServiceDesc{
-			ServiceName: "task.Job",
-			HandlerType: (*interface{})(nil),
-			Methods: []grpc.MethodDesc{{
-				MethodName: "GetJob",
-				Handler: func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
-					if mdIn, ok := metadata.FromIncomingContext(ctx); ok {
-						seenMD = mdIn
-					}
-					reqMsg := dynamicpb.NewMessage(md.Input())
-					if err := dec(reqMsg); err != nil {
-						return nil, err
-					}
-					if invokeErr != nil {
-						return nil, invokeErr
-					}
-					respMsg := dynamicpb.NewMessage(md.Output())
-					if err := converter.MapToMessage(response, respMsg); err != nil {
-						return nil, err
-					}
-					return respMsg, nil
-				},
-			}},
-		}
-		server.RegisterService(serviceDesc, nil)
-		go func() { _ = server.Serve(lis) }()
-		t.Cleanup(server.Stop)
-
-		var conn *grpc.ClientConn
-		dialer := func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
-			if serviceName != "task.Job" {
-				t.Fatalf("serviceName = %q, want task.Job", serviceName)
-			}
-			if conn != nil {
-				return conn, nil
-			}
-			c, err := grpc.DialContext(ctx, "bufnet", grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
-				return lis.Dial()
-			}), grpc.WithTransportCredentials(insecure.NewCredentials()))
-			if err != nil {
-				return nil, err
-			}
-			conn = c
-			return conn, nil
-		}
-		t.Cleanup(func() {
-			if conn != nil {
-				_ = conn.Close()
-			}
-		})
-
-		runtimeScope := &taskWorkerTestScope{
-			ctx: grpcclient.ContextWithServiceDialer(context.Background(), dialer),
-			cfg: &config.Config{
-				Auth:   &config.AuthConfig{InternalKey: "secret"},
-				Server: &config.ServerConfig{Environment: envName},
-			},
-		}
-		return taskExecutionStore{runtimeScope: runtimeScope}, runtimeScope.ctx, &seenMD
-	}
-
-	t.Run("cancelled status returns true true without internal header in production", func(t *testing.T) {
-		store, ctx, seenMD := newCancelCheckStore(t, "production", map[string]any{
-			"result": map[string]any{"Status": "cancelled"},
-		}, nil)
-
-		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-status-cancelled")
+	t.Run("cancelled status returns true true", func(t *testing.T) {
+		insertTaskJob(t, db, task.Job{Id: "job-status-cancelled", Status: "cancelled"})
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-status-cancelled")
 		if !ok || !cancelled {
 			t.Fatalf("expected cancelled status to return true,true, got %v,%v", cancelled, ok)
 		}
-		if got := seenMD.Get(internalKeyHeader); len(got) != 0 {
-			t.Fatalf("did not expect internal auth metadata in production, got %#v", got)
-		}
 	})
 
-	t.Run("cancel requested timestamp returns true true and injects internal header outside production", func(t *testing.T) {
-		store, ctx, seenMD := newCancelCheckStore(t, "development", map[string]any{
-			"result": map[string]any{"CancelRequestedAt": time.Now().UTC().Format(time.RFC3339)},
-		}, nil)
-
-		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-cancel-requested-at")
+	t.Run("cancel requested timestamp returns true true", func(t *testing.T) {
+		insertTaskJob(t, db, task.Job{Id: "job-cancel-requested-at", Status: "dispatching", CancelRequestedAt: &now})
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-cancel-requested-at")
 		if !ok || !cancelled {
 			t.Fatalf("expected CancelRequestedAt to return true,true, got %v,%v", cancelled, ok)
 		}
-		if got := seenMD.Get(internalKeyHeader); len(got) != 1 || got[0] != "secret" {
-			t.Fatalf("expected internal auth metadata in development, got %#v", got)
-		}
 	})
 
-	t.Run("invoke error returns false false", func(t *testing.T) {
-		store, ctx, _ := newCancelCheckStore(t, "development", nil, status.Error(codes.NotFound, "missing"))
-
-		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-invoke-error")
+	t.Run("missing job returns false false", func(t *testing.T) {
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-missing")
 		if cancelled || ok {
-			t.Fatalf("expected invoke error to return false,false, got %v,%v", cancelled, ok)
+			t.Fatalf("expected missing job to return false,false, got %v,%v", cancelled, ok)
 		}
 	})
 
-	t.Run("response without cancellation markers returns false true", func(t *testing.T) {
-		store, ctx, _ := newCancelCheckStore(t, "development", map[string]any{
-			"result": map[string]any{},
-		}, nil)
-
-		cancelled, ok := store.isCancelRequestedViaTask(ctx, "job-not-cancelled")
+	t.Run("running job without cancellation markers returns false true", func(t *testing.T) {
+		insertTaskJob(t, db, task.Job{Id: "job-not-cancelled", Status: "dispatching"})
+		cancelled, ok := store.isCancelRequested(context.Background(), "job-not-cancelled")
 		if cancelled || !ok {
 			t.Fatalf("expected no cancellation markers to return false,true, got %v,%v", cancelled, ok)
+		}
+	})
+
+	t.Run("blank job id returns false false", func(t *testing.T) {
+		cancelled, ok := store.isCancelRequested(context.Background(), "  ")
+		if cancelled || ok {
+			t.Fatalf("expected blank job id to return false,false, got %v,%v", cancelled, ok)
 		}
 	})
 }

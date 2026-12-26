@@ -146,10 +146,10 @@ func (a taskWorkerAdapter) unaryHandler() grpc.UnaryHandler {
 		cancelled := make(chan struct{}, 1)
 		leaseLost := make(chan struct{}, 1)
 		go execStore.heartbeat(ctxExec, jobReq.JobId, jobOwner, headbeatStop, cancelled, cancel, leaseLost)
-		go execStore.watchCancel(ctxExec, jobReq.JobId, cancelled, cancel, execStore.isCancelRequestedViaTask)
+		go execStore.watchCancel(ctxExec, jobReq.JobId, cancelled, cancel, execStore.isCancelRequested)
 		defer close(headbeatStop)
 
-		if cancelled, ok := execStore.isCancelRequestedViaTask(ctxExec, jobReq.JobId); ok && cancelled {
+		if cancelled, ok := execStore.isCancelRequested(ctxExec, jobReq.JobId); ok && cancelled {
 			cancel()
 			execStore.finalizeCancelled(ctx, jobReq.JobId, jobOwner)
 			return a.buildExecuteJobResp(executeJobResponse{Status: "CANCELLED"})
