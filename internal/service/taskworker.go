@@ -23,7 +23,10 @@ import (
 	"gorm.io/gorm"
 )
 
-const cancelCheckWarnInterval = 30 * time.Second
+const (
+	cancelCheckWarnInterval   = 30 * time.Second
+	cancelCheckWarnMaxEntries = 1024
+)
 
 type cancelCheckWarnThrottle struct {
 	mu   sync.Mutex
@@ -376,18 +379,37 @@ func (t *cancelCheckWarnThrottle) allow(jobId string, now time.Time) bool {
 	if t.last == nil {
 		t.last = map[string]time.Time{}
 	}
+	t.dropExpiredLocked(now)
 	if prev, ok := t.last[key]; ok && now.Sub(prev) < cancelCheckWarnInterval {
 		return false
 	}
 	t.last[key] = now
-	if len(t.last) > 1024 {
-		for id, at := range t.last {
-			if now.Sub(at) >= cancelCheckWarnInterval {
-				delete(t.last, id)
-			}
+	t.capLocked()
+	return true
+}
+
+func (t *cancelCheckWarnThrottle) dropExpiredLocked(now time.Time) {
+	for id, at := range t.last {
+		if now.Sub(at) >= cancelCheckWarnInterval {
+			delete(t.last, id)
 		}
 	}
-	return true
+}
+
+func (t *cancelCheckWarnThrottle) capLocked() {
+	for len(t.last) > cancelCheckWarnMaxEntries {
+		var oldestID string
+		var oldestAt time.Time
+		first := true
+		for id, at := range t.last {
+			if first || at.Before(oldestAt) {
+				oldestID = id
+				oldestAt = at
+				first = false
+			}
+		}
+		delete(t.last, oldestID)
+	}
 }
 
 func (s taskExecutionStore) finalizeSuccess(ctx context.Context, jobId string, leaseOwner string, result any) {

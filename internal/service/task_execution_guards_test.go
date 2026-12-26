@@ -6,6 +6,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -186,6 +187,28 @@ func TestIsCancelRequested_DBGuards(t *testing.T) {
 		}
 	})
 
+	t.Run("blank job id returns false false", func(t *testing.T) {
+		resetCancelCheckWarns()
+		handler := &capturingSlogHandler{}
+		store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
+			ctx:    context.Background(),
+			cfg:    &config.Config{},
+			db:     newTaskExecutionStoreTestDB(t),
+			logger: slog.New(handler),
+		}}
+		cancelled, ok := store.isCancelRequested(context.Background(), "   ")
+		if cancelled || ok {
+			t.Fatalf("blank job id = %v,%v", cancelled, ok)
+		}
+		if len(handler.records) != 1 {
+			t.Fatalf("blank job id warn count = %d, want 1", len(handler.records))
+		}
+		attrs := cancelCheckWarnAttrs(handler.records[0])
+		if attrs["reason"] != "blank_job_id" {
+			t.Fatalf("blank job id warn attrs = %#v", attrs)
+		}
+	})
+
 	t.Run("missing row returns false false", func(t *testing.T) {
 		resetCancelCheckWarns()
 		handler := &capturingSlogHandler{}
@@ -235,7 +258,7 @@ func TestWatchCancel_QueryFailureIsNotCancelled(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
 	}
-	var mu sync.Mutex
+	warned := make(chan struct{}, 1)
 	handler := &capturingSlogHandler{}
 	store := taskExecutionStore{runtimeScope: &taskWorkerTestScope{
 		ctx: context.Background(),
@@ -243,21 +266,29 @@ func TestWatchCancel_QueryFailureIsNotCancelled(t *testing.T) {
 			CancelPollIntervalMs: 5,
 		}}},
 		db:     db,
-		logger: slog.New(&syncSlogHandler{mu: &mu, inner: handler}),
+		logger: slog.New(&notifySlogHandler{inner: handler, warned: warned}),
 	}}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 
 	cancelled := make(chan struct{}, 1)
 	cancelCalled := make(chan struct{}, 1)
-	go store.watchCancel(ctx, "job-watch-query-fail", cancelled, func() {
-		select {
-		case cancelCalled <- struct{}{}:
-		default:
-		}
-	}, store.isCancelRequested)
+	done := make(chan struct{})
+	go func() {
+		store.watchCancel(ctx, "job-watch-query-fail", cancelled, func() {
+			select {
+			case cancelCalled <- struct{}{}:
+			default:
+			}
+		}, store.isCancelRequested)
+		close(done)
+	}()
 
-	time.Sleep(40 * time.Millisecond)
+	select {
+	case <-warned:
+	case <-time.After(time.Second):
+		t.Fatal("expected throttled warn on query failure")
+	}
 	select {
 	case <-cancelled:
 		t.Fatal("query failure must not signal cancelled")
@@ -266,8 +297,11 @@ func TestWatchCancel_QueryFailureIsNotCancelled(t *testing.T) {
 	default:
 	}
 	cancel()
-	mu.Lock()
-	defer mu.Unlock()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("watchCancel did not stop")
+	}
 	if len(handler.records) == 0 {
 		t.Fatal("expected throttled warn on query failure")
 	}
@@ -276,21 +310,42 @@ func TestWatchCancel_QueryFailureIsNotCancelled(t *testing.T) {
 	}
 }
 
-type syncSlogHandler struct {
-	mu    *sync.Mutex
-	inner *capturingSlogHandler
+func TestCancelCheckWarnThrottle_CapsMapSize(t *testing.T) {
+	throttle := cancelCheckWarnThrottle{last: map[string]time.Time{}}
+	now := time.Now()
+	for i := 0; i < cancelCheckWarnMaxEntries+8; i++ {
+		if !throttle.allow(fmt.Sprintf("job-%d", i), now.Add(time.Duration(i)*time.Millisecond)) {
+			t.Fatalf("expected first warn for job-%d", i)
+		}
+	}
+	if got := len(throttle.last); got != cancelCheckWarnMaxEntries {
+		t.Fatalf("throttle map size = %d, want %d", got, cancelCheckWarnMaxEntries)
+	}
 }
 
-func (h *syncSlogHandler) Enabled(ctx context.Context, level slog.Level) bool {
+type notifySlogHandler struct {
+	mu     sync.Mutex
+	inner  *capturingSlogHandler
+	warned chan struct{}
+}
+
+func (h *notifySlogHandler) Enabled(ctx context.Context, level slog.Level) bool {
 	return h.inner.Enabled(ctx, level)
 }
-func (h *syncSlogHandler) Handle(ctx context.Context, rec slog.Record) error {
+func (h *notifySlogHandler) Handle(ctx context.Context, rec slog.Record) error {
 	h.mu.Lock()
-	defer h.mu.Unlock()
-	return h.inner.Handle(ctx, rec)
+	err := h.inner.Handle(ctx, rec)
+	h.mu.Unlock()
+	if h.warned != nil {
+		select {
+		case h.warned <- struct{}{}:
+		default:
+		}
+	}
+	return err
 }
-func (h *syncSlogHandler) WithAttrs(attrs []slog.Attr) slog.Handler { return h }
-func (h *syncSlogHandler) WithGroup(string) slog.Handler            { return h }
+func (h *notifySlogHandler) WithAttrs(attrs []slog.Attr) slog.Handler { return h }
+func (h *notifySlogHandler) WithGroup(string) slog.Handler            { return h }
 
 func TestParseExecuteJobReq_NumericBranchesViaMapStub(t *testing.T) {
 	_, reqDesc, _, _, err := taskWorkerDescriptors("task")
