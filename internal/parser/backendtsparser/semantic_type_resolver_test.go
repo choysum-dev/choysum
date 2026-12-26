@@ -681,6 +681,19 @@ export default class Demo {
 		}
 	})
 
+	t.Run("new program error path", func(t *testing.T) {
+		prev := semanticNewProgram
+		semanticNewProgram = func(context.Context, compiler.ProgramOptions) (*compiler.Program, error) {
+			return nil, errors.New("program failed")
+		}
+		defer func() { semanticNewProgram = prev }()
+
+		_, _, err := buildSemanticProgram("/virtual/program-fail.ts", "export class X {}")
+		if err == nil || err.Error() != "program failed" {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	})
+
 	t.Run("relative path currentDir fallback and overlay miss", func(t *testing.T) {
 		fs := newSemanticOverlayFS("model.ts", "export const x = 1")
 		abs := absoluteSemanticPath("model.ts")

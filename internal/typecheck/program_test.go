@@ -71,3 +71,25 @@ func TestProgram_ServiceTypeError(t *testing.T) {
 		t.Fatalf("expected error on bad.ts, got %d diagnostics", len(diags))
 	}
 }
+
+func TestBuildProgram_NormalizesCurrentDir(t *testing.T) {
+	repo, modules := fixtureRoots(t, "service_ok")
+	opts, err := BuildCompilerOptions(modules, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := CollectRootFiles(t.Context(), modules, "demo", ScopeService)
+	if err != nil {
+		t.Fatal(err)
+	}
+	host := newHost(newTypecheckFS(nil))
+	for _, currentDir := range []string{"", ".", "modules"} {
+		program, err := buildProgram(context.Background(), host, files, currentDir, opts)
+		if err != nil {
+			t.Fatalf("currentDir %q: %v", currentDir, err)
+		}
+		if program == nil {
+			t.Fatalf("currentDir %q: nil program", currentDir)
+		}
+	}
+}

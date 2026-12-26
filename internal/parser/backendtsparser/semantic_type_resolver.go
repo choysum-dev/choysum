@@ -49,6 +49,7 @@ const (
 var (
 	semanticLibsEmbedded      = bundled.Embedded
 	buildSemanticProgramImpl  = buildSemanticProgram
+	semanticNewProgram        = compiler.NewProgram
 	semanticProgramSourceFile = func(program *compiler.Program, path string) *ast.SourceFile {
 		return program.GetSourceFile(tspath.RootedFilePathFromAbsolute(absoluteSemanticPath(path)))
 	}
@@ -338,7 +339,7 @@ func buildSemanticProgram(path, content string) (*compiler.Program, *ast.SourceF
 	}
 	rooted := tspath.RootedFilePathFromAbsolute(path)
 	config := tsoptions.NewParsedCommandLine(opts, []tspath.RootedFilePath{rooted}, nil, tspath.RootedDirectoryPathFromAbsolute(currentDir), fs.CaseSensitivity())
-	program, err := compiler.NewProgram(context.Background(), compiler.ProgramOptions{
+	program, err := semanticNewProgram(context.Background(), compiler.ProgramOptions{
 		Host:           host,
 		Config:         config,
 		SingleThreaded: core.TSTrue,

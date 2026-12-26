@@ -715,6 +715,23 @@ func TestBuildCompilerOptions_AbsBaseURL(t *testing.T) {
 	}
 }
 
+func TestRootedTypeRoots(t *testing.T) {
+	if got := rootedTypeRoots(nil); got != nil {
+		t.Fatalf("nil = %v", got)
+	}
+	if got := rootedTypeRoots([]string{}); got != nil {
+		t.Fatalf("empty = %v", got)
+	}
+	dir := t.TempDir()
+	got := rootedTypeRoots([]string{"", dir})
+	if len(got) != 1 {
+		t.Fatalf("roots = %v", got)
+	}
+	if got[0].AsString() != filepath.ToSlash(dir) {
+		t.Fatalf("root = %q want %q", got[0].AsString(), filepath.ToSlash(dir))
+	}
+}
+
 func TestResolveTypeRootsAndTypes(t *testing.T) {
 	dir := t.TempDir()
 	// Isolate from the developer's ~/.choysum typeRoots bridges.
@@ -1002,6 +1019,25 @@ func TestCheck_BuildCompilerOptionsError(t *testing.T) {
 		return nil, errors.New("opts boom")
 	}
 	if _, err := Check(t.Context(), Options{ModulesPath: modules, RepoRoot: repo, App: "demo"}); err == nil || !strings.Contains(err.Error(), "opts boom") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestCheck_BuildProgramError(t *testing.T) {
+	repo, modules := fixtureRoots(t, "service_ok")
+	ctx, cancel := context.WithCancel(t.Context())
+	origErr := ctxErr
+	origRead := readFile
+	t.Cleanup(func() {
+		ctxErr = origErr
+		readFile = origRead
+	})
+	ctxErr = func(context.Context) error { return nil }
+	readFile = func(name string) ([]byte, error) {
+		cancel()
+		return origRead(name)
+	}
+	if _, err := Check(ctx, Options{ModulesPath: modules, RepoRoot: repo, App: "demo"}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v", err)
 	}
 }
