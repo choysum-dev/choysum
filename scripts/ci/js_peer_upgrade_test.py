@@ -8,6 +8,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -428,6 +429,37 @@ class JsPeerUpgradeTest(unittest.TestCase):
             self.assertEqual(code, 0)
             after = (root / "modules/web/package.json").read_text(encoding="utf-8")
             self.assertEqual(before, after)
+
+    def test_open_prs_rejects_dirty_tracked_worktree(self):
+        mod = load_mod()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            seed_repo(root)
+            subprocess.run(["git", "init"], cwd=root, check=True, capture_output=True)
+            subprocess.run(["git", "config", "user.email", "ci@example.com"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "ci"], cwd=root, check=True)
+            subprocess.run(["git", "add", "modules/web/package.json"], cwd=root, check=True)
+            subprocess.run(
+                ["git", "-c", "commit.gpgsign=false", "commit", "-m", "seed"],
+                cwd=root,
+                check=True,
+                capture_output=True,
+            )
+            dirty = (root / "modules/web/package.json")
+            original = dirty.read_text(encoding="utf-8")
+            dirty.write_text(original + "\n", encoding="utf-8")
+
+            def fake_scan(repo_root, fetch_packument, fetch_osv):
+                return mod.ScanResult(groups=[], skipped=[], unfixed=[])
+
+            original_scan = mod.scan_upgrades
+            mod.scan_upgrades = fake_scan
+            try:
+                code = mod.main(["--repo", str(root), "--open-prs"])
+            finally:
+                mod.scan_upgrades = original_scan
+            self.assertEqual(code, 1)
+            self.assertEqual(dirty.read_text(encoding="utf-8"), original + "\n")
 
     def test_package_filter_keeps_open_pr_dedup(self):
         mod = load_mod()

@@ -704,6 +704,11 @@ def restore_worktree(repo_root: pathlib.Path, base: str) -> None:
     git(repo_root, "checkout", base, check=False)
 
 
+def tracked_worktree_dirty(repo_root: pathlib.Path) -> bool:
+    status = git(repo_root, "status", "--porcelain", "--untracked-files=no")
+    return bool(status.stdout.strip())
+
+
 def remote_branch_exists(repo_root: pathlib.Path, branch: str) -> bool:
     proc = git(repo_root, "ls-remote", "--heads", "origin", branch, check=False)
     return bool((proc.stdout or "").strip())
@@ -844,6 +849,12 @@ def main(argv: list[str] | None = None) -> int:
 
     open_prs: list[dict] = []
     if args.open_prs:
+        if tracked_worktree_dirty(repo_root):
+            print(
+                "js peer upgrade --open-prs requires a clean tracked worktree",
+                file=sys.stderr,
+            )
+            return 1
         try:
             open_prs = existing_upgrade_prs(repo_root)
         except (subprocess.CalledProcessError, json.JSONDecodeError, FileNotFoundError) as exc:
