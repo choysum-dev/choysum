@@ -81,6 +81,11 @@ export async function setupGuard(
   }
 
   if (!complete) {
+    // Setup shell skips authGuard, so leftover tokens from a previous database
+    // would otherwise survive until Login. Clear them locally while pending.
+    if (authStore.tokens?.refreshToken && typeof authStore.clearAuth === 'function') {
+      authStore.clearAuth();
+    }
     if (!isSetupRoute(to)) {
       // Keep redirect= so Setup can land the user after CompleteInitialSetup → Login.
       return { name: 'setup', query: to.query, replace: true };

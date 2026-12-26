@@ -11,12 +11,25 @@ import type { useAuthStore } from './stores/auth';
  * @param authStore - Auth state store.
  */
 export function setupTokenProvider(authStore: ReturnType<typeof useAuthStore>): void {
+  /**
+   * RefreshTokens is setup-gated until Ready. Leftover tokens from a previous
+   * database must not trigger that RPC while the setup probe is in flight.
+   * Access-token attach stays independent: Login clears the Ready cache, then
+   * immediately needs the new token for Browse / GetPermissionState.
+   */
+  const sessionRefreshAllowed = (): boolean => {
+    return typeof authStore.isSetupReady === 'function' && !!authStore.isSetupReady();
+  };
+
   const tokenProvider: TokenProvider = {
     // Return the current access token for outgoing RPC calls.
     getToken: async () => authStore.tokens?.accessToken || null,
 
     // Refresh the token pair when the transport requires a new access token.
     refreshToken: async () => {
+      if (!sessionRefreshAllowed()) {
+        return false;
+      }
       if (!authStore.refreshToken) {
         if (import.meta.env.DEV) {
           console.debug('[Auth] No refresh token available; skipping refresh');
@@ -44,7 +57,7 @@ export function setupTokenProvider(authStore: ReturnType<typeof useAuthStore>): 
     },
 
     // Expose the store-level refresh decision derived from expiresAt.
-    shouldRefreshToken: async () => !!authStore.shouldRefreshToken,
+    shouldRefreshToken: async () => sessionRefreshAllowed() && !!authStore.shouldRefreshToken,
   };
 
   setTokenProvider(tokenProvider);

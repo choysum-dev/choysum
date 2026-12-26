@@ -137,6 +137,7 @@ test('loginImpl: clears auth state before calling the Login RPC', async () => {
   expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
   expect(clearAuthStorage.calls.length).toBeGreaterThan(0);
   expect(mockState._recorders.Login.calls.length).toBe(1);
+  expect(actions.isSetupReady()).toBe(true);
 });
 
 test('loginImpl: clears auth state even when the access token is still unexpired', async () => {
@@ -536,6 +537,7 @@ test('completeInitialSetup: hashes password, sends sections, and marks setup com
   const result = await actions.completeInitialSetup(setupInput());
 
   expect(result).toEqual({ UserId: 'usr_admin' });
+  expect(actions.isSetupReady()).toBe(true);
   const payload = mockState._recorders.CompleteInitialSetup.calls[0].args[0] as any;
   expect(payload.Admin.Username).toBe('admin');
   expect(payload.Admin.Password).toBe(await hashPasswordClient('secret1', 'admin'));
@@ -543,6 +545,7 @@ test('completeInitialSetup: hashes password, sends sections, and marks setup com
   expect(payload.Admin.Email).toBe('owner@acme.io');
   expect(payload.Organization).toEqual(setupInput().Organization);
   expect(await actions.ensureSetupStateReady()).toBe(true);
+  expect(actions.isSetupReady()).toBe(true);
   expect(mockState._recorders.GetInitialSetupState.calls.length).toBe(0);
 });
 
@@ -678,7 +681,9 @@ test('ensureSetupStateReady: does not cache a pending probe result', async () =>
   mockState._recorders.GetInitialSetupState.resolve({ Complete: false });
 
   const actions = defineAuthActions(mockState as any, mockHelpers as any, { isClient: true });
+  expect(actions.isSetupReady()).toBe(false);
   expect(await actions.ensureSetupStateReady()).toBe(false);
+  expect(actions.isSetupReady()).toBe(false);
   expect(await actions.ensureSetupStateReady()).toBe(false);
   expect(mockState._recorders.GetInitialSetupState.calls.length).toBe(2);
 });
@@ -690,6 +695,7 @@ test('ensureSetupStateReady: caches Ready and accepts lowercase complete', async
 
   const actions = defineAuthActions(mockState as any, mockHelpers as any, { isClient: true });
   expect(await actions.ensureSetupStateReady()).toBe(true);
+  expect(actions.isSetupReady()).toBe(true);
   expect(await actions.ensureSetupStateReady()).toBe(true);
   expect(mockState._recorders.GetInitialSetupState.calls.length).toBe(1);
 
@@ -715,9 +721,11 @@ test('ensureSetupStateReady: clearAuth invalidates the cached Ready probe', asyn
     clearAuthStorage: () => {},
   });
   expect(await actions.ensureSetupStateReady()).toBe(true);
+  expect(actions.isSetupReady()).toBe(true);
   expect(mockState._recorders.GetInitialSetupState.calls.length).toBe(1);
 
   actions.clearAuth();
+  expect(actions.isSetupReady()).toBe(false);
   mockState._recorders.GetInitialSetupState.resolve({ Complete: false });
   expect(await actions.ensureSetupStateReady()).toBe(false);
   expect(mockState._recorders.GetInitialSetupState.calls.length).toBe(2);

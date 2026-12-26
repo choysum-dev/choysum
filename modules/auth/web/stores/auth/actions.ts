@@ -272,6 +272,16 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
     }
   }
 
+  /**
+   * Whether the last setup probe, CompleteInitialSetup, or Login reported Ready.
+   * Token refresh must wait for this so leftover tokens from a previous
+   * database on the same origin cannot call RefreshTokens while setupgate
+   * still rejects session-establishing RPCs.
+   */
+  function isSetupReady(): boolean {
+    return setupCompleteCache === true;
+  }
+
   function normalizePublicAuthPolicy(resp: unknown): PublicAuthPolicy {
     const row = resp && typeof resp === 'object' ? (resp as Record<string, unknown>) : {};
     const allow = row.AllowSelfRegistration ?? row.allowSelfRegistration;
@@ -479,6 +489,10 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
 
       // Persist the returned token pair in local state.
       state.tokens.value = response;
+
+      // Login is setup-gated, so a successful pair means setup is Ready.
+      // clearAuth above dropped the Ready cache; restore it before Browse.
+      setupCompleteCache = true;
 
       // Track the remember-me preference used for this login.
       state.rememberMe.value = shouldRemember;
@@ -961,6 +975,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
     initAuth,
     ensureAuthReady,
     ensureSetupStateReady,
+    isSetupReady,
     loadPublicAuthPolicy,
     loadUser,
     loadPermissionState,

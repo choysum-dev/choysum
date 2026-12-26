@@ -79,6 +79,30 @@ test('setupGuard keeps SetupPending guests on setup', async () => {
   expect(result).toBe(true);
 });
 
+test('setupGuard clears leftover tokens while setup is pending', async () => {
+  const ensureSetupStateReady = asyncFnRecorder(() => false);
+  const clearAuth = asyncFnRecorder();
+  const mockAuthStore = {
+    ensureSetupStateReady,
+    clearAuth,
+    tokens: { refreshToken: 'stale-refresh' },
+  };
+
+  const result = await setupGuard(
+    {
+      path: '/setup',
+      fullPath: '/setup',
+      name: 'setup',
+      meta: { requiresAuth: false, resourceId: 'auth.route.setup' },
+    } as any,
+    {} as any,
+    depsFor(mockAuthStore)
+  );
+
+  expect(result).toBe(true);
+  expect(clearAuth.calls.length).toBe(1);
+});
+
 test('setupGuard sends Ready guests away from setup', async () => {
   const ensureSetupStateReady = asyncFnRecorder(() => true);
   const mockAuthStore = { ensureSetupStateReady };

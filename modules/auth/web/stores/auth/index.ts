@@ -55,6 +55,7 @@ export const useAuthStore = defineStore(
       initAuth: actions.initAuth,
       ensureAuthReady: actions.ensureAuthReady,
       ensureSetupStateReady: actions.ensureSetupStateReady,
+      isSetupReady: actions.isSetupReady,
       loadPublicAuthPolicy: actions.loadPublicAuthPolicy,
       register: actions.register,
       completeInitialSetup: actions.completeInitialSetup,
