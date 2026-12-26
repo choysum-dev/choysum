@@ -92,8 +92,7 @@ func (a taskWorkerAdapter) unaryHandler() grpc.UnaryHandler {
 			return nil, status.Error(codes.InvalidArgument, err.Error())
 		}
 
-		internalCaller := false
-		ctx, internalCaller, err = a.guard.authorizeExecuteJobCaller(ctx, jobReq)
+		ctx, err = a.guard.authorizeExecuteJobCaller(ctx, jobReq)
 		if err != nil {
 			return a.buildExecuteJobResp(executeJobResponse{
 				Status: "FAILED_NON_RETRYABLE",
@@ -112,12 +111,15 @@ func (a taskWorkerAdapter) unaryHandler() grpc.UnaryHandler {
 			ctxMap["triggeredByUserId"] = jobReq.TriggeredByUserId
 			ctxMap["jobId"] = jobReq.JobId
 		}
+		if jobReq != nil {
+			hydrateJobCompanyContext(runtimeScope, jsCtx, jobReq.SchedulerUserId)
+		}
 		if jobReq != nil && strings.TrimSpace(jobReq.SchedulerUserId) != "" &&
 			strings.TrimSpace(jobReq.SchedulerUserId) == systemidentity.LookupSystemUserID(ctx, runtimeScope) {
 			systemidentity.ApplySystemExecutionPolicy(jsCtx)
 		}
 
-		routing, err := a.guard.authorizeExecuteJobMethod(ctx, runtimeScope, jsCtx, jobReq, internalCaller)
+		routing, err := a.guard.authorizeExecuteJobMethod(ctx, runtimeScope, jsCtx, jobReq)
 		if err != nil {
 			return a.buildExecuteJobResp(executeJobResponse{
 				Status: "FAILED_NON_RETRYABLE",
