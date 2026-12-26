@@ -444,6 +444,7 @@ async function mountPanel() {
   } as any;
   auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
   auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
+  (auth as any).revalidateSession = async () => true;
   let tipRefresh: (() => void | Promise<void>) | undefined;
   let inboxTip: (() => void | Promise<void>) | undefined;
   let inboxLost: (() => void) | undefined;
@@ -2421,6 +2422,47 @@ describe('ChoyMessagePanel interaction', () => {
       caps.channels = false;
       await flushPromises();
       expect(listPanel?.getAttribute('aria-labelledby')).toBe('message-panel-section-tab-comments');
+    } finally {
+      wrapper.unmount();
+      restore();
+    }
+  });
+
+  test('reconnect fallback skips inbox Search when the live session is rejected', async () => {
+    const restore = installChatStores();
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const auth = useAuthStore();
+    auth.tokens = {
+      accessToken: 'tok',
+      refreshToken: 'ref',
+      expiresAt: Date.now() + 60_000,
+      refreshExpiresAt: Date.now() + 120_000,
+    } as any;
+    auth.currentUser = { Id: 'u1', Username: 'admin', Name: 'Admin' } as any;
+    auth.identity = { userId: 'u1', metadata: { activeCompanyId: 'cmp_a' } } as any;
+    (auth as any).revalidateSession = async () => false;
+    let inboxFallback: (() => void | Promise<void>) | undefined;
+    const wrapper = mountApp(ChoyMessagePanel as any, {
+      plugins: [pinia],
+      provide: {
+        [CollaborationCapsKey]: capsChat,
+        [UseCommentsThreadTipsKey]: () => undefined,
+        [UseMessagePanelInboxTipsKey]: (handlers: { onFallback?: () => void | Promise<void> }) => {
+          inboxFallback = handlers.onFallback;
+          return { activate() {}, deactivate() {} };
+        },
+      },
+    });
+    try {
+      await flushPromises();
+      await flushPromises();
+      const searchesBefore = restore.counts?.memberListSearches ?? 0;
+      expect(typeof inboxFallback).toBe('function');
+      await inboxFallback?.();
+      await flushPromises();
+      expect(restore.counts?.memberListSearches ?? 0).toBe(searchesBefore);
+      expect(wrapper.setupState().isAuthenticated).toBe(false);
     } finally {
       wrapper.unmount();
       restore();

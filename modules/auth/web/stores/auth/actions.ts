@@ -11,6 +11,7 @@ import {
   type ClientDeviceInfo,
 } from './utils';
 import { newAuthError, wrapAuthError, AuthErrCode, isAuthError, ChoysumError } from '../../error';
+import { isSessionRejectedError } from './session_rejected';
 import type { AuthState } from './state';
 import type { CompleteInitialSetupInput, InitialSetupOptions, PublicAuthPolicy } from './setup_types';
 import { DEFAULT_PUBLIC_AUTH_POLICY } from './setup_types';
@@ -808,17 +809,28 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
       }
 
       // Tokens alone do not carry a display name; hydrate the profile for shell chrome.
-      // Failure here must not clear the session — labels fall back to a generic Account string.
+      // A rejected session must drop leftover tokens so the shell cannot keep calling RPCs.
+      // Other Browse failures keep the session — labels fall back to a generic Account string.
       if (state.identity.value?.userId) {
         try {
           await loadUser(false);
         } catch (err) {
+          if (isSessionRejectedError(err) || !state.tokens.value?.refreshToken) {
+            clearAuth();
+            state.initialized.value = true;
+            return;
+          }
           const msg = err instanceof Error ? err.message : String(err);
           console.warn('[auth] Failed to load user profile during auth initialization:', msg);
         }
         try {
           await loadPermissionState(false);
         } catch (err) {
+          if (isSessionRejectedError(err) || !state.tokens.value?.refreshToken) {
+            clearAuth();
+            state.initialized.value = true;
+            return;
+          }
           const msg = err instanceof Error ? err.message : String(err);
           console.warn('[auth] Failed to load permission state during auth initialization:', msg);
         }
@@ -846,6 +858,39 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
    */
   async function getCsrfToken(): Promise<string | null> {
     return getCsrfTokenFromCookie();
+  }
+
+  /**
+   * Re-check a still-present local session against the current server.
+   * Used after a tip-stream reconnect: leftover tokens from a previous key or
+   * database must not keep driving inbox RPCs. Transient Browse failures keep
+   * the session.
+   */
+  async function revalidateSession(): Promise<boolean> {
+    if (!clientSide) return !!state.isAuthenticated.value;
+    if (!state.tokens.value?.refreshToken) {
+      clearAuth();
+      return false;
+    }
+    try {
+      if (!helpers.updateTokenIdentity()) {
+        clearAuth();
+        return false;
+      }
+      if (state.shouldRefreshToken.value) {
+        await refreshToken(false);
+      }
+      if (state.identity.value?.userId) {
+        await loadUser(true);
+      }
+      return !!state.tokens.value?.accessToken;
+    } catch (err) {
+      if (isSessionRejectedError(err) || !state.tokens.value?.refreshToken) {
+        clearAuth();
+        return false;
+      }
+      return !!state.tokens.value?.accessToken;
+    }
   }
 
   /**
@@ -975,6 +1020,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
     logout,
     refreshToken,
     initAuth,
+    revalidateSession,
     ensureAuthReady,
     ensureSetupStateReady,
     isSetupReady,

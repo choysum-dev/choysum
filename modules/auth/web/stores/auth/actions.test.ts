@@ -3,7 +3,7 @@
 
 import { defineAuthActions } from './actions';
 import { hashPasswordClient } from './utils';
-import { ChoysumError } from '../../error';
+import { ChoysumError, GrpcCode } from '../../error';
 
 type Call = { args: unknown[] };
 
@@ -2073,6 +2073,102 @@ test('loadPublicAuthPolicy reuses an in-flight probe', async () => {
   const second = actions.loadPublicAuthPolicy({ force: true });
   pending.release?.({ AllowSelfRegistration: true, PasswordMinLength: 6, UsernameMinLength: 3 });
   expect(await first).toEqual(await second);
+});
+
+test('initAuth: clears the session when profile Browse is Unauthenticated', async () => {
+  const prevWarn = console.warn;
+  console.warn = () => {};
+  try {
+    const mockState = buildMockState();
+    const mockHelpers = buildMockHelpers();
+    mockState.tokens.value = {
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      expiresAt: Date.now() + 3600_000,
+    };
+    mockState.shouldRefreshToken.value = false;
+    mockHelpers.updateTokenIdentity = () => {
+      mockState.identity.value = { userId: 'usr_1', tokenId: 'tok_1' } as any;
+      return true;
+    };
+    mockState._recorders.Browse.reject(
+      new ChoysumError({
+        domain: 'api',
+        code: 'UNKNOWN',
+        message: 'token signature is invalid',
+      }).withGrpcCode(GrpcCode.Unauthenticated)
+    );
+
+    const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+      isClient: true,
+      clearAuthStorage: () => {},
+    });
+
+    await actions.ensureAuthReady();
+
+    expect(mockState.initialized.value).toBe(true);
+    expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
+    expect(mockState._recorders.GetPermissionState.calls.length).toBe(0);
+  } finally {
+    console.warn = prevWarn;
+  }
+});
+
+test('revalidateSession: clears leftover tokens the server rejects', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.shouldRefreshToken.value = false;
+  mockState.currentUser.value = { Id: 'usr_1', Username: 'admin' } as any;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = { userId: 'usr_1', tokenId: 'tok_1' } as any;
+    return true;
+  };
+  mockState._recorders.Browse.reject(
+    new ChoysumError({
+      domain: 'api',
+      code: 'UNKNOWN',
+      message: '[unauthenticated] invalid token',
+    }).withGrpcCode(GrpcCode.Unauthenticated)
+  );
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  expect(await actions.revalidateSession()).toBe(false);
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBeGreaterThan(0);
+});
+
+test('revalidateSession: keeps the session when Browse is temporarily down', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.isAuthenticated.value = true;
+  mockState.shouldRefreshToken.value = false;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = { userId: 'usr_1', tokenId: 'tok_1' } as any;
+    return true;
+  };
+  mockState._recorders.Browse.reject(new Error('browse down'));
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+  });
+
+  expect(await actions.revalidateSession()).toBe(true);
+  expect(mockState.tokens.value?.refreshToken).toBe('refresh');
+  expect(mockHelpers._recorders.resetAuthState.calls.length).toBe(0);
 });
 
 test('initAuth: keeps session when permission-state load fails', async () => {

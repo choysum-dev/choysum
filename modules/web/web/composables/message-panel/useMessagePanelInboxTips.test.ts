@@ -169,6 +169,31 @@ describe('useMessagePanelInboxTips', () => {
     }
   });
 
+  test('does not resubscribe when fallback deactivates the panel', async () => {
+    onTips.mockImplementation(async () => undefined);
+    const scope = effectScope();
+    try {
+      const tips = scope.run(() =>
+        useMessagePanelInboxTips(
+          {
+            onTip: async () => undefined,
+            onFallback: async () => {
+              tips?.deactivate();
+            },
+          },
+          tipDeps()
+        )
+      );
+      tips?.activate();
+      await flushPromises();
+      const startsAfterLoss = subscribeNotifications.calls.length;
+      await sleep(POLL_MS + 20);
+      expect(subscribeNotifications.calls.length).toBe(startsAfterLoss);
+    } finally {
+      scope.stop();
+    }
+  });
+
   test('stops polling after deactivate', async () => {
     onTips.mockImplementation(async () => undefined);
     const onFallback = asyncFnRecorder(async () => undefined);

@@ -1364,6 +1364,7 @@ const inboxTips = useInjectedMessagePanelInboxTips({
     inboxStale.value = true;
     sessionsDirty.value = true;
     discussionsDirty.value = true;
+    void resumeInboxAfterReconnect();
   },
   onStreamReady: () => {
     inboxStale.value = false;
@@ -1371,8 +1372,34 @@ const inboxTips = useInjectedMessagePanelInboxTips({
     discussionsDirty.value = true;
     void refreshInboxLists(true);
   },
-  onFallback: () => refreshInboxLists(true),
+  onFallback: () => resumeInboxAfterReconnect(),
 });
+
+/** Re-check the live session before inbox Search / Subscribe after a dropped stream. */
+async function resumeInboxAfterReconnect(): Promise<void> {
+  try {
+    const { useAuthStore } = await import('@/auth/web/stores/auth');
+    const authStore = useAuthStore();
+    if (typeof authStore.revalidateSession === 'function') {
+      const ok = await authStore.revalidateSession();
+      if (!ok) {
+        isAuthenticated.value = false;
+        inboxTips.deactivate();
+        resetInboxCacheState();
+        return;
+      }
+    } else if (!authStore.isAuthenticated) {
+      isAuthenticated.value = false;
+      inboxTips.deactivate();
+      resetInboxCacheState();
+      return;
+    }
+  } catch {
+    // Probe wiring failures keep the current signed-in inbox rather than logging out.
+  }
+  if (!isAuthenticated.value) return;
+  await refreshInboxLists(true);
+}
 
 function resetInboxCacheState(): void {
   inboxRefreshAgain = false;

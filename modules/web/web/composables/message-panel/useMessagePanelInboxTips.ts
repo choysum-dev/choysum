@@ -68,8 +68,15 @@ export function useMessagePanelInboxTips(
   function startPollFallback(): void {
     stopPollFallback();
     pollTimer = setInterval(() => {
-      void handlers.onFallback?.();
-      void startTips();
+      void (async () => {
+        try {
+          await handlers.onFallback?.();
+        } catch {
+          // Fallback failures still retry the stream when the panel stays active.
+        }
+        if (!active) return;
+        void startTips();
+      })();
     }, pollFallbackMs);
   }
 
