@@ -5,7 +5,10 @@ package service
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"database/sql"
+	"errors"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -21,7 +24,9 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/rs/xid"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/dynamicpb"
 	"gorm.io/driver/sqlite"
@@ -259,4 +264,143 @@ message PingReply { string msg = 1; }
 			t.Fatalf("non-allowlisted host call = %v, want missing identity", err)
 		}
 	})
+}
+
+func TestInternalHostIdentityGuardBranches(t *testing.T) {
+	if stampedInternalHostIdentity(nil) {
+		t.Fatal("nil context must not look stamped")
+	}
+	if isTaskWorkerFullMethod("task.TaskWorker") || isTaskWorkerFullMethod("/task.TaskWorker/") || isTaskWorkerFullMethod("/task.TaskWorker/ExecuteJob/extra") {
+		t.Fatal("malformed TaskWorker methods must be rejected")
+	}
+	if !isTaskWorkerFullMethod("task.TaskWorker/ExecuteJob") {
+		t.Fatal("bare TaskWorker method should be recognized")
+	}
+
+	runtimeScope, _ := seedInternalHostChoybot(t)
+	opts := runtimeOptionsFromScope(runtimeScope)
+	keyCtx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+
+	got, stamped, err := injectInternalHostIdentity(nil, runtimeScope, opts, "/task.Schedule/Search")
+	if err != nil {
+		t.Fatalf("nil ctx inject: %v", err)
+	}
+	if stamped || auth.IdentityFromContext(got) != nil {
+		t.Fatalf("nil ctx without caller auth must stay unstamped, stamped=%v", stamped)
+	}
+
+	got, stamped, err = injectInternalHostIdentity(context.Background(), runtimeScope, opts, "/task.Schedule/Search")
+	if err != nil {
+		t.Fatalf("missing internal key inject: %v", err)
+	}
+	if stamped || auth.IdentityFromContext(got) != nil {
+		t.Fatal("calls without internal key or mTLS must stay unstamped")
+	}
+
+	emptyAuthScope := &internalHostIdentityScope{
+		ctx:     context.Background(),
+		cfg:     runtimeScope.cfg,
+		session: &scope.Session{DB: mustOpenEmptyHostIdentityDB(t)},
+	}
+	got, stamped, err = injectInternalHostIdentity(keyCtx, emptyAuthScope, opts, "/task.Schedule/Search")
+	if err != nil {
+		t.Fatalf("missing choybot inject: %v", err)
+	}
+	if stamped || auth.IdentityFromContext(got) != nil {
+		t.Fatal("missing choybot must skip the host stamp")
+	}
+
+	if err := runtimeScope.session.DB.Callback().Query().Before("gorm:query").Register("fail_auth_module", func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == (&meta.Module{}).TableName() {
+			tx.AddError(errors.New("forced auth module query failure"))
+		}
+	}); err != nil {
+		t.Fatalf("register callback: %v", err)
+	}
+	t.Cleanup(func() { _ = runtimeScope.session.DB.Callback().Query().Remove("fail_auth_module") })
+	if _, _, err = injectInternalHostIdentity(keyCtx, runtimeScope, opts, "/task.Schedule/Search"); err == nil {
+		t.Fatal("expected ResolveSystemUser operational error to surface")
+	}
+}
+
+func mustOpenEmptyHostIdentityDB(t *testing.T) *gorm.DB {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "host-id-empty.sqlite")), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	return db
+}
+
+func TestAuthorizeExecuteJobCallerRejectsInvalidJobToken(t *testing.T) {
+	runtimeScope, _ := seedInternalHostChoybot(t)
+	svc := &ApplicationService{runtimeScope: runtimeScope, name: "task"}
+	req := &executeJobRequest{
+		JobId:             "job-invalid-token",
+		Attempt:           1,
+		FullMethod:        "task.Job/GetJob",
+		SchedulerUserId:   "scheduler-1",
+		TriggeredByUserId: "user-1",
+	}
+	ctx := auth.ContextWithIdentity(context.Background(), &testIdentity{userID: "scheduler-1", tokenID: "tok-1"})
+	if _, _, err := svc.guard().authorizeExecuteJobCaller(ctx, req); status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("invalid job token = %v, want Unauthenticated", err)
+	}
+}
+
+func TestInternalCallerTLSGuards(t *testing.T) {
+	if tlsInfoFromContext(nil) != nil {
+		t.Fatal("nil context must not yield TLS info")
+	}
+	if got := extractClientSANs(nil); got != nil {
+		t.Fatalf("nil TLS SAN list = %#v", got)
+	}
+	tlsState := &tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"other.choysum.internal", "  "}}}}
+	if hasAllowedSAN(tlsState, []string{"task.choysum.internal"}) {
+		t.Fatal("mismatched SAN must not authorize")
+	}
+	if got := extractClientSANs(tlsState); len(got) != 1 || got[0] != "other.choysum.internal" {
+		t.Fatalf("SAN list = %#v", got)
+	}
+	sanCtx := peer.NewContext(context.Background(), &peer.Peer{AuthInfo: credentials.TLSInfo{State: *tlsState}})
+	if tlsInfoFromContext(sanCtx) == nil {
+		t.Fatal("expected TLS info from peer context")
+	}
+}
+
+func TestUnaryHandlerInternalHostIdentityResolveError(t *testing.T) {
+	loader.Global().RegisterProto("unaryguard/echo.proto", `syntax = "proto3";
+package unaryguard;
+
+service Echo {
+  rpc Ping(PingReq) returns (PingReply);
+}
+
+message PingReq {}
+message PingReply { string msg = 1; }
+`)
+	methodDesc, err := loader.Global().GetMethodDescriptor("unaryguard.Echo.Ping")
+	if err != nil {
+		t.Fatalf("GetMethodDescriptor: %v", err)
+	}
+	runtimeScope, _ := seedInternalHostChoybot(t)
+	if err := runtimeScope.session.DB.Callback().Query().Before("gorm:query").Register("fail_auth_module_unary", func(tx *gorm.DB) {
+		if tx.Statement != nil && tx.Statement.Table == (&meta.Module{}).TableName() {
+			tx.AddError(errors.New("forced auth module query failure"))
+		}
+	}); err != nil {
+		t.Fatalf("register callback: %v", err)
+	}
+	t.Cleanup(func() { _ = runtimeScope.session.DB.Callback().Query().Remove("fail_auth_module_unary") })
+	svc := &ApplicationService{runtimeScope: runtimeScope, name: "task", jsExecutor: &stubJsExecutor{
+		execute: func(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+			t.Fatal("handler must fail before JS execution")
+			return nil, nil
+		},
+	}}
+	handler := svc.unaryHandler("task", "Schedule", "Search", methodDesc.Output())
+	ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+	if _, err := handler(ctx, dynamicpb.NewMessage(methodDesc.Input())); err == nil {
+		t.Fatal("expected host identity resolve error")
+	}
 }

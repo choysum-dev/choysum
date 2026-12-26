@@ -333,10 +333,6 @@ func (s taskExecutionStore) isCancelRequested(ctx context.Context, jobId string)
 		s.warnCancelCheckFailed(jobId, reason, err)
 		return false, false
 	}
-	if job == nil {
-		s.warnCancelCheckFailed(jobId, "missing_row", nil)
-		return false, false
-	}
 	if job.CancelRequestedAt != nil && !job.CancelRequestedAt.IsZero() {
 		return true, true
 	}

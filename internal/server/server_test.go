@@ -254,6 +254,34 @@ func TestStartHTTPServerWarnsProductionInternalKeyHostAuth(t *testing.T) {
 	}
 }
 
+func TestWarnProductionInternalKeyHostAuthGuards(t *testing.T) {
+	var nilSrv *GRPCWebServer
+	nilSrv.warnProductionInternalKeyHostAuth()
+	(&GRPCWebServer{}).warnProductionInternalKeyHostAuth()
+
+	nilLoggerScope := newRichServerTestScope(t)
+	nilLoggerScope.cfg.Server.Environment = "production"
+	nilLoggerScope.cfg.Auth.InternalKey = "prod-internal-secret"
+	nilLoggerScope.logger = nil
+	(&GRPCWebServer{runtimeScope: &nilLoggerServerScope{serverTestScope: nilLoggerScope}}).warnProductionInternalKeyHostAuth()
+
+	emptyKeyScope := newRichServerTestScope(t)
+	emptyKeyScope.cfg.Server.Environment = "production"
+	emptyKeyScope.cfg.Auth.InternalKey = "   "
+	var emptyKeyLog bytes.Buffer
+	emptyKeyScope.logger = slog.New(slog.NewTextHandler(&emptyKeyLog, &slog.HandlerOptions{Level: slog.LevelWarn}))
+	(&GRPCWebServer{runtimeScope: emptyKeyScope}).warnProductionInternalKeyHostAuth()
+	if emptyKeyLog.Len() != 0 {
+		t.Fatalf("empty internal key must skip the production warning, log=%q", emptyKeyLog.String())
+	}
+}
+
+type nilLoggerServerScope struct {
+	*serverTestScope
+}
+
+func (s *nilLoggerServerScope) Logger() *slog.Logger { return nil }
+
 func TestServerMoreHTTPAndProtocolRouterPaths(t *testing.T) {
 	runtimeScope := newRichServerTestScope(t)
 	startSrv := &GRPCWebServer{

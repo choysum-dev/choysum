@@ -33,6 +33,9 @@ func TestPostgresWidenColumnSQL(t *testing.T) {
 	if _, err := postgresWidenColumnSQL("auth_token", ColumnSpec{Name: "token_type", PhysicalType: "varchar"}); err == nil {
 		t.Fatal("expected missing size error")
 	}
+	if _, err := postgresWidenColumnSQL("auth_token", ColumnSpec{Name: "token_type", Size: intPtrValue(16)}); err == nil || !strings.Contains(err.Error(), "unsupported type") {
+		t.Fatal("expected unsupported type error")
+	}
 }
 
 func TestApplyAlterColumnWiden_PostgresUsesTypeOnlySQL(t *testing.T) {
