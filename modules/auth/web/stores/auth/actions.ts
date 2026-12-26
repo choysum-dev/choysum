@@ -263,13 +263,25 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
       if (complete) {
         setupCompleteCache = true;
       }
-      return complete;
+      // A concurrent CompleteInitialSetup/Login may have marked Ready while this
+      // probe was in flight; keep that terminal result instead of a stale pending.
+      return setupCompleteCache === true || complete;
     } catch (error) {
       throw wrapAuthError(error, {
         code: AuthErrCode.INITIALIZATION_FAILED,
         message: _t('Failed to load initial setup state'),
       });
     }
+  }
+
+  /**
+   * Whether the last setup probe, CompleteInitialSetup, or Login reported Ready.
+   * Token refresh must wait for this so leftover tokens from a previous
+   * database on the same origin cannot call RefreshTokens while setupgate
+   * still rejects session-establishing RPCs.
+   */
+  function isSetupReady(): boolean {
+    return setupCompleteCache === true;
   }
 
   function normalizePublicAuthPolicy(resp: unknown): PublicAuthPolicy {
@@ -479,6 +491,10 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
 
       // Persist the returned token pair in local state.
       state.tokens.value = response;
+
+      // Login is setup-gated, so a successful pair means setup is Ready.
+      // clearAuth above dropped the Ready cache; restore it before Browse.
+      setupCompleteCache = true;
 
       // Track the remember-me preference used for this login.
       state.rememberMe.value = shouldRemember;
@@ -961,6 +977,7 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
     initAuth,
     ensureAuthReady,
     ensureSetupStateReady,
+    isSetupReady,
     loadPublicAuthPolicy,
     loadUser,
     loadPermissionState,

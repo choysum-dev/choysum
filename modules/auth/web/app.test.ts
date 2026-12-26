@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { createAuthInterceptor } from '@/core/web/rpc/interceptors/auth';
 import { getTokenProvider, setTokenProvider } from '@/core/web/rpc/providers';
 import { setupTokenProvider } from './setup_token_provider';
 
@@ -39,6 +40,7 @@ function buildMockAuthStore(overrides: Record<string, unknown> = {}) {
     loadPermissionState: makeFn().fn,
     clearAuth: makeFn().fn,
     getCsrfToken: () => null,
+    isSetupReady: () => true,
     ...overrides,
   };
 }
@@ -103,4 +105,73 @@ test('setupTokenProvider: returns false when token refresh fails', async () => {
     console.warn = prevWarn;
     setTokenProvider(null);
   }
+});
+
+test('setupTokenProvider: skips leftover token refresh until setup is Ready', async () => {
+  setTokenProvider(null);
+  const refreshToken = makeFn();
+  const mockAuthStore = buildMockAuthStore({
+    tokens: { accessToken: 'stale-access', refreshToken: 'stale-refresh', expiresAt: Date.now() - 1000 },
+    shouldRefreshToken: true,
+    refreshToken: refreshToken.fn,
+    isSetupReady: () => false,
+  });
+
+  setupTokenProvider(mockAuthStore as any);
+  const provider = getTokenProvider();
+  expect(await provider!.getToken()).toBe('stale-access');
+  expect(await provider!.shouldRefreshToken?.()).toBe(false);
+  expect(await provider!.refreshToken()).toBe(false);
+  expect(refreshToken.calls.length).toBe(0);
+  setTokenProvider(null);
+});
+
+test('setupTokenProvider: attaches the access token after Login even if setup cache was cleared', async () => {
+  setTokenProvider(null);
+  const mockAuthStore = buildMockAuthStore({
+    tokens: { accessToken: 'fresh-access', refreshToken: 'fresh-refresh', expiresAt: Date.now() + 3600_000 },
+    shouldRefreshToken: false,
+    isSetupReady: () => true,
+  });
+
+  setupTokenProvider(mockAuthStore as any);
+  const provider = getTokenProvider();
+  expect(await provider!.getToken()).toBe('fresh-access');
+  setTokenProvider(null);
+});
+
+test('setupTokenProvider: setup probe interceptor does not call RefreshTokens while setup is pending', async () => {
+  setTokenProvider(null);
+  const refreshToken = makeFn();
+  const mockAuthStore = buildMockAuthStore({
+    tokens: { accessToken: 'stale-access', refreshToken: 'stale-refresh', expiresAt: Date.now() - 1000 },
+    shouldRefreshToken: true,
+    refreshToken: refreshToken.fn,
+    isSetupReady: () => false,
+  });
+  setupTokenProvider(mockAuthStore as any);
+
+  const interceptor = createAuthInterceptor();
+  const headers = {
+    map: new Map<string, string>(),
+    get(name: string) {
+      return this.map.get(String(name).toLowerCase()) ?? null;
+    },
+    has(name: string) {
+      return this.map.has(String(name).toLowerCase());
+    },
+    set(name: string, value: string) {
+      this.map.set(String(name).toLowerCase(), value);
+    },
+  };
+  let nextCalls = 0;
+  await interceptor((async () => {
+    nextCalls += 1;
+    return { ok: true };
+  }) as any)({ header: headers } as any);
+
+  expect(nextCalls).toBe(1);
+  expect(refreshToken.calls.length).toBe(0);
+  expect(headers.get('Authorization')).toBe('Bearer stale-access');
+  setTokenProvider(null);
 });
