@@ -2627,6 +2627,158 @@ test('loadUser: skips stale appearance and language writes after logout', async 
   expect(setLang.calls.length).toBe(0);
 });
 
+test('loadUser: skips a stale language write after lookup finishes post-login', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.identity.value = { userId: 'usr_1' } as any;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: mockState.tokens.value?.refreshToken === 'refresh-b' ? 'usr_2' : 'usr_1',
+    } as any;
+    return true;
+  };
+  mockHelpers.resetAuthState = () => {
+    mockHelpers._recorders.resetAuthState.fn();
+    mockState.tokens.value = null;
+    mockState.identity.value = null;
+    mockState.currentUser.value = null;
+  };
+  mockState.userStore.Browse = async (userId: string) =>
+    userId === 'usr_2'
+      ? { Id: 'usr_2', Username: 'newer', LanguageId: 'lang_en' }
+      : { Id: 'usr_1', Username: 'stale', LanguageId: 'lang_zh' };
+  mockState._recorders.Login.resolve({
+    accessToken: 'access-b',
+    refreshToken: 'refresh-b',
+    expiresAt: Date.now() + 3600_000,
+  });
+  let releaseLang: ((row: { Code: string }) => void) | undefined;
+  let langBrowseCalls = 0;
+  const applied: string[] = [];
+  let lang = 'en_US';
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+    createLanguageStore: () => ({
+      Browse: async (id: string) => {
+        langBrowseCalls += 1;
+        if (langBrowseCalls === 1) {
+          return await new Promise<{ Code: string }>(resolve => {
+            releaseLang = resolve;
+          });
+        }
+        return { Code: id === 'lang_zh' ? 'zh_CN' : 'en_US' };
+      },
+      Search: async () => [],
+    }),
+    importI18nStore: async () => ({
+      useI18nStore: () => ({
+        setLang: async (next: string) => {
+          applied.push(next);
+          lang = next;
+        },
+        get lang() {
+          return lang;
+        },
+      }),
+    }),
+  });
+
+  const pending = actions.loadUser(true);
+  for (let i = 0; i < 40 && typeof releaseLang !== 'function'; i += 1) {
+    await Promise.resolve();
+  }
+  expect(typeof releaseLang).toBe('function');
+  await actions.login('newer', 'secret');
+  expect((mockState.currentUser.value as any)?.Id).toBe('usr_2');
+  releaseLang?.({ Code: 'zh_CN' });
+
+  expect(await pending).toBe(true);
+  expect(applied.includes('zh_CN')).toBe(false);
+  expect(lang).toBe('en_US');
+});
+
+test('loadUser: restores the newer session language after a stale setLang finishes', async () => {
+  const mockState = buildMockState();
+  const mockHelpers = buildMockHelpers();
+  mockState.tokens.value = {
+    accessToken: 'access',
+    refreshToken: 'refresh',
+    expiresAt: Date.now() + 3600_000,
+  };
+  mockState.identity.value = { userId: 'usr_1' } as any;
+  mockHelpers.updateTokenIdentity = () => {
+    mockState.identity.value = {
+      userId: mockState.tokens.value?.refreshToken === 'refresh-b' ? 'usr_2' : 'usr_1',
+    } as any;
+    return true;
+  };
+  mockHelpers.resetAuthState = () => {
+    mockHelpers._recorders.resetAuthState.fn();
+    mockState.tokens.value = null;
+    mockState.identity.value = null;
+    mockState.currentUser.value = null;
+  };
+  mockState.userStore.Browse = async (userId: string) =>
+    userId === 'usr_2'
+      ? { Id: 'usr_2', Username: 'newer', LanguageId: 'lang_en' }
+      : { Id: 'usr_1', Username: 'stale', LanguageId: 'lang_zh' };
+  mockState._recorders.Login.resolve({
+    accessToken: 'access-b',
+    refreshToken: 'refresh-b',
+    expiresAt: Date.now() + 3600_000,
+  });
+  let releaseSetLang: (() => void) | undefined;
+  let setLangCalls = 0;
+  const applied: string[] = [];
+  let lang = 'en_US';
+
+  const actions = defineAuthActions(mockState as any, mockHelpers as any, {
+    isClient: true,
+    clearAuthStorage: () => {},
+    createLanguageStore: () => ({
+      Browse: async (id: string) => ({ Code: id === 'lang_zh' ? 'zh_CN' : 'en_US' }),
+      Search: async () => [],
+    }),
+    importI18nStore: async () => ({
+      useI18nStore: () => ({
+        setLang: async (next: string) => {
+          setLangCalls += 1;
+          if (setLangCalls === 1) {
+            await new Promise<void>(resolve => {
+              releaseSetLang = resolve;
+            });
+          }
+          applied.push(next);
+          lang = next;
+        },
+        get lang() {
+          return lang;
+        },
+      }),
+    }),
+  });
+
+  const pending = actions.loadUser(true);
+  for (let i = 0; i < 40 && typeof releaseSetLang !== 'function'; i += 1) {
+    await Promise.resolve();
+  }
+  expect(typeof releaseSetLang).toBe('function');
+  await actions.login('newer', 'secret');
+  expect((mockState.currentUser.value as any)?.Id).toBe('usr_2');
+  releaseSetLang?.();
+
+  expect(await pending).toBe(true);
+  expect(applied[applied.length - 1]).toBe('en_US');
+  expect(lang).toBe('en_US');
+});
+
 test('initAuth: keeps session when permission-state load fails', async () => {
   const prevWarn = console.warn;
   console.warn = () => {};

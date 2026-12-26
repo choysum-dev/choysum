@@ -752,10 +752,25 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
           // Language registry unavailable.
         }
         if (sessionEpoch !== startedEpoch) return true;
+        const applyLanguage = (languageId: unknown) =>
+          applyUserLanguagePreference({
+            languageId,
+            browseLanguage,
+            setLang: key => i18nStore.setLang(key),
+            getCurrentLang: () => i18nStore.lang ?? null,
+          });
         await applyUserLanguagePreference({
           languageId: (user as any)?.LanguageId,
           browseLanguage,
-          setLang: key => i18nStore.setLang(key),
+          setLang: async key => {
+            // Language Browse can finish after a later login; skip the stale write.
+            if (sessionEpoch !== startedEpoch) return;
+            await i18nStore.setLang(key);
+            // An in-flight stale setLang must not keep the previous session's language.
+            if (sessionEpoch !== startedEpoch && state.currentUser.value) {
+              await applyLanguage((state.currentUser.value as any)?.LanguageId);
+            }
+          },
           getCurrentLang: () => i18nStore.lang ?? null,
         });
       } catch {
@@ -878,7 +893,8 @@ export function defineAuthActions(state: AuthState, helpers: AuthHelpers, deps?:
    * Re-check a still-present local session against the current server.
    * Used after a tip-stream reconnect: leftover tokens from a previous key or
    * database must not keep driving inbox RPCs. Transient Browse failures keep
-   * the session.
+   * the session. Returns whether a local access token is still present after
+   * the check, including when a later login replaced the session this call started with.
    */
   async function revalidateSession(): Promise<boolean> {
     if (!clientSide) return !!state.isAuthenticated.value;
