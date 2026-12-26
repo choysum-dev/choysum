@@ -1,4 +1,4 @@
-# Weekly module JS peer upgrades. Opens pull requests; does not merge them.
+# Weekly module peer and toolchain JS upgrades. Opens pull requests; does not merge them.
 # Requires repository secret JS_PEER_UPGRADE_TOKEN: a PAT or GitHub App token
 # with contents:write and pull-requests:write that can retrigger pull_request
 # workflows. The default GITHUB_TOKEN cannot.

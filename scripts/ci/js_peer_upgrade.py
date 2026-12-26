@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 # SPDX-License-Identifier: LGPL-3.0-or-later
-"""Scan module peerDependencies and open grouped JS upgrade pull requests.
+"""Scan module peers and toolchain JS pins, then open grouped upgrade pull requests.
 
-Reads modules/*/package.json peerDependencies, queries the npm registry for
-the latest stable version, and queries OSV for advisories. One package is one
-upgrade group. Vue is a separate train that also updates the web exact pin,
-vuesfc compilers, esm.lock, and generated VuePackageVersion.
+Reads modules/*/package.json peerDependencies and the private toolchain
+manifests under pkg/jsengine/scripts/{vuesfc,vuevirtual} and
+scripts/typecheck_vue_codegen. Queries the npm registry for the latest stable
+version and OSV for advisories. One package is one upgrade group. Vue is a
+separate train that also updates the web exact pin, vuesfc compilers, esm.lock,
+and generated VuePackageVersion. Other toolchain pins stay exact, refresh
+esm.lock, and keep cross-directory versions aligned.
 
 Default mode is --dry-run. --apply mutates the working tree. --open-prs
 creates one branch and pull request per selected group. Does not run npm,
@@ -39,6 +42,22 @@ RANGE_PIN = re.compile(r"^([\^~])(\d+\.\d+\.\d+)$")
 IGNORED_MODULES = {".choysum", "tmp"}
 VUE_TRAIN = "vue"
 VUESFC_COMPILERS = ("@vue/compiler-core", "@vue/compiler-sfc")
+TOOLCHAIN_MANIFESTS = (
+    ("vuesfc", pathlib.Path("pkg/jsengine/scripts/vuesfc/package.json")),
+    ("vuevirtual", pathlib.Path("pkg/jsengine/scripts/vuevirtual/package.json")),
+    (
+        "typecheck_vue_codegen",
+        pathlib.Path("scripts/typecheck_vue_codegen/package.json"),
+    ),
+)
+TOOLCHAIN_LOCK_FILES = {
+    "vuesfc": "pkg/jsengine/scripts/vuesfc/esm.lock",
+    "vuevirtual": "pkg/jsengine/scripts/vuevirtual/esm.lock",
+}
+TOOLCHAIN_GENERATE = {
+    "vuesfc": "go generate ./pkg/jsengine/scripts/vuesfc/...",
+    "vuevirtual": "go generate ./pkg/jsengine/scripts/vuevirtual/...",
+}
 NPM_REGISTRY = "https://registry.npmjs.org"
 OSV_QUERYBATCH = "https://api.osv.dev/v1/querybatch"
 OSV_VULN = "https://api.osv.dev/v1/vulns/"
@@ -81,6 +100,7 @@ class UpgradeGroup:
     major: bool
     security: bool
     modules: list[str] = field(default_factory=list)
+    toolchain: list[str] = field(default_factory=list)
     files: list[str] = field(default_factory=list)
     generate: list[str] = field(default_factory=list)
     advisories: list[str] = field(default_factory=list)
@@ -166,6 +186,46 @@ def collect_peers(repo_root: pathlib.Path) -> dict[str, dict[str, str]]:
         for pkg, raw in declared.items():
             peers.setdefault(str(pkg), {})[name] = str(raw).strip()
     return peers
+
+
+def collect_toolchain(repo_root: pathlib.Path) -> dict[str, dict[str, str]]:
+    pins: dict[str, dict[str, str]] = {}
+    for source, rel in TOOLCHAIN_MANIFESTS:
+        path = repo_root / rel
+        if not path.is_file():
+            continue
+        data = load_json(path)
+        if not isinstance(data, dict):
+            raise ValueError(f"{rel}: package.json must be an object")
+        deps = data.get("dependencies") or {}
+        if not isinstance(deps, dict):
+            raise ValueError(f"{rel}: dependencies must be an object")
+        for pkg, raw in deps.items():
+            name = str(pkg)
+            if name in VUESFC_COMPILERS:
+                continue
+            pins.setdefault(name, {})[source] = str(raw).strip()
+    return pins
+
+
+def toolchain_group_files(sources: list[str]) -> list[str]:
+    files: list[str] = []
+    manifests = dict(TOOLCHAIN_MANIFESTS)
+    for source in sources:
+        files.append(str(manifests[source]))
+        lock = TOOLCHAIN_LOCK_FILES.get(source)
+        if lock and lock not in files:
+            files.append(lock)
+    return files
+
+
+def toolchain_generate(sources: list[str]) -> list[str]:
+    commands: list[str] = []
+    for source in sources:
+        command = TOOLCHAIN_GENERATE.get(source)
+        if command and command not in commands:
+            commands.append(command)
+    return commands
 
 
 def current_floor(specs: dict[str, str]) -> tuple[str, PeerSpec] | None:
@@ -442,6 +502,7 @@ def scan_upgrades(
     fetch_osv,
 ) -> ScanResult:
     peers = collect_peers(repo_root)
+    toolchain = collect_toolchain(repo_root)
     groups: list[UpgradeGroup] = []
     skipped: list[str] = []
     unfixed: list[str] = []
@@ -449,10 +510,14 @@ def scan_upgrades(
 
     queries: list[tuple[str, str]] = []
     floors: dict[str, tuple[str, PeerSpec]] = {}
-    for package, specs in sorted(peers.items()):
+    packages = sorted(set(peers) | set(toolchain))
+    for package in packages:
+        specs = dict(peers.get(package) or {})
+        for source, raw in (toolchain.get(package) or {}).items():
+            specs[f"toolchain:{source}"] = raw
         floor = current_floor(specs)
         if floor is None:
-            skipped.append(f"{package}: unsupported peer range {specs}")
+            skipped.append(f"{package}: unsupported version range {specs}")
             continue
         floors[package] = floor
         queries.append((package, str(floor[1].version)))
@@ -522,7 +587,8 @@ def scan_upgrades(
         major = target_ver.major != spec.version.major or (
             spec.version.major == 0 and target_ver.minor != spec.version.minor
         )
-        modules = sorted(peers[package])
+        modules = sorted(peers.get(package) or {})
+        tool_sources = sorted(toolchain.get(package) or {})
         group = UpgradeGroup(
             key=VUE_TRAIN if package == "vue" else package,
             package=package,
@@ -531,6 +597,7 @@ def scan_upgrades(
             major=major,
             security=security,
             modules=modules,
+            toolchain=tool_sources,
             advisories=advisory_ids,
         )
         if package == "vue":
@@ -545,6 +612,13 @@ def scan_upgrades(
             )
         else:
             group.files = [f"modules/{name}/package.json" for name in modules]
+            group.files.extend(toolchain_group_files(tool_sources))
+            group.generate = toolchain_generate(tool_sources)
+            if tool_sources:
+                group.notes.append(
+                    "toolchain updates exact pins, matching esm.lock, "
+                    "and generate for changed compiler scripts"
+                )
         groups.append(group)
 
     groups.sort(
@@ -562,6 +636,23 @@ def replace_peer(path: pathlib.Path, package: str, new_spec: str) -> None:
     write_json(path, data)
 
 
+def replace_dependency(path: pathlib.Path, package: str, version: str) -> None:
+    data = load_json(path)
+    deps = data.get("dependencies")
+    if not isinstance(deps, dict) or package not in deps:
+        raise ValueError(f"{path}: missing dependencies.{package}")
+    deps[package] = version
+    write_json(path, data)
+
+
+def refresh_toolchain_locks(repo_root: pathlib.Path) -> None:
+    refresh = pathlib.Path(__file__).resolve().parent / "refresh_esm_lock.py"
+    subprocess.run(
+        [sys.executable, str(refresh), "--repo", str(repo_root)],
+        check=True,
+    )
+
+
 def apply_group(repo_root: pathlib.Path, group: UpgradeGroup, run_generate: bool) -> None:
     if group.package == "vue":
         web = repo_root / "modules/web/package.json"
@@ -577,11 +668,7 @@ def apply_group(repo_root: pathlib.Path, group: UpgradeGroup, run_generate: bool
         for compiler in VUESFC_COMPILERS:
             deps[compiler] = group.target
         write_json(vuesfc_path, vuesfc)
-        refresh = pathlib.Path(__file__).resolve().parent / "refresh_esm_lock.py"
-        subprocess.run(
-            [sys.executable, str(refresh), "--repo", str(repo_root)],
-            check=True,
-        )
+        refresh_toolchain_locks(repo_root)
         sync_vue_package_version(repo_root, group.target)
     else:
         peers = collect_peers(repo_root).get(group.package) or {}
@@ -594,6 +681,12 @@ def apply_group(repo_root: pathlib.Path, group: UpgradeGroup, run_generate: bool
                 group.package,
                 format_spec(spec.prefix, group.target),
             )
+        sources = collect_toolchain(repo_root).get(group.package) or {}
+        if sources:
+            manifests = dict(TOOLCHAIN_MANIFESTS)
+            for source in sources:
+                replace_dependency(repo_root / manifests[source], group.package, group.target)
+            refresh_toolchain_locks(repo_root)
     if run_generate:
         for command in group.generate:
             subprocess.run(command.split(), cwd=repo_root, check=True)
@@ -750,8 +843,11 @@ def open_group_pr(
         body = [
             f"Upgrade `{group.package}` from {group.current} to {group.target}.",
             "",
-            "Modules: " + ", ".join(group.modules),
         ]
+        if group.modules:
+            body.append("Modules: " + ", ".join(group.modules))
+        if group.toolchain:
+            body.append("Toolchain: " + ", ".join(group.toolchain))
         if group.security:
             body.extend(["", "Security advisories: " + ", ".join(group.advisories or ["(see OSV)"])])
         if dirty:
@@ -787,7 +883,7 @@ def open_group_pr(
 def render_report(result: ScanResult, selected: list[UpgradeGroup] | None = None) -> str:
     lines = ["# JS peer upgrade scan", ""]
     if not result.groups:
-        lines.append("No module peer upgrades found.")
+        lines.append("No JS upgrades found.")
     else:
         lines.append("## Candidates")
         for group in result.groups:
@@ -797,9 +893,14 @@ def render_report(result: ScanResult, selected: list[UpgradeGroup] | None = None
             if group.major:
                 flags.append("major")
             suffix = f" ({', '.join(flags)})" if flags else ""
+            locations = []
+            if group.modules:
+                locations.append("modules: " + ", ".join(group.modules))
+            if group.toolchain:
+                locations.append("toolchain: " + ", ".join(group.toolchain))
+            where = "; ".join(locations) if locations else "no declared consumers"
             lines.append(
-                f"- `{group.package}` {group.current} -> {group.target}{suffix}; "
-                f"modules: {', '.join(group.modules)}"
+                f"- `{group.package}` {group.current} -> {group.target}{suffix}; {where}"
             )
             for note in group.notes:
                 lines.append(f"  - {note}")
