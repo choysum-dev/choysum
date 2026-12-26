@@ -4,6 +4,7 @@
 package jobtoken
 
 import (
+	"database/sql"
 	"strings"
 	"time"
 
@@ -242,9 +243,6 @@ func storedCompanyFallback(row userIdentityRow) []string {
 	if active != "" && !containsCompanyID(enabled, active) {
 		enabled = append([]string{active}, enabled...)
 	}
-	if len(enabled) == 0 && active != "" {
-		return []string{active}
-	}
 	return enabled
 }
 
@@ -275,9 +273,6 @@ func computeTokenCompanyScope(allowed []string, storedActive string, storedEnabl
 	}
 	if active != "" && !containsCompanyID(enabled, active) {
 		enabled = append([]string{active}, enabled...)
-	}
-	if len(enabled) == 0 && len(allowed) > 0 {
-		enabled = []string{allowed[0]}
 	}
 	return active, enabled
 }
@@ -331,15 +326,28 @@ func lookupPermStateVersion(session *scope.Session, userID string) int64 {
 	if !session.Migrator().HasColumn(authUserRoleTable, "updated_at") {
 		return 0
 	}
-	var maxUpdated *time.Time
+	var maxUpdated sql.NullString
 	q := session.Table(authUserRoleTable).Select("MAX(updated_at)").Where("user_id = ?", userID)
 	if session.Migrator().HasColumn(authUserRoleTable, "deleted_at") {
 		q = q.Where("deleted_at IS NULL")
 	}
-	if err := q.Scan(&maxUpdated).Error; err != nil || maxUpdated == nil || maxUpdated.IsZero() {
+	if err := q.Scan(&maxUpdated).Error; err != nil || !maxUpdated.Valid {
 		return 0
 	}
-	return maxUpdated.UnixMilli()
+	return unixMilliFromTimestamp(maxUpdated.String)
+}
+
+func unixMilliFromTimestamp(value string) int64 {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return 0
+	}
+	for _, layout := range []string{time.RFC3339Nano, time.RFC3339, "2006-01-02 15:04:05.999999999-07:00", "2006-01-02 15:04:05"} {
+		if parsed, err := time.Parse(layout, value); err == nil {
+			return parsed.UnixMilli()
+		}
+	}
+	return 0
 }
 
 func uniqueCompanyIDs(ids []string) []string {

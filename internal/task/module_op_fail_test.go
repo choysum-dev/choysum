@@ -6,6 +6,7 @@ package task
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -107,6 +108,103 @@ func TestFailModuleOpIfJobFailed(t *testing.T) {
 	d.failModuleOpIfJobFailed(context.Background(), &Job{
 		FullMethod: "meta.MetaModuleOperation/Execute",
 	}, nil)
+
+	emptyMsg := &modmeta.ModuleOperation{
+		Action:     ops.ActionInstall,
+		ModuleName: "auth",
+		Status:     ops.StatusQueued,
+		Phase:      ops.PhaseQueued,
+	}
+	if err := db.Create(emptyMsg).Error; err != nil {
+		t.Fatal(err)
+	}
+	d.failModuleOpIfJobFailed(nil, &Job{
+		Id:          "job-empty-msg",
+		FullMethod:  "meta.MetaModuleOperation/Execute",
+		PayloadJson: metaOpPayload(emptyMsg.Id.String),
+	}, nil)
+	var failedEmpty modmeta.ModuleOperation
+	if err := db.Where("id = ?", emptyMsg.Id.String).Take(&failedEmpty).Error; err != nil {
+		t.Fatal(err)
+	}
+	if failedEmpty.Status != ops.StatusFailed || failedEmpty.ErrorMessage != "module operation job failed" {
+		t.Fatalf("empty message fallback = %#v", failedEmpty)
+	}
+
+	cancelledOp := &modmeta.ModuleOperation{
+		Action:     ops.ActionInstall,
+		ModuleName: "base",
+		Status:     ops.StatusRunning,
+		Phase:      ops.PhaseQueued,
+	}
+	if err := db.Create(cancelledOp).Error; err != nil {
+		t.Fatal(err)
+	}
+	d.cancelModuleOpIfJobCancelled(nil, &Job{
+		Id:          "job-cancel-op",
+		FullMethod:  "meta.MetaModuleOperation/Execute",
+		PayloadJson: metaOpPayload(cancelledOp.Id.String),
+	}, "")
+	var cancelledRow modmeta.ModuleOperation
+	if err := db.Where("id = ?", cancelledOp.Id.String).Take(&cancelledRow).Error; err != nil {
+		t.Fatal(err)
+	}
+	if cancelledRow.Status != ops.StatusCancelled || cancelledRow.ErrorMessage != "module operation job cancelled" {
+		t.Fatalf("cancelled op = %#v", cancelledRow)
+	}
+
+	keptSuccess := &modmeta.ModuleOperation{
+		Action:     ops.ActionInstall,
+		ModuleName: "meta",
+		Status:     ops.StatusSucceeded,
+		Phase:      ops.PhaseDone,
+	}
+	if err := db.Create(keptSuccess).Error; err != nil {
+		t.Fatal(err)
+	}
+	d.failModuleOpIfJobFailed(context.Background(), &Job{
+		Id:          "job-keep-race",
+		FullMethod:  "meta.MetaModuleOperation/Execute",
+		PayloadJson: metaOpPayload(keptSuccess.Id.String),
+	}, map[string]any{"message": "late fail"})
+	var stillSucceeded modmeta.ModuleOperation
+	if err := db.Where("id = ?", keptSuccess.Id.String).Take(&stillSucceeded).Error; err != nil {
+		t.Fatal(err)
+	}
+	if stillSucceeded.Status != ops.StatusSucceeded {
+		t.Fatalf("succeeded overwritten: %#v", stillSucceeded)
+	}
+
+	cancelledCtx, cancel := context.WithCancel(context.Background())
+	cancel()
+	d.failModuleOpIfJobFailed(cancelledCtx, &Job{
+		FullMethod:  "meta.MetaModuleOperation/Execute",
+		PayloadJson: metaOpPayload("missing-cancelled-ctx"),
+	}, "gone")
+
+	writeFail := &modmeta.ModuleOperation{
+		Action:     ops.ActionInstall,
+		ModuleName: "task",
+		Status:     ops.StatusQueued,
+		Phase:      ops.PhaseQueued,
+	}
+	if err := db.Create(writeFail).Error; err != nil {
+		t.Fatal(err)
+	}
+	const failWrite = "block-module-op-write"
+	if err := db.Callback().Update().Before("gorm:update").Register(failWrite, func(tx *gorm.DB) {
+		_ = tx.AddError(errors.New("write blocked"))
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = db.Callback().Update().Remove(failWrite)
+	})
+	d.failModuleOpIfJobFailed(context.Background(), &Job{
+		Id:          "job-write-fail",
+		FullMethod:  "meta.MetaModuleOperation/Execute",
+		PayloadJson: metaOpPayload(writeFail.Id.String),
+	}, map[string]any{"message": "blocked"})
 }
 
 func TestJobFailureMessageAndTerminalStatus(t *testing.T) {

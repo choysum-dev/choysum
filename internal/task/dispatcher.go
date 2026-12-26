@@ -510,6 +510,10 @@ func (d *Dispatcher) handleJob(jobId string) {
 		TTL:               jobTokenTTL,
 	})
 	if err != nil {
+		if isPermanentJobTokenIssueError(err) {
+			d.failJob(nil, job, map[string]any{"message": fmt.Sprintf("issue job token failed: %v", err)}, nil)
+			return
+		}
 		d.retryJob(nil, job, 0, map[string]any{"message": fmt.Sprintf("issue job token failed: %v", err)}, "token_issue_failed")
 		return
 	}
@@ -610,6 +614,10 @@ func (d *Dispatcher) handleUnauthenticated(ctx context.Context, db *gorm.DB, job
 		TTL:               jobTokenTTL,
 	})
 	if err != nil {
+		if isPermanentJobTokenIssueError(err) {
+			d.failJob(db, job, map[string]any{"message": fmt.Sprintf("issue job token failed: %v", err)}, nil)
+			return nil, true
+		}
 		d.retryJob(db, job, 0, map[string]any{"message": fmt.Sprintf("issue job token failed: %v", err)}, "token_issue_failed")
 		return nil, true
 	}
@@ -696,6 +704,10 @@ func (d *Dispatcher) failJob(db *gorm.DB, job *Job, errObj any, result any) {
 		d.failModuleOpIfJobFailed(ctx, job, errObj)
 		d.publishModuleOpChanged(job, "task.Dispatcher.failJob")
 	}
+}
+
+func isPermanentJobTokenIssueError(err error) bool {
+	return status.Code(err) == codes.InvalidArgument
 }
 
 func (d *Dispatcher) logJobFailure(job *Job, errObj any) {
@@ -817,7 +829,7 @@ func (d *Dispatcher) markCancelled(db *gorm.DB, job *Job, reason string) {
 		UpdatedAt:   now,
 		ErrorJSON:   errJSON,
 	}); err == nil {
-		d.failModuleOpIfJobFailed(ctx, job, map[string]any{"message": reason})
+		d.cancelModuleOpIfJobCancelled(ctx, job, reason)
 		d.publishModuleOpChanged(job, "task.Dispatcher.markCancelled")
 	}
 }

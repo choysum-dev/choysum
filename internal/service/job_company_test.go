@@ -4,8 +4,10 @@
 package service
 
 import (
+	"context"
 	"testing"
 
+	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/config"
 )
 
@@ -66,5 +68,81 @@ func TestHydrateJobCompanyContext(t *testing.T) {
 	hydrateJobCompanyContext(runtimeScope, blankCtx, "scheduler-1")
 	if blankCtx["ctx"].(map[string]any)["activeCompanyId"] != "co-1" {
 		t.Fatalf("replaced ctx = %#v", blankCtx["ctx"])
+	}
+
+	complete := map[string]interface{}{
+		"ctx":      map[string]any{"activeCompanyId": "keep-co", "lang": "en_US", "tz": "Asia/Shanghai"},
+		"identity": map[string]any{"allowedCompanyIds": []any{"keep-co", "  ", 3}},
+	}
+	hydrateJobCompanyContext(runtimeScope, complete, "scheduler-1")
+	if complete["ctx"].(map[string]any)["tz"] != "Asia/Shanghai" {
+		t.Fatalf("complete identity rewritten: %#v", complete["ctx"])
+	}
+
+	if err := runtimeScope.db.Exec(`ALTER TABLE auth_user ADD COLUMN language_id TEXT`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`ALTER TABLE auth_user ADD COLUMN timezone TEXT`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`CREATE TABLE base_language (id TEXT PRIMARY KEY, code TEXT, is_active BOOLEAN)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`CREATE TABLE base_company (id TEXT PRIMARY KEY, timezone TEXT, is_active BOOLEAN)`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`UPDATE auth_user SET language_id = ?, timezone = ? WHERE id = ?`, "lang-1", "Asia/Tokyo", "scheduler-1").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO base_language (id, code, is_active) VALUES (?, ?, ?)`, "lang-1", "zh_CN", true).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO base_company (id, timezone, is_active) VALUES (?, ?, ?)`, "co-1", "Asia/Tokyo", true).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	legacyUTC := map[string]interface{}{"ctx": map[string]any{"tz": "UTC"}}
+	hydrateJobCompanyContext(runtimeScope, legacyUTC, "scheduler-1")
+	if legacyUTC["ctx"].(map[string]any)["lang"] != "zh_CN" || legacyUTC["ctx"].(map[string]any)["tz"] != "Asia/Tokyo" {
+		t.Fatalf("legacy UTC hydrate = %#v", legacyUTC["ctx"])
+	}
+
+	tokenUTC := auth.ContextWithIdentity(context.Background(), &testIdentity{
+		userID:  "scheduler-1",
+		tokenID: "tok-utc",
+		meta:    map[string]any{"timezone": "UTC"},
+	})
+	explicitUTC := map[string]interface{}{
+		"ctx":      map[string]any{"activeCompanyId": "co-1", "lang": "zh_CN", "tz": "UTC"},
+		"identity": map[string]any{"allowedCompanyIds": []string{"co-1"}},
+	}
+	hydrateJobCompanyContext(runtimeScope.WithContext(tokenUTC), explicitUTC, "scheduler-1")
+	if explicitUTC["ctx"].(map[string]any)["tz"] != "UTC" {
+		t.Fatalf("explicit UTC overwritten: %#v", explicitUTC["ctx"])
+	}
+
+	if jobTokenHasTimezone(nil) || jobTokenHasTimezone(runtimeScope) {
+		t.Fatal("missing identity should not count as a stamped timezone")
+	}
+	tzOnly := auth.ContextWithIdentity(context.Background(), &testIdentity{
+		userID:  "scheduler-1",
+		tokenID: "tok-tz",
+		meta:    map[string]any{"tz": "UTC"},
+	})
+	if !jobTokenHasTimezone(runtimeScope.WithContext(tzOnly)) {
+		t.Fatal("tz metadata should count as a stamped timezone")
+	}
+	nilMeta := auth.ContextWithIdentity(context.Background(), &testIdentity{userID: "scheduler-1", tokenID: "tok-nil"})
+	if jobTokenHasTimezone(runtimeScope.WithContext(nilMeta)) {
+		t.Fatal("nil metadata should not count as a stamped timezone")
+	}
+
+	if err := runtimeScope.db.Exec(`UPDATE auth_user SET timezone = ? WHERE id = ?`, "", "scheduler-1").Error; err != nil {
+		t.Fatal(err)
+	}
+	companyTzOnly := map[string]interface{}{"ctx": map[string]any{"tz": "UTC"}}
+	hydrateJobCompanyContext(runtimeScope, companyTzOnly, "scheduler-1")
+	if companyTzOnly["ctx"].(map[string]any)["tz"] != "Asia/Tokyo" {
+		t.Fatalf("company timezone fallback = %#v", companyTzOnly["ctx"])
 	}
 }

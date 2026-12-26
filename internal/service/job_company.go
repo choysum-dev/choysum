@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/choysum-dev/choysum/internal/jobtoken"
+	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
 
@@ -30,7 +31,8 @@ func hydrateJobCompanyContext(runtimeScope scope.Scope, jsCtx map[string]interfa
 
 	needCompany := strings.TrimSpace(stringFromAny(ctxMap["activeCompanyId"])) == ""
 	needLang := strings.TrimSpace(stringFromAny(ctxMap["lang"])) == ""
-	needTz := strings.TrimSpace(stringFromAny(ctxMap["tz"])) == "" || strings.TrimSpace(stringFromAny(ctxMap["tz"])) == "UTC"
+	currentTz := strings.TrimSpace(stringFromAny(ctxMap["tz"]))
+	needTz := currentTz == "" || (currentTz == "UTC" && !jobTokenHasTimezone(runtimeScope))
 	needAllowed := len(stringSliceFromAny(identitySnap["allowedCompanyIds"])) == 0
 	if !needCompany && !needLang && !needTz && !needAllowed {
 		return
@@ -55,12 +57,32 @@ func hydrateJobCompanyContext(runtimeScope scope.Scope, jsCtx map[string]interfa
 	if snap.CompanyTimezone != "" && strings.TrimSpace(stringFromAny(ctxMap["companyTz"])) == "" {
 		ctxMap["companyTz"] = snap.CompanyTimezone
 	}
-	currentTz := strings.TrimSpace(stringFromAny(ctxMap["tz"]))
-	if (currentTz == "" || currentTz == "UTC") && snap.Timezone != "" {
+	currentTz = strings.TrimSpace(stringFromAny(ctxMap["tz"]))
+	if needTz && (currentTz == "" || currentTz == "UTC") && snap.Timezone != "" {
 		ctxMap["tz"] = snap.Timezone
-	} else if (currentTz == "" || currentTz == "UTC") && snap.CompanyTimezone != "" {
+	} else if needTz && (currentTz == "" || currentTz == "UTC") && snap.CompanyTimezone != "" {
 		ctxMap["tz"] = snap.CompanyTimezone
 	}
+}
+
+func jobTokenHasTimezone(runtimeScope scope.Scope) bool {
+	if runtimeScope == nil {
+		return false
+	}
+	identity := auth.IdentityFromContext(runtimeScope.Context())
+	if identity == nil {
+		return false
+	}
+	meta := identity.GetMetadata()
+	if meta == nil {
+		return false
+	}
+	for _, key := range []string{"tz", "timezone"} {
+		if strings.TrimSpace(stringFromAny(meta[key])) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func stringFromAny(value any) string {

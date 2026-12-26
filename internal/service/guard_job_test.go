@@ -133,6 +133,9 @@ func TestStrictMethodAccessLogsDenyReason(t *testing.T) {
 	if details["reason"] != "missing_company_id" || errMap["message"] != "access denied" {
 		t.Fatalf("task error = %#v", errMap)
 	}
+	if (accessDeniedError{reason: "missing_company_id"}).Error() != "access denied" {
+		t.Fatal("accessDeniedError message")
+	}
 }
 
 func executeJobTokenContextForApp(app string, req *executeJobRequest) context.Context {
