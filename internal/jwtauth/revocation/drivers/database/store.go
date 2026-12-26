@@ -66,16 +66,20 @@ type DatabaseStore struct {
 	cancel       context.CancelFunc
 }
 
-// revokedTokenRecord is a minimal schema for the revocation store.
+// revokedTokenRecord is the revocation-store view of auth_token.
 //
-// Column types/nullability must match auth.Token + BaseModel DesiredSchema so
-// early AutoMigrate (before auth module install) does not leave guarded
-// alter_column ops for the schema migrator.
+// Column names, types, and nullability must match auth.Token + BaseModel
+// DesiredSchema. The JWT store may create this table when it is missing so
+// the authenticator can start before the auth module migrator runs. Once the
+// table exists, column changes belong to the schema migrator.
 type revokedTokenRecord struct {
 	ID               string         `gorm:"column:id;type:char(20);primaryKey"`
 	CreatedAt        time.Time      `gorm:"column:created_at;index"`
 	UpdatedAt        time.Time      `gorm:"column:updated_at;index"`
 	DeletedAt        gorm.DeletedAt `gorm:"column:deleted_at;index"`
+	CreatedUid       string         `gorm:"column:created_uid;type:char(20);index"`
+	UpdatedUid       string         `gorm:"column:updated_uid;type:char(20);index"`
+	DeletedUid       string         `gorm:"column:deleted_uid;type:char(20);index"`
 	UserID           string         `gorm:"column:user_id;type:char(20);index"`
 	TokenID          string         `gorm:"column:token_id;type:varchar(36);not null;uniqueIndex"`
 	TokenType        string         `gorm:"column:token_type;type:varchar(16);not null;index"`
@@ -120,20 +124,25 @@ func NewDatabaseStore(runtimeScope scope.Scope) (revocation.Store, error) {
 		cancel:       cancel,
 	}
 
-	// Validate and repair the table schema.
+	// Create auth_token when missing, then apply transition compatibility repair.
 	txRoot := runtimeScope.WithContext(runtimeScope.Context())
 	if err := txRoot.Transactor().RequiresNew(txRoot.Context(), func(txScope scope.Scope, _ scope.Transaction) error {
 		migrator := txScope.Session().Migrator()
-		if err := txScope.Session().AutoMigrate(&revokedTokenRecord{}); err != nil {
-			return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "failed to create revocation store table")
-		}
-		if databaseStoreTableExists(migrator, tableName) {
-			if err := ensureAuthTokenSchemaCompatibility(txScope.Session().DB, tableName); err != nil {
-				return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "failed to repair revocation store schema")
+		// Create auth_token only when it is missing. An existing table is owned
+		// by the schema migrator; the store must not AutoMigrate column changes.
+		if !databaseStoreTableExists(migrator, tableName) {
+			if err := txScope.Session().AutoMigrate(&revokedTokenRecord{}); err != nil {
+				return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "failed to create revocation store table")
 			}
-			return nil
 		}
-		return autherrors.NewAuthError(autherrors.ErrRevocationStoreFailed, "failed to create revocation store table")
+		if !databaseStoreTableExists(migrator, tableName) {
+			return autherrors.NewAuthError(autherrors.ErrRevocationStoreFailed, "failed to create revocation store table")
+		}
+		// Transition repair for databases created before DesiredSchema owned auth_token.
+		if err := ensureAuthTokenSchemaCompatibility(txScope.Session().DB, tableName); err != nil {
+			return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "failed to repair revocation store schema")
+		}
+		return nil
 	}); err != nil {
 		cancel()
 		return nil, err

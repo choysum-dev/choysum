@@ -171,6 +171,9 @@ func TestDatabaseDriverRegistrationAndStoreLifecycle(t *testing.T) {
 	if !session.Migrator().HasTable("auth_token") {
 		t.Fatal("expected auth_token table to be auto-created")
 	}
+	if !session.Migrator().HasColumn("auth_token", "created_uid") {
+		t.Fatal("expected missing auth_token table to be created with DesiredSchema columns")
+	}
 	if err := store.Close(); err != nil {
 		t.Fatalf("Close() error = %v", err)
 	}
@@ -208,6 +211,32 @@ func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) 
 			t.Fatalf("NewDatabaseStore() error = %v", err)
 		}
 		defer store.Close()
+	})
+
+	t.Run("does not automigrate columns on an existing auth_token table", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "existing-no-automigrate.db")
+		if err := session.AutoMigrate(&revokedTokenRecord{}); err != nil {
+			t.Fatalf("precreate auth_token table: %v", err)
+		}
+		if err := session.Migrator().DropColumn(&revokedTokenRecord{}, "metadata"); err != nil {
+			t.Fatalf("drop metadata column: %v", err)
+		}
+		if err := session.Migrator().DropColumn(&revokedTokenRecord{}, "created_uid"); err != nil {
+			t.Fatalf("drop created_uid column: %v", err)
+		}
+
+		store, err := NewDatabaseStore(newDatabaseTestScope(session))
+		if err != nil {
+			t.Fatalf("NewDatabaseStore() error = %v", err)
+		}
+		defer store.Close()
+
+		if session.Migrator().HasColumn("auth_token", "metadata") {
+			t.Fatal("existing auth_token table gained metadata via AutoMigrate")
+		}
+		if session.Migrator().HasColumn("auth_token", "created_uid") {
+			t.Fatal("existing auth_token table gained created_uid via AutoMigrate")
+		}
 	})
 
 	t.Run("recreates empty legacy varchar auth_token schema", func(t *testing.T) {
