@@ -349,6 +349,30 @@ func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) 
 		defer store.Close()
 	})
 
+	t.Run("rejects existing auth_token table missing revocation columns", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "missing-revoked.db")
+		if err := session.AutoMigrate(&revokedTokenRecord{}); err != nil {
+			t.Fatalf("precreate auth_token table: %v", err)
+		}
+		if err := session.Migrator().DropColumn(&revokedTokenRecord{}, "revoked"); err != nil {
+			t.Fatalf("drop revoked column: %v", err)
+		}
+		if err := session.Exec(`INSERT INTO auth_token(id, user_id, token_id, token_type, expires_at) VALUES ('1','u','t','access', datetime('now'))`).Error; err != nil {
+			t.Fatalf("insert row: %v", err)
+		}
+
+		_, err := NewDatabaseStore(newDatabaseTestScope(session))
+		if err == nil || !autherrors.IsAuthError(err, autherrors.ErrRevocationStoreFailed) {
+			t.Fatalf("expected init error for table missing revoked, got %v", err)
+		}
+		if !strings.Contains(err.Error(), "auth_token.revoked") {
+			t.Fatalf("expected missing revoked column error, got %v", err)
+		}
+		if session.Migrator().HasColumn("auth_token", "revoked") {
+			t.Fatal("store must not add missing revocation columns on an existing table")
+		}
+	})
+
 	t.Run("returns init errors when database session is unavailable", func(t *testing.T) {
 		session := newDatabaseTestSession(t, "closed.db")
 		sqlDB, err := session.DB.DB()

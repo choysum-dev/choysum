@@ -49,6 +49,8 @@ func restoreAuthTokenCompatHooks(t *testing.T) {
 	origNulls := authTokenNullCount
 	origDrop := authTokenDropAndRecreate
 	origExec := authTokenExecSQL
+	origLock := authTokenLockTable
+	authTokenLockTable = func(*gorm.DB, string) error { return nil }
 	t.Cleanup(func() {
 		authTokenDialectName = origDialect
 		authTokenColumnTypes = origCols
@@ -56,6 +58,7 @@ func restoreAuthTokenCompatHooks(t *testing.T) {
 		authTokenNullCount = origNulls
 		authTokenDropAndRecreate = origDrop
 		authTokenExecSQL = origExec
+		authTokenLockTable = origLock
 	})
 }
 
@@ -114,6 +117,11 @@ func TestEnsureAuthTokenSchemaCompatibility_Coverage(t *testing.T) {
 
 	counts = 0
 	authTokenTableCount = func(*gorm.DB, string) (int64, error) { return 0, nil }
+	authTokenLockTable = func(*gorm.DB, string) error { return errors.New("lock boom") }
+	if err := ensureAuthTokenSchemaCompatibility(session.DB, "auth_token"); err == nil || !strings.Contains(err.Error(), "lock boom") {
+		t.Fatalf("lock error: %v", err)
+	}
+	authTokenLockTable = func(*gorm.DB, string) error { return nil }
 	authTokenDropAndRecreate = func(*gorm.DB, string) error { return errors.New("drop boom") }
 	if err := ensureAuthTokenSchemaCompatibility(session.DB, "auth_token"); err == nil || !strings.Contains(err.Error(), "drop boom") {
 		t.Fatalf("drop error: %v", err)
