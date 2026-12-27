@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Field, Model, type ModelCtor, type RowOf } from '@/core/service';
-import type { Insertable } from '@/core/service/api/input';
+import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection } from '@/core/service/api/selection';
 import { Constraint } from '@/core/service/api/constraint';
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
@@ -115,6 +115,30 @@ export default class Folder extends BaseModel {
     return super.Create(payload as any, returnFields as any);
   }
 
+  /** Reject a company change that would split the folder from its parent, children, or documents. */
+  static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    condition: QueryCondition<RowOf<C>>,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    await assertFolderCompanyUpdates(condition as QueryCondition<Folder>, values as Record<string, unknown>);
+    return super.Update(condition as any, values as any, returnFields as any, options);
+  }
+
+  /** Reject a company change that would split the folder from its parent, children, or documents. */
+  static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    id: string,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    await assertFolderCompanyUpdates({ And: [['Id', '=', id]] }, values as Record<string, unknown>);
+    return super.UpdateById(id, values as any, returnFields as any, options);
+  }
+
   /** Refuse delete while live child folders or documents still point here. */
   static override async Delete<C extends ModelCtor>(
     this: C,
@@ -133,6 +157,55 @@ export default class Folder extends BaseModel {
   ): Promise<number> {
     await assertFoldersEmpty({ And: [['Id', '=', id]] });
     return super.DeleteById<C>(id, options);
+  }
+}
+
+async function assertFolderCompanyUpdates(
+  condition: QueryCondition<Folder>,
+  values: Record<string, unknown>,
+): Promise<void> {
+  if (!Object.prototype.hasOwnProperty.call(values, 'CompanyId')) return;
+  const nextCompanyId = normalizeRefId(values.CompanyId);
+  if (!nextCompanyId) return;
+  const rows = await Folder.Search(condition, { fields: ['Id', 'CompanyId', 'ParentId'] });
+  for (const row of rows) {
+    const id = String(row.Id || '').trim();
+    if (!id || String(row.CompanyId || '').trim() === nextCompanyId) continue;
+    await assertFolderCompanyKeepsTree(id, nextCompanyId, normalizeRefId(row.ParentId) || undefined);
+  }
+}
+
+async function assertFolderCompanyKeepsTree(
+  folderId: string,
+  nextCompanyId: string,
+  parentId: string | undefined,
+): Promise<void> {
+  const children = await Folder.Search({ And: [['ParentId', '=', folderId]] }, { fields: ['Id'], limit: 1 });
+  if (children.length) {
+    throw throwDocumentError(
+      DocumentErrCode.FAILED_PRECONDITION,
+      _t('Folder still contains child folders', { scope: 'service/models/folder' }),
+      GrpcCode.FailedPrecondition,
+    );
+  }
+  const Document = (await import('./document')).default;
+  const docs = await Document.Search({ And: [['FolderId', '=', folderId]] }, { fields: ['Id'], limit: 1 });
+  if (docs.length) {
+    throw throwDocumentError(
+      DocumentErrCode.FAILED_PRECONDITION,
+      _t('Folder still contains documents', { scope: 'service/models/folder' }),
+      GrpcCode.FailedPrecondition,
+    );
+  }
+  if (!parentId) return;
+  const parents = await Folder.Search({ And: [['Id', '=', parentId]] }, { fields: ['Id', 'CompanyId'], limit: 1 });
+  if (String(parents[0]?.CompanyId || '').trim() !== nextCompanyId) {
+    throw throwDocumentError(
+      DocumentErrCode.INVALID_ARGUMENT,
+      _t('Folder parent must belong to the same company', { scope: 'service/models/folder' }),
+      GrpcCode.InvalidArgument,
+      { field: 'CompanyId' },
+    );
   }
 }
 

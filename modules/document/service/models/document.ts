@@ -369,21 +369,35 @@ async function rebindRestoredRows(rows: RestoreTarget[]): Promise<void> {
     if (!live[0]) continue;
     if (String(live[0].TagSnapshot || '') !== String(row.TagSnapshot || '')) continue;
     await rebindFile(documentId, String(row.FileContentId || '').trim());
-    await rebindTags(documentId, String(row.TagSnapshot || '').trim(), String(live[0].CompanyId || '').trim());
+    const snapshot = String(row.TagSnapshot || '').trim();
+    const liveTagIds = await loadTagIds(documentId);
+    if (liveTagIds.length && !sameIdSet(liveTagIds, parseTagSnapshot(snapshot))) {
+      await Document.UpdateById(documentId, { TagSnapshot: '' } as any, undefined, { withDeleted: true });
+      continue;
+    }
+    await rebindTags(documentId, snapshot, String(live[0].CompanyId || '').trim());
   }
+}
+
+function parseTagSnapshot(snapshot: string): string[] {
+  if (!snapshot) return [];
+  try {
+    const parsed = JSON.parse(snapshot);
+    return Array.isArray(parsed) ? parsed.map(id => String(id || '').trim()).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+function sameIdSet(left: string[], right: string[]): boolean {
+  if (left.length !== right.length) return false;
+  const wanted = new Set(right);
+  return left.every(id => wanted.has(id));
 }
 
 async function rebindTags(documentId: string, snapshot: string, companyId: string): Promise<void> {
   if (!documentId) return;
-  let tagIds: string[] = [];
-  if (snapshot) {
-    try {
-      const parsed = JSON.parse(snapshot);
-      if (Array.isArray(parsed)) tagIds = parsed.map(id => String(id || '').trim()).filter(Boolean);
-    } catch {
-      tagIds = [];
-    }
-  }
+  const tagIds = parseTagSnapshot(snapshot);
   if (tagIds.length) {
     const tagCondition = companyId
       ? { And: [['Id', 'in', tagIds], ['CompanyId', '=', companyId]] }

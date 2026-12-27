@@ -577,12 +577,16 @@ test('Restore retries file and tags when TagSnapshot is still set', async () => 
     const id = String((created as any).Id);
     expect(await Document.DeleteById(id)).toBe(1);
     expect(await Document.RestoreById(id)).toBe(1);
-    await Document.UpdateById(id, { Tags: [{ Id: (second as any).Id }], TagSnapshot: JSON.stringify([String((first as any).Id)]) } as any);
+    await Document.UpdateById(id, { Tags: [], TagSnapshot: JSON.stringify([String((first as any).Id)]) } as any);
     expect(await Document.RestoreById(id)).toBe(0);
     const joins = await DocumentTag.Search({ And: [['DocumentId', '=', id]] }, { fields: ['TagId'] });
     expect(joins.map(row => normalizeRefId(row.TagId))).toEqual([String((first as any).Id)]);
     const live = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'TagSnapshot'], limit: 1 });
     expect(String(live[0]?.TagSnapshot || '')).toBe('');
+    await Document.UpdateById(id, { Tags: [{ Id: (second as any).Id }], TagSnapshot: JSON.stringify([String((first as any).Id)]) } as any);
+    expect(await Document.RestoreById(id)).toBe(0);
+    const kept = await DocumentTag.Search({ And: [['DocumentId', '=', id]] }, { fields: ['TagId'] });
+    expect(kept.map(row => normalizeRefId(row.TagId))).toEqual([String((second as any).Id)]);
   });
 });
 
@@ -666,6 +670,54 @@ test('tag company change is rejected while a deleted document still snapshots it
           tagMessage = String((err as Error)?.message || err);
         }
         expect(tagMessage.includes('same company')).toBe(true);
+      },
+    );
+  });
+});
+
+test('folder company change is rejected while children documents or parent remain', async () => {
+  await withLibraryScope(async companyId => {
+    const Company = dial('base.Company') as any;
+    const current = await Company.Search({ And: [['Id', '=', companyId]] }, { fields: ['Id', 'CurrencyId', 'Timezone'], limit: 1 });
+    const extras = await Company.Search({ And: [['Id', '!=', companyId], ['IsActive', '=', true]] }, { fields: ['Id'], limit: 1 });
+    let otherId = String(extras[0]?.Id || '').trim();
+    if (!otherId) {
+      const createdCompany = await Company.Create(
+        {
+          Name: uid('lib-co-folder'),
+          Code: uid('D').slice(0, 8).toUpperCase(),
+          Timezone: String(current[0]?.Timezone || 'UTC'),
+          CurrencyId: current[0]?.CurrencyId,
+          IsActive: true,
+        } as any,
+        ['Id'] as any,
+      );
+      otherId = String((createdCompany as any)?.Id || '').trim();
+    }
+    const parent = await Folder.Create({ Name: uid('folder-co-parent') } as any, ['Id'] as any);
+    const child = await Folder.Create({ Name: uid('folder-co-child'), ParentId: (parent as any).Id } as any, ['Id'] as any);
+    const leaf = await Folder.Create({ Name: uid('folder-co-leaf') } as any, ['Id'] as any);
+    await Document.Create({ Name: uid('doc-co-folder'), FolderId: (leaf as any).Id } as any);
+    const empty = await Folder.Create({ Name: uid('folder-co-empty') } as any, ['Id'] as any);
+    await Folder.Update({ And: [['Id', '=', (empty as any).Id]] } as any, { Name: uid('folder-co-empty-renamed') } as any);
+    await withContext(
+      { activeCompanyId: companyId, enabledCompanyIds: [companyId, otherId] } as any,
+      async () => {
+        await expectDocumentError(
+          () => Folder.UpdateById(String((parent as any).Id), { CompanyId: otherId } as any),
+          DocumentErrCode.FAILED_PRECONDITION,
+        );
+        await expectDocumentError(
+          () => Folder.Update({ And: [['Id', '=', (leaf as any).Id]] } as any, { CompanyId: otherId } as any),
+          DocumentErrCode.FAILED_PRECONDITION,
+        );
+        await expectDocumentError(
+          () => Folder.UpdateById(String((child as any).Id), { CompanyId: otherId } as any),
+          DocumentErrCode.INVALID_ARGUMENT,
+        );
+        await Folder.UpdateById(String((empty as any).Id), { CompanyId: otherId } as any);
+        const moved = await Folder.Search({ And: [['Id', '=', (empty as any).Id]] }, { fields: ['Id', 'CompanyId'], limit: 1 });
+        expect(String(moved[0]?.CompanyId || '')).toBe(otherId);
       },
     );
   });
