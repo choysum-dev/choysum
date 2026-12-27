@@ -89,6 +89,25 @@ import Thing from '@/other/service/models/thing'; // value-import across applica
 | Placement | Own the verb on the model that owns the duty (job row, document, token cleaner) — do not hang `Execute*` on `auth.User` for convenience. |
 | UI | No menu / `defineAction` / List button that calls worker verbs directly. |
 | Tests | Unit the worker path with an internal/sudo style harness; add a **negative** ACL test if the method remains discoverable. |
+| Lookup | Worker `Execute*` loads the ledger by the queued `JobId` from worker context. When that FK is the contract, keep transfer keys off the job payload. |
+| Done when | Enqueue returning ids is not completion. Wait until the Job ends and the ledger progress / report are written. |
+
+## Platform Go callers of Service RPC
+
+When a Go hub (`internal/*/hub`) invokes a TS Service method, the JS runtime
+reads the same session and envelope shape as an interactive call:
+
+- Envelope args use PascalCase JSON tags that match the TS `XxxReq` fields.
+  QuickJS marshal follows those tags; camelCase tags arrive empty on the TS
+  side.
+- `JsRequest.Context` must be `importcaller.AuthRPCContext` so identity is
+  `context.identity.userId` and company scope is on `context.ctx`. TS
+  `getUserId()` reads `identity.userId`; a top-level `{userId}` is invisible.
+- Result structs may keep camelCase JSON tags. Go `encoding/json` unmarshal is
+  case-insensitive, so a PascalCase TS result still binds.
+
+Hub unit tests should capture the enqueue `JsRequest` and assert PascalCase
+args plus `identity.userId`.
 
 ## Boundary helpers (representation vs domain)
 
@@ -179,6 +198,7 @@ Per model:
 | Internal third args | Are install-only / trusted-hash knobs off the public RPC signature? |
 | Cross-app (P8) | Same logical model ⇒ same `choysum.application` (IMD); different app ⇒ dial / `createServiceByModel`, not value-import |
 | Workers (P5) | `Execute*` / cleaners off interactive roles and menus; negative ACL if still discoverable |
+| Go hub → TS Service | PascalCase enqueue args; `AuthRPCContext` (`identity.userId`); Worker lookup by queued `JobId` |
 
 ## Review output
 
@@ -203,6 +223,8 @@ When reviewing a model or change, report:
 ## Scope guardrails
 
 - Primary surface: `modules/*/service/models/**/*.ts` and exported service entrypoints.
+- Also check Go hubs that call those Service methods (`internal/*/hub`) for
+  PascalCase args and `AuthRPCContext`.
 - Skip generated protobuf/clients unless the user asks to update call sites after
   an API hardcut.
 - `modules/core/service/**` platform changes follow BaseModel / protobuf
