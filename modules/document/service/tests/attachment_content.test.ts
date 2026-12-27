@@ -1201,6 +1201,89 @@ test('document.attachment_object: FinalizeUpload does not reuse cleanup-deleted 
   });
 });
 
+test('document.attachment_object: failed payload delete keeps retry state on stored content', async () => {
+  resetRequestContext();
+  const companyId = uid('cmp_gc_payload_retry');
+  const userId = uid('usr_gc_payload_retry');
+  const root: any = (globalThis as any).$choysum ?? {};
+  const hasStorage = Object.prototype.hasOwnProperty.call(root, 'document');
+  const previousStorage = root.document;
+  const baseStorage = previousStorage && typeof previousStorage === 'object' ? previousStorage : {};
+  root.document = {
+    ...baseStorage,
+    deleteStoredContent: async () => {
+      throw new Error('stored content delete failed');
+    }};
+  (globalThis as any).$choysum = root;
+
+  try {
+    await withScope(companyId, userId, async () => {
+      const objectId = await createActiveAttachmentObjectRecord({
+        companyId,
+        backend: 'db',
+        sizeBytes: 4,
+        mimeType: 'text/plain',
+        checksumSha256: EMPTY_SHA256,
+        dbPayload: 'retry'});
+      const beforeGc = await AttachmentObject.Search(['Id', '=', objectId] as any, {
+        limit: 1,
+        fields: ['Id', 'StoredContentId'] as any} as any);
+      const storedContentId = normalizeRefId((beforeGc[0] as any)?.StoredContentId) ?? '';
+      expect(storedContentId).toBeTruthy();
+
+      const gcNow = futureNowISO();
+      await AttachmentObject.RunGarbageCollection(gcNow);
+      const remainingContent = await AttachmentObject.Search(['Id', '=', objectId] as any, { limit: 1 } as any);
+      expect(remainingContent.length).toBe(0);
+
+      const storedRows = await StoredContent.Search(['Id', '=', storedContentId] as any, {
+        limit: 1,
+        fields: ['Id', 'MetadataJson'] as any} as any);
+      expect(storedRows.length).toBe(1);
+      const cleanup = ((storedRows[0] as any)?.MetadataJson || {}).cleanup || {};
+      expect(cleanup.state).toBe('retrying');
+      expect(Number(cleanup.attempts || 0)).toBeGreaterThanOrEqual(1);
+      expect(String(cleanup.nextRetryAt || '')).toBeTruthy();
+
+      const blocked = await AttachmentObject.RunGarbageCollection(gcNow);
+      expect(Number((blocked as any)?.storedContents?.deletedCount || 0)).toBe(0);
+      const stillThere = await StoredContent.Search(['Id', '=', storedContentId] as any, { limit: 1 } as any);
+      expect(stillThere.length).toBe(1);
+    });
+  } finally {
+    if (hasStorage) {
+      root.document = previousStorage;
+    } else {
+      delete root.document;
+    }
+    (globalThis as any).$choysum = root;
+  }
+});
+
+test('document.attachment_object: orphan sweep skips stored content that exhausted cleanup attempts', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const storedContentId = await createStoredContentRecord({
+      companyId: TEST_COMPANY_ID,
+      backend: 'db',
+      dbPayload: 'exhausted'});
+    await StoredContent.UpdateById(
+      storedContentId,
+      {
+        MetadataJson: {
+          cleanup: {
+            state: 'failed',
+            attempts: 8,
+            lastError: 'stored content delete failed'}}} as any,
+      ['Id'] as any
+    );
+
+    await AttachmentObject.RunGarbageCollection(futureNowISO());
+    const remaining = await StoredContent.Search(['Id', '=', storedContentId] as any, { limit: 1 } as any);
+    expect(remaining.length).toBe(1);
+  });
+});
+
 test('document owner auth fixtures: restore env and suite-owned RR grant', async () => {
   await restoreDocumentOwnerAuthFixtures();
 });

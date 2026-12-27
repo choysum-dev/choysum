@@ -376,6 +376,11 @@ msgctxt "document.model.StoredContent.fields"
 msgid "Locator JSON"
 msgstr "定位器 JSON"
 
+#: service/models/stored_content.ts:96
+msgctxt "document.model.StoredContent.fields"
+msgid "Metadata"
+msgstr "元数据"
+
 #: service/models/stored_content.ts:44
 msgctxt "document.model.StoredContent.fields"
 msgid "Provider"
@@ -686,7 +691,7 @@ msgctxt "service/models/attachment_content"
 msgid "upload body exceeds maxUploadBytes"
 msgstr "上传正文超过 maxUploadBytes"
 
-#: service/models/stored_content.ts:101
+#: service/models/stored_content.ts:110
 msgctxt "service/models/stored_content"
 msgid "Stored content not found"
 msgstr "未找到存储内容"

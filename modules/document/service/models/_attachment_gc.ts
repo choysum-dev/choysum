@@ -165,7 +165,12 @@ export async function garbageCollectUnboundObjects(
           { limit: 1, fields: ['Id'] as const }
         );
         if (!remainingContent.length) {
-          await deleteStoredContentPayload(storedContentId);
+          try {
+            await deleteStoredContentPayload(storedContentId);
+          } catch (payloadError) {
+            await recordStoredContentCleanupFailure(storedContentId, payloadError, now, nowAt);
+            throw payloadError;
+          }
         }
         deletedCount += 1;
       } catch (error) {
@@ -246,6 +251,7 @@ async function loadSucceededUnbindLedgersByBindingId(batch: number): Promise<Map
       const requestJson = asRecord((row as { RequestJson?: unknown })?.RequestJson);
       const bindingId = requestJson ? readUnbindRequestBindingId(requestJson) : null;
       if (!ledgerId || !requestJson || !bindingId) continue;
+      if (ledgerHasUnbindOwnerFields(requestJson)) continue;
       const bucket = index.get(bindingId) ?? [];
       bucket.push({ id: ledgerId, requestJson });
       index.set(bindingId, bucket);
@@ -291,6 +297,70 @@ async function backfillUnbindLedgerOwnerFields(
     };
     await AttachmentMutationLedger.UpdateById(ledger.id, { RequestJson: nextRequestJson }, ['Id'] as const);
     ledger.requestJson = nextRequestJson;
+  }
+}
+
+function cleanupRetryConfig(): { maxAttempts: number; retryBaseSeconds: number } {
+  return {
+    maxAttempts: getBackendEnvPositiveInt(['CHOYSUM_DOCUMENT_CLEANUP_MAX_ATTEMPTS'], DEFAULT_CLEANUP_MAX_ATTEMPTS),
+    retryBaseSeconds: getBackendEnvPositiveInt(
+      ['CHOYSUM_DOCUMENT_CLEANUP_RETRY_BASE_SECONDS'],
+      DEFAULT_CLEANUP_RETRY_BASE_SECONDS
+    ),
+  };
+}
+
+function cleanupBlocksRetry(cleanup: CleanupState, maxAttempts: number, now: Date): boolean {
+  const attempts = Math.max(0, Math.trunc(Number(cleanup.attempts || 0)));
+  const state = normalizeOptionalString(cleanup.state)?.toLowerCase();
+  if (state === 'failed' && attempts >= maxAttempts) return true;
+  const nextRetryAt = toDate(cleanup.nextRetryAt);
+  return Boolean(nextRetryAt && nextRetryAt.getTime() > now.getTime());
+}
+
+/** Persists payload-delete retry state on the stored-content row after the content row is gone. */
+async function recordStoredContentCleanupFailure(
+  storedContentId: string,
+  error: unknown,
+  now: Date,
+  nowAt: string
+): Promise<void> {
+  const StoredContent = (await import('./stored_content')).default;
+  const rows = await StoredContent.Search(
+    ['Id', '=', storedContentId] as any,
+    { limit: 1, fields: ['Id', 'MetadataJson', 'UpdatedAt'] as const } as any
+  );
+  const row = rows[0] as { MetadataJson?: unknown; UpdatedAt?: unknown } | undefined;
+  if (!row) return;
+
+  const { maxAttempts, retryBaseSeconds } = cleanupRetryConfig();
+  const metadata = asRecord(row.MetadataJson) ?? undefined;
+  const cleanup = readCleanupState(metadata);
+  const attempts = Math.max(0, Math.trunc(Number(cleanup.attempts || 0)));
+  const nextAttempt = attempts + 1;
+  const terminal = nextAttempt >= maxAttempts;
+  const message = String((error as { message?: unknown })?.message || error || 'stored content cleanup failed');
+  const nextRetryAtISO = terminal
+    ? undefined
+    : new Date(now.getTime() + computeRetryBackoffSeconds(nextAttempt, retryBaseSeconds) * 1000).toISOString();
+  try {
+    await StoredContent.UpdateById(
+      storedContentId,
+      {
+        MetadataJson: writeCleanupState(metadata, {
+          state: terminal ? 'failed' : 'retrying',
+          attempts: nextAttempt,
+          nextRetryAt: nextRetryAtISO,
+          lastError: message.slice(0, 1024),
+          at: nowAt,
+        }),
+        // Keep the row eligible for the orphan sweep grace window.
+        UpdatedAt: toDate(row.UpdatedAt) ?? now,
+      },
+      ['Id', 'MetadataJson', 'UpdatedAt'] as const
+    );
+  } catch {
+    // Metadata update is best-effort; the next GC run can still see the orphan row.
   }
 }
 
@@ -364,6 +434,8 @@ export async function garbageCollectOrphanStoredContents(
   const StoredContent = (await import('./stored_content')).default;
   const AttachmentContent = (await import('./attachment_content')).default;
   const protectedStoredContentIds = await collectUnexpiredUploadSessionStoredContentIds(now, batch);
+  const { maxAttempts } = cleanupRetryConfig();
+  const nowAt = now.toISOString();
 
   let scannedCount = 0;
   let deletedCount = 0;
@@ -377,7 +449,7 @@ export async function garbageCollectOrphanStoredContents(
     }
     const candidates = await StoredContent.Search(
       { And: baseConditions } as any,
-      { limit: batch, orderBy: { field: 'Id', order: 'asc' }, fields: ['Id'] as const } as any
+      { limit: batch, orderBy: { field: 'Id', order: 'asc' }, fields: ['Id', 'MetadataJson'] as const } as any
     );
     if (!candidates.length) break;
 
@@ -396,10 +468,16 @@ export async function garbageCollectOrphanStoredContents(
         skippedCount += 1;
         continue;
       }
+      const cleanup = readCleanupState(asRecord((candidate as { MetadataJson?: unknown })?.MetadataJson) ?? undefined);
+      if (cleanupBlocksRetry(cleanup, maxAttempts, now)) {
+        skippedCount += 1;
+        continue;
+      }
       try {
         await deleteStoredContentPayload(storedContentId);
         deletedCount += 1;
-      } catch {
+      } catch (error) {
+        await recordStoredContentCleanupFailure(storedContentId, error, now, nowAt);
         skippedCount += 1;
       }
     }

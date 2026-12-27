@@ -89,6 +89,15 @@ export default class StoredContent extends BaseModel {
   CompanyId: string;
 
   /**
+   * GC cleanup retry state retained after the content row is already gone.
+   */
+  @Field({
+    type: 'jsonobject',
+    string: _lt('Metadata', { scope: 'document.model.StoredContent.fields' }),
+  })
+  MetadataJson?: Record<string, unknown>;
+
+  /**
    * Loads a stored payload row or raises a document-domain not-found error.
    */
   public static async mustLoadByID(storedContentId: string): Promise<StoredContent> {
