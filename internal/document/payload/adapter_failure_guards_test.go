@@ -8,7 +8,6 @@ import (
 	"errors"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/choysum-dev/choysum/pkg/config"
 	pkgstorage "github.com/choysum-dev/choysum/pkg/storage"
@@ -37,7 +36,7 @@ func (r *guardStoredContentRepository) GetByID(context.Context, string) (pkgstor
 	return r.getRecord, nil
 }
 
-func (r *guardStoredContentRepository) MarkDeleted(context.Context, string, time.Time) (int64, error) {
+func (r *guardStoredContentRepository) Delete(context.Context, string) (int64, error) {
 	return r.markRows, r.markErr
 }
 
@@ -113,7 +112,7 @@ func TestLoadStoredContentRequiresRepositoryAndID(t *testing.T) {
 func TestDeleteStoredContentRecordGuards(t *testing.T) {
 	t.Parallel()
 
-	record := pkgstorage.StoredContentRecord{ID: "sc-guard", Provider: "file", Status: "active"}
+	record := pkgstorage.StoredContentRecord{ID: "sc-guard", Provider: "file"}
 	ctx := context.Background()
 
 	t.Run("missing repository", func(t *testing.T) {
@@ -139,11 +138,11 @@ func TestDeleteStoredContentRecordGuards(t *testing.T) {
 		}
 	})
 
-	t.Run("mark deleted", func(t *testing.T) {
-		markErr := errors.New("mark deleted failed")
+	t.Run("delete row", func(t *testing.T) {
+		markErr := errors.New("delete row failed")
 		err := deleteGuardAdapter(&guardStoredContentRepository{markErr: markErr}).deleteStoredContentRecord(ctx, record)
 		code, ok := CodeOf(err)
-		if err == nil || !ok || code != CodeInternal || !strings.Contains(err.Error(), "mark stored content payload deleted") || !errors.Is(err, markErr) {
+		if err == nil || !ok || code != CodeInternal || !strings.Contains(err.Error(), "delete stored content payload row") || !errors.Is(err, markErr) {
 			t.Fatalf("err = %v, code=%q", err, code)
 		}
 	})
@@ -188,7 +187,7 @@ func TestDeleteStoredContentRecordGuards(t *testing.T) {
 			}},
 		})
 		if err := adapter.deleteStoredContentRecord(ctx, record); err != nil {
-			t.Fatalf("err = %v, want nil after driver delete and mark", err)
+			t.Fatalf("err = %v, want nil after driver delete and row delete", err)
 		}
 		if len(deleted) != 1 || deleted[0] != record.ID {
 			t.Fatalf("driver delete ids = %#v, want [%s]", deleted, record.ID)

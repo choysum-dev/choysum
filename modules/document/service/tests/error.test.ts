@@ -12,6 +12,7 @@ test('document error contract: http status mapping is frozen for key codes', () 
   expect(DOCUMENT_ERROR_HTTP_STATUS[DocumentErrCode.UPLOAD_TOO_LARGE]).toBe(413);
   expect(DOCUMENT_ERROR_HTTP_STATUS[DocumentErrCode.MIME_TYPE_NOT_ALLOWED]).toBe(415);
   expect(DOCUMENT_ERROR_HTTP_STATUS[DocumentErrCode.CHECKSUM_MISMATCH]).toBe(422);
+  expect(DOCUMENT_ERROR_HTTP_STATUS[DocumentErrCode.WRITE_FORBIDDEN]).toBe(412);
   expect(DOCUMENT_ERROR_HTTP_STATUS[DocumentErrCode.SKELETON_NOT_IMPLEMENTED]).toBe(501);
 });
 

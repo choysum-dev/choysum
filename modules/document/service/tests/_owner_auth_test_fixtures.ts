@@ -3,6 +3,7 @@
 
 import { getServiceFactory, registerServiceFactory, unregisterServiceFactory } from '@/core/service/rpc';
 import type { ConditionEnvelope, FieldRuleSpec, RecordRuleOp } from '@/core/service/api/authz';
+import { getCurrentReq } from '@/core/service/api/context';
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -137,7 +138,13 @@ function restoreFactory(modelName: string, previous: ReturnType<typeof getServic
  * Install the default auth.User stub once per suite process so nested
  * {@link withDocumentAuthUserStubOverride} calls are not clobbered by re-ensure.
  */
+function enableTrustedDocumentWriteForTests(): void {
+  const req = getCurrentReq() as Record<string, unknown> | undefined;
+  if (req) req.__documentTrustInternalWriteDepth = 1;
+}
+
 export function ensureDocumentAuthUserStub(): void {
+  enableTrustedDocumentWriteForTests();
   if (authUserStubInstalled) {
     if (!getServiceFactory(DOCUMENT_TEST_AUTH_USER_MODEL)) {
       registerServiceFactory(DOCUMENT_TEST_AUTH_USER_MODEL, () => createDefaultAuthUserStub());

@@ -453,15 +453,15 @@ function isAttachmentDescriptor(value: unknown): value is AttachmentFieldDescrip
 }
 
 type AttachmentBatchDescribeItem = {
-  attachmentBindingId?: unknown;
-  descriptor?: {
-    fileName?: unknown;
-    mimeType?: unknown;
-    downloadUrl?: unknown;
-    sizeBytes?: unknown;
+  AttachmentBindingId?: unknown;
+  Descriptor?: {
+    FileName?: unknown;
+    MimeType?: unknown;
+    DownloadUrl?: unknown;
+    SizeBytes?: unknown;
   };
-  displayName?: unknown;
-  previewUrl?: unknown;
+  DisplayName?: unknown;
+  PreviewUrl?: unknown;
 };
 
 async function enrichBinaryImageDescriptors(
@@ -510,9 +510,9 @@ async function enrichBinaryImageDescriptors(
   let describeItems: AttachmentBatchDescribeItem[] = [];
   try {
     const response = await batchDescribe({
-      attachmentBindingIds: Array.from(bindingIds),
+      AttachmentBindingIds: Array.from(bindingIds),
     });
-    describeItems = Array.isArray((response as any)?.items) ? ((response as any).items as AttachmentBatchDescribeItem[]) : [];
+    describeItems = Array.isArray((response as any)?.Items) ? ((response as any).Items as AttachmentBatchDescribeItem[]) : [];
   } catch (e) {
     console.warn('[Executor] Failed to enrich binary/image descriptors via document.AttachmentBinding.BatchDescribe', e);
     return;
@@ -533,23 +533,23 @@ async function enrichBinaryImageDescriptors(
   const queryToken = await resolveStorageQueryToken();
 
   for (const item of describeItems) {
-    const bindingId = normalizeIdText(item?.attachmentBindingId);
+    const bindingId = normalizeIdText(item?.AttachmentBindingId);
     if (!bindingId) continue;
 
-    const descriptorRaw = item?.descriptor as
+    const descriptorRaw = item?.Descriptor as
       | {
-          fileName?: unknown;
-          mimeType?: unknown;
-          downloadUrl?: unknown;
-          sizeBytes?: unknown;
+          FileName?: unknown;
+          MimeType?: unknown;
+          DownloadUrl?: unknown;
+          SizeBytes?: unknown;
         }
       | undefined;
-    const fileName = normalizeIdText(descriptorRaw?.fileName);
-    const mimeType = normalizeIdText(descriptorRaw?.mimeType);
-    const downloadUrl = normalizeIdText(descriptorRaw?.downloadUrl);
-    const displayName = normalizeIdText(item?.displayName) || fileName;
-    const previewUrl = normalizeIdText(item?.previewUrl);
-    const sizeRaw = descriptorRaw?.sizeBytes;
+    const fileName = normalizeIdText(descriptorRaw?.FileName);
+    const mimeType = normalizeIdText(descriptorRaw?.MimeType);
+    const downloadUrl = normalizeIdText(descriptorRaw?.DownloadUrl);
+    const displayName = normalizeIdText(item?.DisplayName) || fileName;
+    const previewUrl = normalizeIdText(item?.PreviewUrl);
+    const sizeRaw = descriptorRaw?.SizeBytes;
     const sizeNum = typeof sizeRaw === 'number' ? sizeRaw : Number(sizeRaw);
     const sizeBytes = Number.isFinite(sizeNum) && sizeNum >= 0 ? sizeNum : undefined;
 

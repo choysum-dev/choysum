@@ -200,8 +200,6 @@ export class ReadOperations {
   private static isStorageBlobCarrierModel(meta: { fullModelName?: string; application?: string; modelName?: string; name?: string }): boolean {
     const full = String(meta.fullModelName || '').trim();
     if (
-      full === 'document.AttachmentObject' ||
-      full === 'document.UploadSession' ||
       full === 'document.AttachmentContent' ||
       full === 'document.AttachmentUploadSession' ||
       full === 'document.StoredContent'
@@ -216,8 +214,7 @@ export class ReadOperations {
       .trim()
       .toLowerCase();
     return (
-      (app === 'storage' && (model === 'attachmentobject' || model === 'uploadsession')) ||
-      (app === 'document' && (model === 'attachmentcontent' || model === 'attachmentuploadsession' || model === 'storedcontent'))
+      app === 'document' && (model === 'attachmentcontent' || model === 'attachmentuploadsession' || model === 'storedcontent')
     );
   }
 

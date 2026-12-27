@@ -144,16 +144,16 @@ test('uploadImportCsv: uploads CSV and returns attachment object id', async () =
   const h = installHarness();
   try {
     h.prepareUpload.resolve({
-      uploadId: 'upl-1',
-      uploadTarget: { method: 'PUT', url: 'https://example/upload', headers: { 'Content-Type': 'text/csv' } },
+      UploadId: 'upl-1',
+      UploadTarget: { Method: 'PUT', Url: 'https://example/upload', Headers: { 'Content-Type': 'text/csv' } },
     });
     h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-1' });
 
     const sourceRef = await h.upload({ ownerModel: 'partner.Partner', file: csvFile() });
     expect(sourceRef).toBe('att-obj-1');
     expect(h.prepareUpload.calls.length).toBe(1);
-    expect(h.finalizeUpload.calls[0]?.args[0]).toMatchObject({ uploadId: 'upl-1' });
-    expect(typeof (h.finalizeUpload.calls[0]?.args[0] as any).businessRequestId).toBe('string');
+    expect(h.finalizeUpload.calls[0]?.args[0]).toMatchObject({ UploadId: 'upl-1' });
+    expect(typeof (h.finalizeUpload.calls[0]?.args[0] as any).BusinessRequestId).toBe('string');
     expect(h.fetchFn.calls.length).toBe(1);
   } finally {
     h.clear();
@@ -169,8 +169,8 @@ test('uploadImportCsv: applies internal upload auth headers', async () => {
       getToken: async () => 'jwt-token',
     });
     h.prepareUpload.resolve({
-      uploadId: 'upl-2',
-      uploadTarget: { method: 'PUT', url: '/_document/uploads/upl-2', headers: {} },
+      UploadId: 'upl-2',
+      UploadTarget: { Method: 'PUT', Url: '/_document/uploads/upl-2', Headers: {} },
     });
     h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-2' });
 
@@ -188,7 +188,7 @@ test('uploadImportCsv: applies internal upload auth headers', async () => {
 test('uploadImportCsv: fails when prepare upload returns no target', async () => {
   const h = installHarness();
   try {
-    h.prepareUpload.resolve({ uploadId: '' });
+    h.prepareUpload.resolve({ UploadId: '' });
     await expectRejects(
       () => h.upload({ ownerModel: 'partner.Partner', file: csvFile('x') }),
       'PrepareUpload did not return upload target',
@@ -202,8 +202,8 @@ test('uploadImportCsv: fails when upload target url is empty', async () => {
   const h = installHarness();
   try {
     h.prepareUpload.resolve({
-      uploadId: 'upl-3',
-      uploadTarget: { method: 'PUT', url: '', headers: {} },
+      UploadId: 'upl-3',
+      UploadTarget: { Method: 'PUT', Url: '', Headers: {} },
     });
     await expectRejects(
       () => h.upload({ ownerModel: 'partner.Partner', file: csvFile('x') }),
@@ -218,8 +218,8 @@ test('uploadImportCsv: fails when upload uses unsupported method', async () => {
   const h = installHarness();
   try {
     h.prepareUpload.resolve({
-      uploadId: 'upl-4',
-      uploadTarget: { method: 'POST', url: 'https://example/upload', headers: {} },
+      UploadId: 'upl-4',
+      UploadTarget: { Method: 'POST', Url: 'https://example/upload', Headers: {} },
     });
     await expectRejects(
       () => h.upload({ ownerModel: 'partner.Partner', file: csvFile('x') }),
@@ -234,8 +234,8 @@ test('uploadImportCsv: fails when finalize returns no attachment id', async () =
   const h = installHarness();
   try {
     h.prepareUpload.resolve({
-      uploadId: 'upl-5',
-      uploadTarget: { method: 'PUT', url: 'https://example/upload', headers: {} },
+      UploadId: 'upl-5',
+      UploadTarget: { Method: 'PUT', Url: 'https://example/upload', Headers: {} },
     });
     h.finalizeUpload.resolve({});
     await expectRejects(
@@ -273,8 +273,8 @@ test('uploadImportCsv: continues when sha256 digest fails', async () => {
       },
       async () => {
         h.prepareUpload.resolve({
-          uploadId: 'upl-7',
-          uploadTarget: { method: 'PUT', url: 'https://example/upload', headers: {} },
+          UploadId: 'upl-7',
+          UploadTarget: { Method: 'PUT', Url: 'https://example/upload', Headers: {} },
         });
         h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-7' });
         const sourceRef = await h.upload({ ownerModel: 'partner.Partner', file: csvFile('x') });
@@ -291,8 +291,8 @@ test('uploadImportCsv: uploads without crypto.subtle and without randomUUID', as
   try {
     await withCrypto({}, async () => {
       h.prepareUpload.resolve({
-        uploadId: 'upl-8',
-        uploadTarget: { method: 'PUT', url: 'https://example/upload', headers: {} },
+        UploadId: 'upl-8',
+        UploadTarget: { Method: 'PUT', Url: 'https://example/upload', Headers: {} },
       });
       h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-8' });
       const sourceRef = await h.upload({
@@ -301,7 +301,7 @@ test('uploadImportCsv: uploads without crypto.subtle and without randomUUID', as
         fieldName: ' CustomField ',
       });
       expect(sourceRef).toBe('att-obj-8');
-      expect((h.prepareUpload.calls[0]?.args[0] as any).fieldName).toBe('CustomField');
+      expect((h.prepareUpload.calls[0]?.args[0] as any).FieldName).toBe('CustomField');
     });
   } finally {
     h.clear();
@@ -331,11 +331,11 @@ test('uploadImportCsv: ignores auth provider failures and skips duplicate header
       'ctx.already': 'value',
     });
     h.prepareUpload.resolve({
-      uploadId: 'upl-9',
-      uploadTarget: {
-        method: 'PUT',
-        url: '/_document/uploads/upl-9',
-        headers: { Authorization: 'Bearer preset', 'X-XSRF-TOKEN': 'preset', baggage: 'preset' },
+      UploadId: 'upl-9',
+      UploadTarget: {
+        Method: 'PUT',
+        Url: '/_document/uploads/upl-9',
+        Headers: { Authorization: 'Bearer preset', 'X-XSRF-TOKEN': 'preset', baggage: 'preset' },
       },
     });
     h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-9' });
@@ -361,8 +361,8 @@ test('uploadImportCsv: refreshes token when provider says so', async () => {
       getToken: async () => 'fresh-token',
     });
     h.prepareUpload.resolve({
-      uploadId: 'upl-10',
-      uploadTarget: { method: 'PUT', url: '/_document/uploads/upl-10', headers: {} },
+      UploadId: 'upl-10',
+      UploadTarget: { Method: 'PUT', Url: '/_document/uploads/upl-10', Headers: {} },
     });
     h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-10' });
 
@@ -380,8 +380,8 @@ test('uploadImportCsv: skips baggage when request context lookup fails', async (
       throw new Error('ctx unavailable');
     });
     h.prepareUpload.resolve({
-      uploadId: 'upl-11',
-      uploadTarget: { method: 'PUT', url: '/_document/uploads/upl-11', headers: {} },
+      UploadId: 'upl-11',
+      UploadTarget: { Method: 'PUT', Url: '/_document/uploads/upl-11', Headers: {} },
     });
     h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-11' });
 
@@ -409,15 +409,15 @@ test('uploadImportCsv: computes sha256 checksum when crypto.subtle works', async
       },
       async () => {
         h.prepareUpload.resolve({
-          uploadId: 'upl-12',
-          uploadTarget: { method: 'PUT', url: 'https://example/upload', headers: { '': 'skip', ' ': 'skip2' } },
+          UploadId: 'upl-12',
+          UploadTarget: { Method: 'PUT', Url: 'https://example/upload', Headers: { '': 'skip', ' ': 'skip2' } },
         });
         h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-12' });
         await h.upload({ ownerModel: 'partner.Partner', file: new File([''], '', { type: '' }) });
         expect(digestCalls).toBe(1);
-        expect((h.prepareUpload.calls[0]?.args[0] as any).proposedFileName).toBe('import.csv');
-        expect((h.prepareUpload.calls[0]?.args[0] as any).proposedContentType).toBe('text/csv');
-        expect((h.prepareUpload.calls[0]?.args[0] as any).checksumSha256).toBe('abcd');
+        expect((h.prepareUpload.calls[0]?.args[0] as any).ProposedFileName).toBe('import.csv');
+        expect((h.prepareUpload.calls[0]?.args[0] as any).ProposedContentType).toBe('text/csv');
+        expect((h.prepareUpload.calls[0]?.args[0] as any).ChecksumSha256).toBe('abcd');
       },
     );
   } finally {
@@ -432,8 +432,8 @@ test('uploadImportCsv: uses fallback business request id and skips missing auth 
     h.setTokenProvider(undefined);
     h.setRequestContext({});
     h.prepareUpload.resolve({
-      uploadId: 'upl-13',
-      uploadTarget: { method: '', url: '/_document/uploads/upl-13', headers: {} },
+      UploadId: 'upl-13',
+      UploadTarget: { Method: '', Url: '/_document/uploads/upl-13', Headers: {} },
     });
     h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-13' });
 
@@ -451,8 +451,8 @@ test('uploadImportCsv: skips baggage when all context values are empty', async (
   try {
     h.setRequestContext(null);
     h.prepareUpload.resolve({
-      uploadId: 'upl-15',
-      uploadTarget: { method: 'PUT', url: '/_document/uploads/upl-15', headers: { '': 'x', valid: '   ' } },
+      UploadId: 'upl-15',
+      UploadTarget: { Method: 'PUT', Url: '/_document/uploads/upl-15', Headers: { '': 'x', valid: '   ' } },
     });
     h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-15' });
 
@@ -474,12 +474,12 @@ test('uploadImportCsv: uses randomUUID for business request id when available', 
       },
       async () => {
         h.prepareUpload.resolve({
-          uploadId: 'upl-16',
-          uploadTarget: { method: 'PUT', url: 'https://example/upload', headers: undefined },
+          UploadId: 'upl-16',
+          UploadTarget: { Method: 'PUT', Url: 'https://example/upload', Headers: undefined },
         });
         h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-16' });
         await h.upload({ ownerModel: 'partner.Partner', file: csvFile('x') });
-        expect((h.prepareUpload.calls[0]?.args[0] as any).businessRequestId).toBe('import.csv.req-uuid-1');
+        expect((h.prepareUpload.calls[0]?.args[0] as any).BusinessRequestId).toBe('import.csv.req-uuid-1');
       },
     );
   } finally {
@@ -497,12 +497,12 @@ test('uploadImportCsv: falls back when randomUUID returns empty', async () => {
       },
       async () => {
         h.prepareUpload.resolve({
-          uploadId: 'upl-17',
-          uploadTarget: { method: 'PUT', url: 'https://example/upload', headers: {} },
+          UploadId: 'upl-17',
+          UploadTarget: { Method: 'PUT', Url: 'https://example/upload', Headers: {} },
         });
         h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-17' });
         await h.upload({ ownerModel: 'partner.Partner', file: csvFile('x') });
-        expect(String((h.prepareUpload.calls[0]?.args[0] as any).businessRequestId).startsWith('import.csv.')).toBe(true);
+        expect(String((h.prepareUpload.calls[0]?.args[0] as any).BusinessRequestId).startsWith('import.csv.')).toBe(true);
       },
     );
   } finally {
@@ -516,8 +516,8 @@ test('uploadImportCsv: ignores empty csrf and token values', async () => {
     h.setCSRFProvider({ getCSRFToken: async () => '   ' });
     h.setTokenProvider({ getToken: async () => '   ' });
     h.prepareUpload.resolve({
-      uploadId: 'upl-14',
-      uploadTarget: { method: 'PUT', url: '/_document/uploads/upl-14', headers: {} },
+      UploadId: 'upl-14',
+      UploadTarget: { Method: 'PUT', Url: '/_document/uploads/upl-14', Headers: {} },
     });
     h.finalizeUpload.resolve({ AttachmentContentId: 'att-obj-14' });
 
@@ -534,8 +534,8 @@ test('uploadImportCsv: fails when upload HTTP response is not ok', async () => {
   const h = installHarness();
   try {
     h.prepareUpload.resolve({
-      uploadId: 'upl-6',
-      uploadTarget: { method: 'PUT', url: 'https://example/upload', headers: {} },
+      UploadId: 'upl-6',
+      UploadTarget: { Method: 'PUT', Url: 'https://example/upload', Headers: {} },
     });
     h.fetchFn.resolve({ ok: false, status: 500 });
     await expectRejects(

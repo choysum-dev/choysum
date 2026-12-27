@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
-import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
+import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import {
   AttachmentBindingStatus,
   DownloadDisposition,
@@ -18,23 +17,50 @@ import {
 } from '../contracts';
 import { _lt } from '../i18n';
 import type Company from '@/base/service/models/company';
-import type AttachmentContent from './attachment_object';
-import { normalizeOptionalString } from '@/core/service/utils/normalization';
+import AttachmentContent from './attachment_content';
+import { asRecord, normalizeOptionalString, normalizeRefId } from '@/core/service/utils/normalization';
 import { createTranslate } from '@/core/service/i18n';
 import { toDate } from '@/core/service/utils/datetime';
-import { GrpcCode, DocumentErrCode, throwDocumentError } from '../error';
+import { ChoysumError, GrpcCode, DocumentErrCode, throwDocumentError } from '../error';
 import type AttachmentMutationLedger from './attachment_mutation_ledger';
 import type StoredContent from './stored_content';
 import { requireText, requireUserId, requireCompanyId, principalFromRuntime } from './_document_bridge';
 import { assertOwnerReadAuthorization, assertOwnerWriteAuthorization } from './_owner_authorization';
 import { assertBindReq, assertUnbindReq, assertBatchDescribeReq, assertResolveDownloadContentReq, normalizePrincipalCompanyIds, assertDownloadDisposition, resolveDownloadSemantics, buildDescriptor, buildPayloadReadTicket, parseBindResp, parseUnbindResp, assertCompanyMatch } from './_attachment_binding_codec';
 import { validateAttachmentContentFieldLimits } from './_binding_field_limits';
+import { assertTrustedDocumentWrite, withDocumentStorageWorkflow } from './_trusted_write';
+import {
+  ATTACHMENT_BINDING_LOAD_FIELDS,
+  ATTACHMENT_CONTENT_LOAD_FIELDS,
+  ATTACHMENT_MUTATION_LEDGER_LOAD_FIELDS,
+  STORED_CONTENT_LOAD_FIELDS,
+} from './_query_loaders';
 
 /**
  * AttachmentBinding links finalized content to owner records and fields.
  */
-@Model('AttachmentBinding', { application: 'document', companyField: 'CompanyId' })
+@Model('AttachmentBinding', { companyField: 'CompanyId', softDelete: false })
 export default class AttachmentBinding extends BaseModel {
+  /**
+   * Chrome title: DisplayFileName or FieldName · Status.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'document.model.AttachmentBinding.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<AttachmentBinding>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(
+      ' · ',
+      this.$sql.field('DisplayFileName'),
+      this.$sql.field('FieldName'),
+      this.$sql.field('Status')
+    );
+  }
+
   /**
    * Owner model that holds the attachment binding.
    */
@@ -78,16 +104,15 @@ export default class AttachmentBinding extends BaseModel {
   /**
    * Attachment content row currently bound to the owner field.
    */
-  @Field<AttachmentContent>({
-    type: 'ManyToOneId',
-    relation: { targetModel: 'document.AttachmentContent' },
-    size: 20,
+  @Field({
+    type: 'ManyToOne',
+    relation: { targetModel: () => AttachmentContent, onDelete: 'RESTRICT' },
     checkCompany: true,
     notNull: true,
     index: true,
     string: _lt('Attachment Content', { scope: 'document.model.AttachmentBinding.fields' }),
   })
-  AttachmentContentId: string;
+  AttachmentContentId: AttachmentContent;
 
   /**
    * Caller-visible file name presented in download descriptors.
@@ -105,8 +130,8 @@ export default class AttachmentBinding extends BaseModel {
   @Field({
     type: 'selection',
     selection: [
-      { value: 'inline', label: 'inline' },
-      { value: 'attachment', label: 'attachment' },
+      { value: 'inline', label: _lt('Inline', { scope: 'document.model.AttachmentBinding.fields' }) },
+      { value: 'attachment', label: _lt('Attachment', { scope: 'document.model.AttachmentBinding.fields' }) },
     ],
     size: 20,
     notNull: true,
@@ -121,9 +146,12 @@ export default class AttachmentBinding extends BaseModel {
   @Field({
     type: 'selection',
     selection: [
-      { value: 'active', label: 'active' },
-      { value: 'unbound', label: 'unbound' },
+      { value: 'active', label: _lt('Active', { scope: 'document.model.AttachmentBinding.fields' }) },
+      { value: 'unbound', label: _lt('Unbound', { scope: 'document.model.AttachmentBinding.fields' }) },
     ],
+    help: _lt('Unbound bindings stay until a later bind on the same owner field replaces them or content is collected.', {
+      scope: 'document.model.AttachmentBinding.fields',
+    }),
     size: 20,
     notNull: true,
     default: () => 'active',
@@ -163,26 +191,56 @@ export default class AttachmentBinding extends BaseModel {
 
   /** Binds active attachment content to an owner field with mutation replay support. */
   public static async Bind(req: BindReq): Promise<BindResp> {
-    return bindAttachment(req);
+    return withDocumentStorageWorkflow(() => bindAttachment(req));
   }
 
   /** Moves an attachment binding into the unbound state. */
   public static async Unbind(req: UnbindReq): Promise<UnbindResp> {
-    return unbindAttachment(req);
+    return withDocumentStorageWorkflow(() => unbindAttachment(req));
   }
 
   /** Resolves descriptors for a batch of active attachment bindings. */
   public static async BatchDescribe(req: BatchDescribeReq): Promise<BatchDescribeResp> {
-    return batchDescribeAttachments(req);
+    return withDocumentStorageWorkflow(() => batchDescribeAttachments(req));
   }
 
   /** Resolves download semantics and a payload read ticket for a binding. */
   public static async ResolveDownloadContent(req: ResolveDownloadContentReq): Promise<ResolveDownloadContentResp> {
-    return resolveDownloadContent(req);
+    return withDocumentStorageWorkflow(() => resolveDownloadContent(req));
+  }
+
+  static async Create(value: any, returnFields?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Create(value, returnFields);
+  }
+
+  static async CreateMany(values: any[], returnFields?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.CreateMany(values, returnFields);
+  }
+
+  static async Update(condition: any, values: any, returnFields?: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Update(condition, values, returnFields, options);
+  }
+
+  static async UpdateById(id: string, values: any, returnFields?: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.UpdateById(id, values, returnFields, options);
+  }
+
+  static async Delete(condition: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Delete(condition, options);
+  }
+
+  static async DeleteById(id: string, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.DeleteById(id, options);
   }
 
   protected static async buildDescriptorInternal(bindingId: string): Promise<AttachmentDescriptor> {
-    return buildDescriptorForBinding(bindingId);
+    return withDocumentStorageWorkflow(() => buildDescriptorForBinding(bindingId));
   }
 }
 
@@ -194,7 +252,7 @@ const { _t } = createTranslate('document');
 
 function getAttachmentContentModel(): typeof AttachmentContent {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require('./attachment_object').default as typeof AttachmentContent;
+  return require('./attachment_content').default as typeof AttachmentContent;
 }
 
 function getAttachmentMutationLedgerModel(): typeof AttachmentMutationLedger {
@@ -211,6 +269,12 @@ function getStoredContentModel(): typeof StoredContent {
 // Data-access helpers — some need the model ops, others hit external models
 // ---------------------------------------------------------------------------
 
+function requireLoadedRef(value: unknown, notFoundMessage: string, metadata: Record<string, unknown>): string {
+  const id = normalizeRefId(value as any);
+  if (id) return id;
+  throwDocumentError(DocumentErrCode.NOT_FOUND, notFoundMessage, GrpcCode.NotFound, metadata);
+}
+
 async function mustLoadActiveAttachmentContent(attachmentContentId: string, companyId: string): Promise<AttachmentContent> {
   const AttachmentContentModel = getAttachmentContentModel();
   const rows = await AttachmentContentModel.Search(
@@ -218,14 +282,13 @@ async function mustLoadActiveAttachmentContent(attachmentContentId: string, comp
       And: [
         ['Id', '=', attachmentContentId],
         ['CompanyId', '=', companyId],
-        ['Status', '=', 'active'],
       ],
     },
-    { limit: 1 }
+    { limit: 1, fields: ATTACHMENT_CONTENT_LOAD_FIELDS }
   );
 
   const record = rows[0] as AttachmentContent | undefined;
-  if (!record) {
+  if (!record || isCleanupDeletedContent(record)) {
     throwDocumentError(
       DocumentErrCode.NOT_FOUND,
       _t('Active attachment content not found in company scope', { scope: 'service/models/attachment_binding' }),
@@ -240,20 +303,25 @@ async function mustLoadActiveAttachmentContent(attachmentContentId: string, comp
   return record;
 }
 
+function isCleanupDeletedContent(record: AttachmentContent): boolean {
+  const metadata = asRecord((record as { MetadataJson?: unknown }).MetadataJson);
+  const cleanup = asRecord(metadata?.cleanup);
+  return normalizeOptionalString(cleanup?.state)?.toLowerCase() === 'deleted';
+}
+
 async function mustLoadActiveAttachmentContentById(attachmentContentId: string): Promise<AttachmentContent> {
   const AttachmentContentModel = getAttachmentContentModel();
   const rows = await AttachmentContentModel.Search(
     {
       And: [
         ['Id', '=', attachmentContentId],
-        ['Status', '=', 'active'],
       ],
     },
-    { limit: 1 }
+    { limit: 1, fields: ATTACHMENT_CONTENT_LOAD_FIELDS }
   );
 
   const record = rows[0] as AttachmentContent | undefined;
-  if (!record) {
+  if (!record || isCleanupDeletedContent(record)) {
     throwDocumentError(
       DocumentErrCode.NOT_FOUND,
       _t('Active attachment content not found', { scope: 'service/models/attachment_binding' }),
@@ -268,12 +336,9 @@ async function mustLoadActiveStoredContentById(storedContentId: string): Promise
   const StoredContentModel = getStoredContentModel();
   const rows = await StoredContentModel.Search(
     {
-      And: [
-        ['Id', '=', storedContentId],
-        ['Status', '=', 'active'],
-      ],
+      And: [['Id', '=', storedContentId]],
     },
-    { limit: 1 }
+    { limit: 1, fields: STORED_CONTENT_LOAD_FIELDS }
   );
 
   const record = rows[0] as StoredContent | undefined;
@@ -303,26 +368,20 @@ async function findActiveBinding(ownerModel: string,
         ['Status', '=', 'active'],
       ],
     },
-    { limit: 1 }
+    { limit: 1, fields: ATTACHMENT_BINDING_LOAD_FIELDS }
   );
   return (rows[0] as AttachmentBinding) ?? null;
 }
 
 async function hardDeleteBindingById(bindingId: string, companyId: string): Promise<void> {
-  const db = resolveChoysum()?.db;
-  const execute = typeof db?.execute === 'function' ? db.execute.bind(db) : undefined;
-  if (!execute) {
-    throwDocumentError(
-      DocumentErrCode.SKELETON_NOT_IMPLEMENTED,
-      _t('database execute bridge is unavailable', { scope: 'service/models/attachment_binding' }),
-      GrpcCode.Unimplemented,
-      {
-        stage: 'binding_cleanup',
-      }
-    );
-  }
-
-  await execute('delete from document_attachment_binding where id = ? and company_id = ?', JSON.stringify([bindingId, companyId]));
+  await AttachmentBinding.Delete(
+    {
+      And: [
+        ['Id', '=', bindingId],
+        ['CompanyId', '=', companyId],
+      ],
+    } as any
+  );
 }
 
 async function purgeConflictingUnboundBindings(ownerModel: string,
@@ -341,7 +400,7 @@ async function purgeConflictingUnboundBindings(ownerModel: string,
         ['Status', '=', 'unbound'],
       ],
     },
-    { limit: 100 }
+    { limit: 100, fields: ['Id'] }
   );
 
   for (const row of rows) {
@@ -361,7 +420,7 @@ async function mustLoadBinding(bindingId: string, companyId: string): Promise<At
         ['CompanyId', '=', companyId],
       ],
     },
-    { limit: 1 }
+    { limit: 1, fields: ATTACHMENT_BINDING_LOAD_FIELDS }
   );
 
   const record = rows[0];
@@ -385,7 +444,7 @@ async function mustLoadActiveBindingById(bindingId: string): Promise<AttachmentB
         ['Status', '=', 'active'],
       ],
     },
-    { limit: 1 }
+    { limit: 1, fields: ATTACHMENT_BINDING_LOAD_FIELDS }
   );
 
   const record = rows[0];
@@ -438,7 +497,7 @@ async function findLedgerRow(action: 'bind' | 'unbind', mutationId: string, comp
         ['CompanyId', '=', companyId],
       ],
     },
-    { limit: 1 }
+    { limit: 1, fields: ATTACHMENT_MUTATION_LEDGER_LOAD_FIELDS }
   );
   return (rows[0] as AttachmentMutationLedger) ?? null;
 }
@@ -473,6 +532,14 @@ async function tryReplayBindMutation(mutationId: string, companyId: string): Pro
 }
 
 async function tryReplayUnbindMutation(mutationId: string, companyId: string): Promise<UnbindResp | null> {
+  const replay = await loadSucceededUnbindReplay(mutationId, companyId);
+  return replay?.snapshot ?? null;
+}
+
+async function loadSucceededUnbindReplay(
+  mutationId: string,
+  companyId: string
+): Promise<{ snapshot: UnbindResp; requestJson: unknown } | null> {
   const row = await findLedgerRow('unbind', mutationId, companyId);
   if (!row) return null;
 
@@ -501,7 +568,17 @@ async function tryReplayUnbindMutation(mutationId: string, companyId: string): P
       }
     );
   }
-  return snapshot;
+  return { snapshot, requestJson: row.RequestJson };
+}
+
+function readUnbindReplayOwner(requestJson: unknown): { ownerModel: string; ownerRecordId: string; fieldName: string } | null {
+  const record = asRecord(requestJson);
+  if (!record) return null;
+  const ownerModel = normalizeOptionalString(record.OwnerModel ?? record.ownerModel);
+  const ownerRecordId = normalizeOptionalString(record.OwnerRecordId ?? record.ownerRecordId);
+  const fieldName = normalizeOptionalString(record.FieldName ?? record.fieldName);
+  if (!ownerModel || !ownerRecordId || !fieldName) return null;
+  return { ownerModel, ownerRecordId, fieldName };
 }
 
 async function recordMutationSuccess(
@@ -561,7 +638,7 @@ async function bindAttachment(req: BindReq): Promise<BindResp> {
   const existing = await findActiveBinding(normalized.ownerModel, normalized.ownerRecordId, normalized.fieldName, companyId);
 
   let bindingRecord: AttachmentBinding;
-  if (existing && requireText(existing.AttachmentContentId, 'attachmentContentId') === normalized.attachmentContentId) {
+  if (existing && requireText(normalizeRefId(existing.AttachmentContentId as any), 'attachmentContentId') === normalized.attachmentContentId) {
     bindingRecord = await patchBindingPresentation(existing, normalized.displayFileName, normalized.downloadDisposition);
   } else {
     if (existing) {
@@ -599,9 +676,9 @@ async function bindAttachment(req: BindReq): Promise<BindResp> {
 
   const descriptor = buildDescriptor(bindingRecord, attachmentContent);
   const response: BindResp = {
-    attachmentBindingId: requireText(bindingRecord.Id, 'attachmentBindingId'),
-    status: 'active',
-    descriptor,
+    AttachmentBindingId: requireText(bindingRecord.Id, 'AttachmentBindingId'),
+    Status: 'active',
+    Descriptor: descriptor,
   };
 
   await recordMutationSuccess(
@@ -614,26 +691,83 @@ async function bindAttachment(req: BindReq): Promise<BindResp> {
   return response;
 }
 
+function isDocumentNotFound(err: unknown): boolean {
+  return err instanceof ChoysumError && err.code === DocumentErrCode.NOT_FOUND;
+}
+
+async function tryLoadBinding(bindingId: string, companyId: string): Promise<AttachmentBinding | null> {
+  try {
+    return await mustLoadBinding(bindingId, companyId);
+  } catch (err) {
+    if (isDocumentNotFound(err)) return null;
+    throw err;
+  }
+}
+
 async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
   const normalized = assertUnbindReq(req);
   const companyId = requireCompanyId(AttachmentBinding.companyId, 'unbind');
   const userId = requireUserId(AttachmentBinding.userId);
 
-  const binding = await mustLoadBinding(normalized.attachmentBindingId, companyId);
-  await assertOwnerWriteAuthorization({
-    stage: 'unbind',
-    ownerModel: requireText(binding.OwnerModel, 'ownerModel'),
-    ownerRecordId: requireText(binding.OwnerRecordId, 'ownerRecordId'),
-    fieldName: requireText(binding.FieldName, 'fieldName'),
-    operation: 'update',
-    companyId,
-    companyIds: AttachmentBinding.companyIds,
-    userId,
-  });
+  const binding = await tryLoadBinding(normalized.attachmentBindingId, companyId);
+  if (binding) {
+    await assertOwnerWriteAuthorization({
+      stage: 'unbind',
+      ownerModel: requireText(binding.OwnerModel, 'ownerModel'),
+      ownerRecordId: requireText(binding.OwnerRecordId, 'ownerRecordId'),
+      fieldName: requireText(binding.FieldName, 'fieldName'),
+      operation: 'update',
+      companyId,
+      companyIds: AttachmentBinding.companyIds,
+      userId,
+    });
+  }
 
-  const replay = await tryReplayUnbindMutation(normalized.mutationId, companyId);
+  const replay = await loadSucceededUnbindReplay(normalized.mutationId, companyId);
   if (replay) {
-    return replay;
+    if (replay.snapshot.AttachmentBindingId !== normalized.attachmentBindingId) {
+      throwDocumentError(
+        DocumentErrCode.FAILED_PRECONDITION,
+        _t('unbind mutationId belongs to a different attachment binding', { scope: 'service/models/attachment_binding' }),
+        GrpcCode.FailedPrecondition,
+        {
+          mutationId: normalized.mutationId,
+          attachmentBindingId: normalized.attachmentBindingId,
+          replayAttachmentBindingId: replay.snapshot.AttachmentBindingId,
+        }
+      );
+    }
+    if (!binding) {
+      const owner = readUnbindReplayOwner(replay.requestJson);
+      if (!owner) {
+        throwDocumentError(
+          DocumentErrCode.FAILED_PRECONDITION,
+          _t('unbind replay is missing owner authorization fields', { scope: 'service/models/attachment_binding' }),
+          GrpcCode.FailedPrecondition,
+          { mutationId: normalized.mutationId, attachmentBindingId: normalized.attachmentBindingId }
+        );
+      }
+      await assertOwnerWriteAuthorization({
+        stage: 'unbind',
+        ownerModel: owner.ownerModel,
+        ownerRecordId: owner.ownerRecordId,
+        fieldName: owner.fieldName,
+        operation: 'update',
+        companyId,
+        companyIds: AttachmentBinding.companyIds,
+        userId,
+      });
+    }
+    return replay.snapshot;
+  }
+
+  if (!binding) {
+    throwDocumentError(
+      DocumentErrCode.NOT_FOUND,
+      _t('Attachment binding not found', { scope: 'service/models/attachment_binding' }),
+      GrpcCode.NotFound,
+      { attachmentBindingId: normalized.attachmentBindingId, companyId }
+    );
   }
 
   const unboundAt = binding.Status === 'unbound' ? (toDate(binding.UnboundAt) ?? new Date()) : new Date();
@@ -657,16 +791,21 @@ async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
   }
 
   const response: UnbindResp = {
-    attachmentBindingId: normalized.attachmentBindingId,
-    status: 'unbound',
-    gcEligibleAfter: unboundAt.toISOString(),
+    AttachmentBindingId: normalized.attachmentBindingId,
+    Status: 'unbound',
+    GcEligibleAfter: unboundAt.toISOString(),
   };
 
   await recordMutationSuccess(
     'unbind',
     normalized.mutationId,
     companyId,
-    req as unknown as Record<string, unknown>,
+    {
+      ...(req as unknown as Record<string, unknown>),
+      OwnerModel: requireText(binding.OwnerModel, 'ownerModel'),
+      OwnerRecordId: requireText(binding.OwnerRecordId, 'ownerRecordId'),
+      FieldName: requireText(binding.FieldName, 'fieldName'),
+    },
     response as unknown as Record<string, unknown>
   );
   return response;
@@ -692,7 +831,7 @@ function collectBindingsForDescribe(bindings: unknown[]): {
   const attachmentContentIds: string[] = [];
   for (const binding of bindings) {
     const bindingId = normalizeOptionalString((binding as { Id?: unknown })?.Id);
-    const attachmentContentId = normalizeOptionalString((binding as { AttachmentContentId?: unknown })?.AttachmentContentId);
+    const attachmentContentId = normalizeRefId((binding as { AttachmentContentId?: unknown })?.AttachmentContentId as any);
     if (!bindingId || !attachmentContentId) {
       continue;
     }
@@ -707,7 +846,7 @@ async function batchDescribeAttachments(req: BatchDescribeReq): Promise<BatchDes
 
   const normalized = assertBatchDescribeReq(req);
   if (normalized.attachmentBindingIds.length === 0) {
-    return { items: [] };
+    return { Items: [] };
   }
 
   const userId = requireUserId(AttachmentBinding.userId);
@@ -721,13 +860,13 @@ async function batchDescribeAttachments(req: BatchDescribeReq): Promise<BatchDes
         ['Status', '=', 'active'],
       ],
     },
-    { limit: normalized.attachmentBindingIds.length }
+    { limit: normalized.attachmentBindingIds.length, fields: ATTACHMENT_BINDING_LOAD_FIELDS }
   );
 
   const { bindingById, attachmentContentIds } = collectBindingsForDescribe(bindings);
 
   if (attachmentContentIds.length === 0) {
-    return { items: [] };
+    return { Items: [] };
   }
 
   const dedupedAttachmentContentIds = Array.from(new Set(attachmentContentIds));
@@ -736,10 +875,9 @@ async function batchDescribeAttachments(req: BatchDescribeReq): Promise<BatchDes
       And: [
         ['Id', 'in', dedupedAttachmentContentIds],
         ['CompanyId', '=', companyId],
-        ['Status', '=', 'active'],
       ],
     },
-    { limit: dedupedAttachmentContentIds.length }
+    { limit: dedupedAttachmentContentIds.length, fields: ATTACHMENT_CONTENT_LOAD_FIELDS }
   );
 
   const attachmentContentById = indexAttachmentContentsById(attachmentContents);
@@ -748,7 +886,8 @@ async function batchDescribeAttachments(req: BatchDescribeReq): Promise<BatchDes
     const binding = bindingById.get(bindingId);
     if (!binding) return null;
 
-    const attachmentContentId = requireText(binding.AttachmentContentId, 'attachmentContentId');
+    const attachmentContentId = normalizeRefId(binding.AttachmentContentId as any);
+    if (!attachmentContentId) return null;
     const attachmentContent = attachmentContentById.get(attachmentContentId);
     if (!attachmentContent) return null;
 
@@ -763,24 +902,24 @@ async function batchDescribeAttachments(req: BatchDescribeReq): Promise<BatchDes
     });
 
     const descriptor = buildDescriptor(binding, attachmentContent);
-    const displayName = normalizeOptionalString(binding.DisplayFileName) ?? descriptor.fileName;
-    const isImage = descriptor.mimeType.toLowerCase().startsWith('image/');
+    const displayName = normalizeOptionalString(binding.DisplayFileName) ?? descriptor.FileName;
+    const isImage = descriptor.MimeType.toLowerCase().startsWith('image/');
 
     return {
-      attachmentBindingId: bindingId,
-      descriptor,
-      displayName,
-      previewUrl: isImage ? descriptor.downloadUrl : undefined,
-      ownerModel: requireText(binding.OwnerModel, 'ownerModel'),
-      ownerRecordId: requireText(binding.OwnerRecordId, 'ownerRecordId'),
-      fieldName: requireText(binding.FieldName, 'fieldName'),
+      AttachmentBindingId: bindingId,
+      Descriptor: descriptor,
+      DisplayName: displayName,
+      PreviewUrl: isImage ? descriptor.DownloadUrl : undefined,
+      OwnerModel: requireText(binding.OwnerModel, 'OwnerModel'),
+      OwnerRecordId: requireText(binding.OwnerRecordId, 'OwnerRecordId'),
+      FieldName: requireText(binding.FieldName, 'FieldName'),
     };
   });
 
   const resolvedItems = await Promise.all(itemPromises);
-  const items: BatchDescribeResp['items'] = resolvedItems.filter((item): item is NonNullable<typeof item> => item !== null);
+  const items: BatchDescribeResp['Items'] = resolvedItems.filter((item): item is NonNullable<typeof item> => item !== null);
 
-  return { items };
+  return { Items: items };
 }
 
 async function resolveDownloadContent(req: ResolveDownloadContentReq): Promise<ResolveDownloadContentResp> {
@@ -801,7 +940,11 @@ async function resolveDownloadContent(req: ResolveDownloadContentReq): Promise<R
     attachmentBindingId: normalized.attachmentBindingId,
   });
 
-  const attachmentContentId = requireText(binding.AttachmentContentId, 'attachmentContentId');
+  const attachmentContentId = requireLoadedRef(
+    binding.AttachmentContentId,
+    _t('Active attachment content not found', { scope: 'service/models/attachment_binding' }),
+    { attachmentBindingId: normalized.attachmentBindingId }
+  );
   const attachmentContent = await mustLoadActiveAttachmentContentById(attachmentContentId);
   assertCompanyMatch(requireText(attachmentContent.CompanyId, 'companyId'), principal.activeCompanyId, 'resolve_download_content', {
     resource: 'attachmentContent',
@@ -818,7 +961,11 @@ async function resolveDownloadContent(req: ResolveDownloadContentReq): Promise<R
     userId: principal.userId,
   });
 
-  const storedContentId = requireText(attachmentContent.StoredContentId, 'storedContentId');
+  const storedContentId = requireLoadedRef(
+    attachmentContent.StoredContentId,
+    _t('Active stored content not found', { scope: 'service/models/attachment_binding' }),
+    { attachmentContentId }
+  );
   const storedContent = await mustLoadActiveStoredContentById(storedContentId);
   assertCompanyMatch(requireText(storedContent.CompanyId, 'companyId'), principal.activeCompanyId, 'resolve_download_content', {
     resource: 'storedContent',
@@ -828,14 +975,14 @@ async function resolveDownloadContent(req: ResolveDownloadContentReq): Promise<R
   const semantics = resolveDownloadSemantics(binding, attachmentContent);
 
   return {
-    attachmentBindingId: normalized.attachmentBindingId,
-    payloadReadTicket: buildPayloadReadTicket(normalized.attachmentBindingId, attachmentContentId, storedContentId),
-    mimeType: semantics.mimeType,
-    sizeBytes: semantics.sizeBytes,
-    checksumSha256: semantics.checksumSha256,
-    fileName: semantics.fileName,
-    downloadDisposition: semantics.downloadDisposition,
-    etag: semantics.etag,
+    AttachmentBindingId: normalized.attachmentBindingId,
+    PayloadReadTicket: buildPayloadReadTicket(normalized.attachmentBindingId, attachmentContentId, storedContentId),
+    MimeType: semantics.mimeType,
+    SizeBytes: semantics.sizeBytes,
+    ChecksumSha256: semantics.checksumSha256,
+    FileName: semantics.fileName,
+    DownloadDisposition: semantics.downloadDisposition,
+    Etag: semantics.etag,
   };
 }
 
@@ -850,7 +997,11 @@ async function buildDescriptorForBinding(bindingId: string): Promise<AttachmentD
     attachmentBindingId: normalizedBindingId,
   });
 
-  const attachmentContentId = requireText(binding.AttachmentContentId, 'attachmentContentId');
+  const attachmentContentId = requireLoadedRef(
+    binding.AttachmentContentId,
+    _t('Active attachment content not found', { scope: 'service/models/attachment_binding' }),
+    { attachmentBindingId: normalizedBindingId }
+  );
   const attachmentContent = await mustLoadActiveAttachmentContentById(attachmentContentId);
   assertCompanyMatch(requireText(attachmentContent.CompanyId, 'companyId'), companyId, 'descriptor', {
     resource: 'attachmentContent',
@@ -870,7 +1021,7 @@ async function buildDescriptorForBinding(bindingId: string): Promise<AttachmentD
   return buildDescriptor(binding, attachmentContent);
 }
 
-/** Test seam for binding hard-delete cleanup when db.execute is unavailable. */
+/** Test seam for company-scoped binding hard-delete cleanup. */
 export async function documentHardDeleteBindingForTest(bindingId: string, companyId: string): Promise<void> {
   return hardDeleteBindingById(bindingId, companyId);
 }

@@ -236,8 +236,8 @@ describe('ImportPanel review mapping', () => {
     ensureFilePolyfill();
     const restoreHub = stubImportHub();
     const prepare = fnRecorder(async () => ({
-      uploadId: 'up-1',
-      uploadTarget: { method: 'PUT', url: 'https://example.com/u', headers: {} },
+      UploadId: 'up-1',
+      UploadTarget: { Method: 'PUT', Url: 'https://example.com/u', Headers: {} },
     }));
     const finalize = fnRecorder(async () => ({ AttachmentContentId: 'src-1' }));
     const restoreAttach = replaceStoreFactory('document.AttachmentContent', () => ({

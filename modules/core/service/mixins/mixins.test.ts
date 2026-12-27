@@ -43,31 +43,31 @@ test('AttachmentOwnerMixin: harness exposes bind/unbind and dials document.Attac
     () => ({
       Bind: async (req: any) => {
         bindReq = req;
-        return { attachmentBindingId: 'b1', status: 'active' };
+        return { AttachmentBindingId: 'b1', Status: 'active' };
       },
       Unbind: async (req: any) => {
         unbindReq = req;
-        return { attachmentBindingId: req.attachmentBindingId, status: 'unbound' };
+        return { AttachmentBindingId: req.AttachmentBindingId, Status: 'unbound' };
       },
     }),
     async () => {
       const bound = await AttachmentOwnerHarness.AttachmentBind({
         AttachmentContentId: 'c1',
-        ownerModel: 'partner.Partner',
-        ownerRecordId: 'p1',
-        fieldName: 'Logo',
-        mutationId: 'mut1',
+        OwnerModel: 'partner.Partner',
+        OwnerRecordId: 'p1',
+        FieldName: 'Logo',
+        MutationId: 'mut1',
       });
-      expect(bound).toEqual({ attachmentBindingId: 'b1', status: 'active' });
-      expect(bindReq).toMatchObject({ AttachmentContentId: 'c1', fieldName: 'Logo' });
+      expect(bound).toEqual({ AttachmentBindingId: 'b1', Status: 'active' });
+      expect(bindReq).toMatchObject({ AttachmentContentId: 'c1', FieldName: 'Logo' });
 
       const unbound = await AttachmentOwnerHarness.AttachmentUnbind({
-        attachmentBindingId: 'b1',
-        mutationId: 'mut2',
-        reason: 'other',
+        AttachmentBindingId: 'b1',
+        MutationId: 'mut2',
+        Reason: 'other',
       });
-      expect(unbound.status).toBe('unbound');
-      expect(unbindReq).toMatchObject({ attachmentBindingId: 'b1', reason: 'other' });
+      expect(unbound.Status).toBe('unbound');
+      expect(unbindReq).toMatchObject({ AttachmentBindingId: 'b1', Reason: 'other' });
     }
   );
 });
@@ -81,10 +81,10 @@ test('AttachmentOwnerMixin: missing document factory yields SERVICE_FACTORY_NOT_
   try {
     await AttachmentOwnerHarness.AttachmentBind({
       AttachmentContentId: 'c1',
-      ownerModel: 'partner.Partner',
-      ownerRecordId: 'p1',
-      fieldName: 'Logo',
-      mutationId: 'mut1',
+      OwnerModel: 'partner.Partner',
+      OwnerRecordId: 'p1',
+      FieldName: 'Logo',
+      MutationId: 'mut1',
     });
   } catch (err) {
     caught = err;
@@ -111,10 +111,10 @@ test('AttachmentOwnerMixin: registered factory construction errors are not remap
       try {
         await AttachmentOwnerHarness.AttachmentBind({
           AttachmentContentId: 'c1',
-          ownerModel: 'partner.Partner',
-          ownerRecordId: 'p1',
-          fieldName: 'Logo',
-          mutationId: 'mut1',
+          OwnerModel: 'partner.Partner',
+          OwnerRecordId: 'p1',
+          FieldName: 'Logo',
+          MutationId: 'mut1',
         });
       } catch (err) {
         caught = err;

@@ -24,8 +24,8 @@ function newStore(
 function newAttachmentService() {
   return {
     PrepareUpload: asyncFnRecorder(async () => ({
-      uploadId: 'up_1',
-      uploadTarget: { method: 'PUT', url: '/_document/uploads/up_1' },
+      UploadId: 'up_1',
+      UploadTarget: { Method: 'PUT', Url: '/_document/uploads/up_1' },
     })),
     FinalizeUpload: asyncFnRecorder(async () => ({ AttachmentContentId: 'ao_1' })),
   };

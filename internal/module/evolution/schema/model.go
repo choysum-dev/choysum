@@ -52,17 +52,13 @@ func isStorageBlobCarrierModel(model *meta.Model) bool {
 	modelTable := normalizeModelIdentitySegment(model.ModelTable)
 
 	if application == "document" &&
-		(name == "attachmentobject" ||
-			name == "uploadsession" ||
-			name == "attachmentcontent" ||
+		(name == "attachmentcontent" ||
 			name == "attachmentuploadsession" ||
 			name == "storedcontent") {
 		return true
 	}
 
-	if modelTable == "document_attachment_object" ||
-		modelTable == "document_upload_session" ||
-		modelTable == "document_attachment_content" ||
+	if modelTable == "document_attachment_content" ||
 		modelTable == "document_attachment_upload_session" ||
 		modelTable == "document_stored_content" {
 		return true

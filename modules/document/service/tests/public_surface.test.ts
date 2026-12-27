@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import AttachmentContent from '../models/attachment_object';
+import AttachmentContent from '../models/attachment_content';
 import AttachmentBinding from '../models/attachment_binding';
-import AttachmentUploadSession from '../models/upload_session';
+import AttachmentUploadSession from '../models/attachment_upload_session';
 import AttachmentMutationLedger from '../models/attachment_mutation_ledger';
+import StoredContent from '../models/stored_content';
+
+const TRUSTED_CRUD_METHODS = new Set(['Create', 'CreateMany', 'Update', 'UpdateById', 'Delete', 'DeleteById']);
 
 function listDeclaredStaticAsyncPascalMethods(modelCtor: any): string[] {
   const source = Function.prototype.toString.call(modelCtor);
@@ -20,8 +23,12 @@ function listDeclaredStaticAsyncPascalMethods(modelCtor: any): string[] {
   return Array.from(names).sort();
 }
 
+function listInteractiveRpcMethods(modelCtor: any): string[] {
+  return listDeclaredStaticAsyncPascalMethods(modelCtor).filter(name => !TRUSTED_CRUD_METHODS.has(name));
+}
+
 test('document model conventional public method whitelist', () => {
-  const attachmentContentMethods = listDeclaredStaticAsyncPascalMethods(AttachmentContent);
+  const attachmentContentMethods = listInteractiveRpcMethods(AttachmentContent);
   expect(attachmentContentMethods.filter(name => name !== 'RunGarbageCollection')).toEqual([
     'AuthorizeUploadPut',
     'CommitUploadPut',
@@ -30,12 +37,13 @@ test('document model conventional public method whitelist', () => {
   ]);
   // Worker routing target: present on the class, not a public interactive RPC.
   expect(typeof (AttachmentContent as { RunGarbageCollection?: unknown }).RunGarbageCollection).toBe('function');
-  expect(listDeclaredStaticAsyncPascalMethods(AttachmentBinding)).toEqual([
+  expect(listInteractiveRpcMethods(AttachmentBinding)).toEqual([
     'BatchDescribe',
     'Bind',
     'ResolveDownloadContent',
     'Unbind',
   ]);
-  expect(listDeclaredStaticAsyncPascalMethods(AttachmentUploadSession)).toEqual([]);
-  expect(listDeclaredStaticAsyncPascalMethods(AttachmentMutationLedger)).toEqual([]);
+  expect(listInteractiveRpcMethods(AttachmentUploadSession)).toEqual([]);
+  expect(listInteractiveRpcMethods(AttachmentMutationLedger)).toEqual([]);
+  expect(listInteractiveRpcMethods(StoredContent)).toEqual([]);
 });

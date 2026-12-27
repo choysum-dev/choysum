@@ -7,20 +7,20 @@ import { createModelStore } from '@/core/web/stores/registry';
 import { normalizeOptionalString } from '@/core/service/utils/normalization';
 
 type PrepareUploadReq = {
-  ownerModel: string;
-  fieldName: string;
-  operation: 'create' | 'update';
-  ownerRecordId?: string;
-  businessRequestId: string;
-  proposedFileName?: string;
-  proposedContentType?: string;
-  proposedSizeBytes?: number;
-  checksumSha256?: string;
+  OwnerModel: string;
+  FieldName: string;
+  Operation: 'create' | 'update';
+  OwnerRecordId?: string;
+  BusinessRequestId: string;
+  ProposedFileName?: string;
+  ProposedContentType?: string;
+  ProposedSizeBytes?: number;
+  ChecksumSha256?: string;
 };
 
 type PrepareUploadResp = {
-  uploadId?: string;
-  uploadTarget?: { method?: string; url?: string; headers?: Record<string, string> };
+  UploadId?: string;
+  UploadTarget?: { Method?: string; Url?: string; Headers?: Record<string, string> };
 };
 
 type FinalizeUploadResp = {
@@ -29,7 +29,7 @@ type FinalizeUploadResp = {
 
 type AttachmentContentServiceLike = {
   PrepareUpload(req: PrepareUploadReq): Promise<PrepareUploadResp>;
-  FinalizeUpload(req: { uploadId: string; businessRequestId: string }): Promise<FinalizeUploadResp>;
+  FinalizeUpload(req: { UploadId: string; BusinessRequestId: string }): Promise<FinalizeUploadResp>;
 };
 
 export type UploadImportCsvOptions = {
@@ -122,21 +122,21 @@ async function applyInternalUploadAuthHeaders(headers: Headers): Promise<void> {
 
 async function uploadToTarget(
   fieldName: string,
-  target: NonNullable<PrepareUploadResp['uploadTarget']>,
+  target: NonNullable<PrepareUploadResp['UploadTarget']>,
   body: Blob,
   fetchImpl: typeof fetch,
 ): Promise<void> {
-  const url = normalizeOptionalString(target?.url);
+  const url = normalizeOptionalString(target?.Url);
   if (!url) {
     throw new Error(`${fieldName}: upload target url is empty`);
   }
-  const method = (normalizeOptionalString(target?.method) || 'PUT').toUpperCase();
+  const method = (normalizeOptionalString(target?.Method) || 'PUT').toUpperCase();
   if (method !== 'PUT') {
     throw new Error(`${fieldName}: unsupported upload method ${method}`);
   }
 
   const headers = new Headers();
-  for (const [k, v] of Object.entries(target?.headers || {})) {
+  for (const [k, v] of Object.entries(target?.Headers || {})) {
     const key = normalizeOptionalString(k);
     const value = normalizeOptionalString(v);
     if (key && value) headers.set(key, value);
@@ -171,24 +171,24 @@ export async function uploadImportCsv(options: UploadImportCsvOptions): Promise<
   const fetchImpl = options.fetch ?? fetch;
 
   const prepared = await service.PrepareUpload({
-    ownerModel: options.ownerModel,
-    fieldName,
-    operation: 'create',
-    businessRequestId,
-    proposedFileName: normalizeOptionalString(file.name) || 'import.csv',
-    proposedContentType: contentType,
-    proposedSizeBytes: file.size,
-    checksumSha256,
+    OwnerModel: options.ownerModel,
+    FieldName: fieldName,
+    Operation: 'create',
+    BusinessRequestId: businessRequestId,
+    ProposedFileName: normalizeOptionalString(file.name) || 'import.csv',
+    ProposedContentType: contentType,
+    ProposedSizeBytes: file.size,
+    ChecksumSha256: checksumSha256,
   });
 
-  const uploadId = normalizeOptionalString(prepared.uploadId);
-  if (!uploadId || !prepared.uploadTarget) {
+  const uploadId = normalizeOptionalString(prepared.UploadId);
+  if (!uploadId || !prepared.UploadTarget) {
     throw new Error('PrepareUpload did not return upload target');
   }
 
-  await uploadToTarget(fieldName, prepared.uploadTarget, file, fetchImpl);
+  await uploadToTarget(fieldName, prepared.UploadTarget, file, fetchImpl);
 
-  const finalized = await service.FinalizeUpload({ uploadId, businessRequestId });
+  const finalized = await service.FinalizeUpload({ UploadId: uploadId, BusinessRequestId: businessRequestId });
   const sourceRef = normalizeOptionalString(finalized.AttachmentContentId);
   if (!sourceRef) {
     throw new Error('FinalizeUpload did not return AttachmentContentId');

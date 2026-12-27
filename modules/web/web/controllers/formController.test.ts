@@ -23,11 +23,11 @@ type AttachmentServiceStub = {
 function newAttachmentService(attachmentObjectId = 'ao-test', uploadUrl = 'https://example.com/upload'): AttachmentServiceStub {
   return {
     PrepareUpload: asyncFnRecorder(async () => ({
-      uploadId: 'upload-1',
-      uploadTarget: {
-        method: 'PUT',
-        url: uploadUrl,
-        headers: {
+      UploadId: 'upload-1',
+      UploadTarget: {
+        Method: 'PUT',
+        Url: uploadUrl,
+        Headers: {
           'content-type': 'application/octet-stream',
         },
       },
@@ -143,7 +143,7 @@ describe('formController attachment protocol', () => {
     expect(resolved).toEqual({ kind: 'set', attachmentObjectId: 'ao-file' });
     expect(service.PrepareUpload.calls.length).toBe(1);
     const prepareReq = service.PrepareUpload.calls[0]?.[0] as any;
-    expect(prepareReq?.proposedFileName).toBe('avatar.png');
+    expect(prepareReq?.ProposedFileName).toBe('avatar.png');
   });
 
   test('supports kind=set/clear/noop envelope protocol', async () => {
@@ -305,8 +305,8 @@ describe('formController attachment protocol', () => {
 
     expect(resolved).toEqual({ kind: 'set', attachmentObjectId: 'ao-fallback' });
     const prepareReq = service.PrepareUpload.calls[0]?.[0] as any;
-    expect(prepareReq?.proposedFileName).toBe('doc.pdf');
-    expect(prepareReq?.proposedContentType).toBe('application/pdf');
+    expect(prepareReq?.ProposedFileName).toBe('doc.pdf');
+    expect(prepareReq?.ProposedContentType).toBe('application/pdf');
 
     const service2 = newAttachmentService('ao-fallback-2');
     const ctx2 = newCtx(service2);
@@ -320,8 +320,8 @@ describe('formController attachment protocol', () => {
       ctx2
     );
     const prepareReq2 = service2.PrepareUpload.calls[0]?.[0] as any;
-    expect(prepareReq2?.proposedFileName).toBe('orig.pdf');
-    expect(prepareReq2?.proposedContentType).toBe('application/x-pdf');
+    expect(prepareReq2?.ProposedFileName).toBe('orig.pdf');
+    expect(prepareReq2?.ProposedContentType).toBe('application/x-pdf');
   });
 
   test('looksLikeUploadEnvelope recognizes kind-only envelopes', () => {
@@ -386,23 +386,23 @@ describe('formController attachment protocol', () => {
       ctx
     );
     const prepareProposed = service.PrepareUpload.calls[0]?.[0] as any;
-    expect(prepareProposed?.proposedFileName).toBe('proposed.bin');
-    expect(prepareProposed?.proposedContentType).toBe('application/x-proposed');
+    expect(prepareProposed?.ProposedFileName).toBe('proposed.bin');
+    expect(prepareProposed?.ProposedContentType).toBe('application/x-proposed');
 
     const serviceDefault = newAttachmentService('ao-default-ct');
     serviceDefault.PrepareUpload = asyncFnRecorder(async () => ({
-      uploadId: 'upload-1',
-      uploadTarget: {
-        method: undefined,
-        url: 'https://example.com/upload',
-        headers: {},
+      UploadId: 'upload-1',
+      UploadTarget: {
+        Method: undefined,
+        Url: 'https://example.com/upload',
+        Headers: {},
       },
     }));
     const ctxDefault = newCtx(serviceDefault);
     const bareBlob = new Blob([new Uint8Array([2])]);
     await __resolveAttachmentFieldValueForTest({ kind: 'set', file: bareBlob }, ctxDefault);
     const prepareDefault = serviceDefault.PrepareUpload.calls[0]?.[0] as any;
-    expect(prepareDefault?.proposedContentType).toBe('application/octet-stream');
+    expect(prepareDefault?.ProposedContentType).toBe('application/octet-stream');
   });
 
   test('normalize without document succeeds when no upload is needed', async () => {

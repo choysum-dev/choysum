@@ -3207,7 +3207,7 @@ test('UpdateOperations.Update attachment-only clear touches row via empty reposi
     })) as any;
 
     registerServiceFactory('document.AttachmentBinding', () => ({
-      Bind: async () => ({ attachmentBindingId: 'unused' }),
+      Bind: async () => ({ AttachmentBindingId: 'unused' }),
       Unbind: async (req: any) => {
         unbindCalls.push(req);
       },

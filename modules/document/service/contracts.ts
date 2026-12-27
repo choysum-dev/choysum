@@ -27,11 +27,6 @@ export type MutationId = string;
 export type AttachmentBackend = 'db' | 's3';
 
 /**
- * Lifecycle states for attachment content rows.
- */
-export type AttachmentContentStatus = 'staging' | 'active' | 'deleted';
-
-/**
  * Lifecycle states for attachment bindings.
  */
 export type AttachmentBindingStatus = 'active' | 'unbound';
@@ -180,55 +175,55 @@ export type UploadedPayloadRef = {
  * Image metadata persisted for image-like attachment content.
  */
 export interface ImageObjectMetadata {
-  width: number;
-  height: number;
-  format: string;
+  Width: number;
+  Height: number;
+  Format: string;
 }
 
 /**
  * Client-facing upload target returned by prepare flows.
  */
 export interface UploadTarget {
-  method: 'PUT';
-  url: string;
-  headers?: Record<string, string>;
-  expiresAt?: string;
-  maxUploadBytes?: number;
-  requiredChecksumAlgorithm?: 'sha256';
-  allowedMimeTypes?: string[];
+  Method: 'PUT';
+  Url: string;
+  Headers?: Record<string, string>;
+  ExpiresAt?: string;
+  MaxUploadBytes?: number;
+  RequiredChecksumAlgorithm?: 'sha256';
+  AllowedMimeTypes?: string[];
 }
 
 /**
  * Request payload for creating or replaying an upload session.
  */
 export interface PrepareUploadReq {
-  ownerModel: string;
-  fieldName: string;
-  operation: UploadOperation;
-  ownerRecordId?: string;
-  businessRequestId: string;
-  proposedFileName?: string;
-  proposedContentType?: string;
-  proposedSizeBytes?: number;
-  checksumSha256?: string;
-  originalFileName?: string;
-  clientContentType?: string;
+  OwnerModel: string;
+  FieldName: string;
+  Operation: UploadOperation;
+  OwnerRecordId?: string;
+  BusinessRequestId: string;
+  ProposedFileName?: string;
+  ProposedContentType?: string;
+  ProposedSizeBytes?: number;
+  ChecksumSha256?: string;
+  OriginalFileName?: string;
+  ClientContentType?: string;
 }
 
 /**
  * Response returned after an upload session is prepared.
  */
 export interface PrepareUploadResp {
-  uploadId: AttachmentUploadSessionId;
-  uploadTarget: UploadTarget;
+  UploadId: AttachmentUploadSessionId;
+  UploadTarget: UploadTarget;
 }
 
 /**
  * Request payload for finalizing a prepared upload session.
  */
 export interface FinalizeUploadReq {
-  uploadId: AttachmentUploadSessionId;
-  businessRequestId: string;
+  UploadId: AttachmentUploadSessionId;
+  BusinessRequestId: string;
 }
 
 /**
@@ -236,22 +231,21 @@ export interface FinalizeUploadReq {
  */
 export interface FinalizeUploadResp {
   AttachmentContentId: AttachmentContentId;
-  status: 'active';
-  mimeType: string;
-  sizeBytes: number;
-  checksumSha256: string;
-  imageMetadata?: ImageObjectMetadata;
+  MimeType: string;
+  SizeBytes: number;
+  ChecksumSha256: string;
+  ImageMetadata?: ImageObjectMetadata;
 }
 
 /**
  * Authorization request for issuing a direct upload PUT ticket.
  */
 export interface AuthorizeUploadPutReq {
-  uploadId: AttachmentUploadSessionId;
-  requestMeta?: {
-    contentType?: string;
-    contentLength?: number;
-    checksumSha256?: string;
+  UploadId: AttachmentUploadSessionId;
+  RequestMeta?: {
+    ContentType?: string;
+    ContentLength?: number;
+    ChecksumSha256?: string;
   };
 }
 
@@ -259,24 +253,24 @@ export interface AuthorizeUploadPutReq {
  * Ticket material and constraints for a direct upload PUT.
  */
 export interface AuthorizeUploadPutResp {
-  uploadId: AttachmentUploadSessionId;
-  maxUploadBytes: number;
-  requiredChecksumAlgorithm: 'sha256';
-  expectedChecksumSha256?: string;
-  allowedMimeTypes?: string[];
-  payloadWriteTicket: string;
+  UploadId: AttachmentUploadSessionId;
+  MaxUploadBytes: number;
+  RequiredChecksumAlgorithm: 'sha256';
+  ExpectedChecksumSha256?: string;
+  AllowedMimeTypes?: string[];
+  PayloadWriteTicket: string;
 }
 
 /**
  * Commit request for a previously uploaded payload.
  */
 export interface CommitUploadPutReq {
-  uploadId: AttachmentUploadSessionId;
-  payloadReceipt: {
-    payloadId: string;
-    sizeBytes: number;
-    checksumSha256: string;
-    contentType?: string;
+  UploadId: AttachmentUploadSessionId;
+  PayloadReceipt: {
+    PayloadId: string;
+    SizeBytes: number;
+    ChecksumSha256: string;
+    ContentType?: string;
   };
 }
 
@@ -289,43 +283,43 @@ export type CommitUploadSessionStatus = 'uploaded' | 'finalized';
  * Commit result describing the persisted payload state.
  */
 export interface CommitUploadPutResp {
-  uploadId: AttachmentUploadSessionId;
-  attachmentUploadSessionStatus: CommitUploadSessionStatus;
-  attachmentContentId?: AttachmentContentId;
+  UploadId: AttachmentUploadSessionId;
+  AttachmentUploadSessionStatus: CommitUploadSessionStatus;
+  AttachmentContentId?: AttachmentContentId;
 }
 
 /**
  * Request payload for resolving a download ticket from a binding.
  */
 export interface ResolveDownloadContentReq {
-  attachmentBindingId: AttachmentBindingId;
+  AttachmentBindingId: AttachmentBindingId;
 }
 
 /**
  * Download ticket and content metadata resolved from a binding.
  */
 export interface ResolveDownloadContentResp {
-  attachmentBindingId: AttachmentBindingId;
-  payloadReadTicket: string;
-  mimeType: string;
-  sizeBytes: number;
-  checksumSha256?: string;
-  fileName: string;
-  downloadDisposition: DownloadDisposition;
-  etag?: string;
+  AttachmentBindingId: AttachmentBindingId;
+  PayloadReadTicket: string;
+  MimeType: string;
+  SizeBytes: number;
+  ChecksumSha256?: string;
+  FileName: string;
+  DownloadDisposition: DownloadDisposition;
+  Etag?: string;
 }
 
 /**
  * Attachment metadata exposed to owner-facing document UIs.
  */
 export interface AttachmentDescriptor {
-  id: AttachmentBindingId;
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
-  checksumSha256: string;
-  downloadUrl?: string;
-  downloadUrlExpiresAt?: string;
+  Id: AttachmentBindingId;
+  FileName: string;
+  MimeType: string;
+  SizeBytes: number;
+  ChecksumSha256: string;
+  DownloadUrl?: string;
+  DownloadUrlExpiresAt?: string;
 }
 
 /**
@@ -333,64 +327,64 @@ export interface AttachmentDescriptor {
  */
 export interface BindReq {
   AttachmentContentId: AttachmentContentId;
-  ownerModel: string;
-  ownerRecordId: string;
-  fieldName: string;
-  displayFileName?: string;
-  downloadDisposition?: DownloadDisposition;
-  mutationId: MutationId;
+  OwnerModel: string;
+  OwnerRecordId: string;
+  FieldName: string;
+  DisplayFileName?: string;
+  DownloadDisposition?: DownloadDisposition;
+  MutationId: MutationId;
 }
 
 /**
  * Result returned after content is bound to an owner field.
  */
 export interface BindResp {
-  attachmentBindingId: AttachmentBindingId;
-  status: 'active';
-  descriptor: AttachmentDescriptor;
+  AttachmentBindingId: AttachmentBindingId;
+  Status: 'active';
+  Descriptor: AttachmentDescriptor;
 }
 
 /**
  * Request payload for unbinding content from an owner field.
  */
 export interface UnbindReq {
-  attachmentBindingId: AttachmentBindingId;
-  mutationId: MutationId;
-  reason?: UnbindReason;
+  AttachmentBindingId: AttachmentBindingId;
+  MutationId: MutationId;
+  Reason?: UnbindReason;
 }
 
 /**
  * Result returned after a binding moves to the unbound state.
  */
 export interface UnbindResp {
-  attachmentBindingId: AttachmentBindingId;
-  status: 'unbound';
-  gcEligibleAfter?: string;
+  AttachmentBindingId: AttachmentBindingId;
+  Status: 'unbound';
+  GcEligibleAfter?: string;
 }
 
 /**
  * Batch request for resolving multiple attachment descriptors.
  */
 export interface BatchDescribeReq {
-  attachmentBindingIds: AttachmentBindingId[];
+  AttachmentBindingIds: AttachmentBindingId[];
 }
 
 /**
  * Descriptor entry returned for a single attachment binding.
  */
 export interface BatchDescribeItem {
-  attachmentBindingId: AttachmentBindingId;
-  descriptor: AttachmentDescriptor;
-  displayName?: string;
-  previewUrl?: string;
-  ownerModel?: string;
-  ownerRecordId?: string;
-  fieldName?: string;
+  AttachmentBindingId: AttachmentBindingId;
+  Descriptor: AttachmentDescriptor;
+  DisplayName?: string;
+  PreviewUrl?: string;
+  OwnerModel?: string;
+  OwnerRecordId?: string;
+  FieldName?: string;
 }
 
 /**
  * Batch descriptor response for owner-facing attachment listings.
  */
 export interface BatchDescribeResp {
-  items: BatchDescribeItem[];
+  Items: BatchDescribeItem[];
 }

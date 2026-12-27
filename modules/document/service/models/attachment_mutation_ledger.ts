@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import { parseISODate } from '@/core/service/utils/datetime';
 import { getBackendEnvPositiveInt } from '@/core/service/runtime/env/backend_env';
 import { MutationAction, MutationLedgerStatus } from '../contracts';
@@ -10,6 +10,7 @@ import { resolveGcBatchSize } from './_gc_config';
 import { paginateBatch } from '@/core/service/utils/pagination';
 import type { QueryCondition, SearchOptions } from '@/core/service/api/query';
 import { normalizeRefId } from '@/core/service/utils/normalization';
+import { assertTrustedDocumentWrite, withDocumentGcWorkflow } from './_trusted_write';
 import type Company from '@/base/service/models/company';
 
 const DEFAULT_MUTATION_LEDGER_RETENTION_DAYS = 30;
@@ -17,16 +18,31 @@ const DEFAULT_MUTATION_LEDGER_RETENTION_DAYS = 30;
 /**
  * AttachmentMutationLedger records idempotent bind and unbind mutations per company.
  */
-@Model('AttachmentMutationLedger', { application: 'document', companyField: 'CompanyId' })
+@Model('AttachmentMutationLedger', { companyField: 'CompanyId', softDelete: false })
 export default class AttachmentMutationLedger extends BaseModel {
+  /**
+   * Chrome title: Action · MutationId.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'document.model.AttachmentMutationLedger.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<AttachmentMutationLedger>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(' · ', this.$sql.field('Action'), this.$sql.field('MutationId'));
+  }
+
   /**
    * Mutation kind recorded by the ledger row.
    */
   @Field({
     type: 'selection',
     selection: [
-      { value: 'bind', label: 'bind' },
-      { value: 'unbind', label: 'unbind' },
+      { value: 'bind', label: _lt('Bind', { scope: 'document.model.AttachmentMutationLedger.fields' }) },
+      { value: 'unbind', label: _lt('Unbind', { scope: 'document.model.AttachmentMutationLedger.fields' }) },
     ],
     size: 16,
     notNull: true,
@@ -73,8 +89,8 @@ export default class AttachmentMutationLedger extends BaseModel {
   @Field({
     type: 'selection',
     selection: [
-      { value: 'succeeded', label: 'succeeded' },
-      { value: 'failed', label: 'failed' },
+      { value: 'succeeded', label: _lt('Succeeded', { scope: 'document.model.AttachmentMutationLedger.fields' }) },
+      { value: 'failed', label: _lt('Failed', { scope: 'document.model.AttachmentMutationLedger.fields' }) },
     ],
     size: 16,
     notNull: true,
@@ -112,6 +128,10 @@ export default class AttachmentMutationLedger extends BaseModel {
    * Purges mutation ledger rows that have passed the configured retention window.
    */
   public static async garbageCollectRetention(nowISO?: string): Promise<{ purgedCount: number }> {
+    return withDocumentGcWorkflow(() => this.garbageCollectRetentionTrusted(nowISO));
+  }
+
+  private static async garbageCollectRetentionTrusted(nowISO?: string): Promise<{ purgedCount: number }> {
     const now = parseISODate(nowISO);
     const retentionDays = getBackendEnvPositiveInt(
       ['CHOYSUM_DOCUMENT_ATTACHMENT_MUTATION_LEDGER_RETENTION_DAYS', 'CHOYSUM_DOCUMENT_MUTATION_LEDGER_RETENTION_DAYS'],
@@ -139,5 +159,35 @@ export default class AttachmentMutationLedger extends BaseModel {
     return {
       purgedCount,
     };
+  }
+
+  static async Create(value: any, returnFields?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Create(value, returnFields);
+  }
+
+  static async CreateMany(values: any[], returnFields?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.CreateMany(values, returnFields);
+  }
+
+  static async Update(condition: any, values: any, returnFields?: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Update(condition, values, returnFields, options);
+  }
+
+  static async UpdateById(id: string, values: any, returnFields?: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.UpdateById(id, values, returnFields, options);
+  }
+
+  static async Delete(condition: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Delete(condition, options);
+  }
+
+  static async DeleteById(id: string, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.DeleteById(id, options);
   }
 }

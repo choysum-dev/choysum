@@ -53,6 +53,26 @@ func TestCommitUploadPut_MissingResultPayload(t *testing.T) {
 	}
 }
 
+func TestCommitUploadPut_UnexpectedStatus(t *testing.T) {
+	t.Parallel()
+
+	docFixture := newGatewayDocumentAttachmentFixture()
+	docFixture.commitResult = map[string]any{
+		"AttachmentUploadSessionStatus": "finalized",
+	}
+	dialer := newGatewayDocumentDialer(t, docFixture)
+	ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
+
+	err := commitUploadPut(ctx, "up-bad-status", payloadPutReceipt{
+		payloadID:      "p1",
+		sizeBytes:      1,
+		checksumSHA256: "aa",
+	})
+	if err == nil || !strings.Contains(err.Error(), "want uploaded") {
+		t.Fatalf("error = %v, want unexpected commit status", err)
+	}
+}
+
 func TestUploadHandler_AuthorizeRPCError(t *testing.T) {
 	t.Parallel()
 
@@ -84,8 +104,8 @@ func TestUploadHandler_BodyTooLarge(t *testing.T) {
 	runtimeScope := newGatewayTestScope(t)
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.authorizeResult = map[string]any{
-		"maxUploadBytes":     int64(4),
-		"payloadWriteTicket": "ticket-too-large",
+		"MaxUploadBytes":     int64(4),
+		"PayloadWriteTicket": "ticket-too-large",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -109,8 +129,8 @@ func TestUploadHandler_NormalizeReceiptFailure(t *testing.T) {
 	runtimeScope := newGatewayTestScope(t)
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.authorizeResult = map[string]any{
-		"maxUploadBytes":     int64(1024),
-		"payloadWriteTicket": "ticket-bad-receipt",
+		"MaxUploadBytes":     int64(1024),
+		"PayloadWriteTicket": "ticket-bad-receipt",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -149,7 +169,7 @@ func TestCallDocumentRPCMethod_DescriptorAndDialErrors(t *testing.T) {
 	}
 
 	_, err = callDocumentRPCMethod(context.Background(), documentAttachmentContentServiceName, documentAuthorizeUploadPutMethod, map[string]any{
-		"req": map[string]any{"uploadId": "up1"},
+		"req": map[string]any{"UploadId": "up1"},
 	})
 	if err == nil {
 		t.Fatal("expected dial failure without service dialer")
@@ -169,7 +189,6 @@ func TestDefaultPayloadPutAndOpen_SuccessRoundTrip(t *testing.T) {
 			provider TEXT,
 			locator_json TEXT,
 			blob_data BLOB,
-			status TEXT,
 			company_id TEXT,
 			created_at DATETIME,
 			updated_at DATETIME

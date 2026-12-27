@@ -134,25 +134,25 @@ function getByPath(obj: any, path: string) {
 type UploadOperation = 'create' | 'update';
 
 type PrepareUploadReq = {
-  ownerModel: string;
-  fieldName: string;
-  operation: UploadOperation;
-  ownerRecordId?: string;
-  businessRequestId: string;
-  proposedFileName?: string;
-  proposedContentType?: string;
-  proposedSizeBytes?: number;
-  checksumSha256?: string;
-  originalFileName?: string;
-  clientContentType?: string;
+  OwnerModel: string;
+  FieldName: string;
+  Operation: UploadOperation;
+  OwnerRecordId?: string;
+  BusinessRequestId: string;
+  ProposedFileName?: string;
+  ProposedContentType?: string;
+  ProposedSizeBytes?: number;
+  ChecksumSha256?: string;
+  OriginalFileName?: string;
+  ClientContentType?: string;
 };
 
 type PrepareUploadResp = {
-  uploadId?: string;
-  uploadTarget?: {
-    method?: string;
-    url?: string;
-    headers?: Record<string, string>;
+  UploadId?: string;
+  UploadTarget?: {
+    Method?: string;
+    Url?: string;
+    Headers?: Record<string, string>;
   };
 };
 
@@ -162,7 +162,7 @@ type FinalizeUploadResp = {
 
 type AttachmentContentServiceLike = {
   PrepareUpload(req: PrepareUploadReq): Promise<PrepareUploadResp>;
-  FinalizeUpload(req: { uploadId: string; businessRequestId: string }): Promise<FinalizeUploadResp>;
+  FinalizeUpload(req: { UploadId: string; BusinessRequestId: string }): Promise<FinalizeUploadResp>;
   setContext?: (ctx: Record<string, string>) => void;
   withContext?: <T>(ctx: Record<string, string>, fn: () => Promise<T>) => Promise<T>;
 };
@@ -478,19 +478,19 @@ async function runWithStoreContext<T>(store: ModelStore<any>, service: Attachmen
   return await fn();
 }
 
-async function uploadToTarget(fieldName: string, target: NonNullable<PrepareUploadResp['uploadTarget']>, body: Blob): Promise<void> {
-  const url = normalizeOptionalString(target?.url);
+async function uploadToTarget(fieldName: string, target: NonNullable<PrepareUploadResp['UploadTarget']>, body: Blob): Promise<void> {
+  const url = normalizeOptionalString(target?.Url);
   if (!url) {
     throw new Error(`[Attachment] ${fieldName}: upload target url is empty.`);
   }
 
-  const method = (normalizeOptionalString(target?.method) || 'PUT').toUpperCase();
+  const method = (normalizeOptionalString(target?.Method) || 'PUT').toUpperCase();
   if (method !== 'PUT') {
     throw new Error(`[Attachment] ${fieldName}: unsupported upload target method '${method}'.`);
   }
 
   const headers = new Headers();
-  const rawHeaders = target?.headers || {};
+  const rawHeaders = target?.Headers || {};
   for (const [k, v] of Object.entries(rawHeaders)) {
     const key = normalizeOptionalString(k);
     const value = normalizeOptionalString(v);
@@ -565,25 +565,25 @@ async function resolveUploadInputToObjectId(
   const checksumSha256 = normalizeOptionalString(recordLike?.checksumSha256) || (await sha256Hex(blob));
 
   const prepareReq: PrepareUploadReq = {
-    ownerModel,
-    fieldName,
-    operation,
-    ownerRecordId,
-    businessRequestId,
-    proposedFileName: preferredFileName,
-    proposedContentType: contentType,
-    proposedSizeBytes: Number.isFinite((blob as any)?.size) ? Number((blob as any)?.size) : undefined,
-    checksumSha256,
-    originalFileName: preferredFileName,
-    clientContentType: contentType,
+    OwnerModel: ownerModel,
+    FieldName: fieldName,
+    Operation: operation,
+    OwnerRecordId: ownerRecordId,
+    BusinessRequestId: businessRequestId,
+    ProposedFileName: preferredFileName,
+    ProposedContentType: contentType,
+    ProposedSizeBytes: Number.isFinite((blob as any)?.size) ? Number((blob as any)?.size) : undefined,
+    ChecksumSha256: checksumSha256,
+    OriginalFileName: preferredFileName,
+    ClientContentType: contentType,
   };
 
   const prepared = await runWithStoreContext(ctx.store, service, async () => {
     return await service.PrepareUpload(prepareReq);
   });
 
-  const uploadId = normalizeOptionalString(prepared?.uploadId);
-  const uploadTarget = prepared?.uploadTarget;
+  const uploadId = normalizeOptionalString(prepared?.UploadId);
+  const uploadTarget = prepared?.UploadTarget;
   if (!uploadId || !uploadTarget) {
     throw new Error(`[Attachment] ${fieldName}: PrepareUpload returned invalid upload target.`);
   }
@@ -592,8 +592,8 @@ async function resolveUploadInputToObjectId(
 
   const finalized = await runWithStoreContext(ctx.store, service, async () => {
     return await service.FinalizeUpload({
-      uploadId,
-      businessRequestId,
+      UploadId: uploadId,
+      BusinessRequestId: businessRequestId,
     });
   });
 

@@ -22,7 +22,7 @@ import {
 } from '../contracts';
 import { DocumentErrCode, GrpcCode, throwDocumentError } from '../error';
 import type AttachmentBinding from './attachment_binding';
-import type AttachmentContent from './attachment_object';
+import type AttachmentContent from './attachment_content';
 import { requireText, normalizeCompanyIdList, rejectLegacyPrincipalField } from './_document_bridge';
 import { inlineMimeAllowed, mimeSuffix } from '@/core/service/utils/mime';
 
@@ -71,34 +71,34 @@ export type ResolvedDownloadSemantics = {
 export function assertBindReq(req: BindReq | undefined | null): NormalizedBindReq {
   return {
     attachmentContentId: requireText(req?.AttachmentContentId, 'AttachmentContentId'),
-    ownerModel: requireText(req?.ownerModel, 'ownerModel'),
-    ownerRecordId: requireText(req?.ownerRecordId, 'ownerRecordId'),
-    fieldName: requireText(req?.fieldName, 'fieldName'),
-    displayFileName: normalizeOptionalString(req?.displayFileName),
-    downloadDisposition: assertDownloadDisposition(req?.downloadDisposition),
-    mutationId: requireText(req?.mutationId, 'mutationId'),
+    ownerModel: requireText(req?.OwnerModel, 'OwnerModel'),
+    ownerRecordId: requireText(req?.OwnerRecordId, 'OwnerRecordId'),
+    fieldName: requireText(req?.FieldName, 'FieldName'),
+    displayFileName: normalizeOptionalString(req?.DisplayFileName),
+    downloadDisposition: assertDownloadDisposition(req?.DownloadDisposition),
+    mutationId: requireText(req?.MutationId, 'MutationId'),
   };
 }
 
 export function assertUnbindReq(req: UnbindReq | undefined | null): NormalizedUnbindReq {
   return {
-    attachmentBindingId: requireText(req?.attachmentBindingId, 'attachmentBindingId'),
-    mutationId: requireText(req?.mutationId, 'mutationId'),
+    attachmentBindingId: requireText(req?.AttachmentBindingId, 'AttachmentBindingId'),
+    mutationId: requireText(req?.MutationId, 'MutationId'),
   };
 }
 
 export function assertBatchDescribeReq(req: BatchDescribeReq | undefined | null): NormalizedBatchDescribeReq {
-  const rawIds = req?.attachmentBindingIds;
+  const rawIds = req?.AttachmentBindingIds;
   if (rawIds === undefined || rawIds === null) {
     return { attachmentBindingIds: [] };
   }
   if (!Array.isArray(rawIds)) {
     throwDocumentError(
       DocumentErrCode.INVALID_ARGUMENT,
-      _t('attachmentBindingIds must be an array', { scope: 'service/models/_attachment_binding_codec' }),
+      _t('AttachmentBindingIds must be an array', { scope: 'service/models/_attachment_binding_codec' }),
       GrpcCode.InvalidArgument,
       {
-        field: 'attachmentBindingIds',
+        field: 'AttachmentBindingIds',
       }
     );
   }
@@ -107,10 +107,10 @@ export function assertBatchDescribeReq(req: BatchDescribeReq | undefined | null)
   if (rawIds.length > MAX_BATCH_SIZE) {
     throwDocumentError(
       DocumentErrCode.INVALID_ARGUMENT,
-      _t('attachmentBindingIds exceeds maximum batch size of %s', { scope: 'service/models/_attachment_binding_codec' }, MAX_BATCH_SIZE),
+      _t('AttachmentBindingIds exceeds maximum batch size of %s', { scope: 'service/models/_attachment_binding_codec' }, MAX_BATCH_SIZE),
       GrpcCode.InvalidArgument,
       {
-        field: 'attachmentBindingIds',
+        field: 'AttachmentBindingIds',
       }
     );
   }
@@ -118,7 +118,7 @@ export function assertBatchDescribeReq(req: BatchDescribeReq | undefined | null)
   const deduped: string[] = [];
   const seen = new Set<string>();
   for (const rawId of rawIds) {
-    const bindingId = requireText(rawId, 'attachmentBindingId');
+    const bindingId = requireText(rawId, 'AttachmentBindingId');
     if (seen.has(bindingId)) {
       continue;
     }
@@ -131,7 +131,7 @@ export function assertBatchDescribeReq(req: BatchDescribeReq | undefined | null)
 export function assertResolveDownloadContentReq(req: ResolveDownloadContentReq | undefined | null): NormalizedResolveDownloadContentReq {
   rejectLegacyPrincipalField(req, 'resolve_download_content');
   return {
-    attachmentBindingId: requireText(req?.attachmentBindingId, 'attachmentBindingId'),
+    attachmentBindingId: requireText(req?.AttachmentBindingId, 'AttachmentBindingId'),
   };
 }
 
@@ -214,12 +214,12 @@ export function buildDescriptor(binding: AttachmentBinding, attachmentContent: A
   const bindingId = requireText(binding.Id, 'attachmentBindingId');
   const semantics = resolveDownloadSemantics(binding, attachmentContent);
   return {
-    id: bindingId,
-    fileName: semantics.fileName,
-    mimeType: semantics.mimeType,
-    sizeBytes: semantics.sizeBytes,
-    checksumSha256: semantics.checksumSha256 ?? '',
-    downloadUrl: `/_document/bindings/${bindingId}/content`,
+    Id: bindingId,
+    FileName: semantics.fileName,
+    MimeType: semantics.mimeType,
+    SizeBytes: semantics.sizeBytes,
+    ChecksumSha256: semantics.checksumSha256 ?? '',
+    DownloadUrl: `/_document/bindings/${bindingId}/content`,
   };
 }
 
@@ -227,33 +227,38 @@ export function buildDescriptor(binding: AttachmentBinding, attachmentContent: A
 // Response parsers
 // ---------------------------------------------------------------------------
 
+function readCompatText(record: Record<string, unknown>, pascalKey: string, camelKey: string): string | undefined {
+  return normalizeOptionalString(record[pascalKey]) ?? normalizeOptionalString(record[camelKey]);
+}
+
 export function parseBindResp(value: unknown): BindResp | null {
   const record = asRecord(value);
   if (!record) return null;
 
-  const attachmentBindingId = normalizeOptionalString(record.attachmentBindingId);
-  const status = normalizeOptionalString(record.status);
-  const descriptorRaw = asRecord(record.descriptor);
+  const attachmentBindingId = readCompatText(record, 'AttachmentBindingId', 'attachmentBindingId');
+  const status = readCompatText(record, 'Status', 'status');
+  const descriptorRaw = asRecord(record.Descriptor) ?? asRecord(record.descriptor);
   if (!attachmentBindingId || status !== 'active' || !descriptorRaw) return null;
 
-  const descriptorId = normalizeOptionalString(descriptorRaw.id);
-  const fileName = normalizeOptionalString(descriptorRaw.fileName);
-  const mimeType = normalizeOptionalString(descriptorRaw.mimeType);
-  const checksumSha256 = normalizeOptionalString(descriptorRaw.checksumSha256) ?? '';
-  const sizeBytes = normalizeOptionalNonNegativeInt(descriptorRaw.sizeBytes);
+  const descriptorId = readCompatText(descriptorRaw, 'Id', 'id');
+  const fileName = readCompatText(descriptorRaw, 'FileName', 'fileName');
+  const mimeType = readCompatText(descriptorRaw, 'MimeType', 'mimeType');
+  const checksumSha256 = readCompatText(descriptorRaw, 'ChecksumSha256', 'checksumSha256') ?? '';
+  const sizeBytes =
+    normalizeOptionalNonNegativeInt(descriptorRaw.SizeBytes) ?? normalizeOptionalNonNegativeInt(descriptorRaw.sizeBytes);
   if (!descriptorId || !fileName || !mimeType || sizeBytes === undefined) return null;
 
   return {
-    attachmentBindingId,
-    status: 'active',
-    descriptor: {
-      id: descriptorId,
-      fileName,
-      mimeType,
-      sizeBytes,
-      checksumSha256,
-      downloadUrl: normalizeOptionalString(descriptorRaw.downloadUrl),
-      downloadUrlExpiresAt: normalizeOptionalString(descriptorRaw.downloadUrlExpiresAt),
+    AttachmentBindingId: attachmentBindingId,
+    Status: 'active',
+    Descriptor: {
+      Id: descriptorId,
+      FileName: fileName,
+      MimeType: mimeType,
+      SizeBytes: sizeBytes,
+      ChecksumSha256: checksumSha256,
+      DownloadUrl: readCompatText(descriptorRaw, 'DownloadUrl', 'downloadUrl'),
+      DownloadUrlExpiresAt: readCompatText(descriptorRaw, 'DownloadUrlExpiresAt', 'downloadUrlExpiresAt'),
     },
   };
 }
@@ -262,15 +267,15 @@ export function parseUnbindResp(value: unknown): UnbindResp | null {
   const record = asRecord(value);
   if (!record) return null;
 
-  const attachmentBindingId = normalizeOptionalString(record.attachmentBindingId);
-  const status = normalizeOptionalString(record.status);
-  const gcEligibleAfter = normalizeOptionalString(record.gcEligibleAfter);
+  const attachmentBindingId = readCompatText(record, 'AttachmentBindingId', 'attachmentBindingId');
+  const status = readCompatText(record, 'Status', 'status');
+  const gcEligibleAfter = readCompatText(record, 'GcEligibleAfter', 'gcEligibleAfter');
   if (!attachmentBindingId || status !== 'unbound') return null;
 
   return {
-    attachmentBindingId,
-    status: 'unbound',
-    gcEligibleAfter,
+    AttachmentBindingId: attachmentBindingId,
+    Status: 'unbound',
+    GcEligibleAfter: gcEligibleAfter,
   };
 }
 

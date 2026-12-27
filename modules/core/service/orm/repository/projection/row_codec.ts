@@ -39,8 +39,6 @@ function normalizedModelIdentity(meta: ModelMetadata): string {
 function isStorageBlobCarrierModel(meta: ModelMetadata): boolean {
   const identity = normalizedModelIdentity(meta);
   if (
-    identity === 'document.AttachmentObject' ||
-    identity === 'document.UploadSession' ||
     identity === 'document.AttachmentContent' ||
     identity === 'document.AttachmentUploadSession' ||
     identity === 'document.StoredContent'
@@ -55,8 +53,7 @@ function isStorageBlobCarrierModel(meta: ModelMetadata): boolean {
     .trim()
     .toLowerCase();
   return (
-    (app === 'storage' && (model === 'attachmentobject' || model === 'uploadsession')) ||
-    (app === 'document' && (model === 'attachmentcontent' || model === 'attachmentuploadsession' || model === 'storedcontent'))
+    app === 'document' && (model === 'attachmentcontent' || model === 'attachmentuploadsession' || model === 'storedcontent')
   );
 }
 

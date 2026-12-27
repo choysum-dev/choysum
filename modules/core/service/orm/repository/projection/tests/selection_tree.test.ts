@@ -55,8 +55,8 @@ test('repository selection tree treats owner binary/image as attachment-backed v
 test('repository selection tree keeps storage blob carrier binary/image scalar fields', () => {
   const meta = {
     application: 'document',
-    modelName: 'AttachmentObject',
-    fullModelName: 'document.AttachmentObject',
+    modelName: 'StoredContent',
+    fullModelName: 'document.StoredContent',
     fields: new Map([
       ['Backend', { column: { name: 'Backend' } }],
       ['BlobData', { type: 'binary', column: { name: 'BlobData' } }],

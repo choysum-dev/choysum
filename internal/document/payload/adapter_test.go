@@ -176,7 +176,6 @@ func newPayloadTestDB(t *testing.T) *gorm.DB {
 			provider TEXT,
 			locator_json TEXT,
 			blob_data BLOB,
-			status TEXT,
 			company_id TEXT,
 			created_at DATETIME,
 			updated_at DATETIME
@@ -220,12 +219,11 @@ func TestAdapterPutAndOpenDB(t *testing.T) {
 
 	var row struct {
 		Provider  string `gorm:"column:provider"`
-		Status    string `gorm:"column:status"`
 		CompanyID string `gorm:"column:company_id"`
 		BlobData  []byte `gorm:"column:blob_data"`
 	}
 	err = db.Table(documentStoredContentTable).
-		Select("provider, status, company_id, blob_data").
+		Select("provider, company_id, blob_data").
 		Where("id = ?", storedContentID).
 		Take(&row).Error
 	if err != nil {
@@ -233,9 +231,6 @@ func TestAdapterPutAndOpenDB(t *testing.T) {
 	}
 	if row.Provider != "db" {
 		t.Fatalf("provider = %q, want db", row.Provider)
-	}
-	if row.Status != "active" {
-		t.Fatalf("status = %q, want active", row.Status)
 	}
 	if row.CompanyID != "cmp-001" {
 		t.Fatalf("company_id = %q, want cmp-001", row.CompanyID)
@@ -334,21 +329,18 @@ func TestAdapterUsesContextScopeBeforeRuntimeScopeSession(t *testing.T) {
 	}
 
 	var deletedRow struct {
-		Status string `gorm:"column:status"`
+		ID string `gorm:"column:id"`
 	}
 	err = ctxDB.Table(documentStoredContentTable).
-		Select("status").
+		Select("id").
 		Where("id = ?", storedContentID).
 		Take(&deletedRow).Error
-	if err != nil {
-		t.Fatalf("query deleted ctx stored content row: %v", err)
-	}
-	if deletedRow.Status != "deleted" {
-		t.Fatalf("status after delete = %q, want deleted", deletedRow.Status)
+	if err == nil {
+		t.Fatal("expected ctx stored content row to be deleted")
 	}
 
 	err = baseDB.Table(documentStoredContentTable).
-		Select("status").
+		Select("id").
 		Where("id = ?", storedContentID).
 		Take(&deletedRow).Error
 	if err == nil {
@@ -434,10 +426,9 @@ func TestAdapterPutAndOpenS3(t *testing.T) {
 	var row struct {
 		Provider    string `gorm:"column:provider"`
 		LocatorJSON string `gorm:"column:locator_json"`
-		Status      string `gorm:"column:status"`
 	}
 	err = db.Table(documentStoredContentTable).
-		Select("provider, locator_json, status").
+		Select("provider, locator_json").
 		Where("id = ?", storedContentID).
 		Take(&row).Error
 	if err != nil {
@@ -448,9 +439,6 @@ func TestAdapterPutAndOpenS3(t *testing.T) {
 	}
 	if row.LocatorJSON != putLocatorJSON {
 		t.Fatalf("locator_json = %q, want %q", row.LocatorJSON, putLocatorJSON)
-	}
-	if row.Status != "active" {
-		t.Fatalf("status = %q, want active", row.Status)
 	}
 
 	opened, err := adapter.Open(context.Background(), OpenRequest{
@@ -538,10 +526,9 @@ func TestAdapterRoutesRegisteredCustomProviderThroughFactory(t *testing.T) {
 	var row struct {
 		Provider    string `gorm:"column:provider"`
 		LocatorJSON string `gorm:"column:locator_json"`
-		Status      string `gorm:"column:status"`
 	}
 	err = db.Table(documentStoredContentTable).
-		Select("provider, locator_json, status").
+		Select("provider, locator_json").
 		Where("id = ?", storedContentID).
 		Take(&row).Error
 	if err != nil {
@@ -552,9 +539,6 @@ func TestAdapterRoutesRegisteredCustomProviderThroughFactory(t *testing.T) {
 	}
 	if row.LocatorJSON != `{"path":"company/cmp-001/files/payload.bin"}` {
 		t.Fatalf("locator_json = %q, want file locator", row.LocatorJSON)
-	}
-	if row.Status != "active" {
-		t.Fatalf("status = %q, want active", row.Status)
 	}
 
 	opened, err := adapter.Open(context.Background(), OpenRequest{
@@ -597,17 +581,14 @@ func TestAdapterRoutesRegisteredCustomProviderThroughFactory(t *testing.T) {
 	}
 
 	var deletedRow struct {
-		Status string `gorm:"column:status"`
+		ID string `gorm:"column:id"`
 	}
 	err = db.Table(documentStoredContentTable).
-		Select("status").
+		Select("id").
 		Where("id = ?", storedContentID).
 		Take(&deletedRow).Error
-	if err != nil {
-		t.Fatalf("query deleted stored content row: %v", err)
-	}
-	if deletedRow.Status != "deleted" {
-		t.Fatalf("status after delete = %q, want deleted", deletedRow.Status)
+	if err == nil {
+		t.Fatal("expected stored content row to be deleted")
 	}
 }
 
@@ -656,21 +637,14 @@ func TestAdapterDeleteDBMarksPayloadDeleted(t *testing.T) {
 	}
 
 	var row struct {
-		Status   string `gorm:"column:status"`
-		BlobData []byte `gorm:"column:blob_data"`
+		ID string `gorm:"column:id"`
 	}
 	err = db.Table(documentStoredContentTable).
-		Select("status, blob_data").
+		Select("id").
 		Where("id = ?", storedContentID).
 		Take(&row).Error
-	if err != nil {
-		t.Fatalf("query stored content row: %v", err)
-	}
-	if row.Status != "deleted" {
-		t.Fatalf("status = %q, want deleted", row.Status)
-	}
-	if len(row.BlobData) != 0 {
-		t.Fatalf("blob_data len = %d, want 0", len(row.BlobData))
+	if err == nil {
+		t.Fatal("expected stored content row to be deleted")
 	}
 
 	_, err = adapter.Open(context.Background(), OpenRequest{
@@ -851,14 +825,11 @@ func TestDeleteStoredContentPackageHelper(t *testing.T) {
 	}
 
 	var row struct {
-		Status string `gorm:"column:status"`
+		ID string `gorm:"column:id"`
 	}
-	err = db.Table(documentStoredContentTable).Select("status").Where("id = ?", storedContentID).Take(&row).Error
-	if err != nil {
-		t.Fatalf("query row: %v", err)
-	}
-	if row.Status != "deleted" {
-		t.Fatalf("status = %q, want deleted", row.Status)
+	err = db.Table(documentStoredContentTable).Select("id").Where("id = ?", storedContentID).Take(&row).Error
+	if err == nil {
+		t.Fatal("expected stored content row to be deleted")
 	}
 }
 
@@ -938,7 +909,7 @@ func TestAdapterPutRejectsMissingCompany(t *testing.T) {
 	}
 }
 
-func TestAdapterOpenNotFoundAndInactive(t *testing.T) {
+func TestAdapterOpenNotFound(t *testing.T) {
 	db := newPayloadTestDB(t)
 	runtimeScope := newPayloadTestScope(t, "db", db)
 	adapter := NewAdapter(runtimeScope, Options{})
@@ -950,26 +921,6 @@ func TestAdapterOpenNotFoundAndInactive(t *testing.T) {
 	code, ok := CodeOf(err)
 	if err == nil || !ok || code != CodeNotFound {
 		t.Fatalf("open missing err = %v, code=%q", err, code)
-	}
-
-	now := time.Now().UTC()
-	inactiveID := "stored-inactive-001"
-	err = db.Exec(
-		`INSERT INTO document_stored_content (id, provider, blob_data, status, company_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		inactiveID, "db", []byte("inactive"), "deleted", "cmp-001", now, now,
-	).Error
-	if err != nil {
-		t.Fatalf("insert inactive row: %v", err)
-	}
-
-	_, err = adapter.Open(context.Background(), OpenRequest{
-		BindingID: "bnd-inactive",
-		// Matching company isolates inactive-status NotFound from company scoping.
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-inactive","storedContentId":"%s","companyId":"cmp-001","activeCompanyId":"cmp-001"}`, inactiveID),
-	})
-	code, ok = CodeOf(err)
-	if err == nil || !ok || code != CodeNotFound || !strings.Contains(err.Error(), "active stored content not found") {
-		t.Fatalf("open inactive err = %v, code=%q", err, code)
 	}
 }
 
@@ -1010,8 +961,9 @@ func TestAdapterDeleteIdempotentWhenAlreadyDeleted(t *testing.T) {
 	}
 
 	err = adapter.Delete(context.Background(), DeleteRequest{BindingID: "bnd-idem", PayloadReadTicket: ticket})
-	if err != nil {
-		t.Fatalf("second Delete() error = %v, want idempotent success", err)
+	code, ok := CodeOf(err)
+	if err == nil || !ok || code != CodeNotFound {
+		t.Fatalf("second Delete() err = %v, code=%q, want not_found after hard delete", err, code)
 	}
 }
 
@@ -1110,8 +1062,8 @@ func TestAdapterStubDriverFailuresReturnInternal(t *testing.T) {
 	now := time.Now().UTC()
 	activeID := "stored-driver-open-fail"
 	err = db.Exec(
-		`INSERT INTO document_stored_content (id, provider, locator_json, status, company_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		activeID, "file", `{"path":"x"}`, "active", "cmp-001", now, now,
+		`INSERT INTO document_stored_content (id, provider, locator_json, company_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		activeID, "file", `{"path":"x"}`, "cmp-001", now, now,
 	).Error
 	if err != nil {
 		t.Fatalf("insert active row: %v", err)
@@ -1186,8 +1138,8 @@ func TestAdapterNewDriverFactoryUnavailable(t *testing.T) {
 	now := time.Now().UTC()
 	rowID := "stored-nil-factory"
 	err := db.Exec(
-		`INSERT INTO document_stored_content (id, provider, blob_data, status, company_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		rowID, "db", []byte("x"), "active", "cmp-001", now, now,
+		`INSERT INTO document_stored_content (id, provider, blob_data, company_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		rowID, "db", []byte("x"), "cmp-001", now, now,
 	).Error
 	if err != nil {
 		t.Fatalf("insert row: %v", err)

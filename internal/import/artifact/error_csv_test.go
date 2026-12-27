@@ -99,7 +99,6 @@ func newArtifactTestScope(t *testing.T) scope.Scope {
 		provider TEXT,
 		locator_json TEXT,
 		blob_data BLOB,
-		status TEXT,
 		company_id TEXT,
 		created_at DATETIME,
 		updated_at DATETIME
@@ -110,10 +109,11 @@ func newArtifactTestScope(t *testing.T) scope.Scope {
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
 		company_id TEXT NOT NULL,
-		status TEXT NOT NULL,
 		mime_type TEXT,
 		size_bytes INTEGER,
-		checksum_sha256 TEXT
+		checksum_sha256 TEXT,
+		created_at DATETIME,
+		updated_at DATETIME
 	)`).Error; err != nil {
 		t.Fatalf("create attachment content table: %v", err)
 	}

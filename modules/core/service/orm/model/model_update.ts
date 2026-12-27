@@ -45,22 +45,22 @@ type AttachmentWriteAction =
 
 type AttachmentBindingBindReq = {
   AttachmentContentId: string;
-  ownerModel: string;
-  ownerRecordId: string;
-  fieldName: string;
-  mutationId: string;
-  displayFileName?: string;
-  downloadDisposition?: AttachmentDownloadDisposition;
+  OwnerModel: string;
+  OwnerRecordId: string;
+  FieldName: string;
+  MutationId: string;
+  DisplayFileName?: string;
+  DownloadDisposition?: AttachmentDownloadDisposition;
 };
 
 type AttachmentBindingUnbindReq = {
-  attachmentBindingId: string;
-  mutationId: string;
-  reason?: string;
+  AttachmentBindingId: string;
+  MutationId: string;
+  Reason?: string;
 };
 
 type AttachmentBindingBindResp = {
-  attachmentBindingId?: string;
+  AttachmentBindingId?: string;
 };
 
 /** Typing stub for cross-app dial; core must not import the document model. */
@@ -92,8 +92,6 @@ function resolveOwnerModelName(meta: { fullModelName?: string; modelName?: strin
 }
 
 function isAttachmentWritePipelineEnabled(ownerModel: string): boolean {
-  if (ownerModel === 'document.AttachmentObject') return false;
-  if (ownerModel === 'document.UploadSession') return false;
   if (ownerModel === 'document.AttachmentContent') return false;
   if (ownerModel === 'document.AttachmentUploadSession') return false;
   if (ownerModel === 'document.StoredContent') return false;
@@ -196,9 +194,9 @@ function resolveAttachmentBindingService(): AttachmentBindingServiceLike {
 
 function requireAttachmentBindingId(resp: unknown, fieldName: string): string {
   const record = asObjectRecord(resp);
-  const attachmentBindingId = normalizeText(record?.attachmentBindingId);
+  const attachmentBindingId = normalizeText(record?.AttachmentBindingId);
   if (!attachmentBindingId) {
-    throw new Error(`[Update] Attachment field '${fieldName}' bind response missing attachmentBindingId.`);
+    throw new Error(`[Update] Attachment field '${fieldName}' bind response missing AttachmentBindingId.`);
   }
   return attachmentBindingId;
 }
@@ -251,9 +249,9 @@ async function clearAttachmentBinding(
   if (directBindingId) {
     try {
       await service.Unbind({
-        attachmentBindingId: directBindingId,
-        mutationId,
-        reason: 'clear',
+        AttachmentBindingId: directBindingId,
+        MutationId: mutationId,
+        Reason: 'clear',
       });
       return;
     } catch (err) {
@@ -267,9 +265,9 @@ async function clearAttachmentBinding(
   if (!activeBindingId || activeBindingId === directBindingId) return;
 
   await service.Unbind({
-    attachmentBindingId: activeBindingId,
-    mutationId,
-    reason: 'clear',
+    AttachmentBindingId: activeBindingId,
+    MutationId: mutationId,
+    Reason: 'clear',
   });
 }
 
@@ -295,6 +293,11 @@ export const __clearAttachmentBindingForTest = clearAttachmentBinding;
  * Test seam for checking whether the attachment update pipeline is enabled.
  */
 export const __isUpdateAttachmentWritePipelineEnabledForTest = isAttachmentWritePipelineEnabled;
+
+/**
+ * Test seam for bind-response AttachmentBindingId validation during update.
+ */
+export const __requireUpdateAttachmentBindingIdForTest = requireAttachmentBindingId;
 
 /**
  * UpdateOperations owns model update flows, including attachments, relation writes, and compute propagation.
@@ -578,12 +581,12 @@ export class UpdateOperations {
           if (action.kind === 'set') {
             const bindResp = await bindingService.Bind({
               AttachmentContentId: action.attachmentObjectId,
-              ownerModel,
-              ownerRecordId: entityId,
-              fieldName,
-              mutationId: action.mutationId,
-              displayFileName: action.displayFileName,
-              downloadDisposition: action.downloadDisposition,
+              OwnerModel: ownerModel,
+              OwnerRecordId: entityId,
+              FieldName: fieldName,
+              MutationId: action.mutationId,
+              DisplayFileName: action.displayFileName,
+              DownloadDisposition: action.downloadDisposition,
             });
             const attachmentBindingId = requireAttachmentBindingId(bindResp, fieldName);
             entityObj[fieldName] = attachmentBindingId;

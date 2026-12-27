@@ -190,11 +190,11 @@ test('document._document_bridge: normalizeCompanyIdList dedupes and prepends act
 });
 
 test('document._document_bridge: rejectLegacyPrincipalField fail-closes on wire principal', () => {
-  rejectLegacyPrincipalField({ uploadId: 'u1' }, 'authorize_upload_put');
+  rejectLegacyPrincipalField({ UploadId: 'u1' }, 'authorize_upload_put');
 
   let caught: ChoysumError | undefined;
   try {
-    rejectLegacyPrincipalField({ uploadId: 'u1', principal: { userId: 'other' } }, 'authorize_upload_put');
+    rejectLegacyPrincipalField({ UploadId: 'u1', principal: { userId: 'other' } }, 'authorize_upload_put');
   } catch (err) {
     caught = err as ChoysumError;
   }
