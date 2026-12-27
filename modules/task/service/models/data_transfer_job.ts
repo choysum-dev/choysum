@@ -145,9 +145,8 @@ function normalizeTransferUpdateValues(raw: unknown): Record<string, unknown> {
     }
   }
   if (Object.prototype.hasOwnProperty.call(values, 'CompanyId')) {
-    const companyId = resolveCompanyId(values.CompanyId);
-    if (companyId) values.CompanyId = companyId;
-    else values.CompanyId = null;
+    const requested = String(values.CompanyId ?? '').trim();
+    values.CompanyId = requested || null;
   }
   return values;
 }
@@ -323,13 +322,14 @@ export default class DataTransferJob extends BaseModel {
   Direction: string;
 
   static async Create(value: any, returnFields?: any): Promise<any> {
+    const normalized = normalizeTransferCreateValues(value);
     if (!isTrustedTransferWrite()) rejectInteractiveCreate();
-    return await super.Create(normalizeTransferCreateValues(value) as any, returnFields);
+    return await super.Create(normalized as any, returnFields);
   }
 
   static async CreateMany(values: any[], returnFields?: any): Promise<any> {
-    if (!isTrustedTransferWrite()) rejectInteractiveCreate();
     const normalized = (values || []).map(row => normalizeTransferCreateValues(row));
+    if (!isTrustedTransferWrite()) rejectInteractiveCreate();
     return await super.CreateMany(normalized as any, returnFields);
   }
 

@@ -126,8 +126,12 @@ async function onSubmit(ctx: { formData: Record<string, unknown> }) {
     }
     await (props.store as any).TriggerSchedule(req);
     ChoyMessage.success(_t('Schedule triggered'));
-    await props.onSuccess?.();
     close();
+    try {
+      await props.onSuccess?.();
+    } catch {
+      // Refresh failure must not make a successful trigger look retryable.
+    }
     return { handled: true, skipSuccessMessage: true };
   } catch (err) {
     throw err instanceof Error ? err : new Error(String(err ?? ''));

@@ -32,6 +32,11 @@ func TestExecutionBaseModelColumns(t *testing.T) {
 		t.Fatalf("JobId gorm tag mismatch: %q", tag)
 	}
 
+	var nilExec *Execution
+	if err := nilExec.BeforeCreate(nil); err != nil {
+		t.Fatalf("nil BeforeCreate: %v", err)
+	}
+
 	rec := Execution{JobId: "job-before-create"}
 	if err := rec.BeforeCreate(nil); err != nil {
 		t.Fatalf("BeforeCreate: %v", err)

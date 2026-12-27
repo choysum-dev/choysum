@@ -121,10 +121,15 @@ async function onSubmit(ctx: { formData: Record<string, unknown> }) {
   const reason = String(ctx.formData?.Reason ?? '').trim();
   saving.value = true;
   try {
-    await (props.store as any).CancelJob({ JobId: props.jobId, Reason: reason || undefined });
-    ChoyMessage.success(_t('Job cancelled'));
-    await props.onSuccess?.();
+    const cancelled = await (props.store as any).CancelJob({ JobId: props.jobId, Reason: reason || undefined });
+    const status = String(cancelled?.Status || '').trim();
+    ChoyMessage.success(status === 'cancelled' ? _t('Job cancelled') : _t('Cancellation requested'));
     close();
+    try {
+      await props.onSuccess?.();
+    } catch {
+      // Refresh failure must not reopen a completed cancel as a failed submit.
+    }
     return { handled: true, skipSuccessMessage: true };
   } catch (err) {
     throw err instanceof Error ? err : new Error(String(err ?? ''));

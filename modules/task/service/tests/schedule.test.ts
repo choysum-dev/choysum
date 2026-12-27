@@ -151,6 +151,62 @@ test('task.Schedule TriggerSchedule requires a session even when SchedulerUserId
   expect(String((error as Error)?.message || error)).toContain('authenticated user');
 });
 
+test('task.Schedule Create requires TargetApp and FullMethod', async () => {
+  resetRequestContext();
+  let missingApp: unknown;
+  try {
+    await Schedule.Create({
+      Active: true,
+      Name: 'missing_app',
+      FullMethod: 'auth.User/Login',
+      PayloadTemplateJson: {},
+      CronExpr: '* * * * *',
+      Timezone: 'UTC',
+    });
+  } catch (err) {
+    missingApp = err;
+  }
+  expect(String((missingApp as Error)?.message || missingApp)).toMatch(/TargetApp and FullMethod|INVALID_ARGUMENT/i);
+
+  let missingMethod: unknown;
+  try {
+    await Schedule.Create({
+      Active: true,
+      Name: 'missing_method',
+      TargetApp: 'auth',
+      PayloadTemplateJson: {},
+      CronExpr: '* * * * *',
+      Timezone: 'UTC',
+    });
+  } catch (err) {
+    missingMethod = err;
+  }
+  expect(String((missingMethod as Error)?.message || missingMethod)).toMatch(/TargetApp and FullMethod|INVALID_ARGUMENT/i);
+
+  const created = await Schedule.CreateMany([
+    {
+      Active: true,
+      Name: 'create_many_schedule',
+      TargetApp: 'auth',
+      FullMethod: 'auth.User/Login',
+      PayloadTemplateJson: {},
+      CronExpr: '* * * * *',
+      Timezone: 'UTC',
+    },
+  ] as any);
+  expect(Array.isArray(created) ? created.length : 1).toBeGreaterThan(0);
+  const id = String((Array.isArray(created) ? created[0] : created)?.Id || '');
+  await Schedule.Update(['Id', '=', id] as any, { Active: false } as any);
+
+  let missingScheduleId: unknown;
+  try {
+    await Schedule.TriggerSchedule({ ScheduleId: '' });
+  } catch (err) {
+    missingScheduleId = err;
+  }
+  expect(String((missingScheduleId as Error)?.message || missingScheduleId)).toMatch(/ScheduleId is required|INVALID_ARGUMENT/i);
+});
+
 test('task.Schedule Create rejects an invalid cron expression', async () => {
   resetRequestContext();
   let error: unknown;

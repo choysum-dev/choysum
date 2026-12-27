@@ -96,6 +96,18 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
+function touchesQueuedEditFields(raw: unknown): boolean {
+  const values = asRecord(raw);
+  return JOB_QUEUED_EDIT_FIELDS.some(field => hasOwn(values, field));
+}
+
+function withQueuedStatus(condition: any): any {
+  if (!condition || (Array.isArray(condition) && condition.length === 0)) {
+    return ['Status', '=', 'queued'];
+  }
+  return { And: [condition, ['Status', '=', 'queued']] };
+}
+
 function sanitizePayloadValue(value: unknown): Record<string, unknown> {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     return sanitizePayload(value as Record<string, unknown>);
@@ -453,12 +465,33 @@ export default class Job extends BaseModel {
       assertJobInteractiveUpdate(row, values);
     }
     const sanitized = rows?.length ? assertJobInteractiveUpdate(rows[0], values) : assertJobInteractiveUpdate({ Status: 'queued' }, values);
-    return await super.Update(condition, sanitized as any, returnFields, options);
+    const writeCondition = touchesQueuedEditFields(values) ? withQueuedStatus(condition) : condition;
+    const updated = await super.Update(writeCondition, sanitized as any, returnFields, options);
+    if (touchesQueuedEditFields(values) && rows?.length && (!updated || updated.length === 0)) {
+      throwTaskError(
+        TaskErrCode.JOB_WRITE_FORBIDDEN,
+        _t('only queued jobs can change enqueue fields', { scope: 'service/models/job' }),
+        GrpcCode.FailedPrecondition,
+      );
+    }
+    return updated;
   }
 
   static async UpdateById(id: string, values: any, returnFields?: any, options?: any): Promise<any> {
     const existing = await this.Browse(id, ['Id', 'Status'] as any);
     const sanitized = assertJobInteractiveUpdate(existing, values);
+    if (!isTrustedJobLifecycleWrite() && touchesQueuedEditFields(values)) {
+      const updated = await super.Update(withQueuedStatus(['Id', '=', id]), sanitized as any, returnFields, options);
+      if (!updated?.length) {
+        throwTaskError(
+          TaskErrCode.JOB_WRITE_FORBIDDEN,
+          _t('only queued jobs can change enqueue fields', { scope: 'service/models/job' }),
+          GrpcCode.FailedPrecondition,
+          { jobId: id },
+        );
+      }
+      return updated[0];
+    }
     return await super.UpdateById(id, sanitized as any, returnFields, options);
   }
 

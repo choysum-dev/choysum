@@ -19,6 +19,8 @@ import (
 	"gorm.io/gorm"
 )
 
+var sanitizeSchedulePayloadFn = SanitizePayloadWithMaxBytes
+
 type Scheduler struct {
 	runtimeScope scope.Scope
 	runtimeOpts  runtimeOptions
@@ -169,18 +171,26 @@ func (s *Scheduler) processSchedule(db *gorm.DB, sch *Schedule, now time.Time) {
 			return
 		}
 
-		payload := map[string]any{}
+		var payload any = map[string]any{}
 		if len(sch.PayloadTemplate) > 0 {
-			_ = json.Unmarshal(sch.PayloadTemplate, &payload)
+			var decoded any
+			if err := json.Unmarshal(sch.PayloadTemplate, &decoded); err == nil && decoded != nil {
+				payload = decoded
+			}
 		}
-		sanitized, err := SanitizePayloadWithMaxBytes(s.resolvedRuntimeOptions().sanitizePayloadMaxBytes, payload)
+		sanitized, err := sanitizeSchedulePayloadFn(s.resolvedRuntimeOptions().sanitizePayloadMaxBytes, payload)
 		if err != nil {
-			payload = map[string]any{"_sanitize_error": true}
-		} else if sanitized.Value != nil {
+			if s.runtimeScope != nil && s.runtimeScope.Logger() != nil {
+				s.runtimeScope.Logger().Warn("task schedule payload sanitize failed", "error", err, "schedule_id", sch.Id)
+			}
+			return
+		}
+		payloadMap := map[string]any{}
+		if sanitized.Value != nil {
 			if asMap, ok := sanitized.Value.(map[string]any); ok {
-				payload = asMap
+				payloadMap = asMap
 			} else {
-				payload = map[string]any{"_value": sanitized.Value}
+				payloadMap = map[string]any{"_value": sanitized.Value}
 			}
 		}
 
@@ -188,7 +198,7 @@ func (s *Scheduler) processSchedule(db *gorm.DB, sch *Schedule, now time.Time) {
 			ID:                xid.New().String(),
 			TargetApp:         sch.TargetApp,
 			FullMethod:        sch.FullMethod,
-			PayloadJSON:       mustJSON(payload),
+			PayloadJSON:       mustJSON(payloadMap),
 			SchedulerUserID:   sch.SchedulerUserId,
 			TriggeredByUserID: sch.TriggeredByUserId,
 			Status:            taskcontract.JobStatusQueued,

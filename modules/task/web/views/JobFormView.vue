@@ -18,6 +18,7 @@ SPDX-License-Identifier: Apache-2.0
     <template #statusbar-buttons="{ formData, recordId: slotRecordId, loading }">
       <ChoyAction
         v-if="!loading && canCancel(formData, slotRecordId)"
+        :action-id="jobCancelAction"
         data-testid="job-form-cancel"
         @execute="() => openCancelDialog(slotRecordId)"
       >

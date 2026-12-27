@@ -3,6 +3,7 @@
 
 import Job from '@/task/service/models/job';
 import JobExecution from '@/task/service/models/execution';
+import { withTrustedJobLifecycleWrite } from '@/task/service/models/_lifecycle_write';
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -60,6 +61,8 @@ function resetRequestContext(): void {
       'Schedule:delete',
       'task.JobExecution:read',
       'JobExecution:read',
+      'task.DataTransferJob:read',
+      'DataTransferJob:read',
     ],
     fieldRuleMode: 'skip',
   };
@@ -300,10 +303,120 @@ test('task.Job queued Update sanitizes payload and allows RunAfter', async () =>
 
 test('task.JobExecution Search returns BaseModel Id', async () => {
   resetRequestContext();
-  const rows = await JobExecution.Search([], { limit: 5 } as any);
-  expect(Array.isArray(rows)).toBe(true);
-  for (const row of rows) {
-    expect(String(row.Id || '').trim().length).toBeGreaterThan(0);
-    expect(String(row.JobId || '').trim().length).toBeGreaterThan(0);
+  const job = await Job.EnqueueJob({
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    Payload: {},
+  });
+  const execId = uid('exec').slice(0, 20);
+  const db = (globalThis as any).$choysum?.db;
+  if (db?.execute == null) throw new Error('db.execute is required to seed JobExecution');
+  await db.execute(
+    'INSERT INTO task_job_execution (id, job_id, status) VALUES (?, ?, ?)',
+    JSON.stringify([execId, job.Id, 'running']),
+  );
+  const rows = await JobExecution.Search(['JobId', '=', job.Id] as any, { limit: 5 } as any);
+  expect(rows.length).toBeGreaterThan(0);
+  expect(String(rows[0].Id || '').trim().length).toBeGreaterThan(0);
+  expect(String(rows[0].JobId || '').trim()).toBe(String(job.Id));
+});
+
+test('task.Job write guards cover CreateMany, Update, Cancel, and Delete', async () => {
+  resetRequestContext();
+  const created = await Job.CreateMany([
+    {
+      TargetApp: 'auth',
+      FullMethod: 'auth.User/Login',
+      PayloadJson: ['not-an-object'],
+    },
+  ] as any);
+  expect(Array.isArray(created) ? created.length : 1).toBeGreaterThan(0);
+
+  const job = await Job.EnqueueJob({
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    Payload: {},
+  });
+
+  await Job.Update(['Id', '=', job.Id] as any, { TimeoutMs: 15, MaxAttempts: 2 } as any);
+  const updated = await Job.GetJob(job.Id as any, ['TimeoutMs', 'MaxAttempts'] as any);
+  expect(Number((updated as any).TimeoutMs)).toBe(15);
+  expect(Number((updated as any).MaxAttempts)).toBe(2);
+
+  await Job.Update(['Id', '=', 'missing-job'] as any, { TimeoutMs: 1 } as any);
+  await withTrustedJobLifecycleWrite(() =>
+    Job.Update(['Id', '=', job.Id] as any, { PayloadJson: ['trusted'], Status: 'queued' } as any),
+  );
+
+  let missingTarget: unknown;
+  try {
+    await Job.UpdateById(job.Id as any, { TargetApp: '  ' } as any);
+  } catch (err) {
+    missingTarget = err;
   }
+  expect(String((missingTarget as Error)?.message || missingTarget)).toMatch(/TargetApp and FullMethod|INVALID_ARGUMENT/i);
+
+  let missingMethod: unknown;
+  try {
+    await Job.UpdateById(job.Id as any, { FullMethod: '' } as any);
+  } catch (err) {
+    missingMethod = err;
+  }
+  expect(String((missingMethod as Error)?.message || missingMethod)).toMatch(/TargetApp and FullMethod|INVALID_ARGUMENT/i);
+
+  await Job.UpdateById(job.Id as any, { TargetApp: 'auth', FullMethod: 'auth.User/Login' } as any);
+
+  let missingCancel: unknown;
+  try {
+    await Job.CancelJob({ JobId: '' });
+  } catch (err) {
+    missingCancel = err;
+  }
+  expect(String((missingCancel as Error)?.message || missingCancel)).toMatch(/JobId is required|INVALID_ARGUMENT/i);
+
+  let notFoundCancel: unknown;
+  try {
+    await Job.CancelJob({ JobId: 'missing-job' });
+  } catch (err) {
+    notFoundCancel = err;
+  }
+  expect(String((notFoundCancel as Error)?.message || notFoundCancel)).toMatch(/not found|NOT_FOUND/i);
+
+  let missingBrowse: unknown;
+  try {
+    await Job.UpdateById('missing-job', { TimeoutMs: 1 } as any);
+  } catch (err) {
+    missingBrowse = err;
+  }
+  expect(String((missingBrowse as Error)?.message || missingBrowse)).toMatch(/not found|NOT_FOUND/i);
+
+  await Job.CancelJob({ JobId: job.Id as any });
+  let queuedOnly: unknown;
+  try {
+    await Job.UpdateById(job.Id as any, { FullMethod: 'auth.User/Logout' } as any);
+  } catch (err) {
+    queuedOnly = err;
+  }
+  expect(String((queuedOnly as Error)?.message || queuedOnly)).toMatch(/queued jobs|JOB_WRITE_FORBIDDEN/i);
+
+  const disposable = await Job.EnqueueJob({
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    Payload: {},
+  });
+  await Job.DeleteById(disposable.Id as any);
+  let gone: unknown;
+  try {
+    await Job.GetJob(disposable.Id as any, ['Id'] as any);
+  } catch (err) {
+    gone = err;
+  }
+  expect(String((gone as Error)?.message || gone)).toMatch(/not found/i);
+
+  const batch = await Job.EnqueueJob({
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    Payload: {},
+  });
+  await Job.Delete(['Id', '=', batch.Id] as any);
 });

@@ -7,22 +7,22 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/_cron.ts:185
+#: service/models/_cron.ts:186
 msgctxt "service/models/_cron"
 msgid "cron expression is required"
 msgstr ""
 
-#: service/models/_cron.ts:188
+#: service/models/_cron.ts:189
 msgctxt "service/models/_cron"
 msgid "invalid cron expression: %s"
 msgstr ""
 
-#: service/models/_cron.ts:202
+#: service/models/_cron.ts:203
 msgctxt "service/models/_cron"
 msgid "invalid timezone: %s"
 msgstr ""
 
-#: service/models/_cron.ts:199
+#: service/models/_cron.ts:200
 msgctxt "service/models/_cron"
 msgid "timezone is required"
 msgstr ""
@@ -32,25 +32,25 @@ msgctxt "service/models/_session"
 msgid "authenticated user is required to %s"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:469
+#: service/models/data_transfer_job.ts:475
 msgctxt "service/models/data_transfer_job"
 msgid "DataTransferJobId is required"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:404
-#: service/models/data_transfer_job.ts:433
+#: service/models/data_transfer_job.ts:410
+#: service/models/data_transfer_job.ts:439
 msgctxt "service/models/data_transfer_job"
 msgid "SpecSnapshot is required"
 msgstr ""
 
 #: service/models/data_transfer_job.ts:109
-#: service/models/data_transfer_job.ts:398
-#: service/models/data_transfer_job.ts:427
+#: service/models/data_transfer_job.ts:404
+#: service/models/data_transfer_job.ts:433
 msgctxt "service/models/data_transfer_job"
 msgid "TargetModel and SourceRef are required"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:163
+#: service/models/data_transfer_job.ts:162
 msgctxt "service/models/data_transfer_job"
 msgid "cannot delete a data transfer job while its queue job is queued or dispatching"
 msgstr ""
@@ -70,8 +70,8 @@ msgctxt "service/models/data_transfer_job"
 msgid "data transfer ledger fields cannot be updated interactively"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:393
-#: service/models/data_transfer_job.ts:422
+#: service/models/data_transfer_job.ts:399
+#: service/models/data_transfer_job.ts:428
 msgctxt "service/models/data_transfer_job"
 msgid "enqueue data transfer job"
 msgstr ""
@@ -81,50 +81,52 @@ msgctxt "service/models/data_transfer_job"
 msgid "unsupported data transfer %s %s"
 msgstr ""
 
-#: service/models/execution.ts:18
+#: service/models/execution.ts:19
 msgctxt "service/models/execution"
 msgid "job execution rows are maintained by the task worker"
 msgstr ""
 
-#: service/models/job.ts:516
+#: service/models/job.ts:549
 msgctxt "service/models/job"
 msgid "JobId is required"
 msgstr ""
 
-#: service/models/job.ts:117
-#: service/models/job.ts:178
-#: service/models/job.ts:185
+#: service/models/job.ts:129
+#: service/models/job.ts:190
+#: service/models/job.ts:197
 msgctxt "service/models/job"
 msgid "TargetApp and FullMethod are required"
 msgstr ""
 
-#: service/models/job.ts:568
+#: service/models/job.ts:601
 msgctxt "service/models/job"
 msgid "cannot delete a job that still has a data transfer ledger"
 msgstr ""
 
-#: service/models/job.ts:113
+#: service/models/job.ts:125
 msgctxt "service/models/job"
 msgid "enqueue job"
 msgstr ""
 
-#: service/models/job.ts:147
-#: service/models/job.ts:520
+#: service/models/job.ts:159
+#: service/models/job.ts:553
 msgctxt "service/models/job"
 msgid "job not found"
 msgstr ""
 
-#: service/models/job.ts:156
+#: service/models/job.ts:168
 msgctxt "service/models/job"
 msgid "job worker fields cannot be updated interactively"
 msgstr ""
 
-#: service/models/job.ts:168
+#: service/models/job.ts:180
+#: service/models/job.ts:472
+#: service/models/job.ts:487
 msgctxt "service/models/job"
 msgid "only queued jobs can change enqueue fields"
 msgstr ""
 
-#: service/models/job.ts:525
+#: service/models/job.ts:558
 msgctxt "service/models/job"
 msgid "only queued or dispatching jobs can be cancelled"
 msgstr ""
@@ -165,137 +167,137 @@ msgctxt "service/models/schedule"
 msgid "update schedule"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:217
+#: service/models/data_transfer_job.ts:216
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Atomic"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:219
+#: service/models/data_transfer_job.ts:218
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Best Effort"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:271
+#: service/models/data_transfer_job.ts:270
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:321
+#: service/models/data_transfer_job.ts:320
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Direction"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:186
+#: service/models/data_transfer_job.ts:185
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:231
+#: service/models/data_transfer_job.ts:230
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Dry Run"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:272
+#: service/models/data_transfer_job.ts:271
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Empty means the transfer has no company context."
 msgstr ""
 
-#: service/models/data_transfer_job.ts:316
+#: service/models/data_transfer_job.ts:315
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Export"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:315
+#: service/models/data_transfer_job.ts:314
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Import"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:203
+#: service/models/data_transfer_job.ts:202
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Init Data"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:258
+#: service/models/data_transfer_job.ts:257
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Job"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:224
+#: service/models/data_transfer_job.ts:223
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Policy"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:210
+#: service/models/data_transfer_job.ts:209
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Profile"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:281
+#: service/models/data_transfer_job.ts:280
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Progress Done"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:288
+#: service/models/data_transfer_job.ts:287
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Progress Total"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:205
+#: service/models/data_transfer_job.ts:204
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Record"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:294
+#: service/models/data_transfer_job.ts:293
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Report"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:301
+#: service/models/data_transfer_job.ts:300
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Report Ref"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:259
+#: service/models/data_transfer_job.ts:258
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Set when the transfer is queued. Empty after the job is removed by retention; progress and the report stay on this row."
 msgstr ""
 
-#: service/models/data_transfer_job.ts:249
+#: service/models/data_transfer_job.ts:248
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Source Ref"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:308
+#: service/models/data_transfer_job.ts:307
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Spec Snapshot"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:218
+#: service/models/data_transfer_job.ts:217
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Stop and Keep"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:240
+#: service/models/data_transfer_job.ts:239
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Target Model"
 msgstr ""
 
-#: service/models/data_transfer_job.ts:204
+#: service/models/data_transfer_job.ts:203
 msgctxt "task.model.DataTransferJob.fields"
 msgid "Terminology"
 msgstr ""
 
-#: service/models/job.ts:354
+#: service/models/job.ts:366
 msgctxt "task.model.Job.fields"
 msgid "0 uses the platform default (no timeout unless configured)."
 msgstr ""
 
-#: service/models/job.ts:334
+#: service/models/job.ts:346
 msgctxt "task.model.Job.fields"
 msgid "Attempt"
 msgstr ""
 
-#: service/models/job.ts:364
+#: service/models/job.ts:376
 msgctxt "task.model.Job.fields"
 msgid "Cancel Requested At"
 msgstr ""
@@ -305,7 +307,7 @@ msgctxt "task.model.Job.fields"
 msgid "Cancelled"
 msgstr ""
 
-#: service/models/job.ts:372
+#: service/models/job.ts:384
 msgctxt "task.model.Job.fields"
 msgid "Cancelled At"
 msgstr ""
@@ -315,12 +317,12 @@ msgctxt "task.model.Job.fields"
 msgid "Dispatching"
 msgstr ""
 
-#: service/models/job.ts:236
+#: service/models/job.ts:248
 msgctxt "task.model.Job.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/job.ts:434
+#: service/models/job.ts:446
 msgctxt "task.model.Job.fields"
 msgid "Execution"
 msgstr ""
@@ -330,47 +332,47 @@ msgctxt "task.model.Job.fields"
 msgid "Failed"
 msgstr ""
 
-#: service/models/job.ts:380
+#: service/models/job.ts:392
 msgctxt "task.model.Job.fields"
 msgid "Finished At"
 msgstr ""
 
-#: service/models/job.ts:261
+#: service/models/job.ts:273
 msgctxt "task.model.Job.fields"
 msgid "Full Method"
 msgstr ""
 
-#: service/models/job.ts:324
+#: service/models/job.ts:336
 msgctxt "task.model.Job.fields"
 msgid "Job will not run before this time."
 msgstr ""
 
-#: service/models/job.ts:387
+#: service/models/job.ts:399
 msgctxt "task.model.Job.fields"
 msgid "Last Error"
 msgstr ""
 
-#: service/models/job.ts:395
+#: service/models/job.ts:407
 msgctxt "task.model.Job.fields"
 msgid "Last Error Hash"
 msgstr ""
 
-#: service/models/job.ts:403
+#: service/models/job.ts:415
 msgctxt "task.model.Job.fields"
 msgid "Last Error Truncated"
 msgstr ""
 
-#: service/models/job.ts:342
+#: service/models/job.ts:354
 msgctxt "task.model.Job.fields"
 msgid "Max Attempts"
 msgstr ""
 
-#: service/models/job.ts:343
+#: service/models/job.ts:355
 msgctxt "task.model.Job.fields"
 msgid "Maximum total attempts including the first run."
 msgstr ""
 
-#: service/models/job.ts:271
+#: service/models/job.ts:283
 msgctxt "task.model.Job.fields"
 msgid "Payload"
 msgstr ""
@@ -380,42 +382,42 @@ msgctxt "task.model.Job.fields"
 msgid "Queued"
 msgstr ""
 
-#: service/models/job.ts:410
+#: service/models/job.ts:422
 msgctxt "task.model.Job.fields"
 msgid "Result"
 msgstr ""
 
-#: service/models/job.ts:418
+#: service/models/job.ts:430
 msgctxt "task.model.Job.fields"
 msgid "Result Hash"
 msgstr ""
 
-#: service/models/job.ts:426
+#: service/models/job.ts:438
 msgctxt "task.model.Job.fields"
 msgid "Result Truncated"
 msgstr ""
 
-#: service/models/job.ts:323
+#: service/models/job.ts:335
 msgctxt "task.model.Job.fields"
 msgid "Run After"
 msgstr ""
 
-#: service/models/job.ts:285
+#: service/models/job.ts:297
 msgctxt "task.model.Job.fields"
 msgid "Scheduler User"
 msgstr ""
 
-#: service/models/job.ts:272
+#: service/models/job.ts:284
 msgctxt "task.model.Job.fields"
 msgid "Sensitive keys are masked and oversized payloads are truncated before storage."
 msgstr ""
 
-#: service/models/job.ts:262
+#: service/models/job.ts:274
 msgctxt "task.model.Job.fields"
 msgid "Service method executed by this queued job."
 msgstr ""
 
-#: service/models/job.ts:314
+#: service/models/job.ts:326
 msgctxt "task.model.Job.fields"
 msgid "Status"
 msgstr ""
@@ -425,38 +427,38 @@ msgctxt "task.model.Job.fields"
 msgid "Succeeded"
 msgstr ""
 
-#: service/models/job.ts:251
+#: service/models/job.ts:263
 msgctxt "task.model.Job.fields"
 msgid "Target App"
 msgstr ""
 
-#: service/models/job.ts:353
+#: service/models/job.ts:365
 msgctxt "task.model.Job.fields"
 msgid "Timeout Ms"
 msgstr ""
 
-#: service/models/job.ts:299
+#: service/models/job.ts:311
 msgctxt "task.model.Job.fields"
 msgid "Triggered By User"
 msgstr ""
 
-#: service/models/job.ts:286
-#: service/models/job.ts:300
+#: service/models/job.ts:298
+#: service/models/job.ts:312
 msgctxt "task.model.Job.fields"
 msgid "Written from the session on enqueue; clients cannot choose this actor."
 msgstr ""
 
-#: service/models/execution.ts:89
+#: service/models/execution.ts:90
 msgctxt "task.model.JobExecution.fields"
 msgid "Attempt"
 msgstr ""
 
-#: service/models/execution.ts:13
+#: service/models/execution.ts:14
 msgctxt "task.model.JobExecution.fields"
 msgid "Cancelled"
 msgstr ""
 
-#: service/models/execution.ts:179
+#: service/models/execution.ts:180
 msgctxt "task.model.JobExecution.fields"
 msgid "Cancelled At"
 msgstr ""
@@ -466,57 +468,57 @@ msgctxt "task.model.JobExecution.fields"
 msgid "Dispatching"
 msgstr ""
 
-#: service/models/execution.ts:37
+#: service/models/execution.ts:38
 msgctxt "task.model.JobExecution.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/execution.ts:155
+#: service/models/execution.ts:156
 msgctxt "task.model.JobExecution.fields"
 msgid "Error"
 msgstr ""
 
-#: service/models/execution.ts:163
+#: service/models/execution.ts:164
 msgctxt "task.model.JobExecution.fields"
 msgid "Error Hash"
 msgstr ""
 
-#: service/models/execution.ts:171
+#: service/models/execution.ts:172
 msgctxt "task.model.JobExecution.fields"
 msgid "Error Truncated"
 msgstr ""
 
-#: service/models/execution.ts:12
+#: service/models/execution.ts:13
 msgctxt "task.model.JobExecution.fields"
 msgid "Failed"
 msgstr ""
 
-#: service/models/execution.ts:195
+#: service/models/execution.ts:196
 msgctxt "task.model.JobExecution.fields"
 msgid "Finished At"
 msgstr ""
 
-#: service/models/execution.ts:118
+#: service/models/execution.ts:119
 msgctxt "task.model.JobExecution.fields"
 msgid "Full Method"
 msgstr ""
 
-#: service/models/execution.ts:53
+#: service/models/execution.ts:54
 msgctxt "task.model.JobExecution.fields"
 msgid "Job"
 msgstr ""
 
-#: service/models/execution.ts:72
+#: service/models/execution.ts:73
 msgctxt "task.model.JobExecution.fields"
 msgid "Lease Owner"
 msgstr ""
 
-#: service/models/execution.ts:81
+#: service/models/execution.ts:82
 msgctxt "task.model.JobExecution.fields"
 msgid "Lease Until"
 msgstr ""
 
-#: service/models/execution.ts:125
+#: service/models/execution.ts:126
 msgctxt "task.model.JobExecution.fields"
 msgid "Payload"
 msgstr ""
@@ -526,42 +528,47 @@ msgctxt "task.model.JobExecution.fields"
 msgid "Queued"
 msgstr ""
 
-#: service/models/execution.ts:132
+#: service/models/execution.ts:133
 msgctxt "task.model.JobExecution.fields"
 msgid "Result"
 msgstr ""
 
-#: service/models/execution.ts:140
+#: service/models/execution.ts:141
 msgctxt "task.model.JobExecution.fields"
 msgid "Result Hash"
 msgstr ""
 
-#: service/models/execution.ts:148
+#: service/models/execution.ts:149
 msgctxt "task.model.JobExecution.fields"
 msgid "Result Truncated"
 msgstr ""
 
-#: service/models/execution.ts:99
+#: service/models/execution.ts:11
+msgctxt "task.model.JobExecution.fields"
+msgid "Running"
+msgstr ""
+
+#: service/models/execution.ts:100
 msgctxt "task.model.JobExecution.fields"
 msgid "Scheduler User"
 msgstr ""
 
-#: service/models/execution.ts:187
+#: service/models/execution.ts:188
 msgctxt "task.model.JobExecution.fields"
 msgid "Started At"
 msgstr ""
 
-#: service/models/execution.ts:63
+#: service/models/execution.ts:64
 msgctxt "task.model.JobExecution.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/execution.ts:11
+#: service/models/execution.ts:12
 msgctxt "task.model.JobExecution.fields"
 msgid "Succeeded"
 msgstr ""
 
-#: service/models/execution.ts:109
+#: service/models/execution.ts:110
 msgctxt "task.model.JobExecution.fields"
 msgid "Triggered By User"
 msgstr ""
@@ -692,7 +699,12 @@ msgctxt "web/dialogs/JobCancelDialog"
 msgid "Cancel Job"
 msgstr ""
 
-#: web/dialogs/JobCancelDialog.vue:73
+#: web/dialogs/JobCancelDialog.vue:74
+msgctxt "web/dialogs/JobCancelDialog"
+msgid "Cancellation requested"
+msgstr ""
+
+#: web/dialogs/JobCancelDialog.vue:74
 msgctxt "web/dialogs/JobCancelDialog"
 msgid "Job cancelled"
 msgstr ""

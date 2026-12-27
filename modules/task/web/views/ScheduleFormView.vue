@@ -18,6 +18,7 @@ SPDX-License-Identifier: Apache-2.0
     <template #statusbar-buttons="{ formData, recordId: slotRecordId, loading }">
       <ChoyAction
         v-if="!loading && canTrigger(formData, slotRecordId)"
+        :action-id="scheduleTriggerAction"
         data-testid="schedule-form-trigger"
         @execute="() => openTriggerDialog(slotRecordId)"
       >

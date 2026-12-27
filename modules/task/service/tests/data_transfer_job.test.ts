@@ -9,6 +9,7 @@ import { getQueueStatus } from '@/task/service/models/data_transfer_job_queue';
 import { executeExport, executeImport } from '@/task/service/models/data_transfer_job_worker';
 import Job from '@/task/service/models/job';
 import JobExecution from '@/task/service/models/execution';
+import { withTrustedTransferWrite } from '@/task/service/models/_lifecycle_write';
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -419,6 +420,108 @@ test('DataTransferJob interactive Update cannot forge JobId or Report', async ()
 test('JobExecution interactive writes are rejected', async () => {
   resetRequestContext();
   await expectAsyncError(() => JobExecution.Create({ JobId: 'job-x', Status: 'queued' } as any), /task worker|EXECUTION_WRITE_FORBIDDEN/i);
+  await expectAsyncError(() => JobExecution.CreateMany([{ JobId: 'job-x' }] as any), /task worker|EXECUTION_WRITE_FORBIDDEN/i);
+  await expectAsyncError(() => JobExecution.Update(['Id', '=', 'x'] as any, { Status: 'failed' } as any), /task worker|EXECUTION_WRITE_FORBIDDEN/i);
+  await expectAsyncError(() => JobExecution.UpdateById('x', { Status: 'failed' } as any), /task worker|EXECUTION_WRITE_FORBIDDEN/i);
+  await expectAsyncError(() => JobExecution.Delete(['Id', '=', 'x'] as any), /task worker|EXECUTION_WRITE_FORBIDDEN/i);
+  await expectAsyncError(() => JobExecution.DeleteById('x'), /task worker|EXECUTION_WRITE_FORBIDDEN/i);
+});
+
+test('DataTransferJob trusted Create requires TargetModel and SourceRef', async () => {
+  resetRequestContext();
+  await expectAsyncError(
+    () => withTrustedTransferWrite(() => DataTransferJob.Create({ SourceRef: 'doc-missing-model' } as any)),
+    /TargetModel and SourceRef|INVALID_ARGUMENT/i,
+  );
+  await expectAsyncError(
+    () => DataTransferJob.CreateMany([{ TargetModel: 'base.Country', SourceRef: 'doc-many' }] as any),
+    /created by enqueue|TRANSFER_WRITE_FORBIDDEN/i,
+  );
+});
+
+test('DataTransferJob trusted CreateMany stores JobId and CompanyId updates can clear company', async () => {
+  resetRequestContext();
+  const job = await Job.EnqueueJob({
+    TargetApp: 'task',
+    FullMethod: 'task.DataTransferJob/ExecuteImport',
+    Payload: {},
+  });
+  const created = await withTrustedTransferWrite(() =>
+    DataTransferJob.CreateMany([
+      {
+        TargetModel: 'base.Country',
+        SourceRef: 'doc-create-many',
+        SpecSnapshotJson: sampleSnapshot('doc-create-many'),
+        JobId: job.Id,
+        CompanyId: '',
+      },
+    ] as any),
+  );
+  const row = Array.isArray(created) ? created[0] : created;
+  const id = String((row as any)?.Id || '').trim();
+  expect(id.length).toBeGreaterThan(0);
+  const loaded = await DataTransferJob.Browse(id, ['JobId', 'CompanyId'] as any);
+  expect(relationId((loaded as any).JobId)).toBe(String(job.Id));
+
+  const jsCtx = ensureRequestContext();
+  jsCtx.ctx.activeCompanyId = 'company-a';
+  await DataTransferJob.Update(['Id', '=', id] as any, { CompanyId: null } as any);
+  const cleared = await DataTransferJob.Browse(id, ['CompanyId'] as any);
+  expect(String((cleared as any).CompanyId || '').trim()).toBe('');
+
+  await Job.CancelJob({ JobId: job.Id as any });
+  await DataTransferJob.Delete(['Id', '=', id] as any);
+});
+
+test('DataTransferJob enqueue unwraps savepoint cause and rethrows plain errors', async () => {
+  resetRequestContext();
+  const original = (DataTransferJob as any).withSavepoint.bind(DataTransferJob);
+  (DataTransferJob as any).withSavepoint = async () => {
+    const err: any = new Error('outer');
+    err.cause = new Error('inner-cause');
+    throw err;
+  };
+  try {
+    await expectAsyncError(
+      () =>
+        DataTransferJob.EnqueueRecordImport({
+          TargetModel: 'base.Country',
+          SourceRef: 'doc-cause',
+          SpecSnapshot: sampleSnapshot('doc-cause'),
+        }),
+      /inner-cause/,
+    );
+  } finally {
+    (DataTransferJob as any).withSavepoint = original;
+  }
+
+  (DataTransferJob as any).withSavepoint = async () => {
+    throw new Error('plain-enqueue-failure');
+  };
+  try {
+    await expectAsyncError(
+      () =>
+        DataTransferJob.EnqueueRecordImport({
+          TargetModel: 'base.Country',
+          SourceRef: 'doc-plain',
+          SpecSnapshot: sampleSnapshot('doc-plain'),
+        }),
+      /plain-enqueue-failure/,
+    );
+  } finally {
+    (DataTransferJob as any).withSavepoint = original;
+  }
+});
+
+test('DataTransferJob DeleteById covers missing and queued rows', async () => {
+  resetRequestContext();
+  await expectAsyncError(() => DataTransferJob.DeleteById('missing-transfer'), /not found/i);
+  const enqueued = await DataTransferJob.EnqueueRecordImport({
+    TargetModel: 'base.Country',
+    SourceRef: 'doc-delete-queued',
+    SpecSnapshot: sampleSnapshot('doc-delete-queued'),
+  });
+  await expectAsyncError(() => DataTransferJob.DeleteById(enqueued.DataTransferJobId), /queued or dispatching|TRANSFER_WRITE_FORBIDDEN/i);
 });
 
 test('DataTransferJob field defaults apply on enqueue', async () => {
@@ -472,6 +575,24 @@ test('getQueueStatus error paths', async () => {
     await expectAsyncError(() => getQueueStatus('ghost-import-job'), /data transfer job ghost-import-job not found/);
   } finally {
     (DataTransferJob as any).Browse = browse;
+  }
+
+  const getJob = (Job as any).GetJob.bind(Job);
+  (DataTransferJob as any).Browse = async () =>
+    ({
+      Id: 'import-missing-job',
+      JobId: 'gone-job',
+      ProgressDone: 0,
+      ProgressTotal: 0,
+    }) as any;
+  (Job as any).GetJob = async () => null;
+  try {
+    const status = await getQueueStatus('import-missing-job');
+    expect(status.jobId).toBe('gone-job');
+    expect(status.queueStatus).toBe('');
+  } finally {
+    (DataTransferJob as any).Browse = browse;
+    (Job as any).GetJob = getJob;
   }
 
   (DataTransferJob as any).Browse = async () =>

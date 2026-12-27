@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
 import DataTransferJob from './data_transfer_job';
 
@@ -38,10 +39,14 @@ async function loadTransferByJobId(jobId: string): Promise<DataTransferJob> {
   if (!id) {
     throw new Error('jobId is required');
   }
-  const rows = await DataTransferJob.Search(['JobId', '=', id] as any, {
-    fields: ['Id', 'SpecSnapshotJson', 'Direction'] as any,
-    limit: 1,
-  });
+  // JobId uniquely identifies the queued transfer; skip company filter so a
+  // scheduler company snapshot cannot hide a ledger created for another company.
+  const rows = await withPermissionGraphBypass(() =>
+    DataTransferJob.Search(['JobId', '=', id] as any, {
+      fields: ['Id', 'SpecSnapshotJson', 'Direction'] as any,
+      limit: 1,
+    }),
+  );
   const row = rows?.[0];
   if (!row) {
     throw new Error(`data transfer job for job ${id} not found`);

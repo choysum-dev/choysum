@@ -8,6 +8,7 @@ import { _lt, _t } from '../i18n';
 const JOB_STATUSES = [
   { value: 'queued', label: _lt('Queued', { scope: 'task.model.JobExecution.fields' }) },
   { value: 'dispatching', label: _lt('Dispatching', { scope: 'task.model.JobExecution.fields' }) },
+  { value: 'running', label: _lt('Running', { scope: 'task.model.JobExecution.fields' }) },
   { value: 'succeeded', label: _lt('Succeeded', { scope: 'task.model.JobExecution.fields' }) },
   { value: 'failed', label: _lt('Failed', { scope: 'task.model.JobExecution.fields' }) },
   { value: 'cancelled', label: _lt('Cancelled', { scope: 'task.model.JobExecution.fields' }) },
