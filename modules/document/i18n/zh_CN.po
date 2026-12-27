@@ -586,7 +586,7 @@ msgctxt "service/models/attachment_binding"
 msgid "Active attachment binding not found"
 msgstr "未找到有效的附件绑定"
 
-#: service/models/attachment_binding.ts:326 service/models/attachment_binding.ts:900 service/models/attachment_binding.ts:957
+#: service/models/attachment_binding.ts:1001 service/models/attachment_binding.ts:326 service/models/attachment_binding.ts:944
 msgctxt "service/models/attachment_binding"
 msgid "Active attachment content not found"
 msgstr "未找到有效的附件内容"
@@ -596,12 +596,12 @@ msgctxt "service/models/attachment_binding"
 msgid "Active attachment content not found in company scope"
 msgstr "在公司范围内未找到有效的附件内容"
 
-#: service/models/attachment_binding.ts:347 service/models/attachment_binding.ts:921
+#: service/models/attachment_binding.ts:347 service/models/attachment_binding.ts:965
 msgctxt "service/models/attachment_binding"
 msgid "Active stored content not found"
 msgstr "未找到有效的存储内容"
 
-#: service/models/attachment_binding.ts:429 service/models/attachment_binding.ts:727
+#: service/models/attachment_binding.ts:429 service/models/attachment_binding.ts:766
 msgctxt "service/models/attachment_binding"
 msgid "Attachment binding not found"
 msgstr "未找到附件绑定"
@@ -616,27 +616,32 @@ msgctxt "service/models/attachment_binding"
 msgid "bind replay snapshot is invalid"
 msgstr "bind 回放快照无效"
 
-#: service/models/attachment_binding.ts:712
+#: service/models/attachment_binding.ts:730
 msgctxt "service/models/attachment_binding"
 msgid "unbind mutationId belongs to a different attachment binding"
 msgstr "unbind 的 mutationId 属于另一个附件绑定"
 
-#: service/models/attachment_binding.ts:540
+#: service/models/attachment_binding.ts:548
 msgctxt "service/models/attachment_binding"
 msgid "unbind mutationId exists but previous attempt did not succeed"
 msgstr "unbind 的 mutationId 已存在，但先前尝试未成功"
 
-#: service/models/attachment_binding.ts:554
+#: service/models/attachment_binding.ts:744
+msgctxt "service/models/attachment_binding"
+msgid "unbind replay is missing owner authorization fields"
+msgstr "unbind 回放缺少所有者授权字段"
+
+#: service/models/attachment_binding.ts:562
 msgctxt "service/models/attachment_binding"
 msgid "unbind replay snapshot is invalid"
 msgstr "unbind 回放快照无效"
 
-#: service/models/attachment_content.ts:363
+#: service/models/attachment_content.ts:369
 msgctxt "service/models/attachment_content"
 msgid "Attachment content not found"
 msgstr "未找到附件内容"
 
-#: service/models/attachment_content.ts:410
+#: service/models/attachment_content.ts:416
 msgctxt "service/models/attachment_content"
 msgid "FinalizeUpload businessRequestId does not match the existing upload session"
 msgstr "FinalizeUpload 的 businessRequestId 与现有上传会话不匹配"
@@ -651,12 +656,12 @@ msgctxt "service/models/attachment_content"
 msgid "Upload session is missing uploaded payload reference"
 msgstr "上传会话缺少已上传载荷引用"
 
-#: service/models/attachment_content.ts:537
+#: service/models/attachment_content.ts:543
 msgctxt "service/models/attachment_content"
 msgid "Upload session must be prepared before commit"
 msgstr "提交前上传会话必须处于 prepared 状态"
 
-#: service/models/attachment_content.ts:674
+#: service/models/attachment_content.ts:680
 msgctxt "service/models/attachment_content"
 msgid "Upload session must be uploaded before finalize"
 msgstr "完成前上传会话必须处于 uploaded 状态"
@@ -666,17 +671,17 @@ msgctxt "service/models/attachment_content"
 msgid "Upload session not found"
 msgstr "未找到上传会话"
 
-#: service/models/attachment_content.ts:487 service/models/attachment_content.ts:577
+#: service/models/attachment_content.ts:493 service/models/attachment_content.ts:583
 msgctxt "service/models/attachment_content"
 msgid "checksum mismatch"
 msgstr "校验和不匹配"
 
-#: service/models/attachment_content.ts:474 service/models/attachment_content.ts:564
+#: service/models/attachment_content.ts:480 service/models/attachment_content.ts:570
 msgctxt "service/models/attachment_content"
 msgid "content type is not allowed"
 msgstr "不允许该内容类型"
 
-#: service/models/attachment_content.ts:460 service/models/attachment_content.ts:550
+#: service/models/attachment_content.ts:466 service/models/attachment_content.ts:556
 msgctxt "service/models/attachment_content"
 msgid "upload body exceeds maxUploadBytes"
 msgstr "上传正文超过 maxUploadBytes"

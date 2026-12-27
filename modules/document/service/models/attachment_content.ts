@@ -17,7 +17,7 @@ import {
 import { _lt } from '../i18n';
 import type Company from '@/base/service/models/company';
 import StoredContent from './stored_content';
-import { normalizeOptionalString, normalizeOptionalNonNegativeInt, normalizeChecksumSha256, normalizeContentType, normalizeRefId } from '@/core/service/utils/normalization';
+import { asRecord, normalizeOptionalString, normalizeOptionalNonNegativeInt, normalizeChecksumSha256, normalizeContentType, normalizeRefId } from '@/core/service/utils/normalization';
 import { createTranslate } from '@/core/service/i18n';
 import { parseISODate } from '@/core/service/utils/datetime';
 import { GrpcCode, DocumentErrCode, throwDocumentError } from '../error';
@@ -351,6 +351,12 @@ async function resolveStoredContentIdForFinalize(uploadedPayloadRef: UploadedPay
   }
 
   return storedContentId;
+}
+
+function isCleanupDeletedContent(record: AttachmentContent): boolean {
+  const metadata = asRecord((record as { MetadataJson?: unknown }).MetadataJson);
+  const cleanup = asRecord(metadata?.cleanup);
+  return normalizeOptionalString(cleanup?.state)?.toLowerCase() === 'deleted';
 }
 
 async function mustLoadAttachmentContent(attachmentContentId: string): Promise<AttachmentContent> {
@@ -699,9 +705,10 @@ async function finalizeUploadInternal(uploadId: string): Promise<FinalizeUploadR
         ['ChecksumSha256', '=', checksumSha256],
       ],
     },
-    { limit: 1, fields: ATTACHMENT_CONTENT_LOAD_FIELDS }
+    { limit: 20, fields: ATTACHMENT_CONTENT_LOAD_FIELDS }
   );
-  const reusableContent = (existingContentRows[0] as AttachmentContent | undefined) ?? null;
+  const reusableContent =
+    (existingContentRows as AttachmentContent[]).find(row => !isCleanupDeletedContent(row)) ?? null;
   if (reusableContent) {
     const StoredContentModel = getStoredContentModel();
     await StoredContentModel.mustLoadByID(storedContentId);

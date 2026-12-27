@@ -1744,6 +1744,100 @@ test('document.attachment_binding: Unbind replay rejects a mutationId recorded f
   });
 });
 
+test('document.attachment_binding: Unbind replay after GC still requires owner write authorization', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_unbind_after_gc_denied');
+    const fieldName = 'AttachmentField';
+    const attachmentObjectId = await createActiveObject(ownerRecordId, fieldName);
+    const bound = await AttachmentBinding.Bind({
+      AttachmentContentId: attachmentObjectId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_before_gc_denied')});
+    const mutationId = uid('mutation_unbind_before_gc_denied');
+    await AttachmentBinding.Unbind({
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: mutationId,
+      Reason: 'other'});
+
+    await AttachmentObject.RunGarbageCollection(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString());
+    const remaining = await AttachmentBinding.Search(['Id', '=', bound.AttachmentBindingId] as any, { limit: 1 } as any);
+    expect(remaining.length).toBe(0);
+
+    await withDocumentAuthUserStubOverride(
+      {
+        GetRecordRuleCondition: async (params: { Model: string; Op: string }) => {
+          if (params.Op === 'write') return { kind: 'false', reason: 'document_test_write_denied' };
+          return { kind: 'true', reason: 'document_test_allow' };
+        }},
+      async () => {
+        try {
+          await AttachmentBinding.Unbind({
+            AttachmentBindingId: bound.AttachmentBindingId,
+            MutationId: mutationId,
+            Reason: 'other'});
+          throw new Error('expected owner authorization denied on unbind replay after GC');
+        } catch (err) {
+          expect(err instanceof ChoysumError).toBe(true);
+          expect((err as ChoysumError).code).toBe('PERMISSION_DENIED');
+          expect((err as ChoysumError).metadata?.stage).toBe('unbind');
+        }
+      }
+    );
+  });
+});
+
+test('document.attachment_binding: Unbind replay after GC rejects ledger rows without owner fields', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_unbind_after_gc_missing_owner');
+    const fieldName = 'AttachmentField';
+    const attachmentObjectId = await createActiveObject(ownerRecordId, fieldName);
+    const bound = await AttachmentBinding.Bind({
+      AttachmentContentId: attachmentObjectId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_before_gc_missing_owner')});
+    const mutationId = uid('mutation_unbind_before_gc_missing_owner');
+    await AttachmentBinding.Unbind({
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: mutationId,
+      Reason: 'other'});
+
+    const ledgerRows = await AttachmentMutationLedger.Search(
+      { And: [['Action', '=', 'unbind'], ['MutationId', '=', mutationId]] } as any,
+      { limit: 1, fields: ['Id'] as any } as any
+    );
+    const ledgerId = String((ledgerRows[0] as any)?.Id || '').trim();
+    expect(ledgerId).toBeTruthy();
+    await AttachmentMutationLedger.UpdateById(
+      ledgerId,
+      {
+        RequestJson: {
+          AttachmentBindingId: bound.AttachmentBindingId,
+          MutationId: mutationId,
+          Reason: 'other'}} as any,
+      ['Id'] as any
+    );
+
+    await AttachmentObject.RunGarbageCollection(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString());
+
+    try {
+      await AttachmentBinding.Unbind({
+        AttachmentBindingId: bound.AttachmentBindingId,
+        MutationId: mutationId,
+        Reason: 'other'});
+      throw new Error('expected unbind replay without owner fields to fail');
+    } catch (err) {
+      expect(err instanceof ChoysumError).toBe(true);
+      expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
+    }
+  });
+});
+
 test('document owner auth fixtures: restore env and suite-owned RR/FR fixtures (binding suite)', async () => {
   await restoreDocumentOwnerAuthFixtures();
 });

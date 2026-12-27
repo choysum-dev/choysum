@@ -532,6 +532,14 @@ async function tryReplayBindMutation(mutationId: string, companyId: string): Pro
 }
 
 async function tryReplayUnbindMutation(mutationId: string, companyId: string): Promise<UnbindResp | null> {
+  const replay = await loadSucceededUnbindReplay(mutationId, companyId);
+  return replay?.snapshot ?? null;
+}
+
+async function loadSucceededUnbindReplay(
+  mutationId: string,
+  companyId: string
+): Promise<{ snapshot: UnbindResp; requestJson: unknown } | null> {
   const row = await findLedgerRow('unbind', mutationId, companyId);
   if (!row) return null;
 
@@ -560,7 +568,17 @@ async function tryReplayUnbindMutation(mutationId: string, companyId: string): P
       }
     );
   }
-  return snapshot;
+  return { snapshot, requestJson: row.RequestJson };
+}
+
+function readUnbindReplayOwner(requestJson: unknown): { ownerModel: string; ownerRecordId: string; fieldName: string } | null {
+  const record = asRecord(requestJson);
+  if (!record) return null;
+  const ownerModel = normalizeOptionalString(record.OwnerModel ?? record.ownerModel);
+  const ownerRecordId = normalizeOptionalString(record.OwnerRecordId ?? record.ownerRecordId);
+  const fieldName = normalizeOptionalString(record.FieldName ?? record.fieldName);
+  if (!ownerModel || !ownerRecordId || !fieldName) return null;
+  return { ownerModel, ownerRecordId, fieldName };
 }
 
 async function recordMutationSuccess(
@@ -705,9 +723,9 @@ async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
     });
   }
 
-  const replay = await tryReplayUnbindMutation(normalized.mutationId, companyId);
+  const replay = await loadSucceededUnbindReplay(normalized.mutationId, companyId);
   if (replay) {
-    if (replay.AttachmentBindingId !== normalized.attachmentBindingId) {
+    if (replay.snapshot.AttachmentBindingId !== normalized.attachmentBindingId) {
       throwDocumentError(
         DocumentErrCode.FAILED_PRECONDITION,
         _t('unbind mutationId belongs to a different attachment binding', { scope: 'service/models/attachment_binding' }),
@@ -715,11 +733,32 @@ async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
         {
           mutationId: normalized.mutationId,
           attachmentBindingId: normalized.attachmentBindingId,
-          replayAttachmentBindingId: replay.AttachmentBindingId,
+          replayAttachmentBindingId: replay.snapshot.AttachmentBindingId,
         }
       );
     }
-    return replay;
+    if (!binding) {
+      const owner = readUnbindReplayOwner(replay.requestJson);
+      if (!owner) {
+        throwDocumentError(
+          DocumentErrCode.FAILED_PRECONDITION,
+          _t('unbind replay is missing owner authorization fields', { scope: 'service/models/attachment_binding' }),
+          GrpcCode.FailedPrecondition,
+          { mutationId: normalized.mutationId, attachmentBindingId: normalized.attachmentBindingId }
+        );
+      }
+      await assertOwnerWriteAuthorization({
+        stage: 'unbind',
+        ownerModel: owner.ownerModel,
+        ownerRecordId: owner.ownerRecordId,
+        fieldName: owner.fieldName,
+        operation: 'update',
+        companyId,
+        companyIds: AttachmentBinding.companyIds,
+        userId,
+      });
+    }
+    return replay.snapshot;
   }
 
   if (!binding) {
@@ -761,7 +800,12 @@ async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
     'unbind',
     normalized.mutationId,
     companyId,
-    req as unknown as Record<string, unknown>,
+    {
+      ...(req as unknown as Record<string, unknown>),
+      OwnerModel: requireText(binding.OwnerModel, 'ownerModel'),
+      OwnerRecordId: requireText(binding.OwnerRecordId, 'ownerRecordId'),
+      FieldName: requireText(binding.FieldName, 'fieldName'),
+    },
     response as unknown as Record<string, unknown>
   );
   return response;

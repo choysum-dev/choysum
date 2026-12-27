@@ -592,9 +592,9 @@ msgctxt "service/models/attachment_binding"
 msgid "Active attachment binding not found"
 msgstr ""
 
+#: service/models/attachment_binding.ts:1001
 #: service/models/attachment_binding.ts:326
-#: service/models/attachment_binding.ts:900
-#: service/models/attachment_binding.ts:957
+#: service/models/attachment_binding.ts:944
 msgctxt "service/models/attachment_binding"
 msgid "Active attachment content not found"
 msgstr ""
@@ -605,13 +605,13 @@ msgid "Active attachment content not found in company scope"
 msgstr ""
 
 #: service/models/attachment_binding.ts:347
-#: service/models/attachment_binding.ts:921
+#: service/models/attachment_binding.ts:965
 msgctxt "service/models/attachment_binding"
 msgid "Active stored content not found"
 msgstr ""
 
 #: service/models/attachment_binding.ts:429
-#: service/models/attachment_binding.ts:727
+#: service/models/attachment_binding.ts:766
 msgctxt "service/models/attachment_binding"
 msgid "Attachment binding not found"
 msgstr ""
@@ -626,27 +626,32 @@ msgctxt "service/models/attachment_binding"
 msgid "bind replay snapshot is invalid"
 msgstr ""
 
-#: service/models/attachment_binding.ts:712
+#: service/models/attachment_binding.ts:730
 msgctxt "service/models/attachment_binding"
 msgid "unbind mutationId belongs to a different attachment binding"
 msgstr ""
 
-#: service/models/attachment_binding.ts:540
+#: service/models/attachment_binding.ts:548
 msgctxt "service/models/attachment_binding"
 msgid "unbind mutationId exists but previous attempt did not succeed"
 msgstr ""
 
-#: service/models/attachment_binding.ts:554
+#: service/models/attachment_binding.ts:744
+msgctxt "service/models/attachment_binding"
+msgid "unbind replay is missing owner authorization fields"
+msgstr ""
+
+#: service/models/attachment_binding.ts:562
 msgctxt "service/models/attachment_binding"
 msgid "unbind replay snapshot is invalid"
 msgstr ""
 
-#: service/models/attachment_content.ts:363
+#: service/models/attachment_content.ts:369
 msgctxt "service/models/attachment_content"
 msgid "Attachment content not found"
 msgstr ""
 
-#: service/models/attachment_content.ts:410
+#: service/models/attachment_content.ts:416
 msgctxt "service/models/attachment_content"
 msgid "FinalizeUpload businessRequestId does not match the existing upload session"
 msgstr ""
@@ -661,12 +666,12 @@ msgctxt "service/models/attachment_content"
 msgid "Upload session is missing uploaded payload reference"
 msgstr ""
 
-#: service/models/attachment_content.ts:537
+#: service/models/attachment_content.ts:543
 msgctxt "service/models/attachment_content"
 msgid "Upload session must be prepared before commit"
 msgstr ""
 
-#: service/models/attachment_content.ts:674
+#: service/models/attachment_content.ts:680
 msgctxt "service/models/attachment_content"
 msgid "Upload session must be uploaded before finalize"
 msgstr ""
@@ -676,20 +681,20 @@ msgctxt "service/models/attachment_content"
 msgid "Upload session not found"
 msgstr ""
 
-#: service/models/attachment_content.ts:487
-#: service/models/attachment_content.ts:577
+#: service/models/attachment_content.ts:493
+#: service/models/attachment_content.ts:583
 msgctxt "service/models/attachment_content"
 msgid "checksum mismatch"
 msgstr ""
 
-#: service/models/attachment_content.ts:474
-#: service/models/attachment_content.ts:564
+#: service/models/attachment_content.ts:480
+#: service/models/attachment_content.ts:570
 msgctxt "service/models/attachment_content"
 msgid "content type is not allowed"
 msgstr ""
 
-#: service/models/attachment_content.ts:460
-#: service/models/attachment_content.ts:550
+#: service/models/attachment_content.ts:466
+#: service/models/attachment_content.ts:556
 msgctxt "service/models/attachment_content"
 msgid "upload body exceeds maxUploadBytes"
 msgstr ""

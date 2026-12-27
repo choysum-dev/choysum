@@ -1131,6 +1131,76 @@ test('document.attachment_object: RunGarbageCollection deletes unbound bindings 
   });
 });
 
+test('document.attachment_object: FinalizeUpload does not reuse cleanup-deleted content', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const stored = await StoredContent.Create(
+      {
+        Provider: 'db',
+        BlobData: 'hello',
+        CompanyId: TEST_COMPANY_ID} as any,
+      ['Id'] as any
+    );
+    const storedContentId = String((stored as any)?.Id || '').trim();
+    expect(storedContentId).toBeTruthy();
+
+    const firstBiz = uid('biz_finalize_skip_deleted_a');
+    const firstPrepared = await AttachmentObject.PrepareUpload({
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_finalize_skip_deleted_a'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: firstBiz,
+      ProposedFileName: 'doc.bin',
+      ProposedContentType: 'application/octet-stream',
+      ProposedSizeBytes: 5});
+    await UploadSession.UpdateById(
+      firstPrepared.UploadId,
+      {
+        Status: 'uploaded',
+        UploadedSizeBytes: 5,
+        UploadedChecksumSha256: EMPTY_SHA256,
+        UploadedContentType: 'application/octet-stream',
+        UploadedPayloadRef: { kind: 'stored_content', storedContentId }} as any,
+      ['Id'] as any
+    );
+    const first = await AttachmentObject.FinalizeUpload({
+      UploadId: firstPrepared.UploadId,
+      BusinessRequestId: firstBiz});
+    await AttachmentObject.UpdateById(
+      first.AttachmentContentId,
+      { MetadataJson: { cleanup: { state: 'deleted' } } } as any,
+      ['Id'] as any
+    );
+
+    const secondBiz = uid('biz_finalize_skip_deleted_b');
+    const secondPrepared = await AttachmentObject.PrepareUpload({
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_finalize_skip_deleted_b'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: secondBiz,
+      ProposedFileName: 'doc.bin',
+      ProposedContentType: 'application/octet-stream',
+      ProposedSizeBytes: 5});
+    await UploadSession.UpdateById(
+      secondPrepared.UploadId,
+      {
+        Status: 'uploaded',
+        UploadedSizeBytes: 5,
+        UploadedChecksumSha256: EMPTY_SHA256,
+        UploadedContentType: 'application/octet-stream',
+        UploadedPayloadRef: { kind: 'stored_content', storedContentId }} as any,
+      ['Id'] as any
+    );
+    const second = await AttachmentObject.FinalizeUpload({
+      UploadId: secondPrepared.UploadId,
+      BusinessRequestId: secondBiz});
+    expect(second.AttachmentContentId).toBeTruthy();
+    expect(second.AttachmentContentId).not.toBe(first.AttachmentContentId);
+  });
+});
+
 test('document owner auth fixtures: restore env and suite-owned RR grant', async () => {
   await restoreDocumentOwnerAuthFixtures();
 });
