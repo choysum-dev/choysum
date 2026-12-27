@@ -103,10 +103,14 @@ test('auth.user CheckMethodAccess allows SearchByRecord and denies Search/Browse
     { merge: false }
   );
 
-  expect(out.searchByRecord).toBe(true);
-  expect(out.search).toBe(false);
-  expect(out.browse).toBe(false);
-  expect(out.create).toBe(false);
-  expect(out.append).toBe(false);
-  expect(out.copy).toBe(false);
+  try {
+    expect(out.searchByRecord).toBe(true);
+    expect(out.search).toBe(false);
+    expect(out.browse).toBe(false);
+    expect(out.create).toBe(false);
+    expect(out.append).toBe(false);
+    expect(out.copy).toBe(false);
+  } finally {
+    resetRequestContext();
+  }
 });

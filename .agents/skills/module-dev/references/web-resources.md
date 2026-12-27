@@ -140,7 +140,7 @@ For application `X`, list:
 | Independent collection | Settings → `{app}` **or** a top-level app menu (one place only) | Collection + record routes; List + Form; create route when Create is a product verb |
 | Nested only | None | Parent Form hosts an O2M/M2M dialog Form. Exemplars: `PartnerContact`, `SandboxLine`, `BankAccount` |
 | No dedicated UI | None | Join/chip, raw tables, worker/ledger rows, RPC-only or parent-widget models. Exemplars: `SandboxRecordTag`, `auth.RoleInheritance`, document/task internals, meta raw |
-| No web entry | None | Module has no `entryPoints.web` (for example `task`, `document`) |
+| No web entry | None | Module has no `entryPoints.web` (for example `task`, `document`). Host-injected catalogs do not create a Settings folder for that application. |
 
 Same-application extenders usually omit copied parent List/Form pages and
 use XPath plus supporting nested views ([module-layout](./module-layout.md)).
@@ -216,8 +216,10 @@ Admin-only is not enough to move a primary work surface into Settings.
 
 ### Platform catalogs (always Settings)
 
-When the host injects the model, wire Settings entries and reuse web
-platform List/Form components. Do not hand-write parallel SFCs.
+When the host injects the model **and** the application has `entryPoints.web`,
+wire Settings entries and reuse web platform List/Form components. Do not
+hand-write parallel SFCs. Service-only applications such as `task` are
+exempt: another module does not host their catalogs.
 
 | Model | Settings child | Routes |
 | --- | --- | --- |
@@ -233,9 +235,13 @@ Key inventory for Parameters: [`app-setting`](../../app-setting/SKILL.md).
 
 - Writable business models: create / edit / delete; pair restore on soft
   delete
-- Append-only, token, or secret rows may still have List + Form; Form
-  `view-mode="display"`; no create route; omit copy (audit rows, tokens,
-  secrets)
+- Append-only history that is inspection-only: List + Form with
+  `view-mode="display"`; no create route; omit copy. Exemplar: audit
+  `RecordEvent`
+- Token or secret models keep the Form verbs the product supports. Use a
+  display-only Form only when the row is inspection-only. An editable
+  management field such as `auth.Token` `Revoked` stays on the Form with
+  its edit action
 - History that ordinary users already read from a parent Comments thread
   does not also get an ordinary-user management browser
 - Audit browsers: read-only Form. Exemplar: audit `RecordEventFormView`

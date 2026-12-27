@@ -90,6 +90,18 @@ async function expectInvalidType(fn: () => Promise<unknown>): Promise<void> {
   expect((err as any).code).toBe(AuditErrCode.INVALID_TYPE);
 }
 
+async function expectInvalidArgument(fn: () => Promise<unknown>, message: RegExp): Promise<void> {
+  let err: unknown;
+  try {
+    await fn();
+  } catch (e) {
+    err = e;
+  }
+  expect(isAuditError(err)).toBe(true);
+  expect((err as any).code).toBe(AuditErrCode.INVALID_ARGUMENT);
+  expect(String((err as Error)?.message || '')).toMatch(message);
+}
+
 test('audit.RecordEvent: assertRecordEventType accepts closed set and pairing', () => {
   expect(assertRecordEventType({ Type: 'create' })).toBe('create');
   expect(assertRecordEventType({ Type: 'update', FieldName: 'Name' })).toBe('update');
@@ -561,4 +573,53 @@ test('audit.RecordEvent: Type pairing constraint deps cover Type FieldName Actio
     handler.fields.includes('Action')
   );
   expect(pairing).toBeTruthy();
+});
+
+test('audit.RecordEvent: AppendMany rejects invalid pairing and Append covers empty create paths', async () => {
+  await withAuditScope(async () => {
+    await expectInvalidType(() =>
+      RecordEvent.AppendMany({
+        Model: 'base.UoM',
+        ResId: uid('uom'),
+        Events: [{ Type: 'create', FieldName: 'Name' }],
+      })
+    );
+
+    await expectInvalidArgument(() => RecordEvent.AppendMany(null as any), /requires a payload/);
+    await expectInvalidArgument(
+      () => RecordEvent.AppendMany({ Model: 'base.UoM', ResId: uid('uom') } as any),
+      /requires Events/
+    );
+    await expectInvalidArgument(
+      () => RecordEvent.AppendMany({ Model: 'base.UoM', ResId: uid('uom'), Events: [] } as any),
+      /requires Events/
+    );
+
+    const origAppendMany = RecordEvent.AppendMany;
+    (RecordEvent as any).AppendMany = async () => [];
+    try {
+      await expectInvalidArgument(
+        () => RecordEvent.Append({ Model: 'base.UoM', ResId: uid('uom'), Type: 'create' }),
+        /created no row/
+      );
+    } finally {
+      (RecordEvent as any).AppendMany = origAppendMany;
+    }
+
+    const origSudo = RecordEvent.sudo;
+    (RecordEvent as any).sudo = async () => [{ Type: 'create' }];
+    try {
+      await expectInvalidArgument(
+        () =>
+          RecordEvent.AppendMany({
+            Model: 'base.UoM',
+            ResId: uid('uom'),
+            Events: [{ Type: 'create' }],
+          }),
+        /without Id/
+      );
+    } finally {
+      (RecordEvent as any).sudo = origSudo;
+    }
+  });
 });

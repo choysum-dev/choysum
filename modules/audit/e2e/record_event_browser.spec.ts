@@ -6,7 +6,8 @@ import { loginAsE2EAdmin } from '../../auth/e2e/utils/login.ts';
 
 /**
  * Read-only RecordEvent browser: admin opens the Settings list and a detail row.
- * Prefer locale-independent chrome: e2e getByText is substring-only, and e2e-admin is zh_CN.
+ * Install tracking already writes events, so the list must expose a row. Prefer
+ * locale-independent chrome: e2e getByText is substring-only, and e2e-admin is zh_CN.
  */
 test('audit record events: admin opens list and detail', async () => {
   test.setTimeout(120_000);
@@ -19,23 +20,8 @@ test('audit record events: admin opens list and detail', async () => {
   await expect(page.locator('[data-anchor="choy.page"]')).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('.choy-list-view__page-title')).toBeVisible({ timeout: 60_000 });
 
-  const empty = page.getByText('暂无数据');
   const firstCell = page.locator('[role="row"][aria-rowindex="2"] .choy-field-display-text').first();
-  await expect
-    .poll(
-      async () => {
-        if (await firstCell.isVisible().catch(() => false)) return 'row';
-        if (await empty.isVisible().catch(() => false)) return 'empty';
-        return '';
-      },
-      { timeout: 60_000 },
-    )
-    .not.toBe('');
-
-  if (!(await firstCell.isVisible().catch(() => false))) {
-    await expect(empty).toBeVisible();
-    return;
-  }
+  await expect(firstCell).toBeVisible({ timeout: 60_000 });
 
   await firstCell.click();
   await expect(page).toHaveURL(/\/web\/audit\/record-events\/[^/]+$/, { timeout: 30_000 });
