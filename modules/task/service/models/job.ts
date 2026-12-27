@@ -117,10 +117,19 @@ function touchesQueuedEditFields(raw: unknown): boolean {
   return JOB_QUEUED_EDIT_FIELDS.some(field => hasOwn(values, field));
 }
 
+function isEmptyJobUpdateCondition(condition: unknown): boolean {
+  return condition == null || (Array.isArray(condition) && condition.length === 0);
+}
+
+function assertJobUpdateCondition(condition: unknown): void {
+  if (!isEmptyJobUpdateCondition(condition)) return;
+  throwTaskError(
+    TaskErrCode.INVALID_ARGUMENT,
+    _t('job update condition is required', { scope: 'service/models/job' }),
+  );
+}
+
 function withQueuedStatus(condition: any): any {
-  if (!condition || (Array.isArray(condition) && condition.length === 0)) {
-    return ['Status', '=', 'queued'];
-  }
   return { And: [condition, ['Status', '=', 'queued']] };
 }
 
@@ -473,6 +482,7 @@ export default class Job extends BaseModel {
   }
 
   static async Update(condition: any, values: any, returnFields?: any, options?: any): Promise<any> {
+    assertJobUpdateCondition(condition);
     if (isTrustedJobLifecycleWrite()) {
       return await super.Update(condition, assertJobInteractiveUpdate({ Status: 'queued' }, values) as any, returnFields, options);
     }

@@ -86,47 +86,53 @@ msgctxt "service/models/execution"
 msgid "job execution rows are maintained by the task worker"
 msgstr ""
 
-#: service/models/job.ts:549
+#: service/models/job.ts:575
 msgctxt "service/models/job"
 msgid "JobId is required"
 msgstr ""
 
-#: service/models/job.ts:129
-#: service/models/job.ts:190
-#: service/models/job.ts:197
+#: service/models/job.ts:154
+#: service/models/job.ts:215
+#: service/models/job.ts:222
 msgctxt "service/models/job"
 msgid "TargetApp and FullMethod are required"
 msgstr ""
 
-#: service/models/job.ts:601
+#: service/models/job.ts:632
 msgctxt "service/models/job"
 msgid "cannot delete a job that still has a data transfer ledger"
 msgstr ""
 
-#: service/models/job.ts:125
+#: service/models/job.ts:150
 msgctxt "service/models/job"
 msgid "enqueue job"
 msgstr ""
 
-#: service/models/job.ts:159
-#: service/models/job.ts:553
+#: service/models/job.ts:184
+#: service/models/job.ts:579
 msgctxt "service/models/job"
 msgid "job not found"
 msgstr ""
 
-#: service/models/job.ts:168
+#: service/models/job.ts:127
+msgctxt "service/models/job"
+msgid "job update condition is required"
+msgstr ""
+
+#: service/models/job.ts:193
+#: service/models/job.ts:98
 msgctxt "service/models/job"
 msgid "job worker fields cannot be updated interactively"
 msgstr ""
 
-#: service/models/job.ts:180
-#: service/models/job.ts:472
-#: service/models/job.ts:487
+#: service/models/job.ts:205
+#: service/models/job.ts:498
+#: service/models/job.ts:513
 msgctxt "service/models/job"
 msgid "only queued jobs can change enqueue fields"
 msgstr ""
 
-#: service/models/job.ts:558
+#: service/models/job.ts:584
 msgctxt "service/models/job"
 msgid "only queued or dispatching jobs can be cancelled"
 msgstr ""
@@ -287,163 +293,163 @@ msgctxt "task.model.DataTransferJob.fields"
 msgid "Terminology"
 msgstr ""
 
-#: service/models/job.ts:366
+#: service/models/job.ts:391
 msgctxt "task.model.Job.fields"
 msgid "0 uses the platform default (no timeout unless configured)."
 msgstr ""
 
-#: service/models/job.ts:346
+#: service/models/job.ts:371
 msgctxt "task.model.Job.fields"
 msgid "Attempt"
 msgstr ""
 
-#: service/models/job.ts:376
+#: service/models/job.ts:401
 msgctxt "task.model.Job.fields"
 msgid "Cancel Requested At"
 msgstr ""
 
-#: service/models/job.ts:51
+#: service/models/job.ts:52
 msgctxt "task.model.Job.fields"
 msgid "Cancelled"
 msgstr ""
 
-#: service/models/job.ts:384
+#: service/models/job.ts:409
 msgctxt "task.model.Job.fields"
 msgid "Cancelled At"
 msgstr ""
 
-#: service/models/job.ts:48
+#: service/models/job.ts:49
 msgctxt "task.model.Job.fields"
 msgid "Dispatching"
 msgstr ""
 
-#: service/models/job.ts:248
+#: service/models/job.ts:273
 msgctxt "task.model.Job.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/job.ts:446
+#: service/models/job.ts:471
 msgctxt "task.model.Job.fields"
 msgid "Execution"
 msgstr ""
 
-#: service/models/job.ts:50
+#: service/models/job.ts:51
 msgctxt "task.model.Job.fields"
 msgid "Failed"
 msgstr ""
 
-#: service/models/job.ts:392
+#: service/models/job.ts:417
 msgctxt "task.model.Job.fields"
 msgid "Finished At"
 msgstr ""
 
-#: service/models/job.ts:273
+#: service/models/job.ts:298
 msgctxt "task.model.Job.fields"
 msgid "Full Method"
 msgstr ""
 
-#: service/models/job.ts:336
+#: service/models/job.ts:361
 msgctxt "task.model.Job.fields"
 msgid "Job will not run before this time."
 msgstr ""
 
-#: service/models/job.ts:399
+#: service/models/job.ts:424
 msgctxt "task.model.Job.fields"
 msgid "Last Error"
 msgstr ""
 
-#: service/models/job.ts:407
+#: service/models/job.ts:432
 msgctxt "task.model.Job.fields"
 msgid "Last Error Hash"
 msgstr ""
 
-#: service/models/job.ts:415
+#: service/models/job.ts:440
 msgctxt "task.model.Job.fields"
 msgid "Last Error Truncated"
 msgstr ""
 
-#: service/models/job.ts:354
+#: service/models/job.ts:379
 msgctxt "task.model.Job.fields"
 msgid "Max Attempts"
 msgstr ""
 
-#: service/models/job.ts:355
+#: service/models/job.ts:380
 msgctxt "task.model.Job.fields"
 msgid "Maximum total attempts including the first run."
 msgstr ""
 
-#: service/models/job.ts:283
+#: service/models/job.ts:308
 msgctxt "task.model.Job.fields"
 msgid "Payload"
 msgstr ""
 
-#: service/models/job.ts:47
+#: service/models/job.ts:48
 msgctxt "task.model.Job.fields"
 msgid "Queued"
 msgstr ""
 
-#: service/models/job.ts:422
+#: service/models/job.ts:447
 msgctxt "task.model.Job.fields"
 msgid "Result"
 msgstr ""
 
-#: service/models/job.ts:430
+#: service/models/job.ts:455
 msgctxt "task.model.Job.fields"
 msgid "Result Hash"
 msgstr ""
 
-#: service/models/job.ts:438
+#: service/models/job.ts:463
 msgctxt "task.model.Job.fields"
 msgid "Result Truncated"
 msgstr ""
 
-#: service/models/job.ts:335
+#: service/models/job.ts:360
 msgctxt "task.model.Job.fields"
 msgid "Run After"
 msgstr ""
 
-#: service/models/job.ts:297
+#: service/models/job.ts:322
 msgctxt "task.model.Job.fields"
 msgid "Scheduler User"
 msgstr ""
 
-#: service/models/job.ts:284
+#: service/models/job.ts:309
 msgctxt "task.model.Job.fields"
 msgid "Sensitive keys are masked and oversized payloads are truncated before storage."
 msgstr ""
 
-#: service/models/job.ts:274
+#: service/models/job.ts:299
 msgctxt "task.model.Job.fields"
 msgid "Service method executed by this queued job."
 msgstr ""
 
-#: service/models/job.ts:326
+#: service/models/job.ts:351
 msgctxt "task.model.Job.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/job.ts:49
+#: service/models/job.ts:50
 msgctxt "task.model.Job.fields"
 msgid "Succeeded"
 msgstr ""
 
-#: service/models/job.ts:263
+#: service/models/job.ts:288
 msgctxt "task.model.Job.fields"
 msgid "Target App"
 msgstr ""
 
-#: service/models/job.ts:365
+#: service/models/job.ts:390
 msgctxt "task.model.Job.fields"
 msgid "Timeout Ms"
 msgstr ""
 
-#: service/models/job.ts:311
+#: service/models/job.ts:336
 msgctxt "task.model.Job.fields"
 msgid "Triggered By User"
 msgstr ""
 
-#: service/models/job.ts:298
-#: service/models/job.ts:312
+#: service/models/job.ts:323
+#: service/models/job.ts:337
 msgctxt "task.model.Job.fields"
 msgid "Written from the session on enqueue; clients cannot choose this actor."
 msgstr ""

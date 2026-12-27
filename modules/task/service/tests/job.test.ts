@@ -432,13 +432,27 @@ test('task.Job covers empty queued updates, missing Browse rows, and cancel race
   }
   expect(String((forbiddenCancelField as Error)?.message || forbiddenCancelField)).toMatch(/worker fields|JOB_WRITE_FORBIDDEN/i);
 
-  const originalSearchForEmpty = Job.Search.bind(Job);
-  (Job as any).Search = async () => [];
+  let emptyUpdate: unknown;
   try {
     await Job.Update([] as any, { TimeoutMs: 3 } as any);
-  } finally {
-    (Job as any).Search = originalSearchForEmpty;
+  } catch (err) {
+    emptyUpdate = err;
   }
+  expect(String((emptyUpdate as Error)?.message || emptyUpdate)).toMatch(/condition is required|INVALID_ARGUMENT/i);
+  let nullUpdate: unknown;
+  try {
+    await Job.Update(null as any, { TimeoutMs: 3 } as any);
+  } catch (err) {
+    nullUpdate = err;
+  }
+  expect(String((nullUpdate as Error)?.message || nullUpdate)).toMatch(/condition is required|INVALID_ARGUMENT/i);
+  let trustedEmpty: unknown;
+  try {
+    await withTrustedJobLifecycleWrite(() => Job.Update([] as any, { Status: 'queued' } as any));
+  } catch (err) {
+    trustedEmpty = err;
+  }
+  expect(String((trustedEmpty as Error)?.message || trustedEmpty)).toMatch(/condition is required|INVALID_ARGUMENT/i);
 
   const job = await Job.EnqueueJob({
     TargetApp: 'auth',

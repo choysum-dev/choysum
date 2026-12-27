@@ -516,17 +516,19 @@ test('DataTransferJob enqueue unwraps savepoint cause and rethrows plain errors'
 test('DataTransferJob DeleteById covers missing and queued rows', async () => {
   resetRequestContext();
   await expectAsyncError(() => DataTransferJob.DeleteById('missing-transfer'), /not found/i);
+  const browseNullRow = await DataTransferJob.EnqueueRecordImport({
+    TargetModel: 'base.Country',
+    SourceRef: 'doc-delete-browse-null',
+    SpecSnapshot: sampleSnapshot('doc-delete-browse-null'),
+  });
   const originalBrowse = DataTransferJob.Browse.bind(DataTransferJob);
   (DataTransferJob as any).Browse = async () => null;
   try {
-    try {
-      await DataTransferJob.DeleteById('missing-browse-row');
-    } catch {
-      // Browse returning null still reaches DeleteById; the ORM may then report not found.
-    }
+    await DataTransferJob.DeleteById(browseNullRow.DataTransferJobId);
   } finally {
     (DataTransferJob as any).Browse = originalBrowse;
   }
+  await expectAsyncError(() => DataTransferJob.Browse(browseNullRow.DataTransferJobId, ['Id'] as any), /not found/i);
   const enqueued = await DataTransferJob.EnqueueRecordImport({
     TargetModel: 'base.Country',
     SourceRef: 'doc-delete-queued',
@@ -704,14 +706,18 @@ test('executeExport writes report via export bridge', async () => {
   resetRequestContext();
   const root: any = (globalThis as any).$choysum;
   const previousExport = root.export;
+  let replayed: any;
   try {
     root.export = {
-      run: async () => ({
-        Profile: 'record',
-        stats: { total: 2, ok: 2, error: 0, skip: 0 },
-        messages: [],
-        artifact_ref: 'export-art-1',
-      }),
+      run: async (spec: any) => {
+        replayed = spec;
+        return {
+          Profile: 'record',
+          stats: { total: 2, ok: 2, error: 0, skip: 0 },
+          messages: [],
+          artifact_ref: 'export-art-1',
+        };
+      },
     };
 
     const enqueued = await DataTransferJob.EnqueueRecordExport({
@@ -722,6 +728,7 @@ test('executeExport writes report via export bridge', async () => {
 
     const report = (await DataTransferJob.ExecuteExport(enqueued.JobId)) as Record<string, any>;
     expect(report?.stats?.ok).toBe(2);
+    expect(replayed).toBeTruthy();
 
     const row = await DataTransferJob.Browse(enqueued.DataTransferJobId, [
       'ReportJson',
@@ -893,6 +900,51 @@ test('executeImport and FinalizeReport error paths', async () => {
     });
     const undefinedExport = await executeExport(undefinedExportJob.JobId);
     expect(undefinedExport).toEqual({});
+
+    const originalSearch = DataTransferJob.Search.bind(DataTransferJob);
+    const originalFinalize = DataTransferJob.FinalizeReport.bind(DataTransferJob);
+    const replayed: any[] = [];
+    (DataTransferJob as any).FinalizeReport = async () => ({});
+    root.export = {
+      run: async (spec: any) => {
+        replayed.push(spec);
+        return { stats: { total: 0, ok: 0, error: 0, skip: 0 } };
+      },
+    };
+    const exportCases: Array<{ snapshot: unknown; company: unknown }> = [
+      { snapshot: sampleExportSnapshot('base.Country'), company: 'co-ledger' },
+      { snapshot: JSON.stringify(sampleExportSnapshot('base.Country')), company: 'co-string' },
+      { snapshot: { ...sampleExportSnapshot('base.Country'), options: { company_id: 'co-frozen' } }, company: 'co-ledger' },
+      { snapshot: { ...sampleExportSnapshot('base.Country'), options: { CompanyID: 'co-camel' } }, company: 'co-ledger' },
+      { snapshot: '{not-json', company: 'co-bad' },
+      { snapshot: JSON.stringify(['not-object']), company: 'co-array' },
+      { snapshot: sampleExportSnapshot('base.Country'), company: { Id: 'co-rel' } },
+      { snapshot: sampleExportSnapshot('base.Country'), company: '' },
+    ];
+    try {
+      for (const item of exportCases) {
+        (DataTransferJob as any).Search = async () => [
+          {
+            Id: 'dt-export-company',
+            Direction: 'export',
+            SpecSnapshotJson: item.snapshot,
+            CompanyId: item.company,
+          },
+        ];
+        await executeExport('job-export-company');
+      }
+    } finally {
+      (DataTransferJob as any).Search = originalSearch;
+      (DataTransferJob as any).FinalizeReport = originalFinalize;
+    }
+    expect(replayed[0]?.options?.company_id).toBe('co-ledger');
+    expect(JSON.parse(String(replayed[1])).options.company_id).toBe('co-string');
+    expect(replayed[2]?.options?.company_id).toBe('co-frozen');
+    expect(replayed[3]?.options?.CompanyID).toBe('co-camel');
+    expect(replayed[4]).toBe('{not-json');
+    expect(replayed[5]).toBe(JSON.stringify(['not-object']));
+    expect(replayed[6]?.options?.company_id).toBe('co-rel');
+    expect(replayed[7]?.options?.company_id).toBeUndefined();
   } finally {
     if (previousImport === undefined) {
       delete root.import;

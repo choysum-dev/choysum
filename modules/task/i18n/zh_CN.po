@@ -76,42 +76,47 @@ msgctxt "service/models/execution"
 msgid "job execution rows are maintained by the task worker"
 msgstr "作业执行记录由任务工作进程维护"
 
-#: service/models/job.ts:549
+#: service/models/job.ts:575
 msgctxt "service/models/job"
 msgid "JobId is required"
 msgstr "JobId 为必填项"
 
-#: service/models/job.ts:129 service/models/job.ts:190 service/models/job.ts:197
+#: service/models/job.ts:154 service/models/job.ts:215 service/models/job.ts:222
 msgctxt "service/models/job"
 msgid "TargetApp and FullMethod are required"
 msgstr "TargetApp 与 FullMethod 为必填项"
 
-#: service/models/job.ts:601
+#: service/models/job.ts:632
 msgctxt "service/models/job"
 msgid "cannot delete a job that still has a data transfer ledger"
 msgstr "仍关联数据传输账本的作业不能删除"
 
-#: service/models/job.ts:125
+#: service/models/job.ts:150
 msgctxt "service/models/job"
 msgid "enqueue job"
 msgstr "入队作业"
 
-#: service/models/job.ts:159 service/models/job.ts:553
+#: service/models/job.ts:184 service/models/job.ts:579
 msgctxt "service/models/job"
 msgid "job not found"
 msgstr "未找到作业"
 
-#: service/models/job.ts:168
+#: service/models/job.ts:127
+msgctxt "service/models/job"
+msgid "job update condition is required"
+msgstr "作业更新条件为必填项"
+
+#: service/models/job.ts:193 service/models/job.ts:98
 msgctxt "service/models/job"
 msgid "job worker fields cannot be updated interactively"
 msgstr "作业工作进程字段不能通过交互方式更新"
 
-#: service/models/job.ts:180 service/models/job.ts:472 service/models/job.ts:487
+#: service/models/job.ts:205 service/models/job.ts:498 service/models/job.ts:513
 msgctxt "service/models/job"
 msgid "only queued jobs can change enqueue fields"
 msgstr "只有排队中的作业可以修改入队字段"
 
-#: service/models/job.ts:558
+#: service/models/job.ts:584
 msgctxt "service/models/job"
 msgid "only queued or dispatching jobs can be cancelled"
 msgstr "只有排队中或调度中的作业可以取消"
@@ -271,162 +276,162 @@ msgctxt "task.model.DataTransferJob.fields"
 msgid "Terminology"
 msgstr "术语"
 
-#: service/models/job.ts:366
+#: service/models/job.ts:391
 msgctxt "task.model.Job.fields"
 msgid "0 uses the platform default (no timeout unless configured)."
 msgstr "0 表示使用平台默认值（未配置时无超时）。"
 
-#: service/models/job.ts:346
+#: service/models/job.ts:371
 msgctxt "task.model.Job.fields"
 msgid "Attempt"
 msgstr "尝试次数"
 
-#: service/models/job.ts:376
+#: service/models/job.ts:401
 msgctxt "task.model.Job.fields"
 msgid "Cancel Requested At"
 msgstr "取消请求时间"
 
-#: service/models/job.ts:51
+#: service/models/job.ts:52
 msgctxt "task.model.Job.fields"
 msgid "Cancelled"
 msgstr "已取消"
 
-#: service/models/job.ts:384
+#: service/models/job.ts:409
 msgctxt "task.model.Job.fields"
 msgid "Cancelled At"
 msgstr "取消时间"
 
-#: service/models/job.ts:48
+#: service/models/job.ts:49
 msgctxt "task.model.Job.fields"
 msgid "Dispatching"
 msgstr "调度中"
 
-#: service/models/job.ts:248
+#: service/models/job.ts:273
 msgctxt "task.model.Job.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/job.ts:446
+#: service/models/job.ts:471
 msgctxt "task.model.Job.fields"
 msgid "Execution"
 msgstr "执行"
 
-#: service/models/job.ts:50
+#: service/models/job.ts:51
 msgctxt "task.model.Job.fields"
 msgid "Failed"
 msgstr "失败"
 
-#: service/models/job.ts:392
+#: service/models/job.ts:417
 msgctxt "task.model.Job.fields"
 msgid "Finished At"
 msgstr "结束时间"
 
-#: service/models/job.ts:273
+#: service/models/job.ts:298
 msgctxt "task.model.Job.fields"
 msgid "Full Method"
 msgstr "完整方法"
 
-#: service/models/job.ts:336
+#: service/models/job.ts:361
 msgctxt "task.model.Job.fields"
 msgid "Job will not run before this time."
 msgstr "任务在此时间之前不会运行。"
 
-#: service/models/job.ts:399
+#: service/models/job.ts:424
 msgctxt "task.model.Job.fields"
 msgid "Last Error"
 msgstr "最近错误"
 
-#: service/models/job.ts:407
+#: service/models/job.ts:432
 msgctxt "task.model.Job.fields"
 msgid "Last Error Hash"
 msgstr "最近错误哈希"
 
-#: service/models/job.ts:415
+#: service/models/job.ts:440
 msgctxt "task.model.Job.fields"
 msgid "Last Error Truncated"
 msgstr "最近错误(截断)"
 
-#: service/models/job.ts:354
+#: service/models/job.ts:379
 msgctxt "task.model.Job.fields"
 msgid "Max Attempts"
 msgstr "最大尝试次数"
 
-#: service/models/job.ts:355
+#: service/models/job.ts:380
 msgctxt "task.model.Job.fields"
 msgid "Maximum total attempts including the first run."
 msgstr "含首次执行在内的最大尝试次数。"
 
-#: service/models/job.ts:283
+#: service/models/job.ts:308
 msgctxt "task.model.Job.fields"
 msgid "Payload"
 msgstr "载荷"
 
-#: service/models/job.ts:47
+#: service/models/job.ts:48
 msgctxt "task.model.Job.fields"
 msgid "Queued"
 msgstr "排队中"
 
-#: service/models/job.ts:422
+#: service/models/job.ts:447
 msgctxt "task.model.Job.fields"
 msgid "Result"
 msgstr "结果"
 
-#: service/models/job.ts:430
+#: service/models/job.ts:455
 msgctxt "task.model.Job.fields"
 msgid "Result Hash"
 msgstr "结果哈希"
 
-#: service/models/job.ts:438
+#: service/models/job.ts:463
 msgctxt "task.model.Job.fields"
 msgid "Result Truncated"
 msgstr "结果(截断)"
 
-#: service/models/job.ts:335
+#: service/models/job.ts:360
 msgctxt "task.model.Job.fields"
 msgid "Run After"
 msgstr "延后运行"
 
-#: service/models/job.ts:297
+#: service/models/job.ts:322
 msgctxt "task.model.Job.fields"
 msgid "Scheduler User"
 msgstr "调度用户"
 
-#: service/models/job.ts:284
+#: service/models/job.ts:309
 msgctxt "task.model.Job.fields"
 msgid "Sensitive keys are masked and oversized payloads are truncated before storage."
 msgstr "敏感键会被掩码，过大的载荷会在存储前截断。"
 
-#: service/models/job.ts:274
+#: service/models/job.ts:299
 msgctxt "task.model.Job.fields"
 msgid "Service method executed by this queued job."
 msgstr "此排队作业执行的服务方法。"
 
-#: service/models/job.ts:326
+#: service/models/job.ts:351
 msgctxt "task.model.Job.fields"
 msgid "Status"
 msgstr "状态"
 
-#: service/models/job.ts:49
+#: service/models/job.ts:50
 msgctxt "task.model.Job.fields"
 msgid "Succeeded"
 msgstr "成功"
 
-#: service/models/job.ts:263
+#: service/models/job.ts:288
 msgctxt "task.model.Job.fields"
 msgid "Target App"
 msgstr "目标应用"
 
-#: service/models/job.ts:365
+#: service/models/job.ts:390
 msgctxt "task.model.Job.fields"
 msgid "Timeout Ms"
 msgstr "超时(毫秒)"
 
-#: service/models/job.ts:311
+#: service/models/job.ts:336
 msgctxt "task.model.Job.fields"
 msgid "Triggered By User"
 msgstr "触发用户"
 
-#: service/models/job.ts:298 service/models/job.ts:312
+#: service/models/job.ts:323 service/models/job.ts:337
 msgctxt "task.model.Job.fields"
 msgid "Written from the session on enqueue; clients cannot choose this actor."
 msgstr "入队时由会话写入；客户端不能指定该操作者。"
