@@ -171,11 +171,13 @@ func (s *Scheduler) processSchedule(db *gorm.DB, sch *Schedule, now time.Time) {
 			return
 		}
 
-		var payload any = map[string]any{}
+		payload := map[string]any{}
 		if len(sch.PayloadTemplate) > 0 {
-			var decoded any
-			if err := json.Unmarshal(sch.PayloadTemplate, &decoded); err == nil && decoded != nil {
-				payload = decoded
+			if err := json.Unmarshal(sch.PayloadTemplate, &payload); err != nil {
+				if s.runtimeScope != nil && s.runtimeScope.Logger() != nil {
+					s.runtimeScope.Logger().Warn("task schedule payload template is not an object", "error", err, "schedule_id", sch.Id)
+				}
+				return
 			}
 		}
 		sanitized, err := sanitizeSchedulePayloadFn(s.resolvedRuntimeOptions().sanitizePayloadMaxBytes, payload)
@@ -190,7 +192,10 @@ func (s *Scheduler) processSchedule(db *gorm.DB, sch *Schedule, now time.Time) {
 			if asMap, ok := sanitized.Value.(map[string]any); ok {
 				payloadMap = asMap
 			} else {
-				payloadMap = map[string]any{"_value": sanitized.Value}
+				if s.runtimeScope != nil && s.runtimeScope.Logger() != nil {
+					s.runtimeScope.Logger().Warn("task schedule sanitized payload is not an object", "schedule_id", sch.Id)
+				}
+				return
 			}
 		}
 

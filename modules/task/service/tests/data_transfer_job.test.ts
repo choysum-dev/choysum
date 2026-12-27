@@ -516,6 +516,17 @@ test('DataTransferJob enqueue unwraps savepoint cause and rethrows plain errors'
 test('DataTransferJob DeleteById covers missing and queued rows', async () => {
   resetRequestContext();
   await expectAsyncError(() => DataTransferJob.DeleteById('missing-transfer'), /not found/i);
+  const originalBrowse = DataTransferJob.Browse.bind(DataTransferJob);
+  (DataTransferJob as any).Browse = async () => null;
+  try {
+    try {
+      await DataTransferJob.DeleteById('missing-browse-row');
+    } catch {
+      // Browse returning null still reaches DeleteById; the ORM may then report not found.
+    }
+  } finally {
+    (DataTransferJob as any).Browse = originalBrowse;
+  }
   const enqueued = await DataTransferJob.EnqueueRecordImport({
     TargetModel: 'base.Country',
     SourceRef: 'doc-delete-queued',

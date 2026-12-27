@@ -72,7 +72,11 @@ export async function executeImport(jobId: string): Promise<Record<string, unkno
     throw new Error('import bridge is not available');
   }
   const report = await bridge.run(spec);
-  await DataTransferJob.FinalizeReport({ DataTransferJobId: id, Report: report ?? {} });
+  // Finalize the same ledger the JobId lookup already authorized, even if the
+  // worker company snapshot would hide a row created for another company.
+  await withPermissionGraphBypass(() =>
+    DataTransferJob.FinalizeReport({ DataTransferJobId: id, Report: report ?? {} }),
+  );
   return report ?? {};
 }
 
@@ -94,6 +98,10 @@ export async function executeExport(jobId: string): Promise<Record<string, unkno
     throw new Error('export bridge is not available');
   }
   const report = await bridge.run(spec);
-  await DataTransferJob.FinalizeReport({ DataTransferJobId: id, Report: report ?? {} });
+  // Finalize the same ledger the JobId lookup already authorized, even if the
+  // worker company snapshot would hide a row created for another company.
+  await withPermissionGraphBypass(() =>
+    DataTransferJob.FinalizeReport({ DataTransferJobId: id, Report: report ?? {} }),
+  );
   return report ?? {};
 }

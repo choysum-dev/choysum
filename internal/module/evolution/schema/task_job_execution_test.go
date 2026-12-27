@@ -106,4 +106,37 @@ func TestTaskJobExecutionIDBackfillAndColumnInspect(t *testing.T) {
 	if err := backfillTaskJobExecutionIDs(closed.Session().DB); err == nil {
 		t.Fatal("expected backfill list to fail on closed database")
 	}
+
+	failing := newSchemaTestScope(t)
+	failDB := failing.Session().DB
+	if err := failDB.Exec(`CREATE TABLE task_job_execution (job_id varchar(64) NOT NULL, id char(20))`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := failDB.Exec(`INSERT INTO task_job_execution (job_id, id) VALUES ('abcdefghijklmnopqrst', '')`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := failDB.Exec(`CREATE TRIGGER fail_task_job_execution_id BEFORE UPDATE OF id ON task_job_execution BEGIN SELECT RAISE(FAIL, 'backfill blocked'); END;`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := backfillTaskJobExecutionIDs(failDB); err == nil {
+		t.Fatal("expected backfill update to fail")
+	}
+
+	ensureFail := newSchemaTestScope(t)
+	if err := ensureTaskJobExecutionTable(ensureFail); err != nil {
+		t.Fatalf("ensureTaskJobExecutionTable: %v", err)
+	}
+	ensureDB := ensureFail.Session().DB
+	if err := ensureDB.Exec(`INSERT INTO task_job_execution (id, job_id, status) VALUES ('abcdefghijklmnopqrst', 'abcdefghijklmnopqrst', 'queued')`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := ensureDB.Exec(`UPDATE task_job_execution SET id = ''`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := ensureDB.Exec(`CREATE TRIGGER fail_task_job_execution_ensure_id BEFORE UPDATE OF id ON task_job_execution BEGIN SELECT RAISE(FAIL, 'ensure backfill blocked'); END;`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := ensureTaskJobExecutionTable(ensureFail); err == nil {
+		t.Fatal("expected ensureTaskJobExecutionTable to return the backfill error")
+	}
 }

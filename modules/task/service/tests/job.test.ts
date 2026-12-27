@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import Job from '@/task/service/models/job';
+import Job, { assertJobCancelLifecycleValues } from '@/task/service/models/job';
 import JobExecution from '@/task/service/models/execution';
 import { withTrustedJobLifecycleWrite } from '@/task/service/models/_lifecycle_write';
 
@@ -419,4 +419,96 @@ test('task.Job write guards cover CreateMany, Update, Cancel, and Delete', async
     Payload: {},
   });
   await Job.Delete(['Id', '=', batch.Id] as any);
+});
+
+test('task.Job covers empty queued updates, missing Browse rows, and cancel races', async () => {
+  resetRequestContext();
+  assertJobCancelLifecycleValues({ Status: 'cancelled', LastErrorJson: { reason: 'ok' } });
+  let forbiddenCancelField: unknown;
+  try {
+    assertJobCancelLifecycleValues({ Status: 'cancelled', Attempt: 1 });
+  } catch (err) {
+    forbiddenCancelField = err;
+  }
+  expect(String((forbiddenCancelField as Error)?.message || forbiddenCancelField)).toMatch(/worker fields|JOB_WRITE_FORBIDDEN/i);
+
+  const originalSearchForEmpty = Job.Search.bind(Job);
+  (Job as any).Search = async () => [];
+  try {
+    await Job.Update([] as any, { TimeoutMs: 3 } as any);
+  } finally {
+    (Job as any).Search = originalSearchForEmpty;
+  }
+
+  const job = await Job.EnqueueJob({
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    Payload: {},
+  });
+
+  const originalBrowse = Job.Browse.bind(Job);
+  (Job as any).Browse = async () => null;
+  try {
+    let missingUpdate: unknown;
+    try {
+      await Job.UpdateById(job.Id as any, { TimeoutMs: 4 } as any);
+    } catch (err) {
+      missingUpdate = err;
+    }
+    expect(String((missingUpdate as Error)?.message || missingUpdate)).toMatch(/not found|NOT_FOUND/i);
+
+    let missingCancel: unknown;
+    try {
+      await Job.CancelJob({ JobId: job.Id as any });
+    } catch (err) {
+      missingCancel = err;
+    }
+    expect(String((missingCancel as Error)?.message || missingCancel)).toMatch(/not found|NOT_FOUND/i);
+  } finally {
+    (Job as any).Browse = originalBrowse;
+  }
+
+  const originalSearch = Job.Search.bind(Job);
+  (Job as any).Search = async (condition: any, options: any) => {
+    const rows = await originalSearch(condition, options);
+    await Job.CancelJob({ JobId: job.Id as any });
+    return rows;
+  };
+  try {
+    let racedUpdate: unknown;
+    try {
+      await Job.Update(['Id', '=', job.Id] as any, { TimeoutMs: 9 } as any);
+    } catch (err) {
+      racedUpdate = err;
+    }
+    expect(String((racedUpdate as Error)?.message || racedUpdate)).toMatch(/queued jobs|JOB_WRITE_FORBIDDEN/i);
+  } finally {
+    (Job as any).Search = originalSearch;
+  }
+
+  const raced = await Job.EnqueueJob({
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    Payload: {},
+  });
+  let browseCalls = 0;
+  (Job as any).Browse = async (id: string, fields?: any) => {
+    browseCalls += 1;
+    const row = await originalBrowse(id, fields);
+    if (browseCalls === 1) {
+      await Job.CancelJob({ JobId: raced.Id as any });
+    }
+    return row;
+  };
+  try {
+    let racedById: unknown;
+    try {
+      await Job.UpdateById(raced.Id as any, { TimeoutMs: 11 } as any);
+    } catch (err) {
+      racedById = err;
+    }
+    expect(String((racedById as Error)?.message || racedById)).toMatch(/queued jobs|JOB_WRITE_FORBIDDEN/i);
+  } finally {
+    (Job as any).Browse = originalBrowse;
+  }
 });

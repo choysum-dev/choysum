@@ -287,6 +287,32 @@ test('task.Schedule TriggerSchedule rejects missing and inactive schedules', asy
   }
   expect(String((missing as Error)?.message || missing)).toMatch(/not found|NOT_FOUND/i);
 
+  const originalBrowse = Schedule.Browse.bind(Schedule);
+  (Schedule as any).Browse = async () => null;
+  try {
+    let missingBrowse: unknown;
+    try {
+      await Schedule.TriggerSchedule({ ScheduleId: 'missing-browse-schedule' });
+    } catch (err) {
+      missingBrowse = err;
+    }
+    expect(String((missingBrowse as Error)?.message || missingBrowse)).toMatch(/not found|NOT_FOUND/i);
+  } finally {
+    (Schedule as any).Browse = originalBrowse;
+  }
+
+  const arrayTemplate = await Schedule.Create({
+    Active: true,
+    Name: 'array_payload_template',
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    PayloadTemplateJson: ['not-an-object'] as any,
+    CronExpr: '* * * * *',
+    Timezone: 'UTC',
+  });
+  const stored = await Schedule.Browse(arrayTemplate.Id as any, ['PayloadTemplateJson'] as any);
+  expect(stored?.PayloadTemplateJson && typeof stored.PayloadTemplateJson === 'object' && !Array.isArray(stored.PayloadTemplateJson)).toBe(true);
+
   const schedule = await Schedule.Create({
     Active: true,
     Name: 'inactive_trigger',

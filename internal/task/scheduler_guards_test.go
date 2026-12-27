@@ -265,18 +265,30 @@ func TestProcessScheduleGuards(t *testing.T) {
 		}
 	})
 
-	t.Run("non-map payload template is wrapped", func(t *testing.T) {
+	t.Run("non-map payload template does not enqueue", func(t *testing.T) {
 		store := &scriptScheduleStore{advanceOK: true}
 		queue := &scriptTaskQueue{}
 		s := newScheduler(store, queue, discardTaskLogger())
 		sch := dueGuardSchedule("array-payload", "UTC", "* * * * *", nil)
 		sch.PayloadTemplate = []byte(`["a"]`)
 		s.processSchedule(nil, sch, now)
-		if len(queue.jobs) != 1 {
-			t.Fatalf("jobs=%d", len(queue.jobs))
+		if len(queue.jobs) != 0 || len(store.triggered) != 0 {
+			t.Fatalf("jobs=%d triggered=%v", len(queue.jobs), store.triggered)
 		}
-		if got := string(queue.jobs[0].PayloadJSON); got != `{"_value":["a"]}` && got != `{"_value": ["a"]}` {
-			t.Fatalf("payload = %s", got)
+	})
+
+	t.Run("non-map sanitized payload does not enqueue", func(t *testing.T) {
+		store := &scriptScheduleStore{advanceOK: true}
+		queue := &scriptTaskQueue{}
+		s := newScheduler(store, queue, discardTaskLogger())
+		orig := sanitizeSchedulePayloadFn
+		t.Cleanup(func() { sanitizeSchedulePayloadFn = orig })
+		sanitizeSchedulePayloadFn = func(int, interface{}) (TruncateResult, error) {
+			return TruncateResult{Value: []any{"a"}}, nil
+		}
+		s.processSchedule(nil, dueGuardSchedule("sanitized-array", "UTC", "* * * * *", nil), now)
+		if len(queue.jobs) != 0 || len(store.triggered) != 0 {
+			t.Fatalf("jobs=%d triggered=%v", len(queue.jobs), store.triggered)
 		}
 	})
 

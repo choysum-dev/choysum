@@ -8,6 +8,7 @@ import { condition } from '@/core/service/api/query';
 import { normalizeOffset } from '@/core/service/utils/normalization';
 import { toDate } from '@/core/service/utils/datetime';
 import { getBackendEnvPositiveInt } from '@/core/service/runtime/env/backend_env';
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { GrpcCode, TaskErrCode, throwTaskError } from '../error';
 import { _lt, _t } from '../i18n';
 import { clampLimit } from './_limit';
@@ -87,6 +88,21 @@ const JOB_WORKER_FIELDS = [
 ] as const;
 
 const JOB_QUEUED_EDIT_FIELDS = ['TargetApp', 'FullMethod', 'PayloadJson', 'RunAfter', 'MaxAttempts', 'TimeoutMs'] as const;
+const JOB_CANCEL_LIFECYCLE_FIELDS = ['Status', 'CancelRequestedAt', 'CancelledAt', 'FinishedAt', 'LastErrorJson'] as const;
+
+/** Rejects CancelJob writes that include keys outside the lifecycle columns. */
+export function assertJobCancelLifecycleValues(values: Record<string, unknown> | null | undefined): void {
+  for (const field of Object.keys(values || {})) {
+    if (!(JOB_CANCEL_LIFECYCLE_FIELDS as readonly string[]).includes(field)) {
+      throwTaskError(
+        TaskErrCode.JOB_WRITE_FORBIDDEN,
+        _t('job worker fields cannot be updated interactively', { scope: 'service/models/job' }),
+        GrpcCode.FailedPrecondition,
+        { field },
+      );
+    }
+  }
+}
 
 function hasOwn(values: Record<string, unknown> | null | undefined, key: string): boolean {
   return Boolean(values) && Object.prototype.hasOwnProperty.call(values, key);
@@ -574,6 +590,7 @@ export default class Job extends BaseModel {
     if (reason) {
       values.LastErrorJson = { reason };
     }
+    assertJobCancelLifecycleValues(values as Record<string, unknown>);
     return (await withTrustedJobLifecycleWrite(() => this.UpdateById(jobId, values))) as Job;
   }
 
@@ -592,10 +609,14 @@ export default class Job extends BaseModel {
 
 async function assertJobHasNoTransferLedger(jobIds: string[]): Promise<void> {
   if (!jobIds.length) return;
-  const linked = await DataTransferJob.Search(['JobId', 'in', jobIds] as any, {
-    fields: ['Id', 'JobId'] as any,
-    limit: 1,
-  });
+  // Job has no company field; look up any linked ledger even when it belongs to
+  // a company outside the caller's enabled set.
+  const linked = await withPermissionGraphBypass(() =>
+    DataTransferJob.Search(['JobId', 'in', jobIds] as any, {
+      fields: ['Id', 'JobId'] as any,
+      limit: 1,
+    }),
+  );
   if (linked?.length) {
     throwTaskError(
       TaskErrCode.JOB_WRITE_FORBIDDEN,
