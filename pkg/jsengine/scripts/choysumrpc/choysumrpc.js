@@ -9,6 +9,10 @@
 
   // Mount the named function consistently as $choysum.__rpc__.
   $choysum.__rpc__ = async function (req) {
+    // Nested $choysum.__rpc__ calls (EngineCaller during import/export) share this
+    // QuickJS context. Keep the outer request so company/identity survive the nested finally.
+    const previousRequest = globalThis.$choysum ? globalThis.$choysum.request : undefined;
+
     // Check for $choysum.utils, which only exists at runtime.
     // Compiler environments do not provide $choysum.utils, so skip Decimal/BigInt conversions there.
     const isChoysumRuntime = typeof $choysum !== 'undefined' && typeof $choysum.utils === 'object';
@@ -130,7 +134,11 @@
       clearRequestServiceState(rpcRequest);
       if (globalThis.$choysum) {
         try {
-          delete globalThis.$choysum.request;
+          if (previousRequest !== undefined) {
+            globalThis.$choysum.request = previousRequest;
+          } else {
+            delete globalThis.$choysum.request;
+          }
         } catch {}
       }
     }

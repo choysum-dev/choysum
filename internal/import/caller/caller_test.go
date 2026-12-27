@@ -444,6 +444,42 @@ func TestExecutorCaller(t *testing.T) {
 	}
 }
 
+func TestEngineCaller_MergeExportContext(t *testing.T) {
+	engineIface, err := quickjsengine.NewFactory()()
+	if err != nil {
+		t.Fatalf("NewFactory: %v", err)
+	}
+	engine := engineIface.(*quickjsengine.QuickjsEngine)
+	t.Cleanup(func() { _ = engine.Close() })
+
+	stub := engine.Ctx.Eval(`
+		globalThis.$choysum = globalThis.$choysum || {};
+		globalThis.$choysum.__rpc__ = async (req) => ({ id: req.id, result: req.context, context: {} });
+		true
+	`)
+	defer stub.Free()
+
+	engCaller := importcaller.EngineCaller{
+		Engine:       engine,
+		MergeContext: importcaller.MergeExportContext,
+	}
+	got, err := engCaller.Call(context.Background(), importcaller.CallRequest{
+		Model:   "base.Country",
+		Method:  "Search",
+		Context: map[string]any{"import_file": true},
+	})
+	if err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	ctxMap, ok := got.(map[string]any)
+	if !ok {
+		t.Fatalf("result = %#v", got)
+	}
+	if _, hasImport := ctxMap["import_file"]; hasImport {
+		t.Fatalf("export merge kept import_file: %#v", ctxMap)
+	}
+}
+
 type markerKey struct{}
 
 type stubCaller struct{}

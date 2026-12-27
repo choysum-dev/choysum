@@ -36,6 +36,16 @@ func (s stubExportEnqueueExecutor) Execute(_ context.Context, req *jsengine.JsRe
 	return s.stubJSExecutor.Execute(context.Background(), req)
 }
 
+type capturingExportEnqueueExecutor struct {
+	stubExportEnqueueExecutor
+	lastReq *jsengine.JsRequest
+}
+
+func (s *capturingExportEnqueueExecutor) Execute(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	s.lastReq = req
+	return s.stubExportEnqueueExecutor.Execute(ctx, req)
+}
+
 type exportFailMarshalResult struct{}
 
 func (exportFailMarshalResult) MarshalJSON() ([]byte, error) {
@@ -46,14 +56,17 @@ func TestRunAsync_CreatesDataTransferJob_DirectionExport(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	seedCountryModelMeta(t, runtimeScope.Session().DB)
 	ctx := authCtx(t)
-	h := New(withAllowACL(Deps{
-		RuntimeScope: runtimeScope,
-		JSExecutor: stubExportEnqueueExecutor{
+	exec := &capturingExportEnqueueExecutor{
+		stubExportEnqueueExecutor: stubExportEnqueueExecutor{
 			result: map[string]any{
 				"dataTransferJobId": "ej-1",
 				"jobId":             "tj-1",
 			},
 		},
+	}
+	h := New(withAllowACL(Deps{
+		RuntimeScope: runtimeScope,
+		JSExecutor:   exec,
 	}))
 
 	resp, err := h.RunAsync(ctx, &exportpb.ExportRunAsyncRequest{
@@ -67,6 +80,20 @@ func TestRunAsync_CreatesDataTransferJob_DirectionExport(t *testing.T) {
 	}
 	if resp.GetDataTransferJobId() != "ej-1" || resp.GetJobId() != "tj-1" {
 		t.Fatalf("response = %+v", resp)
+	}
+	if exec.lastReq == nil {
+		t.Fatal("missing enqueue request")
+	}
+	identity, _ := exec.lastReq.Context["identity"].(map[string]any)
+	if identity["userId"] != "test-user" {
+		t.Fatalf("enqueue identity = %#v", exec.lastReq.Context)
+	}
+	if len(exec.lastReq.Args) != 1 {
+		t.Fatalf("enqueue args = %#v", exec.lastReq.Args)
+	}
+	arg, _ := exec.lastReq.Args[0].(enqueueExportDataTransferJobInput)
+	if arg.TargetModel != "base.Country" || arg.SourceRef == "" || arg.SpecSnapshot == nil {
+		t.Fatalf("enqueue arg = %#v", exec.lastReq.Args[0])
 	}
 	if resp.GetReport() == nil || resp.GetReport().GetMeta().GetTargetModel() != "base.Country" {
 		t.Fatalf("report = %+v", resp.GetReport())

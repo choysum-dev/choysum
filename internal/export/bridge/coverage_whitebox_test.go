@@ -13,6 +13,7 @@ import (
 	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/config"
+	exportpkg "github.com/choysum-dev/choysum/pkg/export"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/jsengine/quickjsengine"
 	"github.com/choysum-dev/choysum/pkg/scope"
@@ -133,4 +134,29 @@ type templateExportCaller struct{}
 
 func (templateExportCaller) Call(context.Context, importcaller.CallRequest) (any, error) {
 	return nil, nil
+}
+
+func TestBindExportCaller(t *testing.T) {
+	engineIface, err := quickjsengine.NewFactory()()
+	if err != nil {
+		t.Fatal(err)
+	}
+	engine := engineIface.(*quickjsengine.QuickjsEngine)
+	t.Cleanup(func() { _ = engine.Close() })
+
+	spec := exportpkg.Spec{Options: exportpkg.Options{CompanyID: "cmp_test"}}
+	bound := bindExportCaller(nil, engine, spec)
+	if _, ok := importcaller.CallerFromContext(bound); !ok {
+		t.Fatal("expected ORM caller on empty context")
+	}
+
+	existing := importcaller.ContextWithCaller(context.Background(), &templateExportCaller{})
+	kept := bindExportCaller(existing, engine, spec)
+	caller, ok := importcaller.CallerFromContext(kept)
+	if !ok {
+		t.Fatal("expected existing caller to stay bound")
+	}
+	if _, isStub := caller.(*templateExportCaller); !isStub {
+		t.Fatalf("caller = %T, want existing stub", caller)
+	}
 }

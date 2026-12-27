@@ -36,6 +36,16 @@ func (s stubEnqueueExecutor) Execute(_ context.Context, req *jsengine.JsRequest)
 	return s.stubJSExecutor.Execute(context.Background(), req)
 }
 
+type capturingEnqueueExecutor struct {
+	stubEnqueueExecutor
+	lastReq *jsengine.JsRequest
+}
+
+func (s *capturingEnqueueExecutor) Execute(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
+	s.lastReq = req
+	return s.stubEnqueueExecutor.Execute(ctx, req)
+}
+
 type failMarshalResult struct{}
 
 func (failMarshalResult) MarshalJSON() ([]byte, error) {
@@ -45,14 +55,17 @@ func (failMarshalResult) MarshalJSON() ([]byte, error) {
 func TestRunAsync_CreatesDataTransferJobAndTaskJob(t *testing.T) {
 	runtimeScope := newHubTestScope(t)
 	ctx := authCtx(t)
-	h := New(withAllowACL(Deps{
-		RuntimeScope: runtimeScope,
-		JSExecutor: stubEnqueueExecutor{
+	exec := &capturingEnqueueExecutor{
+		stubEnqueueExecutor: stubEnqueueExecutor{
 			result: map[string]any{
 				"dataTransferJobId": "ij-1",
 				"jobId":             "tj-1",
 			},
 		},
+	}
+	h := New(withAllowACL(Deps{
+		RuntimeScope: runtimeScope,
+		JSExecutor:   exec,
 	}))
 
 	resp, err := h.RunAsync(ctx, &importpb.ImportRunAsyncRequest{
@@ -67,6 +80,13 @@ func TestRunAsync_CreatesDataTransferJobAndTaskJob(t *testing.T) {
 	}
 	if resp.GetDataTransferJobId() != "ij-1" || resp.GetJobId() != "tj-1" {
 		t.Fatalf("response = %+v", resp)
+	}
+	if exec.lastReq == nil {
+		t.Fatal("missing enqueue request")
+	}
+	identity, _ := exec.lastReq.Context["identity"].(map[string]any)
+	if identity["userId"] != "test-user" {
+		t.Fatalf("enqueue identity = %#v", exec.lastReq.Context)
 	}
 	if resp.GetReport() == nil || resp.GetReport().GetMeta().GetTargetModel() != "base.Country" {
 		t.Fatalf("report = %+v", resp.GetReport())

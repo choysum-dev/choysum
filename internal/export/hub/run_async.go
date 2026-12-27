@@ -10,6 +10,7 @@ import (
 
 	exportproto "github.com/choysum-dev/choysum/internal/export/proto"
 	"github.com/choysum-dev/choysum/internal/export/proto/exportpb"
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	"github.com/choysum-dev/choysum/pkg/auth"
 	exportpkg "github.com/choysum-dev/choysum/pkg/export"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
@@ -27,11 +28,11 @@ var (
 )
 
 type enqueueExportDataTransferJobInput struct {
-	TargetModel  string         `json:"targetModel"`
-	SourceRef    string         `json:"sourceRef"`
-	CompanyID    string         `json:"companyId,omitempty"`
-	Profile      string         `json:"profile"`
-	SpecSnapshot map[string]any `json:"specSnapshot"`
+	TargetModel  string         `json:"TargetModel"`
+	SourceRef    string         `json:"SourceRef"`
+	CompanyID    string         `json:"CompanyId,omitempty"`
+	Profile      string         `json:"Profile"`
+	SpecSnapshot map[string]any `json:"SpecSnapshot"`
 }
 
 type enqueueExportDataTransferJobResult struct {
@@ -83,8 +84,6 @@ func runExportAsync(
 		return nil, status.Errorf(codes.Internal, "decode spec snapshot: %v", err)
 	}
 
-	userID := exportSchedulerUserID(ctx)
-
 	enqueueInput := enqueueExportDataTransferJobInput{
 		TargetModel:  spec.Model,
 		SourceRef:    jobRecord.SourceRef,
@@ -92,7 +91,7 @@ func runExportAsync(
 		Profile:      string(spec.Profile),
 		SpecSnapshot: specSnapshot,
 	}
-	result, err := enqueueExportDataTransferJob(scope.ContextWithScope(ctx, deps.RuntimeScope), deps, enqueueInput, userID)
+	result, err := enqueueExportDataTransferJob(scope.ContextWithScope(ctx, deps.RuntimeScope), deps, enqueueInput)
 	if err != nil {
 		return nil, err
 	}
@@ -111,14 +110,12 @@ func runExportAsync(
 	}, nil
 }
 
-func enqueueExportDataTransferJob(ctx context.Context, deps Deps, input enqueueExportDataTransferJobInput, userID string) (enqueueExportDataTransferJobResult, error) {
+func enqueueExportDataTransferJob(ctx context.Context, deps Deps, input enqueueExportDataTransferJobInput) (enqueueExportDataTransferJobResult, error) {
 	resp, err := deps.JSExecutor.Execute(ctx, &jsengine.JsRequest{
 		Id:      "export-run-async",
 		Service: enqueueExportDataTransferJobService,
 		Args:    []any{input},
-		Context: map[string]any{
-			"userId": userID,
-		},
+		Context: importcaller.AuthRPCContext(ctx, input.CompanyID),
 	})
 	if err != nil {
 		return enqueueExportDataTransferJobResult{}, status.Errorf(codes.Internal, "enqueue data transfer job: %v", err)

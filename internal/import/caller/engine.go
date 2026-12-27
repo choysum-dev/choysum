@@ -13,9 +13,12 @@ import (
 )
 
 // EngineCaller invokes Model methods on the current QuickJS engine via $choysum.__rpc__.
-// Safe to use from inside $choysum.import.run (same Ctx + Await; does not re-enter engine.Execute).
+// Safe to use from inside $choysum.import.run / $choysum.export.run (same Ctx + Await;
+// does not re-enter engine.Execute).
 type EngineCaller struct {
 	Engine *quickjsengine.QuickjsEngine
+	// MergeContext builds JsRequest.Context; defaults to MergeImportContext.
+	MergeContext func(map[string]any) map[string]any
 }
 
 // Call implements Caller.
@@ -33,11 +36,15 @@ func (c EngineCaller) Call(ctx context.Context, req CallRequest) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	merge := c.MergeContext
+	if merge == nil {
+		merge = MergeImportContext
+	}
 	jsReq := &jsengine.JsRequest{
 		Id:      NewRequestID(),
 		Service: service,
 		Args:    req.Args,
-		Context: MergeImportContext(req.Context),
+		Context: merge(req.Context),
 	}
 	return invokeRPC(c.Engine.Ctx, jsReq)
 }
