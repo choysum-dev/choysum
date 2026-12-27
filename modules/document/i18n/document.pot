@@ -709,3 +709,313 @@ msgctxt "service/models/stored_content"
 msgid "Stored content not found"
 msgstr ""
 
+#: web/menu/menus.ts:55
+msgctxt "web/menu/menus"
+msgid "Attachment Contents"
+msgstr ""
+
+#: web/menu/menus.ts:49
+msgctxt "web/menu/menus"
+msgid "Bindings"
+msgstr ""
+
+#: web/menu/menus.ts:37
+msgctxt "web/menu/menus"
+msgid "Field Defaults"
+msgstr ""
+
+#: web/menu/menus.ts:67
+msgctxt "web/menu/menus"
+msgid "Mutation Ledgers"
+msgstr ""
+
+#: web/menu/menus.ts:19
+msgctxt "web/menu/menus"
+msgid "Parameters"
+msgstr ""
+
+#: web/menu/menus.ts:31
+msgctxt "web/menu/menus"
+msgid "Property Definitions"
+msgstr ""
+
+#: web/menu/menus.ts:61
+msgctxt "web/menu/menus"
+msgid "Stored Contents"
+msgstr ""
+
+#: web/menu/menus.ts:25
+msgctxt "web/menu/menus"
+msgid "Translations"
+msgstr ""
+
+#: web/menu/menus.ts:43
+msgctxt "web/menu/menus"
+msgid "Upload Sessions"
+msgstr ""
+
+#: web/pages/AttachmentBindingList.vue:13
+msgctxt "web/pages/AttachmentBindingList"
+msgid "Bindings"
+msgstr ""
+
+#: web/pages/AttachmentContentList.vue:13
+msgctxt "web/pages/AttachmentContentList"
+msgid "Attachment Contents"
+msgstr ""
+
+#: web/pages/AttachmentMutationLedgerList.vue:13
+msgctxt "web/pages/AttachmentMutationLedgerList"
+msgid "Mutation Ledgers"
+msgstr ""
+
+#: web/pages/AttachmentUploadSessionList.vue:13
+msgctxt "web/pages/AttachmentUploadSessionList"
+msgid "Upload Sessions"
+msgstr ""
+
+#: web/pages/StoredContentList.vue:13
+msgctxt "web/pages/StoredContentList"
+msgid "Stored Contents"
+msgstr ""
+
+#: web/route/routes.ts:118
+msgctxt "web/route/routes"
+msgid "Attachment Content"
+msgstr ""
+
+#: web/route/routes.ts:96
+msgctxt "web/route/routes"
+msgid "Attachment Contents"
+msgstr ""
+
+#: web/route/routes.ts:85
+msgctxt "web/route/routes"
+msgid "Binding"
+msgstr ""
+
+#: web/route/routes.ts:63
+msgctxt "web/route/routes"
+msgid "Bindings"
+msgstr ""
+
+#: web/route/routes.ts:331
+msgctxt "web/route/routes"
+msgid "Field Default"
+msgstr ""
+
+#: web/route/routes.ts:238
+msgctxt "web/route/routes"
+msgid "Field Defaults"
+msgstr ""
+
+#: web/route/routes.ts:184
+msgctxt "web/route/routes"
+msgid "Mutation Ledger"
+msgstr ""
+
+#: web/route/routes.ts:162
+msgctxt "web/route/routes"
+msgid "Mutation Ledgers"
+msgstr ""
+
+#: web/route/routes.ts:316
+msgctxt "web/route/routes"
+msgid "New Field Default"
+msgstr ""
+
+#: web/route/routes.ts:254
+msgctxt "web/route/routes"
+msgid "New Parameter"
+msgstr ""
+
+#: web/route/routes.ts:285
+msgctxt "web/route/routes"
+msgid "New Property Definition"
+msgstr ""
+
+#: web/route/routes.ts:269
+msgctxt "web/route/routes"
+msgid "Parameter"
+msgstr ""
+
+#: web/route/routes.ts:195
+msgctxt "web/route/routes"
+msgid "Parameters"
+msgstr ""
+
+#: web/route/routes.ts:300
+msgctxt "web/route/routes"
+msgid "Property Definition"
+msgstr ""
+
+#: web/route/routes.ts:222
+msgctxt "web/route/routes"
+msgid "Property Definitions"
+msgstr ""
+
+#: web/route/routes.ts:151
+msgctxt "web/route/routes"
+msgid "Stored Content"
+msgstr ""
+
+#: web/route/routes.ts:129
+msgctxt "web/route/routes"
+msgid "Stored Contents"
+msgstr ""
+
+#: web/route/routes.ts:347
+msgctxt "web/route/routes"
+msgid "Translation Details"
+msgstr ""
+
+#: web/route/routes.ts:211
+msgctxt "web/route/routes"
+msgid "Translations"
+msgstr ""
+
+#: web/route/routes.ts:52
+msgctxt "web/route/routes"
+msgid "Upload Session"
+msgstr ""
+
+#: web/route/routes.ts:30
+msgctxt "web/route/routes"
+msgid "Upload Sessions"
+msgstr ""
+
+#: web/views/AttachmentContentFormView.vue:41
+msgctxt "web/views/AttachmentContentFormView"
+msgid "Metadata"
+msgstr ""
+
+#: web/views/AttachmentMutationLedgerFormView.vue:32
+msgctxt "web/views/AttachmentMutationLedgerFormView"
+msgid "Request"
+msgstr ""
+
+#: web/views/AttachmentMutationLedgerFormView.vue:35
+msgctxt "web/views/AttachmentMutationLedgerFormView"
+msgid "Response"
+msgstr ""
+
+#: web/views/AttachmentUploadSessionFormView.vue:74
+msgctxt "web/views/AttachmentUploadSessionFormView"
+msgid "Payload"
+msgstr ""
+
+#: web/views/StoredContentFormView.vue:23
+msgctxt "web/views/StoredContentFormView"
+msgid "Locator"
+msgstr ""
+
+#: web/views/StoredContentFormView.vue:26
+msgctxt "web/views/StoredContentFormView"
+msgid "Metadata"
+msgstr ""
+
+#: web/views/attachment_binding_actions.ts:11
+msgctxt "web/views/attachment_binding_actions"
+msgid "Open Binding"
+msgstr ""
+
+#: web/views/attachment_content_actions.ts:11
+msgctxt "web/views/attachment_content_actions"
+msgid "Open Attachment Content"
+msgstr ""
+
+#: web/views/attachment_mutation_ledger_actions.ts:13
+msgctxt "web/views/attachment_mutation_ledger_actions"
+msgid "Open Mutation Ledger"
+msgstr ""
+
+#: web/views/attachment_upload_session_actions.ts:13
+msgctxt "web/views/attachment_upload_session_actions"
+msgid "Open Upload Session"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Copy Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Copy Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Copy Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Create Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Create Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Delete Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Delete Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Delete Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Edit Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
+msgid "Edit Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:22
+msgctxt "web/views/settings_actions"
+msgid "Edit Translation Term"
+msgstr ""
+
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:18
+msgctxt "web/views/settings_actions"
+msgid "Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Property Definition"
+msgstr ""
+
+#: web/views/stored_content_actions.ts:11
+msgctxt "web/views/stored_content_actions"
+msgid "Open Stored Content"
+msgstr ""
+
