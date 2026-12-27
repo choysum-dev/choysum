@@ -576,7 +576,13 @@
           "modelRef": "document.DocumentTag"
         },
         "Condition": {
-          "And": []
+          "And": [
+            [
+              "DocumentId.CompanyId",
+              "in",
+              "$companyIds"
+            ]
+          ]
         },
         "PermRead": true,
         "PermWrite": true,

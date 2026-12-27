@@ -2,9 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Field, Model } from '@/core/service';
+import { Constraint } from '@/core/service/api/constraint';
+import { normalizeRefId } from '@/core/service/utils/normalization';
+import { createTranslate } from '@/core/service/i18n';
 import { _lt } from '../i18n';
+import { DocumentErrCode, GrpcCode, throwDocumentError } from '../error';
 import Document from './document';
 import Tag from './tag';
+
+const { _t } = createTranslate('document');
 
 /**
  * Join row for Document ↔ Tag ManyToMany.
@@ -33,4 +39,27 @@ export default class DocumentTag extends BaseModel {
     string: _lt('Tag', { scope: 'document.model.DocumentTag.fields' }),
   })
   TagId: Tag;
+
+  /** Reject a tag assignment whose document and tag belong to different companies. */
+  @Constraint<DocumentTag>(['DocumentId', 'TagId'])
+  static async assertSameCompany(record: DocumentTag): Promise<void> {
+    const documentId = normalizeRefId(record.DocumentId);
+    const tagId = normalizeRefId(record.TagId);
+    if (!documentId || !tagId) return;
+    const documents = await Document.Search(
+      { And: [['Id', '=', documentId]] },
+      { fields: ['Id', 'CompanyId'], limit: 1, withDeleted: true },
+    );
+    const tags = await Tag.Search({ And: [['Id', '=', tagId]] }, { fields: ['Id', 'CompanyId'], limit: 1 });
+    const documentCompanyId = String(documents[0]?.CompanyId || '').trim();
+    const tagCompanyId = String(tags[0]?.CompanyId || '').trim();
+    if (!documentCompanyId || !tagCompanyId || documentCompanyId !== tagCompanyId) {
+      throw throwDocumentError(
+        DocumentErrCode.INVALID_ARGUMENT,
+        _t('Document and tag must belong to the same company', { scope: 'service/models/document_tag' }),
+        GrpcCode.InvalidArgument,
+        { field: 'TagId' },
+      );
+    }
+  }
 }

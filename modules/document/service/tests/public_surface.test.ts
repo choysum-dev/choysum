@@ -62,5 +62,5 @@ test('document model conventional public method whitelist', () => {
   expect(listInteractiveRpcMethods(Folder).filter(name => name !== 'assertNoCycle')).toEqual([]);
   expect(listInteractiveRpcMethods(Tag)).toEqual([]);
   expect(listInteractiveRpcMethods(Document)).toEqual([]);
-  expect(listInteractiveRpcMethods(DocumentTag)).toEqual([]);
+  expect(listInteractiveRpcMethods(DocumentTag).filter(name => name !== 'assertSameCompany')).toEqual([]);
 });

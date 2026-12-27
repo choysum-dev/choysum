@@ -22,9 +22,13 @@ export function resolveLibraryCompanyId(raw: unknown): string {
   );
 }
 
+let fallbackMutationSeq = 0;
+
 /** New mutation id for bind/unbind calls from library lifecycle hooks. */
 export function newLibraryMutationId(): string {
   const xid = (globalThis as { $choysum?: { xid?: { New?: () => string } } }).$choysum?.xid?.New?.();
   const text = String(xid || '').trim();
-  return text || `docmut_${Date.now()}`;
+  if (text) return text;
+  fallbackMutationSeq += 1;
+  return `docmut_${Date.now()}_${fallbackMutationSeq}_${Math.random().toString(16).slice(2)}`;
 }

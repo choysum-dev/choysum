@@ -107,8 +107,10 @@ func BuildPlan(ctx context.Context, op OpType, root *meta.Module, r Resolver, op
 		}
 	}
 	// Document comments need message.Message. message already depends on document,
-	// so Ensure message after document is in the plan (no cycle).
-	if (op == OpInstall || op == OpUpgrade) && moduleOrderContains(plan.ModuleOrder, "document") {
+	// so Ensure message after document is in the plan (no cycle). Upgrade profile
+	// extras land on EnsureOrder, not ModuleOrder.
+	if (op == OpInstall || op == OpUpgrade) &&
+		(moduleOrderContains(plan.ModuleOrder, "document") || moduleOrderContains(plan.EnsureOrder, "document")) {
 		if err := ensureExtraModuleRoots(ctx, op, &plan, r, addApp, []string{"message"}, "resolve_document_comments", "document comments"); err != nil {
 			return Plan{}, err
 		}

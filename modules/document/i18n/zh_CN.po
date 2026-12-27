@@ -341,67 +341,67 @@ msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Uploaded Size Bytes"
 msgstr "已上传字节大小"
 
-#: service/models/document.ts:110
+#: service/models/document.ts:116
 msgctxt "document.model.Document.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/document.ts:55
+#: service/models/document.ts:61
 msgctxt "document.model.Document.fields"
 msgid "File"
 msgstr "文件"
 
-#: service/models/document.ts:69
+#: service/models/document.ts:75
 msgctxt "document.model.Document.fields"
 msgid "File Content"
 msgstr "文件内容"
 
-#: service/models/document.ts:45
+#: service/models/document.ts:51
 msgctxt "document.model.Document.fields"
 msgid "Folder"
 msgstr "文件夹"
 
-#: service/models/document.ts:70
+#: service/models/document.ts:76
 msgctxt "document.model.Document.fields"
 msgid "Internal content id used to restore the file after undelete."
 msgstr "取消删除后用于恢复文件的内部内容 ID。"
 
-#: service/models/document.ts:83
+#: service/models/document.ts:89
 msgctxt "document.model.Document.fields"
 msgid "Internal tag ids used to restore tags after undelete."
 msgstr "取消删除后用于恢复标签的内部标签 ID。"
 
-#: service/models/document.ts:46
+#: service/models/document.ts:52
 msgctxt "document.model.Document.fields"
 msgid "Leave empty to keep the document at the library root."
 msgstr "留空则将文档放在库根目录。"
 
-#: service/models/document.ts:34
+#: service/models/document.ts:40
 msgctxt "document.model.Document.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/document.ts:82
+#: service/models/document.ts:88
 msgctxt "document.model.Document.fields"
 msgid "Tag Snapshot"
 msgstr "标签快照"
 
-#: service/models/document.ts:98
+#: service/models/document.ts:104
 msgctxt "document.model.Document.fields"
 msgid "Tags"
 msgstr "标签"
 
-#: service/models/document.ts:56
+#: service/models/document.ts:62
 msgctxt "document.model.Document.fields"
 msgid "Upload a file. Download uses the bound attachment."
 msgstr "上传文件。下载使用已绑定的附件。"
 
-#: service/models/document_tag.ts:22
+#: service/models/document_tag.ts:28
 msgctxt "document.model.DocumentTag.fields"
 msgid "Document"
 msgstr "文档"
 
-#: service/models/document_tag.ts:33
+#: service/models/document_tag.ts:39
 msgctxt "document.model.DocumentTag.fields"
 msgid "Tag"
 msgstr "标签"
@@ -796,6 +796,11 @@ msgctxt "service/models/attachment_content"
 msgid "upload body exceeds maxUploadBytes"
 msgstr "上传正文超过 maxUploadBytes"
 
+#: service/models/document_tag.ts:58
+msgctxt "service/models/document_tag"
+msgid "Document and tag must belong to the same company"
+msgstr "文档和标签必须属于同一公司"
+
 #: service/models/folder.ts:73
 msgctxt "service/models/folder"
 msgid "A folder cannot be its own parent"
@@ -806,12 +811,12 @@ msgctxt "service/models/folder"
 msgid "Folder parent would create a cycle"
 msgstr "文件夹上级会形成循环"
 
-#: service/models/folder.ts:134
+#: service/models/folder.ts:138
 msgctxt "service/models/folder"
 msgid "Folder still contains child folders"
 msgstr "文件夹仍包含子文件夹"
 
-#: service/models/folder.ts:143
+#: service/models/folder.ts:147
 msgctxt "service/models/folder"
 msgid "Folder still contains documents"
 msgstr "文件夹仍包含文档"
@@ -821,62 +826,62 @@ msgctxt "service/models/stored_content"
 msgid "Stored content not found"
 msgstr "未找到存储内容"
 
-#: web/menu/menus.ts:87
+#: web/menu/menus.ts:86
 msgctxt "web/menu/menus"
 msgid "Attachment Contents"
 msgstr "附件内容"
 
-#: web/menu/menus.ts:81
+#: web/menu/menus.ts:80
 msgctxt "web/menu/menus"
 msgid "Bindings"
 msgstr "绑定"
 
-#: web/menu/menus.ts:15 web/menu/menus.ts:21
+#: web/menu/menus.ts:14 web/menu/menus.ts:20
 msgctxt "web/menu/menus"
 msgid "Documents"
 msgstr "文档"
 
-#: web/menu/menus.ts:69
+#: web/menu/menus.ts:68
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/menu/menus.ts:27
+#: web/menu/menus.ts:26
 msgctxt "web/menu/menus"
 msgid "Folders"
 msgstr "文件夹"
 
-#: web/menu/menus.ts:99
+#: web/menu/menus.ts:98
 msgctxt "web/menu/menus"
 msgid "Mutation Ledgers"
 msgstr "变更账本"
 
-#: web/menu/menus.ts:51
+#: web/menu/menus.ts:50
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:63
+#: web/menu/menus.ts:62
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/menu/menus.ts:93
+#: web/menu/menus.ts:92
 msgctxt "web/menu/menus"
 msgid "Stored Contents"
 msgstr "存储内容"
 
-#: web/menu/menus.ts:33
+#: web/menu/menus.ts:32
 msgctxt "web/menu/menus"
 msgid "Tags"
 msgstr "标签"
 
-#: web/menu/menus.ts:57
+#: web/menu/menus.ts:56
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/menu/menus.ts:75
+#: web/menu/menus.ts:74
 msgctxt "web/menu/menus"
 msgid "Upload Sessions"
 msgstr "上传会话"
@@ -921,22 +926,22 @@ msgctxt "web/pages/TagList"
 msgid "Tags"
 msgstr "标签"
 
-#: web/route/routes.ts:245
+#: web/route/routes.ts:289
 msgctxt "web/route/routes"
 msgid "Attachment Content"
 msgstr "附件内容"
 
-#: web/route/routes.ts:223
+#: web/route/routes.ts:267
 msgctxt "web/route/routes"
 msgid "Attachment Contents"
 msgstr "附件内容"
 
-#: web/route/routes.ts:212
+#: web/route/routes.ts:256
 msgctxt "web/route/routes"
 msgid "Binding"
 msgstr "绑定"
 
-#: web/route/routes.ts:190
+#: web/route/routes.ts:234
 msgctxt "web/route/routes"
 msgid "Bindings"
 msgstr "绑定"
@@ -946,127 +951,127 @@ msgctxt "web/route/routes"
 msgid "Document"
 msgstr "文档"
 
-#: web/route/routes.ts:46
+#: web/route/routes.ts:33
 msgctxt "web/route/routes"
 msgid "Documents"
 msgstr "文档"
 
-#: web/route/routes.ts:458
+#: web/route/routes.ts:502
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:365
+#: web/route/routes.ts:409
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:109
+#: web/route/routes.ts:128
 msgctxt "web/route/routes"
 msgid "Folder"
 msgstr "文件夹"
 
-#: web/route/routes.ts:83
+#: web/route/routes.ts:89
 msgctxt "web/route/routes"
 msgid "Folders"
 msgstr "文件夹"
 
-#: web/route/routes.ts:311
+#: web/route/routes.ts:355
 msgctxt "web/route/routes"
 msgid "Mutation Ledger"
 msgstr "变更账本"
 
-#: web/route/routes.ts:289
+#: web/route/routes.ts:333
 msgctxt "web/route/routes"
 msgid "Mutation Ledgers"
 msgstr "变更账本"
 
-#: web/route/routes.ts:62
+#: web/route/routes.ts:56
 msgctxt "web/route/routes"
 msgid "New Document"
 msgstr "新建文档"
 
-#: web/route/routes.ts:443
+#: web/route/routes.ts:487
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr "新建字段默认值"
 
-#: web/route/routes.ts:99
+#: web/route/routes.ts:112
 msgctxt "web/route/routes"
 msgid "New Folder"
 msgstr "新建文件夹"
 
-#: web/route/routes.ts:381
+#: web/route/routes.ts:425
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr "新建参数"
 
-#: web/route/routes.ts:412
+#: web/route/routes.ts:456
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr "新建属性定义"
 
-#: web/route/routes.ts:136
+#: web/route/routes.ts:168
 msgctxt "web/route/routes"
 msgid "New Tag"
 msgstr "新建标签"
 
-#: web/route/routes.ts:396
+#: web/route/routes.ts:440
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/route/routes.ts:322
+#: web/route/routes.ts:366
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:427
+#: web/route/routes.ts:471
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/route/routes.ts:349
+#: web/route/routes.ts:393
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:278
+#: web/route/routes.ts:322
 msgctxt "web/route/routes"
 msgid "Stored Content"
 msgstr "存储内容"
 
-#: web/route/routes.ts:256
+#: web/route/routes.ts:300
 msgctxt "web/route/routes"
 msgid "Stored Contents"
 msgstr "存储内容"
 
-#: web/route/routes.ts:146
+#: web/route/routes.ts:184
 msgctxt "web/route/routes"
 msgid "Tag"
 msgstr "标签"
 
-#: web/route/routes.ts:120
+#: web/route/routes.ts:145
 msgctxt "web/route/routes"
 msgid "Tags"
 msgstr "标签"
 
-#: web/route/routes.ts:474
+#: web/route/routes.ts:518
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr "翻译详情"
 
-#: web/route/routes.ts:338
+#: web/route/routes.ts:382
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/route/routes.ts:179
+#: web/route/routes.ts:223
 msgctxt "web/route/routes"
 msgid "Upload Session"
 msgstr "上传会话"
 
-#: web/route/routes.ts:157
+#: web/route/routes.ts:201
 msgctxt "web/route/routes"
 msgid "Upload Sessions"
 msgstr "上传会话"

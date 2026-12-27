@@ -21,11 +21,13 @@ export function useDocumentFolderNav(treeRef: Ref<FolderTreeExpose | null>) {
     String((Array.isArray(queryFolder) ? queryFolder[0] : queryFolder) || 'all'),
   );
   const subtreeIds = ref<string[]>([]);
+  const subtreeOwnerKey = ref('all');
 
   const forcedCondition = computed((): QueryCondition<any> | undefined => {
     const key = String(selectedKey.value || '').trim();
     if (!key || key === 'all') return undefined;
-    const ids = subtreeIds.value.length ? subtreeIds.value : [key];
+    const ids =
+      subtreeOwnerKey.value === key && subtreeIds.value.length ? subtreeIds.value : [key];
     return condition({ And: [['FolderId', 'in', ids]] });
   });
 
@@ -42,21 +44,34 @@ export function useDocumentFolderNav(treeRef: Ref<FolderTreeExpose | null>) {
     return queryFolderId() || 'all';
   }
 
+  function currentSelectedKey(): string {
+    return String(selectedKey.value || '').trim();
+  }
+
+  function applySubtree(key: string, ids: string[]): void {
+    if (currentSelectedKey() !== key) return;
+    subtreeIds.value = ids;
+    subtreeOwnerKey.value = key;
+  }
+
   async function refreshSubtree(key: string): Promise<void> {
     if (!key || key === 'all') {
       subtreeIds.value = [];
+      subtreeOwnerKey.value = 'all';
       return;
     }
     const tree = treeRef.value;
     if (!tree) {
-      subtreeIds.value = [key];
+      applySubtree(key, [key]);
       return;
     }
     if (typeof tree.hasKey === 'function') {
       try {
         const exists = await tree.hasKey(key);
-        if (String(selectedKey.value || '').trim() !== key) return;
+        if (currentSelectedKey() !== key) return;
         if (!exists) {
+          subtreeIds.value = [];
+          subtreeOwnerKey.value = 'all';
           selectedKey.value = 'all';
           return;
         }
@@ -66,20 +81,21 @@ export function useDocumentFolderNav(treeRef: Ref<FolderTreeExpose | null>) {
     }
     const collect = tree.collectSubtreeIds;
     if (typeof collect !== 'function') {
-      subtreeIds.value = [key];
+      applySubtree(key, [key]);
       return;
     }
     try {
       const ids = await collect(key);
-      if (String(selectedKey.value || '').trim() !== key) return;
-      subtreeIds.value = ids.length ? ids : [key];
+      applySubtree(key, ids.length ? ids : [key]);
     } catch {
-      subtreeIds.value = [key];
+      applySubtree(key, [key]);
     }
   }
 
   function onSelect(_data: unknown, info: { key: string; subtreeIds: string[] }): void {
-    subtreeIds.value = Array.isArray(info?.subtreeIds) ? info.subtreeIds : [];
+    const key = String(info?.key || '').trim();
+    if (!key || key !== currentSelectedKey()) return;
+    applySubtree(key, Array.isArray(info?.subtreeIds) ? info.subtreeIds : []);
   }
 
   function syncFolderQuery(id: string): void {

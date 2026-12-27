@@ -87,7 +87,11 @@ export default class Folder extends BaseModel {
         );
       }
       seen.add(parentId);
-      const rows = await Folder.Search({ And: [['Id', '=', parentId]] }, { fields: ['Id', 'ParentId'], limit: 1 });
+      const companyId = String(record.CompanyId || '').trim();
+      const ancestorCondition = companyId
+        ? { And: [['Id', '=', parentId], ['CompanyId', '=', companyId]] }
+        : { And: [['Id', '=', parentId]] };
+      const rows = await Folder.Search(ancestorCondition as any, { fields: ['Id', 'ParentId'], limit: 1 });
       parentId = normalizeRefId(rows[0]?.ParentId);
     }
   }

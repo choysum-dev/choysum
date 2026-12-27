@@ -190,6 +190,13 @@ test('document bootstrap grants user model/field/record access on library models
   }
 });
 
+test('document bootstrap scopes DocumentTag grants to the document company', () => {
+  const rule = workflowGrant('document.DocumentTag');
+  expect(rule?.values.Condition).toEqual({
+    And: [['DocumentId.CompanyId', 'in', '$companyIds']],
+  });
+});
+
 test('document bootstrap still denies internal storage models for user', () => {
   for (const modelRef of INTERNAL_MODELS) {
     expect(modelAllow(modelRef)).toBeUndefined();

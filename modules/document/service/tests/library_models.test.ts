@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { dial } from '@/core/service';
+import { normalizeRefId } from '@/core/service/utils/normalization';
 import { withContext } from '@/core/service/api/context';
 import { ChoysumError } from '@/core/service/error';
 import Folder from '../models/folder';
@@ -9,11 +10,15 @@ import Tag from '../models/tag';
 import Document from '../models/document';
 import DocumentTag from '../models/document_tag';
 import { DocumentErrCode } from '../error';
-import { resolveLibraryCompanyId } from '../models/_library_company';
+import { newLibraryMutationId, resolveLibraryCompanyId } from '../models/_library_company';
+import AttachmentBinding from '../models/attachment_binding';
+import AttachmentContent from '../models/attachment_content';
+import StoredContent from '../models/stored_content';
 import {
   ensureDocumentAuthUserStub,
   disableRepositoryRecordRuleForDocumentTests,
   disableRepositoryFieldRuleForDocumentTests,
+  withDocumentAuthUserStubOverride,
 } from './_owner_auth_test_fixtures';
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
@@ -159,5 +164,257 @@ test('Tag Create fills CompanyId and Document soft-delete then Restore', async (
 
     const joins = await DocumentTag.Search({ And: [['DocumentId', '=', id]] }, { fields: ['Id'] });
     expect(joins.length).toBeGreaterThan(0);
+  });
+});
+
+async function withDocumentOwnerAuth<T>(fn: () => Promise<T>): Promise<T> {
+  return withDocumentAuthUserStubOverride(
+    {
+      GetRecordRuleCondition: async (params: { Model: string; Op: string }) => {
+        const model = String(params.Model || '').trim();
+        if (model === 'document.Document' || model === 'auth.User') {
+          return { kind: 'true', reason: 'document_test_allow' };
+        }
+        return { kind: 'false', reason: 'unknown_model' };
+      },
+    },
+    fn,
+  );
+}
+
+async function createLibraryFileContent(companyId: string): Promise<string> {
+  const stored = await StoredContent.Create({ Provider: 'db', CompanyId: companyId } as any, ['Id'] as any);
+  const storedId = String((stored as any)?.Id || '').trim();
+  const created = await AttachmentContent.Create(
+    {
+      StoredContentId: storedId,
+      SizeBytes: 0,
+      MimeType: 'text/plain',
+      ChecksumSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      CompanyId: companyId,
+    } as any,
+    ['Id'] as any,
+  );
+  const contentId = String((created as any)?.Id || '').trim();
+  if (!contentId) throw new Error('failed to create library file content');
+  return contentId;
+}
+
+async function bindDocumentFile(documentId: string, contentId: string): Promise<string> {
+  const bound = await Document.AttachmentBind({
+    AttachmentContentId: contentId,
+    OwnerModel: 'document.Document',
+    OwnerRecordId: documentId,
+    FieldName: 'File',
+    MutationId: newLibraryMutationId(),
+  });
+  return String(bound.AttachmentBindingId || '').trim();
+}
+
+test('newLibraryMutationId falls back when xid is unavailable', async () => {
+  const root: any = (globalThis as any).$choysum ?? {};
+  const previous = root.xid;
+  root.xid = {};
+  (globalThis as any).$choysum = root;
+  try {
+    const first = newLibraryMutationId();
+    const second = newLibraryMutationId();
+    expect(first.startsWith('docmut_')).toBe(true);
+    expect(second.startsWith('docmut_')).toBe(true);
+    expect(first).not.toBe(second);
+  } finally {
+    root.xid = previous;
+  }
+});
+
+test('Folder Delete succeeds for an empty folder and Delete(condition) is covered', async () => {
+  await withLibraryScope(async () => {
+    const empty = await Folder.Create({ Name: uid('folder-empty') } as any, ['Id'] as any);
+    expect(await Folder.DeleteById(String((empty as any).Id))).toBe(1);
+    const other = await Folder.Create({ Name: uid('folder-empty-cond') } as any, ['Id'] as any);
+    expect(await Folder.Delete({ And: [['Id', '=', (other as any).Id]] } as any)).toBe(1);
+    expect(await Folder.Delete({ And: [['Id', '=', 'missing-folder']] } as any)).toBe(0);
+  });
+});
+
+test('DocumentTag rejects a tag from another company', async () => {
+  await withLibraryScope(async companyId => {
+    const Company = dial('base.Company') as any;
+    const current = await Company.Search({ And: [['Id', '=', companyId]] }, { fields: ['Id', 'CurrencyId', 'Timezone'], limit: 1 });
+    let otherId = '';
+    const extras = await Company.Search({ And: [['Id', '!=', companyId], ['IsActive', '=', true]] }, { fields: ['Id'], limit: 1 });
+    otherId = String(extras[0]?.Id || '').trim();
+    if (!otherId) {
+      const created = await Company.Create(
+        {
+          Name: uid('lib-co'),
+          Code: uid('C').slice(0, 8).toUpperCase(),
+          Timezone: String(current[0]?.Timezone || 'UTC'),
+          CurrencyId: current[0]?.CurrencyId,
+          IsActive: true,
+        } as any,
+        ['Id'] as any,
+      );
+      otherId = String((created as any)?.Id || '').trim();
+    }
+    expect(otherId).toBeTruthy();
+    const document = await Document.Create({ Name: uid('doc-co') } as any, ['Id'] as any);
+    await withContext(
+      { activeCompanyId: companyId, enabledCompanyIds: [companyId, otherId] } as any,
+      async () => {
+        const foreignTag = await Tag.Create({ Name: uid('tag-foreign'), CompanyId: otherId } as any, ['Id'] as any);
+        let joinMessage = '';
+        try {
+          await DocumentTag.Create({ DocumentId: (document as any).Id, TagId: (foreignTag as any).Id } as any);
+        } catch (err) {
+          joinMessage = String((err as Error)?.message || err);
+        }
+        expect(joinMessage.includes('same company')).toBe(true);
+        let tagWriteMessage = '';
+        try {
+          await Document.UpdateById(String((document as any).Id), { Tags: [{ Id: (foreignTag as any).Id }] } as any);
+        } catch (err) {
+          tagWriteMessage = String((err as Error)?.message || err);
+        }
+        expect(tagWriteMessage.length).toBeGreaterThan(0);
+      },
+    );
+  });
+});
+
+test('Document Delete snapshots file and tags then Restore rebinds them', async () => {
+  await withLibraryScope(async companyId => {
+    await withDocumentOwnerAuth(async () => {
+      const tag = await Tag.Create({ Name: uid('tag-file') } as any, ['Id'] as any);
+      const created = await Document.Create({ Name: uid('doc-file'), Tags: [{ Id: (tag as any).Id }] } as any, ['Id'] as any);
+      const id = String((created as any).Id);
+      const contentId = await createLibraryFileContent(companyId);
+      await bindDocumentFile(id, contentId);
+      await Document.UpdateById(id, { Name: uid('doc-file-renamed') } as any);
+      const live = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'FileContentId'], limit: 1 });
+      expect(String(live[0]?.FileContentId || '')).toBe(contentId);
+
+      expect(await Document.Delete({ And: [['Id', '=', id]] } as any)).toBe(1);
+      const deleted = await Document.Search(
+        { And: [['Id', '=', id]] },
+        { fields: ['Id', 'FileContentId', 'TagSnapshot'], limit: 1, onlyDeleted: true },
+      );
+      expect(String(deleted[0]?.FileContentId || '')).toBe(contentId);
+      const activeAfterDelete = await AttachmentBinding.Search(
+        {
+          And: [
+            ['OwnerModel', '=', 'document.Document'],
+            ['OwnerRecordId', '=', id],
+            ['FieldName', '=', 'File'],
+            ['Status', '=', 'active'],
+          ],
+        },
+        { fields: ['Id'], limit: 1 },
+      );
+      expect(activeAfterDelete).toEqual([]);
+
+      expect(await Document.Restore({ And: [['Id', '=', id]] } as any)).toBe(1);
+      const restoredBinding = await AttachmentBinding.Search(
+        {
+          And: [
+            ['OwnerModel', '=', 'document.Document'],
+            ['OwnerRecordId', '=', id],
+            ['FieldName', '=', 'File'],
+            ['Status', '=', 'active'],
+          ],
+        },
+        { fields: ['Id', 'AttachmentContentId'], limit: 1 },
+      );
+      expect(normalizeRefId(restoredBinding[0]?.AttachmentContentId)).toBe(contentId);
+      const joins = await DocumentTag.Search({ And: [['DocumentId', '=', id]] }, { fields: ['Id'] });
+      expect(joins.length).toBeGreaterThan(0);
+      const after = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'TagSnapshot'], limit: 1 });
+      expect(String(after[0]?.TagSnapshot || '')).toBe('');
+    });
+  });
+});
+
+test('Document DeleteById snapshots a bound file then RestoreById rebinds it', async () => {
+  await withLibraryScope(async companyId => {
+    await withDocumentOwnerAuth(async () => {
+      const created = await Document.Create({ Name: uid('doc-file-byid') } as any, ['Id'] as any);
+      const id = String((created as any).Id);
+      const contentId = await createLibraryFileContent(companyId);
+      await bindDocumentFile(id, contentId);
+      expect(await Document.DeleteById(id)).toBe(1);
+      expect(await Document.RestoreById(id)).toBe(1);
+      const rebound = await AttachmentBinding.Search(
+        {
+          And: [
+            ['OwnerModel', '=', 'document.Document'],
+            ['OwnerRecordId', '=', id],
+            ['FieldName', '=', 'File'],
+            ['Status', '=', 'active'],
+          ],
+        },
+        { fields: ['Id', 'AttachmentContentId'], limit: 1 },
+      );
+      expect(normalizeRefId(rebound[0]?.AttachmentContentId)).toBe(contentId);
+    });
+  });
+});
+
+test('clearing File drops FileContentId so Restore does not rebind the old file', async () => {
+  await withLibraryScope(async companyId => {
+    await withDocumentOwnerAuth(async () => {
+      const created = await Document.Create({ Name: uid('doc-clear') } as any, ['Id'] as any);
+      const id = String((created as any).Id);
+      const contentId = await createLibraryFileContent(companyId);
+      const bindingId = await bindDocumentFile(id, contentId);
+      await Document.AttachmentUnbind({
+        AttachmentBindingId: bindingId,
+        MutationId: newLibraryMutationId(),
+        Reason: 'clear',
+      });
+      await Document.UpdateById(id, { Name: uid('doc-clear-renamed') } as any);
+      const cleared = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'FileContentId'], limit: 1 });
+      expect(String(cleared[0]?.FileContentId || '')).toBe('');
+
+      expect(await Document.DeleteById(id)).toBe(1);
+      expect(await Document.RestoreById(id)).toBe(1);
+      const rebound = await AttachmentBinding.Search(
+        {
+          And: [
+            ['OwnerModel', '=', 'document.Document'],
+            ['OwnerRecordId', '=', id],
+            ['FieldName', '=', 'File'],
+            ['Status', '=', 'active'],
+          ],
+        },
+        { fields: ['Id'], limit: 1 },
+      );
+      expect(rebound).toEqual([]);
+    });
+  });
+});
+
+test('Restore ignores live rows and missing ids', async () => {
+  await withLibraryScope(async () => {
+    const tag = await Tag.Create({ Name: uid('tag-live') } as any, ['Id'] as any);
+    const created = await Document.Create({ Name: uid('doc-live'), Tags: [{ Id: (tag as any).Id }] } as any, ['Id'] as any);
+    const id = String((created as any).Id);
+    await Document.UpdateById(id, { Tags: [] } as any);
+    expect(await Document.RestoreById(id)).toBe(0);
+    const joins = await DocumentTag.Search({ And: [['DocumentId', '=', id]] }, { fields: ['Id'] });
+    expect(joins).toEqual([]);
+    expect(await Document.RestoreById('missing-document')).toBe(0);
+    expect(await Document.Restore({ And: [['Id', '=', id]] } as any)).toBe(0);
+  });
+});
+
+test('Restore tolerates an unreadable tag snapshot', async () => {
+  await withLibraryScope(async () => {
+    const created = await Document.Create({ Name: uid('doc-bad-snap') } as any, ['Id'] as any);
+    const id = String((created as any).Id);
+    expect(await Document.DeleteById(id)).toBe(1);
+    await Document.UpdateById(id, { TagSnapshot: '{bad' } as any, undefined, { withDeleted: true });
+    expect(await Document.RestoreById(id)).toBe(1);
+    const live = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id'], limit: 1 });
+    expect(String(live[0]?.Id)).toBe(id);
   });
 });
