@@ -1057,6 +1057,69 @@ test('inlined GC coverage: expire sessions, reuse content, and sweep orphan stor
   });
 });
 
+test('inlined GC coverage: orphan sweep keeps payloads for unexpired upload sessions', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const envRoot: any = globalThis as any;
+    const envKey = '__choysumBackendEnv';
+    const prevEnv = envRoot[envKey] && typeof envRoot[envKey] === 'object' ? { ...envRoot[envKey] } : {};
+    envRoot[envKey] = {
+      ...prevEnv,
+      CHOYSUM_DOCUMENT_GC_BATCH_SIZE: 1,
+      CHOYSUM_DOCUMENT_ATTACHMENT_UNBOUND_OBJECT_GRACE_SECONDS: 60};
+
+    try {
+      const first = await prepareUploadedSession(uid('owner_gc_live_session_a'), 'Avatar');
+      const second = await prepareUploadedSession(uid('owner_gc_live_session_b'), 'Banner');
+      const firstRows = await UploadSession.Search(['Id', '=', first.UploadId] as any, {
+        limit: 1,
+        fields: ['Id', 'UploadedPayloadRef'] as any} as any);
+      const secondRows = await UploadSession.Search(['Id', '=', second.UploadId] as any, {
+        limit: 1,
+        fields: ['Id', 'UploadedPayloadRef'] as any} as any);
+      const firstStoredId = normalizeRefId((firstRows[0] as any)?.UploadedPayloadRef?.storedContentId) ?? '';
+      const secondStoredId = normalizeRefId((secondRows[0] as any)?.UploadedPayloadRef?.storedContentId) ?? '';
+      expect(firstStoredId && secondStoredId).toBeTruthy();
+
+      const prepared = await AttachmentObject.PrepareUpload({
+        OwnerModel: 'auth.User',
+        OwnerRecordId: uid('owner_gc_live_session_prepared'),
+        FieldName: 'Avatar',
+        Operation: 'update',
+        BusinessRequestId: uid('biz_gc_live_prepared')});
+      expect(prepared.UploadId).toBeTruthy();
+
+      const gcNow = new Date(Date.now() + 120_000).toISOString();
+      await AttachmentObject.RunGarbageCollection(gcNow);
+
+      const remainingFirst = await StoredContent.Search(['Id', '=', firstStoredId] as any, { limit: 1 } as any);
+      const remainingSecond = await StoredContent.Search(['Id', '=', secondStoredId] as any, { limit: 1 } as any);
+      expect(remainingFirst.length).toBe(1);
+      expect(remainingSecond.length).toBe(1);
+
+      const originalSearch = UploadSession.Search.bind(UploadSession);
+      (UploadSession as any).Search = async (condition: unknown, options?: { fields?: unknown }) => {
+        const fields = Array.isArray(options?.fields) ? options.fields : [];
+        if (fields.includes('UploadedPayloadRef') && fields.includes('Id') && fields.length === 2) {
+          return [{}];
+        }
+        return originalSearch(condition as any, options as any);
+      };
+      try {
+        await AttachmentObject.RunGarbageCollection(gcNow);
+        throw new Error('expected missing upload session id abort');
+      } catch (err) {
+        expect(String((err as Error).message || err)).toMatch(/missing a valid Id/);
+      } finally {
+        (UploadSession as any).Search = originalSearch;
+      }
+    } finally {
+      if (Object.keys(prevEnv).length) envRoot[envKey] = prevEnv;
+      else delete envRoot[envKey];
+    }
+  });
+});
+
 test('inlined unbind coverage: non-not-found binding load errors propagate', async () => {
   resetRequestContext();
   await withDocumentScope(async () => {

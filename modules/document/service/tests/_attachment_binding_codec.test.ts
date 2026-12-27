@@ -63,6 +63,34 @@ test('document.binding_codec: parseBindResp and parseUnbindResp accept PascalCas
   expect(parseUnbindResp({ attachmentBindingId: 'bnd-2', status: 'unbound', gcEligibleAfter: '2026-01-02T00:00:00.000Z' })?.GcEligibleAfter).toBe(
     '2026-01-02T00:00:00.000Z'
   );
-  expect(parseBindResp({ status: 'broken' })).toBeNull();
-  expect(parseUnbindResp({ status: 'broken' })).toBeNull();
+  expect(
+    parseBindResp({
+      AttachmentBindingId: 'bnd-1',
+      Status: 'broken',
+      Descriptor: {
+        Id: 'bnd-1',
+        FileName: 'a.txt',
+        MimeType: 'text/plain',
+        SizeBytes: 3,
+        ChecksumSha256: 'abc',
+        DownloadUrl: '/_document/bindings/bnd-1/content',
+      },
+    })
+  ).toBeNull();
+  expect(
+    parseBindResp({
+      attachmentBindingId: 'bnd-2',
+      status: 'broken',
+      descriptor: {
+        id: 'bnd-2',
+        fileName: 'b.txt',
+        mimeType: 'text/plain',
+        sizeBytes: 4,
+        checksumSha256: 'def',
+        downloadUrl: '/_document/bindings/bnd-2/content',
+      },
+    })
+  ).toBeNull();
+  expect(parseUnbindResp({ AttachmentBindingId: 'bnd-1', Status: 'broken', GcEligibleAfter: '2026-01-01T00:00:00.000Z' })).toBeNull();
+  expect(parseUnbindResp({ attachmentBindingId: 'bnd-2', status: 'broken', gcEligibleAfter: '2026-01-02T00:00:00.000Z' })).toBeNull();
 });

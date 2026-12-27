@@ -707,6 +707,18 @@ async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
 
   const replay = await tryReplayUnbindMutation(normalized.mutationId, companyId);
   if (replay) {
+    if (replay.AttachmentBindingId !== normalized.attachmentBindingId) {
+      throwDocumentError(
+        DocumentErrCode.FAILED_PRECONDITION,
+        _t('unbind mutationId belongs to a different attachment binding', { scope: 'service/models/attachment_binding' }),
+        GrpcCode.FailedPrecondition,
+        {
+          mutationId: normalized.mutationId,
+          attachmentBindingId: normalized.attachmentBindingId,
+          replayAttachmentBindingId: replay.AttachmentBindingId,
+        }
+      );
+    }
     return replay;
   }
 

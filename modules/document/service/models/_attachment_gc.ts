@@ -220,7 +220,47 @@ async function deleteStoredContentPayload(storedContentId: string): Promise<void
   }
 }
 
-/** Deletes stored payloads that no content row references after the unbound-content grace window. */
+/** Collects stored payloads still referenced by prepared or uploaded sessions that have not expired. */
+async function collectUnexpiredUploadSessionStoredContentIds(now: Date, batch: number): Promise<Set<string>> {
+  const AttachmentUploadSession = (await import('./attachment_upload_session')).default;
+  const { parseUploadedPayloadRefFromUnknown } = await import('./_attachment_upload_codec');
+  const ids = new Set<string>();
+  let lastId: string | null = null;
+
+  for (;;) {
+    const conditions: UntypedQueryCondition[] = [
+      ['Status', 'in', ['prepared', 'uploaded']],
+      ['ExpiresAt', '>=', now],
+    ];
+    if (lastId) {
+      conditions.push(['Id', '>', lastId]);
+    }
+    const rows = await AttachmentUploadSession.Search(
+      { And: conditions } as any,
+      { limit: batch, orderBy: { field: 'Id', order: 'asc' }, fields: ['Id', 'UploadedPayloadRef'] as const } as any
+    );
+    if (!rows.length) break;
+
+    for (const row of rows) {
+      const payloadRef = parseUploadedPayloadRefFromUnknown((row as { UploadedPayloadRef?: unknown })?.UploadedPayloadRef);
+      if (payloadRef?.kind === 'stored_content' && payloadRef.storedContentId) {
+        ids.add(payloadRef.storedContentId);
+      }
+    }
+
+    const lastRow = rows[rows.length - 1];
+    const nextLastId = normalizeOptionalString((lastRow as { Id?: unknown })?.Id);
+    if (!nextLastId) {
+      throw new Error('Upload session payload scan aborted: session is missing a valid Id');
+    }
+    lastId = nextLastId;
+    if (rows.length < batch) break;
+  }
+
+  return ids;
+}
+
+/** Deletes stored payloads that no content row or unexpired upload session references after the unbound-content grace window. */
 export async function garbageCollectOrphanStoredContents(
   nowISO?: string
 ): Promise<{ scannedCount: number; deletedCount: number; skippedCount: number }> {
@@ -233,6 +273,7 @@ export async function garbageCollectOrphanStoredContents(
   const graceCutoff = new Date(now.getTime() - unboundGraceSeconds * 1000);
   const StoredContent = (await import('./stored_content')).default;
   const AttachmentContent = (await import('./attachment_content')).default;
+  const protectedStoredContentIds = await collectUnexpiredUploadSessionStoredContentIds(now, batch);
 
   let scannedCount = 0;
   let deletedCount = 0;
@@ -261,7 +302,7 @@ export async function garbageCollectOrphanStoredContents(
         { And: [['StoredContentId', '=', storedContentId]] } as any,
         { limit: 1, fields: ['Id'] as const } as any
       );
-      if (remainingContent.length) {
+      if (remainingContent.length || protectedStoredContentIds.has(storedContentId)) {
         skippedCount += 1;
         continue;
       }

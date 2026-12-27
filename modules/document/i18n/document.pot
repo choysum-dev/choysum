@@ -397,7 +397,7 @@ msgctxt "document.model.StoredContent.fields"
 msgid "S3"
 msgstr ""
 
-#: service/models/_attachment_binding_codec.ts:289
+#: service/models/_attachment_binding_codec.ts:294
 msgctxt "service/models/_attachment_binding_codec"
 msgid "Attachment resource company scope mismatch"
 msgstr ""
@@ -587,14 +587,14 @@ msgctxt "service/models/_upload"
 msgid "userId does not match upload session issuer"
 msgstr ""
 
-#: service/models/attachment_binding.ts:447
+#: service/models/attachment_binding.ts:453
 msgctxt "service/models/attachment_binding"
 msgid "Active attachment binding not found"
 msgstr ""
 
-#: service/models/attachment_binding.ts:320
-#: service/models/attachment_binding.ts:858
-#: service/models/attachment_binding.ts:915
+#: service/models/attachment_binding.ts:326
+#: service/models/attachment_binding.ts:900
+#: service/models/attachment_binding.ts:957
 msgctxt "service/models/attachment_binding"
 msgid "Active attachment content not found"
 msgstr ""
@@ -604,33 +604,39 @@ msgctxt "service/models/attachment_binding"
 msgid "Active attachment content not found in company scope"
 msgstr ""
 
-#: service/models/attachment_binding.ts:341
-#: service/models/attachment_binding.ts:879
+#: service/models/attachment_binding.ts:347
+#: service/models/attachment_binding.ts:921
 msgctxt "service/models/attachment_binding"
 msgid "Active stored content not found"
 msgstr ""
 
-#: service/models/attachment_binding.ts:423
+#: service/models/attachment_binding.ts:429
+#: service/models/attachment_binding.ts:727
 msgctxt "service/models/attachment_binding"
 msgid "Attachment binding not found"
 msgstr ""
 
-#: service/models/attachment_binding.ts:505
+#: service/models/attachment_binding.ts:511
 msgctxt "service/models/attachment_binding"
 msgid "bind mutationId exists but previous attempt did not succeed"
 msgstr ""
 
-#: service/models/attachment_binding.ts:519
+#: service/models/attachment_binding.ts:525
 msgctxt "service/models/attachment_binding"
 msgid "bind replay snapshot is invalid"
 msgstr ""
 
-#: service/models/attachment_binding.ts:534
+#: service/models/attachment_binding.ts:712
+msgctxt "service/models/attachment_binding"
+msgid "unbind mutationId belongs to a different attachment binding"
+msgstr ""
+
+#: service/models/attachment_binding.ts:540
 msgctxt "service/models/attachment_binding"
 msgid "unbind mutationId exists but previous attempt did not succeed"
 msgstr ""
 
-#: service/models/attachment_binding.ts:548
+#: service/models/attachment_binding.ts:554
 msgctxt "service/models/attachment_binding"
 msgid "unbind replay snapshot is invalid"
 msgstr ""
@@ -660,7 +666,7 @@ msgctxt "service/models/attachment_content"
 msgid "Upload session must be prepared before commit"
 msgstr ""
 
-#: service/models/attachment_content.ts:672
+#: service/models/attachment_content.ts:674
 msgctxt "service/models/attachment_content"
 msgid "Upload session must be uploaded before finalize"
 msgstr ""

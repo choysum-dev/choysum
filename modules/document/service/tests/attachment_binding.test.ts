@@ -1694,6 +1694,56 @@ test('document.attachment_binding: Unbind replay succeeds after GC removes the b
   });
 });
 
+test('document.attachment_binding: Unbind replay rejects a mutationId recorded for another binding', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const fieldName = 'AttachmentField';
+    const firstOwner = uid('owner_unbind_mismatch_a');
+    const secondOwner = uid('owner_unbind_mismatch_b');
+    const firstContent = await createActiveObject(firstOwner, fieldName);
+    const secondContent = await createActiveObject(secondOwner, fieldName);
+    const firstBound = await AttachmentBinding.Bind({
+      AttachmentContentId: firstContent,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: firstOwner,
+      FieldName: fieldName,
+      MutationId: uid('mutation_unbind_mismatch_bind_a')});
+    const secondBound = await AttachmentBinding.Bind({
+      AttachmentContentId: secondContent,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: secondOwner,
+      FieldName: fieldName,
+      MutationId: uid('mutation_unbind_mismatch_bind_b')});
+    const mutationId = uid('mutation_unbind_mismatch');
+    await AttachmentBinding.Unbind({
+      AttachmentBindingId: firstBound.AttachmentBindingId,
+      MutationId: mutationId,
+      Reason: 'other'});
+
+    try {
+      await AttachmentBinding.Unbind({
+        AttachmentBindingId: secondBound.AttachmentBindingId,
+        MutationId: mutationId,
+        Reason: 'other'});
+      throw new Error('expected unbind replay binding mismatch');
+    } catch (err) {
+      expect(err instanceof ChoysumError).toBe(true);
+      expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
+    }
+
+    try {
+      await AttachmentBinding.Unbind({
+        AttachmentBindingId: uid('bnd_missing_mismatch'),
+        MutationId: mutationId,
+        Reason: 'other'});
+      throw new Error('expected unbind replay missing-binding mismatch');
+    } catch (err) {
+      expect(err instanceof ChoysumError).toBe(true);
+      expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
+    }
+  });
+});
+
 test('document owner auth fixtures: restore env and suite-owned RR/FR fixtures (binding suite)', async () => {
   await restoreDocumentOwnerAuthFixtures();
 });
