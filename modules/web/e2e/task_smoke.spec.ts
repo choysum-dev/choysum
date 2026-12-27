@@ -45,65 +45,19 @@ async function getTaskPbModule(): Promise<TaskPbModule> {
 /**
  * Reads the persisted auth state from browser storage.
  */
-async function readAuthState(): Promise<{ accessToken: string; identity: any }> {
+async function readAuthState(): Promise<{ accessToken: string }> {
   return page.evaluate(() => {
     const raw = localStorage.getItem('choysum.auth') || sessionStorage.getItem('choysum.auth');
-    if (!raw) return { accessToken: '', identity: null };
+    if (!raw) return { accessToken: '' };
     try {
       const data = JSON.parse(raw);
       return {
         accessToken: String(data?.tokens?.accessToken || ''),
-        identity: data?.identity ?? null,
       };
     } catch {
-      return { accessToken: '', identity: null };
+      return { accessToken: '' };
     }
   });
-}
-
-/**
- * Decodes the JSON payload from a JWT access token.
- */
-function decodeJwtPayload(token: string): any {
-  const parts = String(token || '').split('.');
-  if (parts.length < 2) return null;
-  const b64url = parts[1];
-  const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
-  const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
-  // Pure JS base64: QuickJS does not reliably provide atob for binary payloads.
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  const clean = (b64 + pad).replace(/[^A-Za-z0-9+/=]/g, '');
-  const bytes: number[] = [];
-  for (let i = 0; i < clean.length; i += 4) {
-    const a = chars.indexOf(clean[i]);
-    const b = chars.indexOf(clean[i + 1]);
-    const c = chars.indexOf(clean[i + 2]);
-    const d = chars.indexOf(clean[i + 3]);
-    bytes.push((a << 2) | (b >> 4));
-    if (clean[i + 2] !== '=' && c >= 0) bytes.push(((b & 15) << 4) | (c >> 2));
-    if (clean[i + 3] !== '=' && d >= 0) bytes.push(((c & 3) << 6) | d);
-  }
-  const u8 = new Uint8Array(bytes);
-  let json = '';
-  if (typeof TextDecoder !== 'undefined') {
-    json = new TextDecoder('utf-8').decode(u8);
-  } else {
-    for (let i = 0; i < u8.length; i++) json += String.fromCharCode(u8[i]);
-  }
-  try {
-    return JSON.parse(json);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Resolves the current user id from auth identity or JWT claims.
- */
-function getUserId(identity: any, accessToken: string): string {
-  if (identity && identity.userId) return String(identity.userId);
-  const payload = decodeJwtPayload(accessToken);
-  return String(payload?.sub || payload?.user_id || payload?.userId || '');
 }
 
 /**
@@ -225,11 +179,8 @@ test('task: create schedule and trigger job via gRPC-web', async () => {
 
   await loginAsE2EAdmin(page, baseURL);
 
-  const { accessToken, identity } = await readAuthState();
+  const { accessToken } = await readAuthState();
   expect(accessToken).not.toBe('');
-
-  const userId = getUserId(identity, accessToken);
-  expect(userId).not.toBe('');
 
   const clients = makeTaskClients(baseURL, accessToken, {
     Schedule: taskPb.Schedule,
@@ -247,8 +198,6 @@ test('task: create schedule and trigger job via gRPC-web', async () => {
         TargetApp: 'auth',
         FullMethod: 'auth.User/Login',
         PayloadTemplateJson: { email: 'e2e@choysum.test' },
-        SchedulerUserId: userId,
-        TriggeredByUserId: userId,
         CronExpr: '* * * * *',
         Timezone: 'UTC',
       }),

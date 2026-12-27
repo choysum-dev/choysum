@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/choysum-dev/choysum/pkg/scope"
+	"github.com/rs/xid"
 	"gorm.io/gorm"
 )
 
@@ -18,6 +19,7 @@ func taskJobExecutionColumns() []ColumnSpec {
 	size20 := 20
 	size255 := 255
 	return []ColumnSpec{
+		{Name: "id", FieldName: "Id", PhysicalType: "char", Size: &size20, PrimaryKey: true, NotNull: true},
 		{Name: "job_id", FieldName: "JobId", PhysicalType: "varchar", Size: &size64, NotNull: true, UniqueIndex: true},
 		{Name: "status", FieldName: "Status", PhysicalType: "varchar", Size: &size32, Indexed: true},
 		{Name: "lease_owner", FieldName: "LeaseOwner", PhysicalType: "varchar", Size: &size128, Indexed: true},
@@ -38,7 +40,22 @@ func taskJobExecutionColumns() []ColumnSpec {
 		{Name: "finished_at", FieldName: "FinishedAt", PhysicalType: "datetime", Indexed: true},
 		{Name: "created_at", FieldName: "CreatedAt", PhysicalType: "datetime", Indexed: true},
 		{Name: "updated_at", FieldName: "UpdatedAt", PhysicalType: "datetime", Indexed: true},
+		{Name: "deleted_at", FieldName: "DeletedAt", PhysicalType: "datetime", Indexed: true},
+		{Name: "created_uid", FieldName: "CreatedUid", PhysicalType: "char", Size: &size20, Indexed: true},
+		{Name: "updated_uid", FieldName: "UpdatedUid", PhysicalType: "char", Size: &size20, Indexed: true},
+		{Name: "deleted_uid", FieldName: "DeletedUid", PhysicalType: "char", Size: &size20, Indexed: true},
 	}
+}
+
+// addColumnSpecForExistingTable drops PK/NOT NULL so SQLite/Postgres can add
+// BaseModel columns onto a populated Go-owned execution table.
+func addColumnSpecForExistingTable(col ColumnSpec) ColumnSpec {
+	if col.Name != "id" {
+		return col
+	}
+	col.PrimaryKey = false
+	col.NotNull = false
+	return col
 }
 
 var (
@@ -93,10 +110,11 @@ func ensureTaskJobExecutionTable(runtimeScope scope.Scope) error {
 	}
 	addedColumn := false
 	for _, col := range cols {
-		if db.Migrator().HasColumn(table, col.Name) {
+		if taskJobExecutionHasColumn(db.DB, table, col.Name) {
 			continue
 		}
-		inst, err := structForAddColumnFn(table, col, dialect)
+		addCol := addColumnSpecForExistingTable(col)
+		inst, err := structForAddColumnFn(table, addCol, dialect)
 		if err != nil {
 			return fmt.Errorf("build task_job_execution add column %s: %w", col.Name, err)
 		}
@@ -105,6 +123,11 @@ func ensureTaskJobExecutionTable(runtimeScope scope.Scope) error {
 			return fmt.Errorf("add task_job_execution column %s: %w", col.Name, err)
 		}
 		addedColumn = true
+	}
+	if taskJobExecutionHasColumn(db.DB, table, "id") {
+		if err := backfillTaskJobExecutionIDs(db.DB); err != nil {
+			return err
+		}
 	}
 	// Warm path: table already complete (all columns + required indexes). Skip repeated
 	// index reconcile on every module migrate — that held the install TX long enough
@@ -127,6 +150,35 @@ func ensureTaskJobExecutionTable(runtimeScope scope.Scope) error {
 	return ensureTaskJobExecutionIndexes(db.DB, table, cols, dialect)
 }
 
+type executionIDBackfillRow struct {
+	JobId string `gorm:"column:job_id"`
+	Id    string `gorm:"column:id"`
+}
+
+// backfillTaskJobExecutionIDs fills empty id values from a 20-char job_id, otherwise a new xid.
+func backfillTaskJobExecutionIDs(db *gorm.DB) error {
+	if db == nil {
+		return nil
+	}
+	var rows []executionIDBackfillRow
+	if err := db.Table("task_job_execution").Select("job_id", "id").Find(&rows).Error; err != nil {
+		return fmt.Errorf("list task_job_execution ids: %w", err)
+	}
+	for _, row := range rows {
+		if strings.TrimSpace(row.Id) != "" {
+			continue
+		}
+		id := strings.TrimSpace(row.JobId)
+		if len(id) != 20 {
+			id = xid.New().String()
+		}
+		if err := db.Table("task_job_execution").Where("job_id = ?", row.JobId).Update("id", id).Error; err != nil {
+			return fmt.Errorf("backfill task_job_execution id for %s: %w", row.JobId, err)
+		}
+	}
+	return nil
+}
+
 func ensureTaskJobExecutionIndexes(db *gorm.DB, table string, cols []ColumnSpec, dialect string) error {
 	for _, col := range cols {
 		if !columnNeedsIndex(col) {
@@ -137,6 +189,24 @@ func ensureTaskJobExecutionIndexes(db *gorm.DB, table string, cols []ColumnSpec,
 		}
 	}
 	return nil
+}
+
+// taskJobExecutionHasColumn uses ColumnTypes so SQLite does not treat the implicit
+// rowid alias as a real id column.
+func taskJobExecutionHasColumn(db *gorm.DB, table, column string) bool {
+	if db == nil {
+		return false
+	}
+	types, err := db.Migrator().ColumnTypes(table)
+	if err != nil {
+		return db.Migrator().HasColumn(table, column)
+	}
+	for _, ct := range types {
+		if strings.EqualFold(strings.TrimSpace(ct.Name()), column) {
+			return true
+		}
+	}
+	return false
 }
 
 // taskJobExecutionUniqueJobIDReady reports whether path-1 UNIQUE on job_id is present.

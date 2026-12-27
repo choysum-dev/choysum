@@ -40,9 +40,10 @@ export function parseCronField(input: string, min: number, max: number): Record<
       continue;
     }
     if (part.includes('-')) {
-      const [a, b] = part.split('-', 2);
-      const start = Number(a);
-      const end = Number(b);
+      const bounds = part.split('-');
+      if (bounds.length !== 2) return null;
+      const start = Number(bounds[0]);
+      const end = Number(bounds[1]);
       if (!Number.isInteger(start) || !Number.isInteger(end)) return null;
       if (start < min || end > max || start > end) return null;
       for (let i = start; i <= end; i += 1) set[i] = true;
@@ -174,6 +175,20 @@ export function computeNextRunAt(schedule: { CronExpr?: string; Timezone?: strin
     return new Date(nextLocal.getTime() - offsetMinutes * 60000);
   }
   return nextCronTime(base, fields);
+}
+
+/**
+ * Asserts a five-field cron expression and returns the trimmed value.
+ */
+export function assertCronExpr(value?: string): string {
+  const expr = (value ?? '').trim();
+  if (!expr) {
+    throw new Error(_t('cron expression is required', { scope: 'service/models/_cron' }));
+  }
+  if (!parseCronExpr(expr)) {
+    throw new Error(_t('invalid cron expression: %s', { scope: 'service/models/_cron' }, expr));
+  }
+  return expr;
 }
 
 /**

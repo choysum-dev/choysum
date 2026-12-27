@@ -139,8 +139,8 @@ For application `X`, list:
 | --- | --- | --- |
 | Independent collection | Settings → `{app}` **or** a top-level app menu (one place only) | Collection + record routes; List + Form; create route when Create is a product verb |
 | Nested only | None | Parent Form hosts an O2M/M2M dialog Form. Exemplars: `PartnerContact`, `SandboxLine`, `BankAccount` |
-| No dedicated UI | None | Join/chip, raw tables, worker/ledger rows, RPC-only or parent-widget models. Exemplars: `SandboxRecordTag`, `auth.RoleInheritance`, document/task internals, meta raw |
-| No web entry | None | Module has no `entryPoints.web` (for example `task`, `document`). Host-injected catalogs do not create a Settings folder for that application. |
+| No dedicated UI | None | Join/chip, raw tables, worker/ledger rows, RPC-only or parent-widget models. Exemplars: `SandboxRecordTag`, `auth.RoleInheritance`, `task.JobExecution`, document internals, meta raw |
+| No web entry | None | Module has no `entryPoints.web` (for example `document`). Host-injected catalogs do not create a Settings folder for that application. |
 
 Same-application extenders usually omit copied parent List/Form pages and
 use XPath plus supporting nested views ([module-layout](./module-layout.md)).
@@ -168,6 +168,7 @@ Put here:
   (sandbox)
 - Admin technical browsers and ledgers when the application has **no**
   top-level business menu: `audit.RecordEvent`, message technical lists,
+  `task.Schedule` / `task.Job` / `task.DataTransferJob`,
   `meta.MetaModelData` (External IDs), `web.UserFilter`,
   `web.ExportTemplate`
 - `core`: Translations only (hosted by web)
@@ -218,8 +219,10 @@ Admin-only is not enough to move a primary work surface into Settings.
 
 When the host injects the model **and** the application has `entryPoints.web`,
 wire Settings entries and reuse web platform List/Form components. Do not
-hand-write parallel SFCs. Service-only applications such as `task` are
-exempt: another module does not host their catalogs.
+hand-write parallel SFCs. Other modules must not host another application's
+catalogs. A service-only application such as `document` is exempt until it
+declares `entryPoints.web`. `task` hosts its own Settings catalogs and job
+ledgers.
 
 | Model | Settings child | Routes |
 | --- | --- | --- |

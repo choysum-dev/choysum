@@ -259,9 +259,6 @@ func (m *modelMigrator) MigrateSchema() error {
 		}
 	}
 
-	if err := ensureTaskJobExecutionTable(m.runtimeScope); err != nil {
-		return err
-	}
 	if err := SaveSnapshots(m.runtimeScope.Session().DB, desired, m.models, m.module); err != nil {
 		return fmt.Errorf("save schema snapshots: %w", err)
 	}

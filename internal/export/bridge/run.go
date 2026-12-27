@@ -10,6 +10,7 @@ import (
 
 	"github.com/buke/quickjs-go"
 	"github.com/choysum-dev/choysum/internal/export/runner"
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	exportpkg "github.com/choysum-dev/choysum/pkg/export"
 	importpkg "github.com/choysum-dev/choysum/pkg/import"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
@@ -66,7 +67,8 @@ func performExportRun(ctx *quickjs.Context, jse *quickjsengine.QuickjsEngine, sc
 	if runtimeScope == nil {
 		return ctx.NewError(fmt.Errorf("export.run: scope unavailable"))
 	}
-	report, err := runner.Run(execCtx, runtimeScope, spec)
+	runCtx := bindExportCaller(execCtx, jse, spec)
+	report, err := runner.Run(runCtx, runtimeScope, spec)
 	if err != nil {
 		return ctx.NewError(err)
 	}
@@ -79,6 +81,29 @@ func marshalExportReport(ctx *quickjs.Context, report any) *quickjs.Value {
 		return ctx.NewError(fmt.Errorf("marshal export report: %w", err))
 	}
 	return val
+}
+
+// bindExportCaller attaches an ORM caller when the JS execution context has none.
+// Task workers replay SpecSnapshot through $choysum.export.run; without this,
+// record export fails with "ORM caller is required".
+func bindExportCaller(execCtx context.Context, jse *quickjsengine.QuickjsEngine, spec exportpkg.Spec) context.Context {
+	if execCtx == nil {
+		execCtx = context.Background()
+	}
+	if _, ok := importcaller.CallerFromContext(execCtx); ok {
+		return execCtx
+	}
+	companyID := ""
+	if spec.Options.CompanyID != "" {
+		companyID = spec.Options.CompanyID
+	}
+	return importcaller.ContextWithCaller(execCtx, importcaller.BoundContextCaller{
+		Base: importcaller.AuthRPCContext(execCtx, companyID),
+		Inner: importcaller.EngineCaller{
+			Engine:       jse,
+			MergeContext: importcaller.MergeExportContext,
+		},
+	})
 }
 
 func resolveExportScope(scopeProvider jsengine.ScopeProvider, execCtx context.Context) scope.Scope {

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { isIanaTimezone, parseTimezoneOffsetMinutes } from '@/core/service/utils/datetime';
-import { parseCronField, parseCronExpr, nextCronTime, computeNextRunAt, assertTimezone, applyNextRunPreview } from '@/task/service/models/_cron';
+import { parseCronField, parseCronExpr, nextCronTime, computeNextRunAt, assertTimezone, assertCronExpr, applyNextRunPreview } from '@/task/service/models/_cron';
 
 test('task._cron parseTimezoneOffsetMinutes parses UTC', () => {
   expect(parseTimezoneOffsetMinutes('UTC')).toBe(0);
@@ -80,6 +80,17 @@ test('task._cron parseCronField parses list', () => {
 test('task._cron parseCronField rejects out-of-range', () => {
   expect(parseCronField('99', 0, 5)).toBe(null);
   expect(parseCronField('60', 0, 59)).toBe(null);
+});
+
+test('task._cron parseCronField rejects extra range components', () => {
+  expect(parseCronField('1-2-3', 0, 5)).toBe(null);
+  expect(parseCronExpr('1-2-3 * * * *')).toBe(null);
+});
+
+test('task._cron assertCronExpr requires a non-empty expression', () => {
+  expect(() => assertCronExpr('')).toThrow('cron expression is required');
+  expect(() => assertCronExpr('   ')).toThrow('cron expression is required');
+  expect(assertCronExpr(' 0 0 * * * ')).toBe('0 0 * * *');
 });
 
 test('task._cron parseCronExpr parses valid expression', () => {

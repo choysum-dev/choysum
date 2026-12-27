@@ -27,6 +27,8 @@ func TestAuthorizeUnaryDeniesWorkerOnlyMethods(t *testing.T) {
 	for _, fullMethod := range []string{
 		"/document.AttachmentContent/RunGarbageCollection",
 		"/auth.Session/CleanExpiredSessions",
+		"/task.DataTransferJob/ExecuteImport",
+		"/task.DataTransferJob/ExecuteExport",
 	} {
 		_, err := svc.guard().authorizeUnary(ctx, runtimeScope, map[string]interface{}{"req": map[string]any{"depth": 0}}, fullMethod)
 		if status.Code(err) != codes.PermissionDenied {
@@ -74,6 +76,13 @@ func TestAuthorizeExecuteJobMethodSystemWorkerAndUserDeny(t *testing.T) {
 	userCtx := executeJobTokenContextForApp("document", userReq)
 	if _, err := svc.guard().authorizeExecuteJobMethod(userCtx, runtimeScope, map[string]interface{}{"req": map[string]any{"depth": 0}}, userReq); status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("user worker-only = %v", err)
+	}
+
+	userImport := &executeJobRequest{JobId: "job-import", FullMethod: "task.DataTransferJob/ExecuteImport", SchedulerUserId: "admin", TriggeredByUserId: "admin"}
+	userImportCtx := executeJobTokenContextForApp("task", userImport)
+	taskSvc := &ApplicationService{name: "task", runtimeScope: runtimeScope, jsExecutor: svc.jsExecutor, hasGrpcMethod: svc.hasGrpcMethod}
+	if _, err := taskSvc.guard().authorizeExecuteJobMethod(userImportCtx, runtimeScope, map[string]interface{}{"req": map[string]any{"depth": 0}}, userImport); err != nil {
+		t.Fatalf("user-enqueued data transfer execute should be allowed: %v", err)
 	}
 
 	bizReq := &executeJobRequest{JobId: "job-biz", FullMethod: "document.Attachment/Browse", SchedulerUserId: systemID, TriggeredByUserId: systemID}

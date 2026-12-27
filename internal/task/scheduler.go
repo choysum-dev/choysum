@@ -19,6 +19,8 @@ import (
 	"gorm.io/gorm"
 )
 
+var sanitizeSchedulePayloadFn = SanitizePayloadWithMaxBytes
+
 type Scheduler struct {
 	runtimeScope scope.Scope
 	runtimeOpts  runtimeOptions
@@ -171,14 +173,37 @@ func (s *Scheduler) processSchedule(db *gorm.DB, sch *Schedule, now time.Time) {
 
 		payload := map[string]any{}
 		if len(sch.PayloadTemplate) > 0 {
-			_ = json.Unmarshal(sch.PayloadTemplate, &payload)
+			if err := json.Unmarshal(sch.PayloadTemplate, &payload); err != nil {
+				if s.runtimeScope != nil && s.runtimeScope.Logger() != nil {
+					s.runtimeScope.Logger().Warn("task schedule payload template is not an object", "error", err, "schedule_id", sch.Id)
+				}
+				return
+			}
+		}
+		sanitized, err := sanitizeSchedulePayloadFn(s.resolvedRuntimeOptions().sanitizePayloadMaxBytes, payload)
+		if err != nil {
+			if s.runtimeScope != nil && s.runtimeScope.Logger() != nil {
+				s.runtimeScope.Logger().Warn("task schedule payload sanitize failed", "error", err, "schedule_id", sch.Id)
+			}
+			return
+		}
+		payloadMap := map[string]any{}
+		if sanitized.Value != nil {
+			if asMap, ok := sanitized.Value.(map[string]any); ok {
+				payloadMap = asMap
+			} else {
+				if s.runtimeScope != nil && s.runtimeScope.Logger() != nil {
+					s.runtimeScope.Logger().Warn("task schedule sanitized payload is not an object", "schedule_id", sch.Id)
+				}
+				return
+			}
 		}
 
 		job := taskcontract.QueueJob{
 			ID:                xid.New().String(),
 			TargetApp:         sch.TargetApp,
 			FullMethod:        sch.FullMethod,
-			PayloadJSON:       mustJSON(payload),
+			PayloadJSON:       mustJSON(payloadMap),
 			SchedulerUserID:   sch.SchedulerUserId,
 			TriggeredByUserID: sch.TriggeredByUserId,
 			Status:            taskcontract.JobStatusQueued,

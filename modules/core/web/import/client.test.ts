@@ -142,7 +142,7 @@ test('core/web import client: calls previewImport and runImport with atomic poli
 
 test('core/web import client: calls runImportAsync with async request wrapper', async () => {
   const { client, runAsync } = installClient();
-  runAsync.resolve({ dataTransferJobId: 'ij-1', taskJobId: 'tj-1' });
+  runAsync.resolve({ dataTransferJobId: 'ij-1', jobId: 'tj-1' });
   const input = { targetModel: 'base.Country', sourceRef: 'src-async' };
   const resp = await client.runImportAsync(input);
   expect(resp.dataTransferJobId).toBe('ij-1');

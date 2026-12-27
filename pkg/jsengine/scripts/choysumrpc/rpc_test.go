@@ -118,3 +118,52 @@ func TestRPCClearsReqServiceStateOnError(t *testing.T) {
 		t.Fatal("error path left __choysumServiceState on context.req or dropped request metadata")
 	}
 }
+
+func TestRPCRestoresOuterRequestAfterNestedCall(t *testing.T) {
+	engine := loadRPCEngine(t, `
+		globalThis.pool = {
+			get: (name) => name === 'demo.Svc' ? globalThis.DemoSvc : undefined
+		};
+		globalThis.DemoSvc = {
+			Inner: function() {
+				return { marker: $choysum.request.context.ctx.marker };
+			},
+			Outer: async function() {
+				const before = $choysum.request.context.ctx.marker;
+				const nested = await $choysum.__rpc__({
+					id: 'nested',
+					service: 'demo.Svc.Inner',
+					args: [],
+					context: { ctx: { marker: 'inner' } }
+				});
+				return {
+					before,
+					nested: nested && nested.result ? nested.result.marker : null,
+					after: $choysum.request && $choysum.request.context && $choysum.request.context.ctx
+						? $choysum.request.context.ctx.marker
+						: null
+				};
+			}
+		};
+	`)
+
+	resp, err := engine.Execute(context.Background(), &jsengine.JsRequest{
+		Id:      "rpc-nested",
+		Service: "demo.Svc.Outer",
+		Context: map[string]interface{}{
+			"ctx": map[string]interface{}{
+				"marker": "outer",
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	result, ok := resp.Result.(map[string]interface{})
+	if !ok {
+		t.Fatalf("result = %#v", resp.Result)
+	}
+	if result["before"] != "outer" || result["nested"] != "inner" || result["after"] != "outer" {
+		t.Fatalf("nested rpc clobbered outer request: %#v", result)
+	}
+}

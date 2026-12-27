@@ -52,11 +52,11 @@ Examples mirror `choysum.depends` as declared in each module’s `package.json`
 | --- | --- | --- | --- |
 | `partner` | `partner` | `core`, `base`, `auth`, `document`, `message` | yes (`entryPoints.web`) |
 | `partner_bank` | `partner` (same app; IMD extend) | `partner`, `base`, `auth` | yes |
-| `task` | `task` | `core` | no (service-only) |
+| `task` | `task` | `core` | yes (`entryPoints.web`; Settings ledgers) |
 
 ## Directory trees
 
-### Service-only (e.g. `task`)
+### Service-only (e.g. `document`)
 
 ```text
 modules/<name>/

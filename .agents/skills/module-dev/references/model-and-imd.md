@@ -45,6 +45,7 @@ keep at most one narrow bridge helper file when needed.
 | Same-app FK (hydrate row) | `ManyToOne` → typed target; property often `XxxId: Target` | Match family exemplars (`partner`, `auth.UserRole`) |
 | Cross-app FK (id only) | `ManyToOneId` + `relation.targetModel: 'app.Model'` | Do not value-import the foreign class for typing the wire row |
 | Collection on the inverse | `OneToMany` + `inverseField` matching the child FK property | Keep `inverseField` in sync when renaming the child FK |
+| Unequal-lifetime 1:1 | Unique nullable `ManyToOne` on the row that must survive | The platform has no OneToOne. Put the FK on the long-lived ledger. Exemplar: `task.DataTransferJob.JobId` → `task.Job` (`unique`, `onDelete: 'SET NULL'`). Skip a reverse `OneToMany` on the short-lived parent. |
 | Explicit N:N | `ManyToMany` + `joinModel` / `joinField` / `inverseJoinField` | Join model owns the two FKs; softDelete on the join is a product choice |
 | Id-list editor / projection | `ManyToManyIds` | Document when it is a **projection** (hydrated) vs a true association |
 
@@ -60,6 +61,11 @@ keep at most one narrow bridge helper file when needed.
   evaluated (parent→child vs child→parent).
 - **`onDelete`**: use `CASCADE` only when the child row must not outlive the
   parent (e.g. session/token under user); otherwise leave the platform default.
+  Use `SET NULL` when a surviving ledger must keep progress and report after
+  the other side is deleted by retention.
+- **Unequal-lifetime 1:1**: put the unique nullable FK on the surviving row.
+  Parent GC or retention then clears the link and leaves the ledger. A reverse
+  `OneToMany` on the short-lived parent is unnecessary for naming the 1:1.
 - **Exclusive scopes** (authz rules): when several optional FKs are mutually
   exclusive, encode the XOR in `checkConstraint` (and validate in code), not
   only in Form UX.
@@ -144,7 +150,8 @@ for FieldsGet and other surfaces; the Form hides the repeated icons
 When reviewing fields, report:
 
 - Relation issues: wrong target, wrong cardinality, broken inverse/join,
-  missing XOR / `onDelete`, projection mistaken for storage.
+  missing XOR / `onDelete`, projection mistaken for storage, or a reverse
+  collection added only to fake OneToOne on an unequal-lifetime 1:1.
 - Naming issues: overloaded `*Id`, duty unclear from the name, property ≠
   label, enum stored as free text.
 - Help issues: missing invariant, tautology, outdated claim, RPC/API wording,

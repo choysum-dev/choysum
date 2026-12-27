@@ -18,14 +18,28 @@ import (
 
 // workerOnlyFullMethods are TaskWorker routing keys that are invoked in-process
 // via the JS pool without requiring a public gRPC methodDescriptor.
-// Extensible for later hardcuts (FanOut / Execute* / CleanExpired*).
 var workerOnlyFullMethods = map[string]struct{}{
+	"document.AttachmentContent/RunGarbageCollection": {},
+	"auth.Session/CleanExpiredSessions":               {},
+	"task.DataTransferJob/ExecuteImport":              {},
+	"task.DataTransferJob/ExecuteExport":              {},
+}
+
+// systemSchedulerOnlyWorkerMethods may run only when the queued job was
+// scheduled by the system principal (GC / session expiry). User-enqueued
+// data-transfer Execute* jobs stay off this list.
+var systemSchedulerOnlyWorkerMethods = map[string]struct{}{
 	"document.AttachmentContent/RunGarbageCollection": {},
 	"auth.Session/CleanExpiredSessions":               {},
 }
 
 func isWorkerOnlyFullMethod(fullMethod string) bool {
 	_, ok := workerOnlyFullMethods[strings.TrimPrefix(strings.TrimSpace(fullMethod), "/")]
+	return ok
+}
+
+func isSystemSchedulerOnlyWorkerMethod(fullMethod string) bool {
+	_, ok := systemSchedulerOnlyWorkerMethods[strings.TrimPrefix(strings.TrimSpace(fullMethod), "/")]
 	return ok
 }
 
@@ -38,7 +52,12 @@ func workerJsServicePath(fullMethod string) (string, error) {
 	return strings.ReplaceAll(fullMethod, "/", "."), nil
 }
 
-func workerPayloadArgs(fullMethod string, payload map[string]interface{}) []interface{} {
+func workerPayloadArgs(fullMethod string, payload map[string]interface{}, jobID string) []interface{} {
+	switch strings.TrimSpace(fullMethod) {
+	case "task.DataTransferJob/ExecuteImport", "task.DataTransferJob/ExecuteExport":
+		// Execute* looks up the ledger by the queued Job id, not payload keys.
+		return []interface{}{strings.TrimSpace(jobID)}
+	}
 	if len(payload) == 0 {
 		return nil
 	}
@@ -90,7 +109,7 @@ func (r invocationRuntime) invokeWorkerOnlyFullMethod(
 		Service: servicePath,
 		Context: jsCtx,
 		Routing: routing,
-		Args:    workerPayloadArgs(req.FullMethod, req.Payload),
+		Args:    workerPayloadArgs(req.FullMethod, req.Payload, req.JobId),
 	}
 	jsResponse, err := r.jsExecutor.Execute(execCtx, jsRequest)
 	if err != nil {

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"strings"
 
+	importcaller "github.com/choysum-dev/choysum/internal/import/caller"
 	importproto "github.com/choysum-dev/choysum/internal/import/proto"
 	"github.com/choysum-dev/choysum/internal/import/proto/importpb"
 	"github.com/choysum-dev/choysum/pkg/auth"
@@ -26,17 +27,17 @@ var (
 )
 
 type enqueueDataTransferJobInput struct {
-	TargetModel  string         `json:"targetModel"`
-	SourceRef    string         `json:"sourceRef"`
-	CompanyID    string         `json:"companyId,omitempty"`
-	Policy       string         `json:"policy"`
-	Profile      string         `json:"profile"`
-	SpecSnapshot map[string]any `json:"specSnapshot"`
+	TargetModel  string         `json:"TargetModel"`
+	SourceRef    string         `json:"SourceRef"`
+	CompanyID    string         `json:"CompanyId,omitempty"`
+	Policy       string         `json:"Policy"`
+	Profile      string         `json:"Profile"`
+	SpecSnapshot map[string]any `json:"SpecSnapshot"`
 }
 
 type enqueueDataTransferJobResult struct {
 	DataTransferJobID string `json:"dataTransferJobId"`
-	TaskJobID         string `json:"taskJobId"`
+	JobID             string `json:"jobId"`
 }
 
 func runImportAsync(
@@ -84,8 +85,6 @@ func runImportAsync(
 		return nil, status.Errorf(codes.Internal, "decode spec snapshot: %v", err)
 	}
 
-	userID := schedulerUserID(ctx)
-
 	enqueueInput := enqueueDataTransferJobInput{
 		TargetModel:  spec.Model,
 		SourceRef:    strings.TrimSpace(spec.Source.DocumentRef),
@@ -94,7 +93,7 @@ func runImportAsync(
 		Profile:      string(spec.Profile),
 		SpecSnapshot: specSnapshot,
 	}
-	result, err := enqueueDataTransferJob(scope.ContextWithScope(ctx, deps.RuntimeScope), deps, enqueueInput, userID)
+	result, err := enqueueDataTransferJob(scope.ContextWithScope(ctx, deps.RuntimeScope), deps, enqueueInput)
 	if err != nil {
 		return nil, err
 	}
@@ -110,19 +109,17 @@ func runImportAsync(
 	}
 	return &importpb.ImportRunAsyncResponse{
 		DataTransferJobId: result.DataTransferJobID,
-		TaskJobId:         result.TaskJobID,
+		JobId:             result.JobID,
 		Report:            importproto.ReportToProto(emptyReport),
 	}, nil
 }
 
-func enqueueDataTransferJob(ctx context.Context, deps Deps, input enqueueDataTransferJobInput, userID string) (enqueueDataTransferJobResult, error) {
+func enqueueDataTransferJob(ctx context.Context, deps Deps, input enqueueDataTransferJobInput) (enqueueDataTransferJobResult, error) {
 	resp, err := deps.JSExecutor.Execute(ctx, &jsengine.JsRequest{
 		Id:      "import-run-async",
 		Service: enqueueDataTransferJobService,
 		Args:    []any{input},
-		Context: map[string]any{
-			"userId": userID,
-		},
+		Context: importcaller.AuthRPCContext(ctx, input.CompanyID),
 	})
 	if err != nil {
 		return enqueueDataTransferJobResult{}, status.Errorf(codes.Internal, "enqueue data transfer job: %v", err)
@@ -138,7 +135,7 @@ func enqueueDataTransferJob(ctx context.Context, deps Deps, input enqueueDataTra
 	if err := json.Unmarshal(raw, &result); err != nil {
 		return enqueueDataTransferJobResult{}, status.Errorf(codes.Internal, "decode enqueue result: %v", err)
 	}
-	if strings.TrimSpace(result.DataTransferJobID) == "" || strings.TrimSpace(result.TaskJobID) == "" {
+	if strings.TrimSpace(result.DataTransferJobID) == "" || strings.TrimSpace(result.JobID) == "" {
 		return enqueueDataTransferJobResult{}, status.Error(codes.Internal, "enqueue data transfer job returned incomplete ids")
 	}
 	return result, nil

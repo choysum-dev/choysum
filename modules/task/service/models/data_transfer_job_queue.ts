@@ -6,13 +6,37 @@ import Job from './job';
 
 export type DataTransferJobQueueStatus = {
   dataTransferJobId: string;
-  taskJobId: string;
+  jobId: string;
   queueStatus: string;
   progressDone: number;
   progressTotal: number;
   reportJson?: Record<string, unknown>;
   reportRef?: string;
 };
+
+function relationRecordId(value: unknown): string {
+  if (value && typeof value === 'object' && !Array.isArray(value) && 'Id' in (value as Record<string, unknown>)) {
+    return String((value as { Id?: unknown }).Id ?? '').trim();
+  }
+  return String(value ?? '').trim();
+}
+
+function queueStatusPayload(
+  dataTransferJobId: string,
+  jobId: string,
+  queueStatus: string,
+  row: { ProgressDone?: unknown; ProgressTotal?: unknown; ReportJson?: unknown; ReportRef?: unknown },
+): DataTransferJobQueueStatus {
+  return {
+    dataTransferJobId,
+    jobId,
+    queueStatus,
+    progressDone: Number(row.ProgressDone ?? 0),
+    progressTotal: Number(row.ProgressTotal ?? 0),
+    reportJson: (row.ReportJson as Record<string, unknown>) || undefined,
+    reportRef: String(row.ReportRef || '').trim() || undefined,
+  };
+}
 
 /** Joins lean DataTransferJob domain fields with task.Job queue status. */
 export async function getQueueStatus(dataTransferJobId: string): Promise<DataTransferJobQueueStatus> {
@@ -22,7 +46,7 @@ export async function getQueueStatus(dataTransferJobId: string): Promise<DataTra
   }
   const row = await DataTransferJob.Browse(id, [
     'Id',
-    'TaskJobId',
+    'JobId',
     'ProgressDone',
     'ProgressTotal',
     'ReportJson',
@@ -31,18 +55,13 @@ export async function getQueueStatus(dataTransferJobId: string): Promise<DataTra
   if (!row) {
     throw new Error(`data transfer job ${id} not found`);
   }
-  const taskJobId = String(row.TaskJobId || '').trim();
-  if (!taskJobId) {
-    throw new Error('data transfer job is missing task job link');
+  const jobId = relationRecordId(row.JobId);
+  if (!jobId) {
+    return queueStatusPayload(id, '', '', row as any);
   }
-  const taskJob = await Job.GetJob(taskJobId, ['Id', 'Status']);
-  return {
-    dataTransferJobId: id,
-    taskJobId,
-    queueStatus: String(taskJob?.Status || ''),
-    progressDone: Number(row.ProgressDone ?? 0),
-    progressTotal: Number(row.ProgressTotal ?? 0),
-    reportJson: (row.ReportJson as Record<string, unknown>) || undefined,
-    reportRef: String(row.ReportRef || '').trim() || undefined,
-  };
+  const taskJob = await Job.GetJob(jobId, ['Id', 'Status']);
+  if (!taskJob) {
+    return queueStatusPayload(id, jobId, '', row as any);
+  }
+  return queueStatusPayload(id, jobId, String(taskJob?.Status || ''), row as any);
 }

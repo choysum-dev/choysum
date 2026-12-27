@@ -834,7 +834,7 @@ func (x *ExportRunAsyncRequest) GetRun() *ExportRunRequest {
 type ExportRunAsyncResponse struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	DataTransferJobId string                 `protobuf:"bytes,1,opt,name=data_transfer_job_id,json=dataTransferJobId,proto3" json:"data_transfer_job_id,omitempty"`
-	TaskJobId         string                 `protobuf:"bytes,2,opt,name=task_job_id,json=taskJobId,proto3" json:"task_job_id,omitempty"`
+	JobId             string                 `protobuf:"bytes,2,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"`
 	Report            *ExportReport          `protobuf:"bytes,3,opt,name=report,proto3" json:"report,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
@@ -877,9 +877,9 @@ func (x *ExportRunAsyncResponse) GetDataTransferJobId() string {
 	return ""
 }
 
-func (x *ExportRunAsyncResponse) GetTaskJobId() string {
+func (x *ExportRunAsyncResponse) GetJobId() string {
 	if x != nil {
-		return x.TaskJobId
+		return x.JobId
 	}
 	return ""
 }
@@ -953,10 +953,10 @@ const file_export_proto_rawDesc = "" +
 	"\bcsv_data\x18\x02 \x01(\fR\acsvData\x12\x17\n" +
 	"\apo_data\x18\x03 \x01(\fR\x06poData\"C\n" +
 	"\x15ExportRunAsyncRequest\x12*\n" +
-	"\x03run\x18\x01 \x01(\v2\x18.export.ExportRunRequestR\x03run\"\x97\x01\n" +
+	"\x03run\x18\x01 \x01(\v2\x18.export.ExportRunRequestR\x03run\"\x8e\x01\n" +
 	"\x16ExportRunAsyncResponse\x12/\n" +
-	"\x14data_transfer_job_id\x18\x01 \x01(\tR\x11dataTransferJobId\x12\x1e\n" +
-	"\vtask_job_id\x18\x02 \x01(\tR\ttaskJobId\x12,\n" +
+	"\x14data_transfer_job_id\x18\x01 \x01(\tR\x11dataTransferJobId\x12\x15\n" +
+	"\x06job_id\x18\x02 \x01(\tR\x05jobId\x12,\n" +
 	"\x06report\x18\x03 \x01(\v2\x14.export.ExportReportR\x06report*Y\n" +
 	"\n" +
 	"ExportMode\x12\x1b\n" +

@@ -415,6 +415,9 @@ func TestEnsureTaskJobExecution_Path1(t *testing.T) {
 	if !runtimeScope.Session().Migrator().HasColumn("task_job_execution", "job_id") {
 		t.Fatal("expected job_id")
 	}
+	if !runtimeScope.Session().Migrator().HasColumn("task_job_execution", "id") {
+		t.Fatal("expected id")
+	}
 	var uniqueJobId int
 	if err := runtimeScope.Session().Raw(
 		`SELECT count(*) FROM sqlite_master WHERE type='index' AND tbl_name='task_job_execution' AND sql LIKE '%UNIQUE%' AND sql LIKE '%job_id%'`,

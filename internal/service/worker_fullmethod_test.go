@@ -22,6 +22,18 @@ func TestIsWorkerOnlyFullMethod(t *testing.T) {
 	if !isWorkerOnlyFullMethod("auth.Session/CleanExpiredSessions") {
 		t.Fatal("expected session expire routing key")
 	}
+	if !isWorkerOnlyFullMethod("task.DataTransferJob/ExecuteImport") {
+		t.Fatal("expected data transfer import routing key")
+	}
+	if !isWorkerOnlyFullMethod("task.DataTransferJob/ExecuteExport") {
+		t.Fatal("expected data transfer export routing key")
+	}
+	if isSystemSchedulerOnlyWorkerMethod("task.DataTransferJob/ExecuteImport") {
+		t.Fatal("user-enqueued data transfer must not require the system scheduler")
+	}
+	if !isSystemSchedulerOnlyWorkerMethod("auth.Session/CleanExpiredSessions") {
+		t.Fatal("session expiry remains system-scheduler only")
+	}
 	if isWorkerOnlyFullMethod("document.AttachmentContent/PrepareUpload") {
 		t.Fatal("interactive method must not be worker-only")
 	}
@@ -45,17 +57,17 @@ func TestWorkerJsServicePath(t *testing.T) {
 func TestWorkerPayloadArgs(t *testing.T) {
 	t.Parallel()
 	gc := "document.AttachmentContent/RunGarbageCollection"
-	if args := workerPayloadArgs(gc, nil); args != nil {
+	if args := workerPayloadArgs(gc, nil, ""); args != nil {
 		t.Fatalf("nil payload: %#v", args)
 	}
-	if args := workerPayloadArgs(gc, map[string]interface{}{"nowISO": "2020-01-01T00:00:00Z"}); len(args) != 1 || args[0] != "2020-01-01T00:00:00Z" {
+	if args := workerPayloadArgs(gc, map[string]interface{}{"nowISO": "2020-01-01T00:00:00Z"}, ""); len(args) != 1 || args[0] != "2020-01-01T00:00:00Z" {
 		t.Fatalf("nowISO: %#v", args)
 	}
-	if args := workerPayloadArgs(gc, map[string]interface{}{"NowISO": "2020-01-02T00:00:00Z"}); len(args) != 1 || args[0] != "2020-01-02T00:00:00Z" {
+	if args := workerPayloadArgs(gc, map[string]interface{}{"NowISO": "2020-01-02T00:00:00Z"}, ""); len(args) != 1 || args[0] != "2020-01-02T00:00:00Z" {
 		t.Fatalf("NowISO: %#v", args)
 	}
 	payload := map[string]interface{}{"nowISO": 42, "other": "x"}
-	mapArgs := workerPayloadArgs(gc, payload)
+	mapArgs := workerPayloadArgs(gc, payload, "")
 	if len(mapArgs) != 1 {
 		t.Fatalf("non-string nowISO: %#v", mapArgs)
 	}
@@ -63,12 +75,20 @@ func TestWorkerPayloadArgs(t *testing.T) {
 		t.Fatalf("expected map payload, got %#v", mapArgs[0])
 	}
 	// Non-GC worker methods must keep the full payload map even with nowISO.
-	other := workerPayloadArgs("document.AttachmentContent/Other", map[string]interface{}{"nowISO": "2020-01-01T00:00:00Z"})
+	other := workerPayloadArgs("document.AttachmentContent/Other", map[string]interface{}{"nowISO": "2020-01-01T00:00:00Z"}, "")
 	if len(other) != 1 {
 		t.Fatalf("non-GC args: %#v", other)
 	}
 	if m, ok := other[0].(map[string]interface{}); !ok || m["nowISO"] != "2020-01-01T00:00:00Z" {
 		t.Fatalf("non-GC expected map payload, got %#v", other[0])
+	}
+	importArgs := workerPayloadArgs("task.DataTransferJob/ExecuteImport", map[string]interface{}{"dataTransferJobId": "dt-1"}, "job-1")
+	if len(importArgs) != 1 || importArgs[0] != "job-1" {
+		t.Fatalf("import jobId: %#v", importArgs)
+	}
+	exportArgs := workerPayloadArgs("task.DataTransferJob/ExecuteExport", nil, " job-2 ")
+	if len(exportArgs) != 1 || exportArgs[0] != "job-2" {
+		t.Fatalf("export jobId: %#v", exportArgs)
 	}
 }
 

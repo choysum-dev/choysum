@@ -146,6 +146,7 @@ func (s taskExecutionStore) tryStart(ctx context.Context, req *executeJobRequest
 	payloadJSON, _ := json.Marshal(payloadSan.Value)
 
 	rec := task.Execution{
+		Id:                xid.New().String(),
 		JobId:             req.JobId,
 		Status:            "running",
 		LeaseOwner:        leaseOwner,
