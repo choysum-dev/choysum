@@ -27,8 +27,6 @@ import {
 } from '@/core/service/orm/model/field_tracking';
 import { isInstallModeContext } from '@/core/service/api/authz';
 
-const ERROR_SCOPE = 'service/models/record_event';
-
 /** RecordEvent.Type closed set. */
 export const RECORD_EVENT_TYPES = ['create', 'update', 'unlink', 'action'] as const;
 export type RecordEventTypeLiteral = (typeof RECORD_EVENT_TYPES)[number];
@@ -73,7 +71,7 @@ function assertNoTrustedIdentityKeys(req: object): void {
     if (Object.prototype.hasOwnProperty.call(req, key)) {
       throw newAuditError({
         code: AuditErrCode.INVALID_ARGUMENT,
-        message: _t('Append must not supply %s', { scope: ERROR_SCOPE }, key),
+        message: _t('Append must not supply %s', { scope: 'service/models/record_event' }, key),
       });
     }
   }
@@ -90,7 +88,7 @@ function asJsonObject(value: unknown): Record<string, unknown> | null {
     throw newAuditError({
       code: AuditErrCode.INVALID_ARGUMENT,
       message: _t('RecordEvent OldValue/NewValue must be a JSON object envelope or null', {
-        scope: ERROR_SCOPE,
+        scope: 'service/models/record_event',
       }),
     });
   }
@@ -100,7 +98,7 @@ function asJsonObject(value: unknown): Record<string, unknown> | null {
 function appendOnly(verb: string): never {
   throw newAuditError({
     code: AuditErrCode.APPEND_ONLY,
-    message: _t('RecordEvent does not support %s', { scope: ERROR_SCOPE }, verb),
+    message: _t('RecordEvent does not support %s', { scope: 'service/models/record_event' }, verb),
   });
 }
 
@@ -117,13 +115,13 @@ export function assertRecordEventType(payload: {
   if (!type) {
     throw newAuditError({
       code: AuditErrCode.INVALID_TYPE,
-      message: _t('RecordEvent.Type is required', { scope: ERROR_SCOPE }),
+      message: _t('RecordEvent.Type is required', { scope: 'service/models/record_event' }),
     });
   }
   if (!(RECORD_EVENT_TYPES as readonly string[]).includes(type)) {
     throw newAuditError({
       code: AuditErrCode.INVALID_TYPE,
-      message: _t('RecordEvent.Type must be create|update|unlink|action, got %s', { scope: ERROR_SCOPE }, type),
+      message: _t('RecordEvent.Type must be create|update|unlink|action, got %s', { scope: 'service/models/record_event' }, type),
     });
   }
   const fieldName = optionalTextOrNull(payload.FieldName);
@@ -131,39 +129,39 @@ export function assertRecordEventType(payload: {
   if (action && action.length > 64) {
     throw newAuditError({
       code: AuditErrCode.INVALID_TYPE,
-      message: _t('RecordEvent.Action must not exceed 64 characters', { scope: ERROR_SCOPE }),
+      message: _t('RecordEvent.Action must not exceed 64 characters', { scope: 'service/models/record_event' }),
     });
   }
   if (type === 'update') {
     if (!fieldName) {
       throw newAuditError({
         code: AuditErrCode.INVALID_TYPE,
-        message: _t('RecordEvent.FieldName is required when Type=update', { scope: ERROR_SCOPE }),
+        message: _t('RecordEvent.FieldName is required when Type=update', { scope: 'service/models/record_event' }),
       });
     }
     if (action) {
       throw newAuditError({
         code: AuditErrCode.INVALID_TYPE,
-        message: _t('RecordEvent.Action must be empty when Type=update', { scope: ERROR_SCOPE }),
+        message: _t('RecordEvent.Action must be empty when Type=update', { scope: 'service/models/record_event' }),
       });
     }
   } else if (type === 'action') {
     if (!action) {
       throw newAuditError({
         code: AuditErrCode.INVALID_TYPE,
-        message: _t('RecordEvent.Action is required when Type=action', { scope: ERROR_SCOPE }),
+        message: _t('RecordEvent.Action is required when Type=action', { scope: 'service/models/record_event' }),
       });
     }
     if (fieldName) {
       throw newAuditError({
         code: AuditErrCode.INVALID_TYPE,
-        message: _t('RecordEvent.FieldName must be empty when Type=action', { scope: ERROR_SCOPE }),
+        message: _t('RecordEvent.FieldName must be empty when Type=action', { scope: 'service/models/record_event' }),
       });
     }
   } else if (fieldName || action) {
     throw newAuditError({
       code: AuditErrCode.INVALID_TYPE,
-      message: _t('RecordEvent.FieldName and Action must be empty when Type=%s', { scope: ERROR_SCOPE }, type),
+      message: _t('RecordEvent.FieldName and Action must be empty when Type=%s', { scope: 'service/models/record_event' }, type),
     });
   }
   return type as RecordEventTypeLiteral;
@@ -266,7 +264,7 @@ const DEFAULT_APPEND_FIELDS = [
 })
 export default class RecordEvent extends PolymorphicRecordModel {
   protected static override polymorphicDeniedMessage(): string {
-    return _t('RecordEvent is not allowed for this record', { scope: ERROR_SCOPE });
+    return _t('RecordEvent is not allowed for this record', { scope: 'service/models/record_event' });
   }
 
   protected static override raisePolymorphicInvalidArgument(message: string): never {
@@ -449,7 +447,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
     if (!req || typeof req !== 'object') {
       throw newAuditError({
         code: AuditErrCode.INVALID_ARGUMENT,
-        message: _t('Append requires a payload', { scope: ERROR_SCOPE }),
+        message: _t('Append requires a payload', { scope: 'service/models/record_event' }),
       });
     }
     assertNoTrustedIdentityKeys(req);
@@ -476,7 +474,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
     if (!first) {
       throw newAuditError({
         code: AuditErrCode.INVALID_ARGUMENT,
-        message: _t('Append created no row', { scope: ERROR_SCOPE }),
+        message: _t('Append created no row', { scope: 'service/models/record_event' }),
       });
     }
     return first;
@@ -492,7 +490,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
     if (!req || typeof req !== 'object') {
       throw newAuditError({
         code: AuditErrCode.INVALID_ARGUMENT,
-        message: _t('AppendMany requires a payload', { scope: ERROR_SCOPE }),
+        message: _t('AppendMany requires a payload', { scope: 'service/models/record_event' }),
       });
     }
     assertNoTrustedIdentityKeys(req);
@@ -501,14 +499,14 @@ export default class RecordEvent extends PolymorphicRecordModel {
     if (!model || !resId) {
       throw newAuditError({
         code: AuditErrCode.INVALID_ARGUMENT,
-        message: _t('Append requires Model and ResId', { scope: ERROR_SCOPE }),
+        message: _t('Append requires Model and ResId', { scope: 'service/models/record_event' }),
       });
     }
     const events = Array.isArray(req.Events) ? req.Events : [];
     if (!events.length) {
       throw newAuditError({
         code: AuditErrCode.INVALID_ARGUMENT,
-        message: _t('AppendMany requires Events', { scope: ERROR_SCOPE }),
+        message: _t('AppendMany requires Events', { scope: 'service/models/record_event' }),
       });
     }
     for (const item of events) {
@@ -522,7 +520,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
       if (!isUnlinkAppendAfterDelete()) {
         throw newAuditError({
           code: AuditErrCode.INVALID_ARGUMENT,
-          message: _t('unlink AppendMany is reserved for delete tracking', { scope: ERROR_SCOPE }),
+          message: _t('unlink AppendMany is reserved for delete tracking', { scope: 'service/models/record_event' }),
         });
       }
     } else if (!isCreateAppendAfterCreate() && !isInstallModeContext()) {
@@ -600,7 +598,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
       if (!firstId) {
         throw newAuditError({
           code: AuditErrCode.INVALID_ARGUMENT,
-          message: _t('Append created row without Id', { scope: ERROR_SCOPE }),
+          message: _t('Append created row without Id', { scope: 'service/models/record_event' }),
         });
       }
       await publishRecordEventAppendedTip({
