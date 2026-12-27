@@ -811,6 +811,11 @@ msgctxt "service/models/folder"
 msgid "Folder parent would create a cycle"
 msgstr "文件夹上级会形成循环"
 
+#: service/models/folder.ts:98
+msgctxt "service/models/folder"
+msgid "Folder parent was not found"
+msgstr "找不到上级文件夹"
+
 #: service/models/folder.ts:138
 msgctxt "service/models/folder"
 msgid "Folder still contains child folders"

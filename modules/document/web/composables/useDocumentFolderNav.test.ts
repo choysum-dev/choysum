@@ -86,6 +86,7 @@ test('array folder query uses the first value', async () => {
 
 test('folder switch ignores a stale subtree from the previous key', async () => {
   let release: ((ids: string[]) => void) | undefined;
+  let startedA = false;
   const pending = new Promise<string[]>(resolve => {
     release = resolve;
   });
@@ -94,12 +95,17 @@ test('folder switch ignores a stale subtree from the previous key', async () => 
     {
       hasKey: async () => true,
       collectSubtreeIds: async (id: string) => {
-        if (id === 'a') return pending;
+        if (id === 'a') {
+          startedA = true;
+          return pending;
+        }
         return ['b', 'b-child'];
       },
     },
   );
   const ss = mounted.setupState() as any;
+  await flushPromises();
+  expect(startedA).toBe(true);
   ss.selectedKey = 'b';
   await flushPromises();
   expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['b', 'b-child']]] });

@@ -12,7 +12,7 @@ import { _lt } from '../i18n';
 import AttachmentBinding from './attachment_binding';
 import Folder from './folder';
 import Tag from './tag';
-import DocumentTag from './document_tag';
+import DocumentTag, { assertDocumentCompanyKeepsTags } from './document_tag';
 import { newLibraryMutationId, resolveLibraryCompanyId } from './_library_company';
 import { withDocumentStorageWorkflow } from './_trusted_write';
 
@@ -131,6 +131,27 @@ export default class Document extends DocumentCollaborationModel {
     return created;
   }
 
+  /** Reject a company change that would leave tags in another company. */
+  static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    condition: QueryCondition<RowOf<C>>,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    await assertDocumentCompanyUpdates(condition as QueryCondition<Document>, values as Record<string, unknown>);
+    const updated = await super.Update(condition as any, values as any, returnFields as any, options);
+    const keys = Object.keys((values || {}) as Record<string, unknown>);
+    const snapshotOnly = keys.length > 0 && keys.every(key => key === 'FileContentId' || key === 'TagSnapshot');
+    if (!snapshotOnly) {
+      const rows = await Document.Search(condition as QueryCondition<Document>, { fields: ['Id'] });
+      for (const row of rows) {
+        await snapshotFileContentId(String(row.Id || '').trim());
+      }
+    }
+    return updated;
+  }
+
   /** Snapshot the bound file content id after a successful update. */
   static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -139,6 +160,7 @@ export default class Document extends DocumentCollaborationModel {
     returnFields?: F,
     options?: SoftDeleteOptions,
   ): Promise<any> {
+    await assertDocumentCompanyUpdates({ And: [['Id', '=', id]] }, values as Record<string, unknown>);
     const updated = await super.UpdateById(id, values as any, returnFields as any, options);
     const keys = Object.keys((values || {}) as Record<string, unknown>);
     const snapshotOnly = keys.length > 0 && keys.every(key => key === 'FileContentId' || key === 'TagSnapshot');
@@ -155,12 +177,19 @@ export default class Document extends DocumentCollaborationModel {
     options?: SoftDeleteOptions,
   ): Promise<number> {
     const rows = await Document.Search(condition as QueryCondition<Document>, { fields: ['Id', 'FileContentId'] });
-    const snapshots = await Promise.all(rows.map(row => loadActiveFileBinding(String(row.Id || '').trim())));
-    const tagSnapshots = await Promise.all(rows.map(row => loadTagIds(String(row.Id || '').trim())));
-    await persistSnapshots(rows, snapshots);
-    await persistTagSnapshots(rows, tagSnapshots);
-    const count = await super.Delete<C>(condition, options);
-    await unbindSnapshots(snapshots);
+    const ids = rows.map(row => String(row.Id || '').trim()).filter(Boolean);
+    if (!ids.length) return 0;
+    const snapshots = await Promise.all(ids.map(id => loadActiveFileBinding(id)));
+    const tagSnapshots = await Promise.all(ids.map(id => loadTagIds(id)));
+    await persistSnapshots(ids.map(id => ({ Id: id })), snapshots);
+    await persistTagSnapshots(ids.map(id => ({ Id: id })), tagSnapshots);
+    const count = await super.Delete<C>({ And: [['Id', 'in', ids]] } as QueryCondition<RowOf<C>>, options);
+    const deleted = await Document.Search(
+      { And: [['Id', 'in', ids]] },
+      { fields: ['Id'], onlyDeleted: true },
+    );
+    const deletedIds = new Set(deleted.map(row => String(row.Id || '').trim()).filter(Boolean));
+    await unbindSnapshots(ids.map((id, index) => (deletedIds.has(id) ? snapshots[index] : null)));
     return count;
   }
 
@@ -177,7 +206,7 @@ export default class Document extends DocumentCollaborationModel {
     }
     await writeTagSnapshot(id, tagIds);
     const count = await super.DeleteById<C>(id, options);
-    await unbindFile(snapshot);
+    if (count) await unbindFile(snapshot);
     return count;
   }
 
@@ -192,7 +221,7 @@ export default class Document extends DocumentCollaborationModel {
       onlyDeleted: true,
     });
     const count = await super.Restore<C>(condition, options);
-    await rebindRestoredRows(rows);
+    if (count) await rebindRestoredRows(rows);
     return count;
   }
 
@@ -207,8 +236,23 @@ export default class Document extends DocumentCollaborationModel {
       { fields: ['Id', 'FileContentId', 'TagSnapshot'], limit: 1, onlyDeleted: true },
     );
     const count = await super.RestoreById<C>(id, options);
-    await rebindRestoredRows(rows);
+    if (count) await rebindRestoredRows(rows);
     return count;
+  }
+}
+
+async function assertDocumentCompanyUpdates(
+  condition: QueryCondition<Document>,
+  values: Record<string, unknown>,
+): Promise<void> {
+  if (!Object.prototype.hasOwnProperty.call(values, 'CompanyId')) return;
+  const nextCompanyId = normalizeRefId(values.CompanyId);
+  if (!nextCompanyId) return;
+  const rows = await Document.Search(condition, { fields: ['Id', 'CompanyId'] });
+  for (const row of rows) {
+    const id = String(row.Id || '').trim();
+    if (!id || String(row.CompanyId || '').trim() === nextCompanyId) continue;
+    await assertDocumentCompanyKeepsTags(id, nextCompanyId);
   }
 }
 
@@ -296,14 +340,18 @@ async function rebindRestoredRows(rows: RestoreTarget[]): Promise<void> {
   for (const row of rows) {
     const documentId = String(row.Id || '').trim();
     if (!documentId) continue;
-    const live = await Document.Search({ And: [['Id', '=', documentId]] }, { fields: ['Id'], limit: 1 });
+    const live = await Document.Search(
+      { And: [['Id', '=', documentId]] },
+      { fields: ['Id', 'CompanyId', 'TagSnapshot'], limit: 1 },
+    );
     if (!live[0]) continue;
+    if (String(live[0].TagSnapshot || '') !== String(row.TagSnapshot || '')) continue;
     await rebindFile(documentId, String(row.FileContentId || '').trim());
-    await rebindTags(documentId, String(row.TagSnapshot || '').trim());
+    await rebindTags(documentId, String(row.TagSnapshot || '').trim(), String(live[0].CompanyId || '').trim());
   }
 }
 
-async function rebindTags(documentId: string, snapshot: string): Promise<void> {
+async function rebindTags(documentId: string, snapshot: string, companyId: string): Promise<void> {
   if (!documentId) return;
   let tagIds: string[] = [];
   if (snapshot) {
@@ -315,7 +363,14 @@ async function rebindTags(documentId: string, snapshot: string): Promise<void> {
     }
   }
   if (tagIds.length) {
-    await Document.UpdateById(documentId, { Tags: tagIds.map(id => ({ Id: id })) } as any);
+    const tagCondition = companyId
+      ? { And: [['Id', 'in', tagIds], ['CompanyId', '=', companyId]] }
+      : { And: [['Id', 'in', tagIds]] };
+    const liveTags = await Tag.Search(tagCondition as any, { fields: ['Id'] });
+    const liveIds = liveTags.map(tag => String(tag.Id || '').trim()).filter(Boolean);
+    if (liveIds.length) {
+      await Document.UpdateById(documentId, { Tags: liveIds.map(id => ({ Id: id })) } as any);
+    }
   }
   await Document.UpdateById(documentId, { TagSnapshot: '' } as any, undefined, { withDeleted: true });
 }

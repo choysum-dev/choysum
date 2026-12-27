@@ -54,12 +54,52 @@ export default class DocumentTag extends BaseModel {
     const documentCompanyId = String(documents[0]?.CompanyId || '').trim();
     const tagCompanyId = String(tags[0]?.CompanyId || '').trim();
     if (!documentCompanyId || !tagCompanyId || documentCompanyId !== tagCompanyId) {
-      throw throwDocumentError(
-        DocumentErrCode.INVALID_ARGUMENT,
-        _t('Document and tag must belong to the same company', { scope: 'service/models/document_tag' }),
-        GrpcCode.InvalidArgument,
-        { field: 'TagId' },
-      );
+      throwSameCompany();
     }
+  }
+}
+
+function throwSameCompany(): never {
+  throw throwDocumentError(
+    DocumentErrCode.INVALID_ARGUMENT,
+    _t('Document and tag must belong to the same company', { scope: 'service/models/document_tag' }),
+    GrpcCode.InvalidArgument,
+    { field: 'TagId' },
+  );
+}
+
+/** Reject a document company change that would leave tags in another company. */
+export async function assertDocumentCompanyKeepsTags(documentId: string, nextCompanyId: string): Promise<void> {
+  const id = String(documentId || '').trim();
+  const companyId = String(nextCompanyId || '').trim();
+  if (!id || !companyId) return;
+  const joins = await DocumentTag.Search({ And: [['DocumentId', '=', id]] }, { fields: ['TagId'] });
+  const tagIds = joins.map(row => normalizeRefId(row.TagId)).filter((tagId): tagId is string => Boolean(tagId));
+  if (!tagIds.length) return;
+  const tags = await Tag.Search({ And: [['Id', 'in', tagIds]] }, { fields: ['Id', 'CompanyId'] });
+  if (tags.length !== new Set(tagIds).size || tags.some(tag => String(tag.CompanyId || '').trim() !== companyId)) {
+    throwSameCompany();
+  }
+}
+
+/** Reject a tag company change that would leave documents in another company. */
+export async function assertTagCompanyKeepsDocuments(tagId: string, nextCompanyId: string): Promise<void> {
+  const id = String(tagId || '').trim();
+  const companyId = String(nextCompanyId || '').trim();
+  if (!id || !companyId) return;
+  const joins = await DocumentTag.Search({ And: [['TagId', '=', id]] }, { fields: ['DocumentId'] });
+  const documentIds = joins
+    .map(row => normalizeRefId(row.DocumentId))
+    .filter((documentId): documentId is string => Boolean(documentId));
+  if (!documentIds.length) return;
+  const documents = await Document.Search(
+    { And: [['Id', 'in', documentIds]] },
+    { fields: ['Id', 'CompanyId'], withDeleted: true },
+  );
+  if (
+    documents.length !== new Set(documentIds).size ||
+    documents.some(document => String(document.CompanyId || '').trim() !== companyId)
+  ) {
+    throwSameCompany();
   }
 }

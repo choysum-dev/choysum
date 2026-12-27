@@ -92,6 +92,14 @@ export default class Folder extends BaseModel {
         ? { And: [['Id', '=', parentId], ['CompanyId', '=', companyId]] }
         : { And: [['Id', '=', parentId]] };
       const rows = await Folder.Search(ancestorCondition as any, { fields: ['Id', 'ParentId'], limit: 1 });
+      if (!rows[0]) {
+        throw throwDocumentError(
+          DocumentErrCode.INVALID_ARGUMENT,
+          _t('Folder parent was not found', { scope: 'service/models/folder' }),
+          GrpcCode.InvalidArgument,
+          { field: 'ParentId' },
+        );
+      }
       parentId = normalizeRefId(rows[0]?.ParentId);
     }
   }

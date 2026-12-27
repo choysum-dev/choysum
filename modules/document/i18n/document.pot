@@ -824,6 +824,11 @@ msgctxt "service/models/folder"
 msgid "Folder parent would create a cycle"
 msgstr ""
 
+#: service/models/folder.ts:98
+msgctxt "service/models/folder"
+msgid "Folder parent was not found"
+msgstr ""
+
 #: service/models/folder.ts:138
 msgctxt "service/models/folder"
 msgid "Folder still contains child folders"

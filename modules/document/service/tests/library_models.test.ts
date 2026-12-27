@@ -125,6 +125,10 @@ test('Folder Create fills CompanyId and rejects a parent cycle', async () => {
       () => Folder.UpdateById(String((parent as any).Id), { ParentId: (parent as any).Id } as any),
       'validation_failed',
     );
+    await expectDocumentError(
+      () => Folder.UpdateById(String((child as any).Id), { ParentId: 'missing-folder' } as any),
+      'validation_failed',
+    );
   });
 });
 
@@ -404,6 +408,129 @@ test('Restore ignores live rows and missing ids', async () => {
     expect(joins).toEqual([]);
     expect(await Document.RestoreById('missing-document')).toBe(0);
     expect(await Document.Restore({ And: [['Id', '=', id]] } as any)).toBe(0);
+  });
+});
+
+test('Delete by TagSnapshot still removes the selected document', async () => {
+  await withLibraryScope(async companyId => {
+    await withDocumentOwnerAuth(async () => {
+      const created = await Document.Create({ Name: uid('doc-snap-del') } as any, ['Id'] as any);
+      const id = String((created as any).Id);
+      const contentId = await createLibraryFileContent(companyId);
+      await bindDocumentFile(id, contentId);
+      await Document.UpdateById(id, { TagSnapshot: '' } as any);
+      expect(await Document.Delete({ And: [['TagSnapshot', '=', ''], ['Id', '=', id]] } as any)).toBe(1);
+      const live = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id'], limit: 1 });
+      expect(live).toEqual([]);
+      const active = await AttachmentBinding.Search(
+        {
+          And: [
+            ['OwnerModel', '=', 'document.Document'],
+            ['OwnerRecordId', '=', id],
+            ['FieldName', '=', 'File'],
+            ['Status', '=', 'active'],
+          ],
+        },
+        { fields: ['Id'], limit: 1 },
+      );
+      expect(active).toEqual([]);
+    });
+  });
+});
+
+test('Restore skips a tag that was deleted after the document snapshot', async () => {
+  await withLibraryScope(async () => {
+    const keep = await Tag.Create({ Name: uid('tag-keep') } as any, ['Id'] as any);
+    const drop = await Tag.Create({ Name: uid('tag-drop') } as any, ['Id'] as any);
+    const created = await Document.Create(
+      { Name: uid('doc-drop-tag'), Tags: [{ Id: (keep as any).Id }, { Id: (drop as any).Id }] } as any,
+      ['Id'] as any,
+    );
+    const id = String((created as any).Id);
+    expect(await Document.DeleteById(id)).toBe(1);
+    expect(await Tag.DeleteById(String((drop as any).Id))).toBe(1);
+    expect(await Document.RestoreById(id)).toBe(1);
+    const joins = await DocumentTag.Search({ And: [['DocumentId', '=', id]] }, { fields: ['TagId'] });
+    expect(joins.map(row => normalizeRefId(row.TagId))).toEqual([String((keep as any).Id)]);
+  });
+});
+
+test('company change is rejected while tags still belong to the old company', async () => {
+  await withLibraryScope(async companyId => {
+    const Company = dial('base.Company') as any;
+    const current = await Company.Search({ And: [['Id', '=', companyId]] }, { fields: ['Id', 'CurrencyId', 'Timezone'], limit: 1 });
+    let otherId = '';
+    const extras = await Company.Search({ And: [['Id', '!=', companyId], ['IsActive', '=', true]] }, { fields: ['Id'], limit: 1 });
+    otherId = String(extras[0]?.Id || '').trim();
+    if (!otherId) {
+      const created = await Company.Create(
+        {
+          Name: uid('lib-co-move'),
+          Code: uid('M').slice(0, 8).toUpperCase(),
+          Timezone: String(current[0]?.Timezone || 'UTC'),
+          CurrencyId: current[0]?.CurrencyId,
+          IsActive: true,
+        } as any,
+        ['Id'] as any,
+      );
+      otherId = String((created as any)?.Id || '').trim();
+    }
+    const tag = await Tag.Create({ Name: uid('tag-move') } as any, ['Id'] as any);
+    const created = await Document.Create({ Name: uid('doc-move'), Tags: [{ Id: (tag as any).Id }] } as any, ['Id'] as any);
+    await withContext(
+      { activeCompanyId: companyId, enabledCompanyIds: [companyId, otherId] } as any,
+      async () => {
+        let documentMessage = '';
+        try {
+          await Document.UpdateById(String((created as any).Id), { CompanyId: otherId } as any);
+        } catch (err) {
+          documentMessage = String((err as Error)?.message || err);
+        }
+        expect(documentMessage.includes('same company')).toBe(true);
+        let tagMessage = '';
+        try {
+          await Tag.UpdateById(String((tag as any).Id), { CompanyId: otherId } as any);
+        } catch (err) {
+          tagMessage = String((err as Error)?.message || err);
+        }
+        expect(tagMessage.includes('same company')).toBe(true);
+      },
+    );
+  });
+});
+
+test('Restore does not rewrite tags after another restore already finished', async () => {
+  await withLibraryScope(async () => {
+    const first = await Tag.Create({ Name: uid('tag-first') } as any, ['Id'] as any);
+    const second = await Tag.Create({ Name: uid('tag-second') } as any, ['Id'] as any);
+    const created = await Document.Create(
+      { Name: uid('doc-restore-race'), Tags: [{ Id: (first as any).Id }] } as any,
+      ['Id'] as any,
+    );
+    const id = String((created as any).Id);
+    expect(await Document.DeleteById(id)).toBe(1);
+    expect(await Document.RestoreById(id)).toBe(1);
+    await Document.UpdateById(id, { Tags: [{ Id: (second as any).Id }] } as any);
+    expect(await Document.RestoreById(id)).toBe(0);
+    const joins = await DocumentTag.Search({ And: [['DocumentId', '=', id]] }, { fields: ['TagId'] });
+    expect(joins.map(row => normalizeRefId(row.TagId))).toEqual([String((second as any).Id)]);
+  });
+});
+
+test('bulk Update keeps company checks and file snapshots', async () => {
+  await withLibraryScope(async companyId => {
+    await withDocumentOwnerAuth(async () => {
+      const tag = await Tag.Create({ Name: uid('tag-bulk') } as any, ['Id'] as any);
+      await Tag.Update({ And: [['Id', '=', (tag as any).Id]] } as any, { Name: uid('tag-bulk-renamed') } as any);
+      await Tag.UpdateById(String((tag as any).Id), { Name: uid('tag-bulk-byid') } as any);
+      const created = await Document.Create({ Name: uid('doc-bulk'), Tags: [{ Id: (tag as any).Id }] } as any, ['Id'] as any);
+      const id = String((created as any).Id);
+      const contentId = await createLibraryFileContent(companyId);
+      await bindDocumentFile(id, contentId);
+      await Document.Update({ And: [['Id', '=', id]] } as any, { Name: uid('doc-bulk-renamed') } as any);
+      const live = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'Name', 'FileContentId'], limit: 1 });
+      expect(String(live[0]?.FileContentId || '')).toBe(contentId);
+    });
   });
 });
 
