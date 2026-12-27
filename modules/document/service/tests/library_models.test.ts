@@ -346,6 +346,7 @@ test('Document DeleteById snapshots a bound file then RestoreById rebinds it', a
       const contentId = await createLibraryFileContent(companyId);
       await bindDocumentFile(id, contentId);
       expect(await Document.DeleteById(id)).toBe(1);
+      expect(await Document.DeleteById(id)).toBe(0);
       expect(await Document.RestoreById(id)).toBe(1);
       const rebound = await AttachmentBinding.Search(
         {
@@ -554,6 +555,7 @@ test('bulk Update snapshots FileContentId after the condition field changes', as
       const id = String((created as any).Id);
       const contentId = await createLibraryFileContent(companyId);
       const bindingId = await bindDocumentFile(id, contentId);
+      await Document.UpdateById(id, { FileContentId: contentId } as any);
       await Document.AttachmentUnbind({
         AttachmentBindingId: bindingId,
         MutationId: newLibraryMutationId(),
@@ -614,6 +616,7 @@ test('Restore skips a file whose content company no longer matches', async () =>
       const id = String((created as any).Id);
       const contentId = await createLibraryFileContent(companyId);
       await bindDocumentFile(id, contentId);
+      await Document.UpdateById(id, { FileContentId: contentId } as any);
       expect(await Document.DeleteById(id)).toBe(1);
       await withContext(
         { activeCompanyId: companyId, enabledCompanyIds: [companyId, otherId] } as any,
@@ -718,6 +721,24 @@ test('folder company change is rejected while children documents or parent remai
         await Folder.UpdateById(String((empty as any).Id), { CompanyId: otherId } as any);
         const moved = await Folder.Search({ And: [['Id', '=', (empty as any).Id]] }, { fields: ['Id', 'CompanyId'], limit: 1 });
         expect(String(moved[0]?.CompanyId || '')).toBe(otherId);
+        const childMove = await Folder.Create({ Name: uid('folder-co-reparent'), ParentId: (parent as any).Id } as any, ['Id'] as any);
+        await Folder.UpdateById(String((childMove as any).Id), { CompanyId: otherId, ParentId: null } as any);
+        const reparented = await Folder.Search(
+          { And: [['Id', '=', (childMove as any).Id]] },
+          { fields: ['Id', 'CompanyId', 'ParentId'], limit: 1 },
+        );
+        expect(String(reparented[0]?.CompanyId || '')).toBe(otherId);
+        expect(normalizeRefId(reparented[0]?.ParentId)).toBeNull();
+        const deletedFolder = await Folder.Create({ Name: uid('folder-co-deleted') } as any, ['Id'] as any);
+        const deletedDoc = await Document.Create(
+          { Name: uid('doc-co-deleted'), FolderId: (deletedFolder as any).Id } as any,
+          ['Id'] as any,
+        );
+        expect(await Document.DeleteById(String((deletedDoc as any).Id))).toBe(1);
+        await expectDocumentError(
+          () => Folder.UpdateById(String((deletedFolder as any).Id), { CompanyId: otherId } as any),
+          DocumentErrCode.FAILED_PRECONDITION,
+        );
       },
     );
   });

@@ -171,7 +171,10 @@ async function assertFolderCompanyUpdates(
   for (const row of rows) {
     const id = String(row.Id || '').trim();
     if (!id || String(row.CompanyId || '').trim() === nextCompanyId) continue;
-    await assertFolderCompanyKeepsTree(id, nextCompanyId, normalizeRefId(row.ParentId) || undefined);
+    const parentId = Object.prototype.hasOwnProperty.call(values, 'ParentId')
+      ? normalizeRefId(values.ParentId) || undefined
+      : normalizeRefId(row.ParentId) || undefined;
+    await assertFolderCompanyKeepsTree(id, nextCompanyId, parentId);
   }
 }
 
@@ -180,7 +183,10 @@ async function assertFolderCompanyKeepsTree(
   nextCompanyId: string,
   parentId: string | undefined,
 ): Promise<void> {
-  const children = await Folder.Search({ And: [['ParentId', '=', folderId]] }, { fields: ['Id'], limit: 1 });
+  const children = await Folder.Search(
+    { And: [['ParentId', '=', folderId]] },
+    { fields: ['Id'], limit: 1, withDeleted: true },
+  );
   if (children.length) {
     throw throwDocumentError(
       DocumentErrCode.FAILED_PRECONDITION,
@@ -189,7 +195,10 @@ async function assertFolderCompanyKeepsTree(
     );
   }
   const Document = (await import('./document')).default;
-  const docs = await Document.Search({ And: [['FolderId', '=', folderId]] }, { fields: ['Id'], limit: 1 });
+  const docs = await Document.Search(
+    { And: [['FolderId', '=', folderId]] },
+    { fields: ['Id'], limit: 1, withDeleted: true },
+  );
   if (docs.length) {
     throw throwDocumentError(
       DocumentErrCode.FAILED_PRECONDITION,

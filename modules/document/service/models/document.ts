@@ -211,6 +211,14 @@ export default class Document extends DocumentCollaborationModel {
       await writeFileContentId(documentId, snapshot?.ContentId || null);
       await writeTagSnapshot(documentId, tagIds);
       await unbindFile(snapshot);
+      return count;
+    }
+    const deleted = await Document.Search(
+      { And: [['Id', '=', documentId]] },
+      { fields: ['Id'], onlyDeleted: true, limit: 1 },
+    );
+    if (deleted[0]) {
+      await unbindFile(await loadActiveFileBinding(documentId));
     }
     return count;
   }
@@ -420,9 +428,11 @@ async function rebindFile(documentId: string, contentId: string): Promise<void> 
     { fields: ['Id', 'CompanyId'], limit: 1 },
   );
   const documentCompanyId = String(documents[0]?.CompanyId || '').trim();
-  const contents = await AttachmentContent.Search(
-    { And: [['Id', '=', contentId]] },
-    { fields: ['Id', 'CompanyId'], limit: 1 },
+  const contents = await withDocumentStorageWorkflow(() =>
+    AttachmentContent.Search(
+      { And: [['Id', '=', contentId]] },
+      { fields: ['Id', 'CompanyId'], limit: 1 },
+    ),
   );
   const contentCompanyId = String(contents[0]?.CompanyId || '').trim();
   if (!documentCompanyId || !contentCompanyId || documentCompanyId !== contentCompanyId) return;
