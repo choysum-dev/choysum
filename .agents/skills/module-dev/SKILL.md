@@ -14,8 +14,9 @@ description: >-
   or choysum.data/choysum.demo; adding RoleRecordRule, RoleFieldRule, or
   RoleMethodAccess for a domain model; deciding auth vs domain bootstrap
   ownership (xml_id, cross-app application); registering defineRoute/defineMenu/
-  defineAction/defineModelActions; extending partner Form via XPath; or choosing
-  service vs web i18n / test layers.
+  defineAction/defineModelActions; deciding which models get Settings vs
+  top-level app menus / List / Form; extending partner Form via XPath; or
+  choosing service vs web i18n / test layers.
 ---
 
 # Module development
@@ -31,7 +32,7 @@ the reference that owns the question.
 | Models + IMD extend | [model-and-imd](./references/model-and-imd.md) | Add/change `@Model` / `@Field` / mixin; same-app extend; **field-first** then **backend behavior** (Constraint/CRUD/authz, soft-delete/Restore, domain errors); **`string` / `help`**; **`tracking`** and **`MessageThreadModel`** opt-in |
 | Public Service RPC | [service-api](./references/service-api.md) | `public static` methods; XxxReq/Resp; session identity; workers; **RPC review** (P1–P8 checklist after fields) |
 | Bootstrap / demo / authz seeds | [initdata](./references/initdata.md) | `data/` / `demo/` / RR / RFR / RMA; auth vs domain ownership; **verb/RMA/Restore alignment** |
-| Web resources + XPath | [web-resources](./references/web-resources.md) | Prefer `Choy*`; **Action → menu → router → page → view → field → dialog**; restore pairing; Form **`ChoyComments`**; nested O2M/M2M display open; **field help visibility**; shells (Login/Setup/guard); XPath; sandbox exemplar |
+| Web resources + XPath | [web-resources](./references/web-resources.md) | Prefer `Choy*`; **model UI surface** (Settings vs top-level app menu vs nested / none); **Action → menu → router → page → view → field → dialog**; restore pairing; Form **`ChoyComments`**; nested O2M/M2M display open; **field help visibility**; shells (Login/Setup/guard); XPath; sandbox exemplar |
 | i18n + tests | [i18n-and-tests](./references/i18n-and-tests.md) | Strings; unit/e2e placement; **BE + FE coverage expectations**; `choysum test …` |
 
 ## Checklist (new or extending a module)
@@ -41,7 +42,7 @@ the reference that owns the question.
 3. **Public RPC** — only discoverable verbs; thin envelopes; identity from session; RPC review checklist → [service-api](./references/service-api.md).
 4. **Backend behavior** — `@Model`/mixin/Constraint/CRUD/authz, soft-delete/Restore, domain errors (after fields **and** RPC) → [model-and-imd](./references/model-and-imd.md).
 5. **Init data** — place master rows and domain authz under the owning module; align RMA/RR/RFR with verbs, Restore, and companyField → [initdata](./references/initdata.md).
-6. **Web (if UI)** — prefer `Choy*`; register Action → menu → router → page → view → field → dialog; pair delete/restore; Form Section/Grid + `title-prop`; nested O2M/M2M display open; XPath extend; auth shells when needed → [web-resources](./references/web-resources.md).
+6. **Web (if UI)** — prefer `Choy*`; inventory each model’s UI surface (Settings vs top-level app menu vs nested / none); register Action → menu → router → page → view → field → dialog; pair delete/restore; Form Section/Grid + `title-prop`; nested O2M/M2M display open; XPath extend; auth shells when needed → [web-resources](./references/web-resources.md).
 7. **i18n + tests** — dual-track translators; place tests correctly; cover BE + FE axes → [i18n-and-tests](./references/i18n-and-tests.md).
 
 ## Full module review pipeline
@@ -56,7 +57,7 @@ earlier layers before spending time on UI polish.
 4 Backend behavior (Constraint/CRUD/authz)  → model-and-imd  (after RPC)
 5 Initdata ownership + verb/RMA/Restore     → initdata
 6 Optional platform hooks (settings, …)     → web-resources + initdata + app-setting
-7 Web Action → … → dialog (+ shells)        → web-resources
+7 Web model UI surface → Action → … → dialog → web-resources
 8 i18n extract/sync + BE/FE/e2e coverage    → i18n-and-tests
 ```
 

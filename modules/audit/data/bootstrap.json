@@ -17,6 +17,22 @@
       }
     },
     {
+      "name": "rma_user_audit_record_event_model_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": null,
+        "MetaModelId": {
+          "modelRef": "audit.RecordEvent"
+        },
+        "MetaApplicationId": null,
+        "Allow": false
+      }
+    },
+    {
       "name": "rrr_user_audit_record_event_read",
       "application": "auth",
       "model": "RoleRecordRule",

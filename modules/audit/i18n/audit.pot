@@ -7,69 +7,240 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/record_event.ts:309
+#: service/models/record_event.ts:308
+#: service/models/record_event.ts:333
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Action"
 msgstr ""
 
-#: service/models/record_event.ts:339
+#: service/models/record_event.ts:369
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Actor"
 msgstr ""
 
-#: service/models/record_event.ts:330
+#: service/models/record_event.ts:358
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Change Set"
 msgstr ""
 
-#: service/models/record_event.ts:348
+#: service/models/record_event.ts:380
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/record_event.ts:376
+#: service/models/record_event.ts:381
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Company of the audited record. Empty when the write had no company context."
+msgstr ""
+
+#: service/models/record_event.ts:305
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Create"
+msgstr ""
+
+#: service/models/record_event.ts:307
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Delete"
+msgstr ""
+
+#: service/models/record_event.ts:415
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/record_event.ts:302
+#: service/models/record_event.ts:370
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Empty when the write had no signed-in user."
+msgstr ""
+
+#: service/models/record_event.ts:324
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Field Name"
 msgstr ""
 
-#: service/models/record_event.ts:270
+#: service/models/record_event.ts:359
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Field changes from the same write share this id."
+msgstr ""
+
+#: service/models/record_event.ts:285
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Full name of the audited model."
+msgstr ""
+
+#: service/models/record_event.ts:297
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Id of the audited record on Model."
+msgstr ""
+
+#: service/models/record_event.ts:416
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Live label of the audited record in the current language."
+msgstr ""
+
+#: service/models/record_event.ts:284
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/record_event.ts:321
+#: service/models/record_event.ts:348
 msgctxt "audit.model.RecordEvent.fields"
 msgid "New Value"
 msgstr ""
 
-#: service/models/record_event.ts:315
+#: service/models/record_event.ts:341
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Old Value"
 msgstr ""
 
-#: service/models/record_event.ts:280
+#: service/models/record_event.ts:296
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Record"
 msgstr ""
 
-#: service/models/record_event.ts:355
+#: service/models/record_event.ts:391
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Request Id"
 msgstr ""
 
-#: service/models/record_event.ts:362
+#: service/models/record_event.ts:392
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Request correlation id recorded by the server."
+msgstr ""
+
+#: service/models/record_event.ts:334
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Required when Type is Action. Empty for Create, Update, and Delete."
+msgstr ""
+
+#: service/models/record_event.ts:325
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Required when Type is Update. Empty for Create, Delete, and Action."
+msgstr ""
+
+#: service/models/record_event.ts:400
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Trace Id"
 msgstr ""
 
-#: service/models/record_event.ts:295
+#: service/models/record_event.ts:401
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Trace correlation id recorded by the server."
+msgstr ""
+
+#: service/models/record_event.ts:313
 msgctxt "audit.model.RecordEvent.fields"
 msgid "Type"
+msgstr ""
+
+#: service/models/record_event.ts:306
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Update"
+msgstr ""
+
+#: service/models/record_event.ts:314
+msgctxt "audit.model.RecordEvent.fields"
+msgid "Update requires Field Name. Action requires Action. Create and Delete leave both empty."
+msgstr ""
+
+#: service/models/record_event.ts:477
+msgctxt "service/models/record_event"
+msgid "Append created no row"
+msgstr ""
+
+#: service/models/record_event.ts:601
+msgctxt "service/models/record_event"
+msgid "Append created row without Id"
+msgstr ""
+
+#: service/models/record_event.ts:74
+msgctxt "service/models/record_event"
+msgid "Append must not supply %s"
+msgstr ""
+
+#: service/models/record_event.ts:502
+msgctxt "service/models/record_event"
+msgid "Append requires Model and ResId"
+msgstr ""
+
+#: service/models/record_event.ts:450
+msgctxt "service/models/record_event"
+msgid "Append requires a payload"
+msgstr ""
+
+#: service/models/record_event.ts:509
+msgctxt "service/models/record_event"
+msgid "AppendMany requires Events"
+msgstr ""
+
+#: service/models/record_event.ts:493
+msgctxt "service/models/record_event"
+msgid "AppendMany requires a payload"
+msgstr ""
+
+#: service/models/record_event.ts:90
+msgctxt "service/models/record_event"
+msgid "RecordEvent OldValue/NewValue must be a JSON object envelope or null"
+msgstr ""
+
+#: service/models/record_event.ts:101
+msgctxt "service/models/record_event"
+msgid "RecordEvent does not support %s"
+msgstr ""
+
+#: service/models/record_event.ts:267
+msgctxt "service/models/record_event"
+msgid "RecordEvent is not allowed for this record"
+msgstr ""
+
+#: service/models/record_event.ts:152
+msgctxt "service/models/record_event"
+msgid "RecordEvent.Action is required when Type=action"
+msgstr ""
+
+#: service/models/record_event.ts:145
+msgctxt "service/models/record_event"
+msgid "RecordEvent.Action must be empty when Type=update"
+msgstr ""
+
+#: service/models/record_event.ts:132
+msgctxt "service/models/record_event"
+msgid "RecordEvent.Action must not exceed 64 characters"
+msgstr ""
+
+#: service/models/record_event.ts:164
+msgctxt "service/models/record_event"
+msgid "RecordEvent.FieldName and Action must be empty when Type=%s"
+msgstr ""
+
+#: service/models/record_event.ts:139
+msgctxt "service/models/record_event"
+msgid "RecordEvent.FieldName is required when Type=update"
+msgstr ""
+
+#: service/models/record_event.ts:158
+msgctxt "service/models/record_event"
+msgid "RecordEvent.FieldName must be empty when Type=action"
+msgstr ""
+
+#: service/models/record_event.ts:118
+msgctxt "service/models/record_event"
+msgid "RecordEvent.Type is required"
+msgstr ""
+
+#: service/models/record_event.ts:124
+msgctxt "service/models/record_event"
+msgid "RecordEvent.Type must be create|update|unlink|action, got %s"
+msgstr ""
+
+#: service/models/record_event.ts:523
+msgctxt "service/models/record_event"
+msgid "unlink AppendMany is reserved for delete tracking"
+msgstr ""
+
+#: web/menu/menus.ts:37
+msgctxt "web/menu/menus"
+msgid "Field Defaults"
 msgstr ""
 
 #: web/menu/menus.ts:19
@@ -78,6 +249,11 @@ msgid "Parameters"
 msgstr ""
 
 #: web/menu/menus.ts:31
+msgctxt "web/menu/menus"
+msgid "Property Definitions"
+msgstr ""
+
+#: web/menu/menus.ts:43
 msgctxt "web/menu/menus"
 msgid "Record Events"
 msgstr ""
@@ -92,47 +268,77 @@ msgctxt "web/pages/RecordEventList"
 msgid "Record Events"
 msgstr ""
 
-#: web/route/routes.ts:67
+#: web/route/routes.ts:194
+msgctxt "web/route/routes"
+msgid "Field Default"
+msgstr ""
+
+#: web/route/routes.ts:101
+msgctxt "web/route/routes"
+msgid "Field Defaults"
+msgstr ""
+
+#: web/route/routes.ts:179
+msgctxt "web/route/routes"
+msgid "New Field Default"
+msgstr ""
+
+#: web/route/routes.ts:117
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr ""
 
-#: web/route/routes.ts:82
+#: web/route/routes.ts:148
+msgctxt "web/route/routes"
+msgid "New Property Definition"
+msgstr ""
+
+#: web/route/routes.ts:132
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr ""
 
-#: web/route/routes.ts:40
+#: web/route/routes.ts:58
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:29
+#: web/route/routes.ts:163
+msgctxt "web/route/routes"
+msgid "Property Definition"
+msgstr ""
+
+#: web/route/routes.ts:85
+msgctxt "web/route/routes"
+msgid "Property Definitions"
+msgstr ""
+
+#: web/route/routes.ts:47
 msgctxt "web/route/routes"
 msgid "Record Event"
 msgstr ""
 
-#: web/route/routes.ts:18
+#: web/route/routes.ts:25
 msgctxt "web/route/routes"
 msgid "Record Events"
 msgstr ""
 
-#: web/route/routes.ts:99
+#: web/route/routes.ts:210
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr ""
 
-#: web/route/routes.ts:56
+#: web/route/routes.ts:74
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/views/RecordEventFormView.vue:41
+#: web/views/RecordEventFormView.vue:38
 msgctxt "web/views/RecordEventFormView"
 msgid "Change"
 msgstr ""
 
-#: web/views/RecordEventFormView.vue:51
+#: web/views/RecordEventFormView.vue:48
 msgctxt "web/views/RecordEventFormView"
 msgid "Correlation"
 msgstr ""
@@ -152,33 +358,83 @@ msgctxt "web/views/RecordEventListView"
 msgid "System"
 msgstr ""
 
-#: web/views/settings_actions.ts:9
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Copy Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
 msgctxt "web/views/settings_actions"
 msgid "Copy Parameter"
 msgstr ""
 
 #: web/views/settings_actions.ts:9
 msgctxt "web/views/settings_actions"
+msgid "Copy Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Create Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
 msgid "Create Parameter"
 msgstr ""
 
 #: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Create Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Delete Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
 msgctxt "web/views/settings_actions"
 msgid "Delete Parameter"
 msgstr ""
 
 #: web/views/settings_actions.ts:9
 msgctxt "web/views/settings_actions"
+msgid "Delete Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:13
+msgctxt "web/views/settings_actions"
+msgid "Edit Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:17
+msgctxt "web/views/settings_actions"
 msgid "Edit Parameter"
 msgstr ""
 
-#: web/views/settings_actions.ts:14
+#: web/views/settings_actions.ts:9
+msgctxt "web/views/settings_actions"
+msgid "Edit Property Definition"
+msgstr ""
+
+#: web/views/settings_actions.ts:22
 msgctxt "web/views/settings_actions"
 msgid "Edit Translation Term"
 msgstr ""
 
-#: web/views/settings_actions.ts:10
+#: web/views/settings_actions.ts:14
+msgctxt "web/views/settings_actions"
+msgid "Field Default"
+msgstr ""
+
+#: web/views/settings_actions.ts:18
 msgctxt "web/views/settings_actions"
 msgid "Parameter"
+msgstr ""
+
+#: web/views/settings_actions.ts:10
+msgctxt "web/views/settings_actions"
+msgid "Property Definition"
 msgstr ""
 

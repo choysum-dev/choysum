@@ -7,7 +7,14 @@ import '../views/settings_actions';
 import { createTranslate } from '@/web/web/i18n';
 import {
   terminologyDetailComponent,
-  appSettingFormComponent, appSettingListComponent, terminologyListComponent } from '@/web/web/route';
+  appSettingFormComponent,
+  fieldDefaultFormComponent,
+  propertyDefinitionFormComponent,
+  appSettingListComponent,
+  fieldDefaultListComponent,
+  propertyDefinitionListComponent,
+  terminologyListComponent,
+} from '@/web/web/route';
 
 const { _lt } = createTranslate('audit', { scope: 'web/route/routes' });
 
@@ -20,9 +27,20 @@ export const auditRoutes: RouteRecordRaw[] = [
     name: 'RecordEventList',
     component: () => import('../pages/RecordEventList.vue'),
     actions: ['audit.action.record_event_open_detail'],
-    requires: [{ model: 'audit.RecordEvent', method: 'Search' }, { model: 'audit.RecordEvent', method: 'Count' }],
+    requires: [
+      { model: 'audit.RecordEvent', method: 'Search' },
+      { model: 'audit.RecordEvent', method: 'Count' },
+      { model: 'audit.RecordEvent', method: 'ReadGroup' },
+      { model: 'audit.RecordEvent', method: 'ReadGroupCount' },
+    ],
     defaultRoles: ['auth.admin'],
-    meta: { requiresAuth: true, pageKind: 'collection', model: 'audit.RecordEvent', viewKind: 'list',},
+    meta: {
+      requiresAuth: true,
+      pageKind: 'collection',
+      model: 'audit.RecordEvent',
+      viewKind: 'list',
+      defaultGroups: [],
+    },
   }),
   defineRoute('audit.route.record_event_detail', {
     sequence: 20,
@@ -33,7 +51,7 @@ export const auditRoutes: RouteRecordRaw[] = [
     actions: ['audit.action.record_event_open_detail'],
     requires: [{ model: 'audit.RecordEvent', method: 'Browse' }],
     defaultRoles: ['auth.admin'],
-    meta: { requiresAuth: true, pageKind: 'record', model: 'audit.RecordEvent',},
+    meta: { requiresAuth: true, pageKind: 'record', model: 'audit.RecordEvent' },
   }),
   defineRoute('audit.route.app_setting_list', {
     sequence: 70,
@@ -49,7 +67,7 @@ export const auditRoutes: RouteRecordRaw[] = [
     ],
     requires: [{ model: 'audit.AppSetting', method: 'Search' }, { model: 'audit.AppSetting', method: 'Count' }],
     defaultRoles: ['auth.admin'],
-    meta: { requiresAuth: true, appSettingApplication: 'audit', pageKind: 'collection', model: 'audit.AppSetting', viewKind: 'list', modelRouteScope: { application: 'audit' },},
+    meta: { requiresAuth: true, appSettingApplication: 'audit', pageKind: 'collection', model: 'audit.AppSetting', viewKind: 'list', modelRouteScope: { application: 'audit' } },
   }),
   defineRoute('audit.route.terminology_list', {
     sequence: 40,
@@ -60,7 +78,39 @@ export const auditRoutes: RouteRecordRaw[] = [
     actions: ['audit.action.translation_term_edit'],
     requires: [{ model: 'audit.TranslationTerm', method: 'Search' }, { model: 'audit.TranslationTerm', method: 'Count' }],
     defaultRoles: ['auth.admin'],
-    meta: { requiresAuth: true, terminologyApplication: 'audit', pageKind: 'collection', model: 'audit.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'audit' },},
+    meta: { requiresAuth: true, terminologyApplication: 'audit', pageKind: 'collection', model: 'audit.TranslationTerm', viewKind: 'list', modelRouteScope: { application: 'audit' } },
+  }),
+  defineRoute('audit.route.property_definition_list', {
+    sequence: 50,
+    title: _lt('Property Definitions'),
+    path: 'web/property-definitions/audit',
+    name: 'PropertyDefinitionList_audit',
+    component: propertyDefinitionListComponent,
+    actions: [
+      'audit.action.property_definition_create',
+      'audit.action.property_definition_edit',
+      'audit.action.property_definition_delete',
+      'audit.action.property_definition_copy',
+    ],
+    requires: [{ model: 'audit.PropertyDefinition', method: 'Search' }, { model: 'audit.PropertyDefinition', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'audit', pageKind: 'collection', model: 'audit.PropertyDefinition', viewKind: 'list', modelRouteScope: { application: 'audit' } },
+  }),
+  defineRoute('audit.route.field_default_list', {
+    sequence: 60,
+    title: _lt('Field Defaults'),
+    path: 'web/field-defaults/audit',
+    name: 'FieldDefaultList_audit',
+    component: fieldDefaultListComponent,
+    actions: [
+      'audit.action.field_default_create',
+      'audit.action.field_default_edit',
+      'audit.action.field_default_delete',
+      'audit.action.field_default_copy',
+    ],
+    requires: [{ model: 'audit.FieldDefault', method: 'Search' }, { model: 'audit.FieldDefault', method: 'Count' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, fieldDefaultApplication: 'audit', pageKind: 'collection', model: 'audit.FieldDefault', viewKind: 'list', modelRouteScope: { application: 'audit' } },
   }),
   defineRoute('audit.route.app_setting_create', {
     sequence: 71,
@@ -93,7 +143,68 @@ export const auditRoutes: RouteRecordRaw[] = [
     defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, appSettingApplication: 'audit', pageKind: 'record', model: 'audit.AppSetting', modelRouteScope: { application: 'audit' } },
   }),
-
+  defineRoute('audit.route.property_definition_create', {
+    sequence: 51,
+    title: _lt('New Property Definition'),
+    path: 'web/property-definitions/audit/new',
+    name: 'PropertyDefinitionCreate_audit',
+    component: propertyDefinitionFormComponent,
+    actions: [
+      'audit.action.property_definition_create',
+      'audit.action.property_definition_edit',
+      'audit.action.property_definition_delete',
+      'audit.action.property_definition_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'audit', pageKind: 'create', model: 'audit.PropertyDefinition', modelRouteScope: { application: 'audit' } },
+  }),
+  defineRoute('audit.route.property_definition_detail', {
+    sequence: 52,
+    title: _lt('Property Definition'),
+    path: 'web/property-definitions/audit/:id',
+    name: 'PropertyDefinitionDetail_audit',
+    component: propertyDefinitionFormComponent,
+    actions: [
+      'audit.action.property_definition_create',
+      'audit.action.property_definition_edit',
+      'audit.action.property_definition_delete',
+      'audit.action.property_definition_copy',
+    ],
+    requires: [{ model: 'audit.PropertyDefinition', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, propertyDefinitionApplication: 'audit', pageKind: 'record', model: 'audit.PropertyDefinition', modelRouteScope: { application: 'audit' } },
+  }),
+  defineRoute('audit.route.field_default_create', {
+    sequence: 61,
+    title: _lt('New Field Default'),
+    path: 'web/field-defaults/audit/new',
+    name: 'FieldDefaultCreate_audit',
+    component: fieldDefaultFormComponent,
+    actions: [
+      'audit.action.field_default_create',
+      'audit.action.field_default_edit',
+      'audit.action.field_default_delete',
+      'audit.action.field_default_copy',
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, fieldDefaultApplication: 'audit', pageKind: 'create', model: 'audit.FieldDefault', modelRouteScope: { application: 'audit' } },
+  }),
+  defineRoute('audit.route.field_default_detail', {
+    sequence: 62,
+    title: _lt('Field Default'),
+    path: 'web/field-defaults/audit/:id',
+    name: 'FieldDefaultDetail_audit',
+    component: fieldDefaultFormComponent,
+    actions: [
+      'audit.action.field_default_create',
+      'audit.action.field_default_edit',
+      'audit.action.field_default_delete',
+      'audit.action.field_default_copy',
+    ],
+    requires: [{ model: 'audit.FieldDefault', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, fieldDefaultApplication: 'audit', pageKind: 'record', model: 'audit.FieldDefault', modelRouteScope: { application: 'audit' } },
+  }),
   defineRoute('audit.route.terminology_detail', {
     sequence: 60,
     title: _lt('Translation Details'),
@@ -105,5 +216,4 @@ export const auditRoutes: RouteRecordRaw[] = [
     defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, terminologyApplication: 'audit', pageKind: 'record', model: 'audit.TranslationTerm', modelRouteScope: { application: 'audit' } },
   }),
-
 ];

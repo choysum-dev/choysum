@@ -39,4 +39,10 @@ test('audit Settings menu Record Events path', () => {
   expect(auditSettingsAppMenu.children?.some(child => child.path === '/audit/record-events')).toBe(
     true,
   );
+  expect(auditSettingsAppMenu.children?.some(child => child.path === '/web/property-definitions/audit')).toBe(
+    true,
+  );
+  expect(auditSettingsAppMenu.children?.some(child => child.path === '/web/field-defaults/audit')).toBe(
+    true,
+  );
 });
