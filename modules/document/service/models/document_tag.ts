@@ -91,15 +91,42 @@ export async function assertTagCompanyKeepsDocuments(tagId: string, nextCompanyI
   const documentIds = joins
     .map(row => normalizeRefId(row.DocumentId))
     .filter((documentId): documentId is string => Boolean(documentId));
-  if (!documentIds.length) return;
-  const documents = await Document.Search(
-    { And: [['Id', 'in', documentIds]] },
-    { fields: ['Id', 'CompanyId'], withDeleted: true },
+  if (documentIds.length) {
+    const documents = await Document.Search(
+      { And: [['Id', 'in', documentIds]] },
+      { fields: ['Id', 'CompanyId'], withDeleted: true },
+    );
+    if (
+      documents.length !== new Set(documentIds).size ||
+      documents.some(document => String(document.CompanyId || '').trim() !== companyId)
+    ) {
+      throwSameCompany();
+    }
+  }
+  const tags = await Tag.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'CompanyId'], limit: 1 });
+  const currentCompanyId = String(tags[0]?.CompanyId || '').trim();
+  if (!currentCompanyId) return;
+  const deleted = await Document.Search(
+    { And: [['CompanyId', '=', currentCompanyId]] },
+    { fields: ['Id', 'CompanyId', 'TagSnapshot'], onlyDeleted: true },
   );
   if (
-    documents.length !== new Set(documentIds).size ||
-    documents.some(document => String(document.CompanyId || '').trim() !== companyId)
+    deleted.some(
+      document =>
+        snapshotContainsTag(document.TagSnapshot, id) && String(document.CompanyId || '').trim() !== companyId,
+    )
   ) {
     throwSameCompany();
+  }
+}
+
+function snapshotContainsTag(snapshot: unknown, tagId: string): boolean {
+  const raw = String(snapshot || '').trim();
+  if (!raw) return false;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.map(id => String(id || '').trim()).includes(tagId);
+  } catch {
+    return false;
   }
 }
