@@ -37,16 +37,16 @@ type AttachmentWriteAction =
 
 type AttachmentBindingBindReq = {
   AttachmentContentId: string;
-  ownerModel: string;
-  ownerRecordId: string;
-  fieldName: string;
-  mutationId: string;
-  displayFileName?: string;
-  downloadDisposition?: AttachmentDownloadDisposition;
+  OwnerModel: string;
+  OwnerRecordId: string;
+  FieldName: string;
+  MutationId: string;
+  DisplayFileName?: string;
+  DownloadDisposition?: AttachmentDownloadDisposition;
 };
 
 type AttachmentBindingBindResp = {
-  attachmentBindingId?: string;
+  AttachmentBindingId?: string;
 };
 
 /** Typing stub for cross-app dial; core must not import the document model. */
@@ -73,8 +73,6 @@ function resolveOwnerModelName(meta: { fullModelName?: string; modelName?: strin
 }
 
 function isAttachmentWritePipelineEnabled(ownerModel: string): boolean {
-  if (ownerModel === 'document.AttachmentObject') return false;
-  if (ownerModel === 'document.UploadSession') return false;
   if (ownerModel === 'document.AttachmentContent') return false;
   if (ownerModel === 'document.AttachmentUploadSession') return false;
   if (ownerModel === 'document.StoredContent') return false;
@@ -176,9 +174,9 @@ function resolveAttachmentBindingService(): Pick<ModelService<AttachmentBindingM
 
 function requireAttachmentBindingId(resp: unknown, fieldName: string): string {
   const record = asObjectRecord(resp);
-  const attachmentBindingId = normalizeText(record?.attachmentBindingId);
+  const attachmentBindingId = normalizeText(record?.AttachmentBindingId);
   if (!attachmentBindingId) {
-    throw new Error(`[Create] Attachment field '${fieldName}' bind response missing attachmentBindingId.`);
+    throw new Error(`[Create] Attachment field '${fieldName}' bind response missing AttachmentBindingId.`);
   }
   return attachmentBindingId;
 }
@@ -397,12 +395,12 @@ export class CreateOperations {
         if (action.kind === 'set') {
           const bindResp = await bindingService.Bind({
             AttachmentContentId: action.attachmentObjectId,
-            ownerModel,
-            ownerRecordId: parentId,
-            fieldName,
-            mutationId: action.mutationId,
-            displayFileName: action.displayFileName,
-            downloadDisposition: action.downloadDisposition,
+            OwnerModel: ownerModel,
+            OwnerRecordId: parentId,
+            FieldName: fieldName,
+            MutationId: action.mutationId,
+            DisplayFileName: action.displayFileName,
+            DownloadDisposition: action.downloadDisposition,
           });
           requireAttachmentBindingId(bindResp, fieldName);
           continue;

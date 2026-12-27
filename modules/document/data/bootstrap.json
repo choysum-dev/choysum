@@ -1,0 +1,224 @@
+{
+  "records": [
+    {
+      "name": "rma_user_document_attachment_content_prepare_upload",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": { "serviceRef": "document.AttachmentContent/PrepareUpload" },
+        "MetaModelId": null,
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_document_attachment_content_finalize_upload",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": { "serviceRef": "document.AttachmentContent/FinalizeUpload" },
+        "MetaModelId": null,
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_document_attachment_content_authorize_upload_put",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": { "serviceRef": "document.AttachmentContent/AuthorizeUploadPut" },
+        "MetaModelId": null,
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_document_attachment_content_commit_upload_put",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": { "serviceRef": "document.AttachmentContent/CommitUploadPut" },
+        "MetaModelId": null,
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_document_attachment_binding_bind",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": { "serviceRef": "document.AttachmentBinding/Bind" },
+        "MetaModelId": null,
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_document_attachment_binding_unbind",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": { "serviceRef": "document.AttachmentBinding/Unbind" },
+        "MetaModelId": null,
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_document_attachment_binding_batch_describe",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": { "serviceRef": "document.AttachmentBinding/BatchDescribe" },
+        "MetaModelId": null,
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_document_attachment_binding_resolve_download_content",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": { "serviceRef": "document.AttachmentBinding/ResolveDownloadContent" },
+        "MetaModelId": null,
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_document_stored_content_model_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": null,
+        "MetaModelId": { "modelRef": "document.StoredContent" },
+        "MetaApplicationId": null,
+        "Allow": false
+      }
+    },
+    {
+      "name": "rma_user_document_attachment_content_model_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": null,
+        "MetaModelId": { "modelRef": "document.AttachmentContent" },
+        "MetaApplicationId": null,
+        "Allow": false
+      }
+    },
+    {
+      "name": "rma_user_document_attachment_binding_model_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": null,
+        "MetaModelId": { "modelRef": "document.AttachmentBinding" },
+        "MetaApplicationId": null,
+        "Allow": false
+      }
+    },
+    {
+      "name": "rma_user_document_attachment_upload_session_model_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": null,
+        "MetaModelId": { "modelRef": "document.AttachmentUploadSession" },
+        "MetaApplicationId": null,
+        "Allow": false
+      }
+    },
+    {
+      "name": "rma_user_document_attachment_mutation_ledger_model_deny",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaServiceId": null,
+        "MetaModelId": { "modelRef": "document.AttachmentMutationLedger" },
+        "MetaApplicationId": null,
+        "Allow": false
+      }
+    },
+    {
+      "name": "rrr_user_document_attachment_content_workflow",
+      "application": "auth",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "document.AttachmentContent" },
+        "Condition": { "And": [] },
+        "PermRead": true,
+        "PermWrite": true,
+        "PermCreate": true,
+        "PermDelete": true
+      }
+    },
+    {
+      "name": "rrr_user_document_attachment_binding_workflow",
+      "application": "auth",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "document.AttachmentBinding" },
+        "Condition": { "And": [] },
+        "PermRead": true,
+        "PermWrite": true,
+        "PermCreate": true,
+        "PermDelete": true
+      }
+    },
+    {
+      "name": "rrr_user_document_attachment_upload_session_workflow",
+      "application": "auth",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "document.AttachmentUploadSession" },
+        "Condition": { "And": [] },
+        "PermRead": true,
+        "PermWrite": true,
+        "PermCreate": true,
+        "PermDelete": true
+      }
+    },
+    {
+      "name": "rrr_user_document_attachment_mutation_ledger_workflow",
+      "application": "auth",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "document.AttachmentMutationLedger" },
+        "Condition": { "And": [] },
+        "PermRead": true,
+        "PermWrite": true,
+        "PermCreate": true,
+        "PermDelete": true
+      }
+    }
+  ]
+}

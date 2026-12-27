@@ -17,7 +17,7 @@ import (
 func resolveDownloadContent(ctx context.Context, bindingID string) (resolveDownloadContentResult, error) {
 	// Principal comes from the authenticated session (outgoing auth context), not the wire body.
 	req := map[string]any{
-		"attachmentBindingId": strings.TrimSpace(bindingID),
+		"AttachmentBindingId": strings.TrimSpace(bindingID),
 	}
 
 	resp, err := callDocumentAttachmentBindingMethod(ctx, documentResolveDownloadContentMethod, map[string]any{"req": req})
@@ -30,27 +30,27 @@ func resolveDownloadContent(ctx context.Context, bindingID string) (resolveDownl
 		return resolveDownloadContentResult{}, fmt.Errorf("resolve download response missing result payload")
 	}
 
-	payloadReadTicket := normalizeOptionalText(result["payloadReadTicket"])
+	payloadReadTicket := normalizeOptionalText(result["PayloadReadTicket"])
 	if payloadReadTicket == "" {
-		return resolveDownloadContentResult{}, fmt.Errorf("resolve download response missing payloadReadTicket")
+		return resolveDownloadContentResult{}, fmt.Errorf("resolve download response missing PayloadReadTicket")
 	}
 
-	sizeBytes, ok := parseOptionalInt64(result["sizeBytes"])
+	sizeBytes, ok := parseOptionalInt64(result["SizeBytes"])
 	if !ok || sizeBytes < 0 {
-		return resolveDownloadContentResult{}, fmt.Errorf("resolve download response has invalid sizeBytes")
+		return resolveDownloadContentResult{}, fmt.Errorf("resolve download response has invalid SizeBytes")
 	}
 
-	mimeType := normalizeContentType(normalizeOptionalText(result["mimeType"]))
+	mimeType := normalizeContentType(normalizeOptionalText(result["MimeType"]))
 	if mimeType == "" {
 		mimeType = "application/octet-stream"
 	}
 
-	downloadDisposition := strings.ToLower(strings.TrimSpace(normalizeOptionalText(result["downloadDisposition"])))
+	downloadDisposition := strings.ToLower(strings.TrimSpace(normalizeOptionalText(result["DownloadDisposition"])))
 	if downloadDisposition != "inline" && downloadDisposition != "attachment" {
 		downloadDisposition = "attachment"
 	}
 
-	fileName := strings.TrimSpace(normalizeOptionalText(result["fileName"]))
+	fileName := strings.TrimSpace(normalizeOptionalText(result["FileName"]))
 	if fileName == "" {
 		fileName = fmt.Sprintf("attachment-%s%s", strings.TrimSpace(bindingID), mimeSuffix(mimeType))
 	}
@@ -59,10 +59,10 @@ func resolveDownloadContent(ctx context.Context, bindingID string) (resolveDownl
 		payloadReadTicket:   payloadReadTicket,
 		mimeType:            mimeType,
 		sizeBytes:           sizeBytes,
-		checksumSHA256:      strings.ToLower(strings.TrimSpace(normalizeOptionalText(result["checksumSha256"]))),
+		checksumSHA256:      strings.ToLower(strings.TrimSpace(normalizeOptionalText(result["ChecksumSha256"]))),
 		fileName:            fileName,
 		downloadDisposition: downloadDisposition,
-		etag:                strings.TrimSpace(normalizeOptionalText(result["etag"])),
+		etag:                strings.TrimSpace(normalizeOptionalText(result["Etag"])),
 	}, nil
 }
 

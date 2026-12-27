@@ -28,8 +28,8 @@ func TestIsAttachmentContentHardFailure(t *testing.T) {
 	if !isAttachmentContentHardFailure(fmt.Errorf("attachment content company mismatch")) {
 		t.Fatal("expected company mismatch to be hard")
 	}
-	if !isAttachmentContentHardFailure(fmt.Errorf("attachment content is not active")) {
-		t.Fatal("expected not-active to be hard")
+	if isAttachmentContentHardFailure(fmt.Errorf("attachment content is not active")) {
+		t.Fatal("not-active is not a hard failure after status was removed")
 	}
 	if isAttachmentContentHardFailure(fmt.Errorf("record not found")) {
 		t.Fatal("not-found should fall through to binding resolve")
@@ -83,10 +83,10 @@ func TestReadSourceRefBytes_BindingPath(t *testing.T) {
 
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"attachmentBindingId": bindingID,
-		"payloadReadTicket":   ticket,
-		"mimeType":            "text/csv",
-		"sizeBytes":           int64(len(body)),
+		"AttachmentBindingId": bindingID,
+		"PayloadReadTicket":   ticket,
+		"MimeType":            "text/csv",
+		"SizeBytes":           int64(len(body)),
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -124,8 +124,7 @@ func TestReadSourceRefBytes_AttachmentContentFallback(t *testing.T) {
 	if err := db.Exec(`CREATE TABLE document_attachment_content (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
-		company_id TEXT NOT NULL,
-		status TEXT NOT NULL
+		company_id TEXT NOT NULL
 	)`).Error; err != nil {
 		t.Fatalf("create attachment table: %v", err)
 	}
@@ -134,18 +133,17 @@ func TestReadSourceRefBytes_AttachmentContentFallback(t *testing.T) {
 		provider TEXT,
 		locator_json TEXT,
 		blob_data BLOB,
-		status TEXT,
 		company_id TEXT
 	)`).Error; err != nil {
 		t.Fatalf("create stored content table: %v", err)
 	}
 	contentID := "att-content-1"
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id, status) VALUES (?, ?, ?, ?)`,
-		contentID, "stored-content-1", "c1", "active").Error; err != nil {
+	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+		contentID, "stored-content-1", "c1").Error; err != nil {
 		t.Fatalf("seed attachment row: %v", err)
 	}
-	if err := db.Exec(`INSERT INTO document_stored_content (id, provider, locator_json, blob_data, status, company_id) VALUES (?, ?, ?, ?, ?, ?)`,
-		"stored-content-1", "db", "{}", body, "active", "c1").Error; err != nil {
+	if err := db.Exec(`INSERT INTO document_stored_content (id, provider, locator_json, blob_data, company_id) VALUES (?, ?, ?, ?, ?)`,
+		"stored-content-1", "db", "{}", body, "c1").Error; err != nil {
 		t.Fatalf("seed stored content: %v", err)
 	}
 
@@ -186,17 +184,16 @@ func TestReadSourceRefBytes_AttachmentContentErrors(t *testing.T) {
 	if err := db.Exec(`CREATE TABLE document_attachment_content (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
-		company_id TEXT NOT NULL,
-		status TEXT NOT NULL
+		company_id TEXT NOT NULL
 	)`).Error; err != nil {
 		t.Fatalf("create table: %v", err)
 	}
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id, status) VALUES (?, ?, ?, ?)`,
-		"att-inactive", "stored-1", "c1", "draft").Error; err != nil {
-		t.Fatalf("seed inactive: %v", err)
+	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+		"att-missing-stored", "", "c1").Error; err != nil {
+		t.Fatalf("seed missing stored: %v", err)
 	}
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id, status) VALUES (?, ?, ?, ?)`,
-		"att-other-co", "stored-2", "c2", "active").Error; err != nil {
+	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+		"att-other-co", "stored-2", "c2").Error; err != nil {
 		t.Fatalf("seed other company: %v", err)
 	}
 
@@ -207,8 +204,8 @@ func TestReadSourceRefBytes_AttachmentContentErrors(t *testing.T) {
 	dialer := newGatewayDocumentDialer(t, docFixture)
 	ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
 
-	if _, err := ReadSourceRefBytes(ctx, runtimeScope, "att-inactive", identity); err == nil {
-		t.Fatal("expected inactive error")
+	if _, err := ReadSourceRefBytes(ctx, runtimeScope, "att-missing-stored", identity); err == nil {
+		t.Fatal("expected missing stored content id error")
 	}
 	if _, err := ReadSourceRefBytes(ctx, runtimeScope, "att-other-co", identity); err == nil {
 		t.Fatal("expected company mismatch error")

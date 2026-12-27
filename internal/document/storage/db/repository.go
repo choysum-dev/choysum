@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/choysum-dev/choysum/pkg/scope"
 	pkgstorage "github.com/choysum-dev/choysum/pkg/storage"
@@ -25,7 +24,6 @@ type storedContentRow struct {
 	Provider    string `gorm:"column:provider"`
 	LocatorJSON string `gorm:"column:locator_json"`
 	BlobData    []byte `gorm:"column:blob_data"`
-	Status      string `gorm:"column:status"`
 	CompanyID   string `gorm:"column:company_id"`
 }
 
@@ -76,7 +74,6 @@ func (r *storedContentRepository) Create(ctx context.Context, input pkgstorage.C
 		"provider":     provider,
 		"locator_json": nullableText(locatorJSON),
 		"blob_data":    cloneBytes(input.BlobData),
-		"status":       strings.TrimSpace(input.Status),
 		"company_id":   strings.TrimSpace(input.CompanyID),
 		"created_at":   input.CreatedAt,
 		"updated_at":   input.UpdatedAt,
@@ -91,7 +88,7 @@ func (r *storedContentRepository) GetByID(ctx context.Context, id string) (pkgst
 
 	var row storedContentRow
 	err = tx.Table(pkgstorage.DocumentStoredContentTable).
-		Select("id, provider, locator_json, blob_data, status, company_id").
+		Select("id, provider, locator_json, blob_data, company_id").
 		Where("id = ?", strings.TrimSpace(id)).
 		Take(&row).Error
 	if err != nil {
@@ -109,12 +106,11 @@ func (r *storedContentRepository) GetByID(ctx context.Context, id string) (pkgst
 		Provider:    provider,
 		BlobData:    cloneBytes(row.BlobData),
 		LocatorJSON: locatorJSON,
-		Status:      strings.TrimSpace(row.Status),
 		CompanyID:   strings.TrimSpace(row.CompanyID),
 	}, nil
 }
 
-func (r *storedContentRepository) MarkDeleted(ctx context.Context, id string, updatedAt time.Time) (int64, error) {
+func (r *storedContentRepository) Delete(ctx context.Context, id string) (int64, error) {
 	tx, err := r.dbForContext(ctx)
 	if err != nil {
 		return 0, err
@@ -122,11 +118,7 @@ func (r *storedContentRepository) MarkDeleted(ctx context.Context, id string, up
 
 	result := tx.Table(pkgstorage.DocumentStoredContentTable).
 		Where("id = ?", strings.TrimSpace(id)).
-		Updates(map[string]any{
-			"status":     "deleted",
-			"blob_data":  nil,
-			"updated_at": updatedAt,
-		})
+		Delete(&storedContentRow{})
 	if result.Error != nil {
 		return 0, result.Error
 	}

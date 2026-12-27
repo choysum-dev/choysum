@@ -641,8 +641,8 @@ describe('ImportPanel upload FormView shell', () => {
     const hub = CreateWebClient(ImportHub)() as any;
     hub.parseHeaders = async () => ({ headers: ['Name'] });
     const prepare = fnRecorder(async () => ({
-      uploadId: 'up-auto',
-      uploadTarget: { method: 'PUT', url: 'https://example.com/u', headers: {} },
+      UploadId: 'up-auto',
+      UploadTarget: { Method: 'PUT', Url: 'https://example.com/u', Headers: {} },
     }));
     const finalize = fnRecorder(async () => ({ AttachmentContentId: 'src-auto' }));
     const restoreAttach = replaceStoreFactory('document.AttachmentContent', () => ({

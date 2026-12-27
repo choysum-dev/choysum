@@ -185,7 +185,7 @@ func TestColumnSpecFromField_BinarySkipVsDocumentCarrier(t *testing.T) {
 		t.Fatalf("owner model binary skip = (%v, %v)", col, err)
 	}
 
-	documentModel := &meta.Model{Name: "AttachmentObject", Application: "document", ModelTable: "document_attachment_object"}
+	documentModel := &meta.Model{Name: "StoredContent", Application: "document", ModelTable: "document_stored_content"}
 	col, err = columnSpecFromField(binaryField, documentModel)
 	if err != nil {
 		t.Fatalf("document carrier binary error = %v", err)

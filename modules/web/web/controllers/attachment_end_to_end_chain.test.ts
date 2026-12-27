@@ -43,11 +43,11 @@ describe('attachment end-to-end chain regression', () => {
     const finalizedQueue = ['ao-create-blob', 'ao-create-file', 'ao-update-file'];
     const attachmentContentService: AttachmentContentServiceStub = {
       PrepareUpload: asyncFnRecorder(async () => ({
-        uploadId: `upload-${Math.random().toString(16).slice(2)}`,
-        uploadTarget: {
-          method: 'PUT',
-          url: 'https://example.com/upload',
-          headers: {
+        UploadId: `upload-${Math.random().toString(16).slice(2)}`,
+        UploadTarget: {
+          Method: 'PUT',
+          Url: 'https://example.com/upload',
+          Headers: {
             'content-type': 'application/octet-stream',
           },
         },
@@ -61,15 +61,15 @@ describe('attachment end-to-end chain regression', () => {
       if (modelName === 'document.AttachmentBinding') {
         return {
           BatchDescribe: async () => ({
-            items: [
+            Items: [
               {
-                attachmentBindingId: 'bind-avatar',
-                descriptor: {
-                  fileName: 'avatar.png',
-                  mimeType: 'image/png',
-                  downloadUrl: '/_document/bindings/bind-avatar/content',
+                AttachmentBindingId: 'bind-avatar',
+                Descriptor: {
+                  FileName: 'avatar.png',
+                  MimeType: 'image/png',
+                  DownloadUrl: '/_document/bindings/bind-avatar/content',
                 },
-                displayName: 'Avatar Binding Display',
+                DisplayName: 'Avatar Binding Display',
               },
             ],
           }),

@@ -38,15 +38,15 @@ describe('query executor browse attachment descriptor regression', () => {
       if (modelName === 'document.AttachmentBinding') {
         return {
           BatchDescribe: async () => ({
-            items: [
+            Items: [
               {
-                attachmentBindingId: 'bind-avatar',
-                descriptor: {
-                  fileName: 'avatar.png',
-                  mimeType: 'image/png',
-                  downloadUrl: '/_document/bindings/bind-avatar/content',
+                AttachmentBindingId: 'bind-avatar',
+                Descriptor: {
+                  FileName: 'avatar.png',
+                  MimeType: 'image/png',
+                  DownloadUrl: '/_document/bindings/bind-avatar/content',
                 },
-                displayName: 'avatar.png',
+                DisplayName: 'avatar.png',
               },
             ],
           }),
@@ -113,15 +113,15 @@ describe('query executor browse attachment descriptor regression', () => {
       if (modelName === 'document.AttachmentBinding') {
         return {
           BatchDescribe: async () => ({
-            items: [
+            Items: [
               {
-                attachmentBindingId: 'bind-doc',
-                descriptor: {
-                  fileName: 'manual.pdf',
-                  mimeType: 'application/pdf',
-                  downloadUrl: '/_document/bindings/bind-doc/content',
+                AttachmentBindingId: 'bind-doc',
+                Descriptor: {
+                  FileName: 'manual.pdf',
+                  MimeType: 'application/pdf',
+                  DownloadUrl: '/_document/bindings/bind-doc/content',
                 },
-                displayName: 'manual.pdf',
+                DisplayName: 'manual.pdf',
               },
             ],
           }),

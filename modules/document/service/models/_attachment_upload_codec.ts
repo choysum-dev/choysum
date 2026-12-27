@@ -13,8 +13,8 @@ import { toDate } from '@/core/service/utils/datetime';
 import { GrpcCode } from '../error';
 import { PrepareUploadResp, FinalizeUploadResp, UploadedPayloadRef, PrincipalContext } from '../contracts';
 import { DocumentErrCode, throwDocumentError } from '../error';
-import type AttachmentContent from './attachment_object';
-import type AttachmentUploadSession from './upload_session';
+import type AttachmentContent from './attachment_content';
+import type AttachmentUploadSession from './attachment_upload_session';
 import { requireText } from './_document_bridge';
 import { isDisallowedInlinePayloadID, DEFAULT_MAX_UPLOAD_BYTES, EMPTY_SHA256 } from './_upload';
 
@@ -198,13 +198,13 @@ export function buildPrepareUploadResp(uploadId: string, session: AttachmentUplo
   const expiresAt = toDate(session.ExpiresAt);
   const maxUploadBytes = normalizeOptionalNonNegativeInt(session.MaxUploadBytes) ?? DEFAULT_MAX_UPLOAD_BYTES;
   return {
-    uploadId,
-    uploadTarget: {
-      method: 'PUT',
-      url: `/_document/uploads/${uploadId}`,
-      expiresAt: expiresAt?.toISOString(),
-      maxUploadBytes,
-      requiredChecksumAlgorithm: 'sha256',
+    UploadId: uploadId,
+    UploadTarget: {
+      Method: 'PUT',
+      Url: `/_document/uploads/${uploadId}`,
+      ExpiresAt: expiresAt?.toISOString(),
+      MaxUploadBytes: maxUploadBytes,
+      RequiredChecksumAlgorithm: 'sha256',
     },
   };
 }
@@ -216,16 +216,15 @@ export function buildFinalizeResp(obj: AttachmentContent): FinalizeUploadResp {
 
   return {
     AttachmentContentId: requireText(obj.Id, 'AttachmentContentId'),
-    status: 'active',
-    mimeType: normalizeOptionalString(obj.MimeType) ?? 'application/octet-stream',
-    sizeBytes: normalizeOptionalNonNegativeInt(obj.SizeBytes) ?? 0,
-    checksumSha256: normalizeChecksumSha256(obj.ChecksumSha256) ?? EMPTY_SHA256,
-    imageMetadata:
+    MimeType: normalizeOptionalString(obj.MimeType) ?? 'application/octet-stream',
+    SizeBytes: normalizeOptionalNonNegativeInt(obj.SizeBytes) ?? 0,
+    ChecksumSha256: normalizeChecksumSha256(obj.ChecksumSha256) ?? EMPTY_SHA256,
+    ImageMetadata:
       imageWidth !== undefined && imageHeight !== undefined && imageFormat
         ? {
-            width: imageWidth,
-            height: imageHeight,
-            format: imageFormat,
+            Width: imageWidth,
+            Height: imageHeight,
+            Format: imageFormat,
           }
         : undefined,
   };

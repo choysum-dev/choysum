@@ -6,7 +6,7 @@ import { resolveModelConstructor } from '@/core/service/orm/model/model_registry
 import type { FieldMetadata } from '@/core/service/orm/metadata/field';
 import { createTranslate } from '@/core/service/i18n';
 import { DocumentErrCode, GrpcCode, throwDocumentError } from '../error';
-import type AttachmentContent from './attachment_object';
+import type AttachmentContent from './attachment_content';
 import { DEFAULT_GLOBAL_MAX_UPLOAD_BYTES } from './_upload';
 
 const { _t } = createTranslate('document');

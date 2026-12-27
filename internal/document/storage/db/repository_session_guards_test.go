@@ -40,8 +40,8 @@ func TestStoredContentRepositoryRequiresSession(t *testing.T) {
 	if _, err := nilRepo.GetByID(ctx, "sc-nil"); err == nil || !strings.Contains(err.Error(), "document database session is required") {
 		t.Fatalf("nil receiver GetByID = %v", err)
 	}
-	if _, err := nilRepo.MarkDeleted(ctx, "sc-nil", time.Now()); err == nil || !strings.Contains(err.Error(), "document database session is required") {
-		t.Fatalf("nil receiver MarkDeleted = %v", err)
+	if _, err := nilRepo.Delete(ctx, "sc-nil"); err == nil || !strings.Contains(err.Error(), "document database session is required") {
+		t.Fatalf("nil receiver Delete = %v", err)
 	}
 	if _, err := nilRepo.Exists(ctx, "sc-nil"); err == nil || !strings.Contains(err.Error(), "document database session is required") {
 		t.Fatalf("nil receiver Exists = %v", err)
@@ -114,8 +114,8 @@ func TestStoredContentRepositoryGetByIDReportsMissingAndBadLocator(t *testing.T)
 	}
 
 	err = database.Exec(
-		`INSERT INTO document_stored_content (id, provider, locator_json, status, company_id) VALUES (?, ?, ?, ?, ?)`,
-		"sc-bad-stored-locator", "s3", "[]", "active", "cmp-guard",
+		`INSERT INTO document_stored_content (id, provider, locator_json, company_id) VALUES (?, ?, ?, ?)`,
+		"sc-bad-stored-locator", "s3", "[]", "cmp-guard",
 	).Error
 	if err != nil {
 		t.Fatalf("insert bad locator: %v", err)
@@ -134,9 +134,8 @@ func TestStoredContentRepositoryClosedDBErrors(t *testing.T) {
 	closeDB()
 
 	ctx := context.Background()
-	now := time.Now().UTC()
-	if _, err := repo.MarkDeleted(ctx, "sc-closed", now); err == nil || !strings.Contains(err.Error(), "closed") {
-		t.Fatalf("MarkDeleted(closed) = %v", err)
+	if _, err := repo.Delete(ctx, "sc-closed"); err == nil || !strings.Contains(err.Error(), "closed") {
+		t.Fatalf("Delete(closed) = %v", err)
 	}
 	if _, err := repo.Exists(ctx, "sc-closed"); err == nil || !strings.Contains(err.Error(), "closed") {
 		t.Fatalf("Exists(closed) = %v", err)
@@ -167,7 +166,6 @@ func newGuardStoredContentDB(t *testing.T) (*gorm.DB, func()) {
 			provider TEXT,
 			locator_json TEXT,
 			blob_data BLOB,
-			status TEXT,
 			company_id TEXT,
 			created_at DATETIME,
 			updated_at DATETIME
@@ -185,7 +183,6 @@ func guardStoredContentInput(id, provider, locatorJSON string) pkgstorage.Create
 		ID:          id,
 		Provider:    provider,
 		LocatorJSON: locatorJSON,
-		Status:      "active",
 		CompanyID:   "cmp-guard",
 		CreatedAt:   now,
 		UpdatedAt:   now,

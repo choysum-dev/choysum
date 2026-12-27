@@ -95,40 +95,40 @@ test('Partner: AttachmentBind / AttachmentUnbind dial document.AttachmentBinding
     () => ({
       Bind: async (req: any) => {
         bindReq = req;
-        return { attachmentBindingId: 'b1', status: 'active' };
+        return { AttachmentBindingId: 'b1', Status: 'active' };
       },
       Unbind: async (req: any) => {
         unbindReq = req;
-        return { attachmentBindingId: req.attachmentBindingId, status: 'unbound' };
+        return { AttachmentBindingId: req.AttachmentBindingId, Status: 'unbound' };
       },
     }),
     async () => {
       const bound = await Partner.AttachmentBind({
         AttachmentContentId: 'c1',
-        ownerModel: 'partner.Partner',
-        ownerRecordId: 'p1',
-        fieldName: 'Logo',
-        mutationId: 'mut1',
+        OwnerModel: 'partner.Partner',
+        OwnerRecordId: 'p1',
+        FieldName: 'Logo',
+        MutationId: 'mut1',
       });
-      expect(bound).toEqual({ attachmentBindingId: 'b1', status: 'active' });
+      expect(bound).toEqual({ AttachmentBindingId: 'b1', Status: 'active' });
       expect(bindReq).toEqual({
         AttachmentContentId: 'c1',
-        ownerModel: 'partner.Partner',
-        ownerRecordId: 'p1',
-        fieldName: 'Logo',
-        mutationId: 'mut1',
+        OwnerModel: 'partner.Partner',
+        OwnerRecordId: 'p1',
+        FieldName: 'Logo',
+        MutationId: 'mut1',
       });
 
       const unbound = await Partner.AttachmentUnbind({
-        attachmentBindingId: 'b1',
-        mutationId: 'mut2',
-        reason: 'other',
+        AttachmentBindingId: 'b1',
+        MutationId: 'mut2',
+        Reason: 'other',
       });
-      expect(unbound).toEqual({ attachmentBindingId: 'b1', status: 'unbound' });
+      expect(unbound).toEqual({ AttachmentBindingId: 'b1', Status: 'unbound' });
       expect(unbindReq).toEqual({
-        attachmentBindingId: 'b1',
-        mutationId: 'mut2',
-        reason: 'other',
+        AttachmentBindingId: 'b1',
+        MutationId: 'mut2',
+        Reason: 'other',
       });
     }
   );

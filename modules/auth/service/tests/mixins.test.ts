@@ -208,31 +208,31 @@ test('User: AttachmentBind / AttachmentUnbind dial document.AttachmentBinding', 
     () => ({
       Bind: async (req: any) => {
         bindReq = req;
-        return { attachmentBindingId: 'b1', status: 'active' };
+        return { AttachmentBindingId: 'b1', Status: 'active' };
       },
       Unbind: async (req: any) => {
         unbindReq = req;
-        return { attachmentBindingId: req.attachmentBindingId, status: 'unbound' };
+        return { AttachmentBindingId: req.AttachmentBindingId, Status: 'unbound' };
       },
     }),
     async () => {
       const bound = await User.AttachmentBind({
         AttachmentContentId: 'c1',
-        ownerModel: 'auth.User',
-        ownerRecordId: 'u1',
-        fieldName: 'Avatar',
-        mutationId: 'mut1',
+        OwnerModel: 'auth.User',
+        OwnerRecordId: 'u1',
+        FieldName: 'Avatar',
+        MutationId: 'mut1',
       });
-      expect(bound).toEqual({ attachmentBindingId: 'b1', status: 'active' });
-      expect(bindReq).toMatchObject({ fieldName: 'Avatar', ownerModel: 'auth.User' });
+      expect(bound).toEqual({ AttachmentBindingId: 'b1', Status: 'active' });
+      expect(bindReq).toMatchObject({ FieldName: 'Avatar', OwnerModel: 'auth.User' });
 
       const unbound = await User.AttachmentUnbind({
-        attachmentBindingId: 'b1',
-        mutationId: 'mut2',
-        reason: 'other',
+        AttachmentBindingId: 'b1',
+        MutationId: 'mut2',
+        Reason: 'other',
       });
-      expect(unbound.status).toBe('unbound');
-      expect(unbindReq).toMatchObject({ attachmentBindingId: 'b1', reason: 'other' });
+      expect(unbound.Status).toBe('unbound');
+      expect(unbindReq).toMatchObject({ AttachmentBindingId: 'b1', Reason: 'other' });
     }
   );
 });
@@ -246,10 +246,10 @@ test('User: AttachmentBind soft-fails with SERVICE_FACTORY_NOT_FOUND when docume
   try {
     await User.AttachmentBind({
       AttachmentContentId: 'c1',
-      ownerModel: 'auth.User',
-      ownerRecordId: 'u1',
-      fieldName: 'Avatar',
-      mutationId: 'mut1',
+      OwnerModel: 'auth.User',
+      OwnerRecordId: 'u1',
+      FieldName: 'Avatar',
+      MutationId: 'mut1',
     });
   } catch (err) {
     caught = err;

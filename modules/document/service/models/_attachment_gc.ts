@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { normalizeOptionalString, normalizeOptionalNonNegativeInt, asRecord } from '@/core/service/utils/normalization';
+import { normalizeOptionalString, normalizeOptionalNonNegativeInt, normalizeRefId, asRecord } from '@/core/service/utils/normalization';
 import { parseISODate, toDate } from '@/core/service/utils/datetime';
 import { getBackendEnvPositiveInt } from '@/core/service/runtime/env/backend_env';
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
@@ -26,6 +26,7 @@ type CleanupState = {
 export type GcModelOps = {
   Search(condition: unknown, options?: unknown): Promise<unknown[]>;
   UpdateById(id: string, values: unknown, fields?: unknown): Promise<unknown>;
+  DeleteById(id: string): Promise<unknown>;
 };
 
 function readCleanupState(metadata: Record<string, unknown> | undefined): CleanupState {
@@ -80,15 +81,15 @@ export async function garbageCollectUnboundObjects(
   let lastId: string | null = null;
 
   for (;;) {
-    const baseConditions: UntypedQueryCondition[] = [
-      ['Status', '=', 'active'],
-      ['UpdatedAt', '<', graceCutoff],
-    ];
+    const baseConditions: UntypedQueryCondition[] = [['UpdatedAt', '<', graceCutoff]];
     if (lastId) {
       baseConditions.push(['Id', '>', lastId]);
     }
 
-    const candidates = await modelOps.Search({ And: baseConditions }, { limit: batch, orderBy: { field: 'Id', order: 'asc' } });
+    const candidates = await modelOps.Search(
+      { And: baseConditions },
+      { limit: batch, orderBy: { field: 'Id', order: 'asc' }, fields: ['Id', 'StoredContentId', 'MetadataJson', 'UpdatedAt', 'CompanyId'] }
+    );
     if (!candidates.length) break;
 
     const candidateIds = candidates.map(c => normalizeOptionalString((c as { Id?: unknown })?.Id)).filter((id): id is string => Boolean(id));
@@ -104,7 +105,7 @@ export async function garbageCollectUnboundObjects(
             { fields: ['AttachmentContentId'] as const }
           )
         : [];
-    const activeContentIds = new Set(activeBindings.map(b => normalizeOptionalString(b.AttachmentContentId)).filter(Boolean));
+    const activeContentIds = new Set(activeBindings.map(b => normalizeRefId(b.AttachmentContentId)).filter((id): id is string => Boolean(id)));
 
     for (const candidate of candidates) {
       scannedCount += 1;
@@ -136,7 +137,7 @@ export async function garbageCollectUnboundObjects(
 
       const nextAttempt = attempts + 1;
       try {
-        const storedContentId = normalizeOptionalString((candidate as { StoredContentId?: unknown })?.StoredContentId);
+        const storedContentId = normalizeRefId((candidate as { StoredContentId?: unknown })?.StoredContentId);
         if (!storedContentId) throw new Error('attachment content missing storedContentId');
 
         const documentBridge = resolveChoysum()?.document;
@@ -153,14 +154,21 @@ export async function garbageCollectUnboundObjects(
           if (!isNotFound) throw err;
         }
 
-        await modelOps.UpdateById(
-          contentId,
+        const unboundBindings = await AttachmentBinding.Search(
           {
-            Status: 'deleted',
-            MetadataJson: writeCleanupState(metadata, { state: 'deleted', attempts: nextAttempt, at: nowAt }),
+            And: [
+              ['AttachmentContentId', '=', contentId],
+              ['Status', '=', 'unbound'],
+            ],
           },
-          ['Id', 'Status', 'MetadataJson']
+          { fields: ['Id'] as const }
         );
+        for (const binding of unboundBindings) {
+          const bindingId = normalizeOptionalString((binding as { Id?: unknown })?.Id);
+          if (bindingId) await AttachmentBinding.DeleteById(bindingId);
+        }
+
+        await modelOps.DeleteById(contentId);
         deletedCount += 1;
       } catch (error) {
         const message = String((error as { message?: unknown })?.message || error || 'attachment cleanup failed');

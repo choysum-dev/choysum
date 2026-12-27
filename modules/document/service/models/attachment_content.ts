@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import {
   PrepareUploadReq,
   PrepareUploadResp,
   FinalizeUploadReq,
   FinalizeUploadResp,
-  AttachmentContentStatus,
   AuthorizeUploadPutReq,
   AuthorizeUploadPutResp,
   CommitUploadPutReq,
@@ -17,16 +16,21 @@ import {
 } from '../contracts';
 import { _lt } from '../i18n';
 import type Company from '@/base/service/models/company';
-import type StoredContent from './stored_content';
-import { normalizeOptionalString, normalizeOptionalNonNegativeInt, normalizeChecksumSha256, normalizeContentType } from '@/core/service/utils/normalization';
+import StoredContent from './stored_content';
+import { normalizeOptionalString, normalizeOptionalNonNegativeInt, normalizeChecksumSha256, normalizeContentType, normalizeRefId } from '@/core/service/utils/normalization';
 import { createTranslate } from '@/core/service/i18n';
 import { parseISODate } from '@/core/service/utils/datetime';
 import { GrpcCode, DocumentErrCode, throwDocumentError } from '../error';
-import type AttachmentUploadSession from './upload_session';
+import type AttachmentUploadSession from './attachment_upload_session';
 import type AttachmentMutationLedger from './attachment_mutation_ledger';
 import { assertOwnerWriteAuthorization } from './_owner_authorization';
+import { assertTrustedDocumentWrite, withDocumentGcWorkflow, withDocumentStorageWorkflow } from './_trusted_write';
 import { requireText, requireUserId, requireCompanyId, principalFromRuntime } from './_document_bridge';
-import { mustLoadOne } from './_query_loaders';
+import {
+  ATTACHMENT_CONTENT_LOAD_FIELDS,
+  ATTACHMENT_UPLOAD_SESSION_LOAD_FIELDS,
+  mustLoadOne,
+} from './_query_loaders';
 import { garbageCollectUnboundObjects } from './_attachment_gc';
 import { isMimeTypeAllowed } from '@/core/service/utils/mime';
 import type { QueryCondition, SearchOptions } from '@/core/service/api/query';
@@ -36,21 +40,38 @@ import { throwUploadSessionExpired, throwUploadSessionFinalized, normalizeAllowe
 /**
  * AttachmentContent stores finalized payload metadata and drives the upload workflow.
  */
-@Model('AttachmentContent', { application: 'document', companyField: 'CompanyId' })
+@Model('AttachmentContent', { companyField: 'CompanyId', softDelete: false })
 export default class AttachmentContent extends BaseModel {
+  /**
+   * Chrome title: MIME type · checksum prefix.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'document.model.AttachmentContent.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<AttachmentContent>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(' · ', this.$sql.field('MimeType'), this.$sql.field('ChecksumSha256'));
+  }
+
   /**
    * Stored payload row that backs the attachment content.
    */
-  @Field<StoredContent>({
-    type: 'ManyToOneId',
-    relation: { targetModel: 'document.StoredContent' },
-    size: 20,
+  @Field({
+    type: 'ManyToOne',
+    relation: { targetModel: () => StoredContent, onDelete: 'RESTRICT' },
     checkCompany: true,
     notNull: true,
     index: true,
     string: _lt('Stored Content', { scope: 'document.model.AttachmentContent.fields' }),
+    help: _lt('Several content rows may share one payload. Deleting the payload is blocked while a content row still points at it.', {
+      scope: 'document.model.AttachmentContent.fields',
+    }),
   })
-  StoredContentId: string;
+  StoredContentId: StoredContent;
 
   /**
    * Persisted payload size in bytes.
@@ -128,24 +149,6 @@ export default class AttachmentContent extends BaseModel {
   MetadataJson?: Record<string, unknown>;
 
   /**
-   * Lifecycle state of the attachment content row.
-   */
-  @Field({
-    type: 'selection',
-    selection: [
-      { value: 'staging', label: 'staging' },
-      { value: 'active', label: 'active' },
-      { value: 'deleted', label: 'deleted' },
-    ],
-    size: 16,
-    notNull: true,
-    default: () => 'staging',
-    index: true,
-    string: _lt('Status', { scope: 'document.model.AttachmentContent.fields' }),
-  })
-  Status: AttachmentContentStatus;
-
-  /**
    * Company that owns the attachment content.
    */
   @Field<Company>({
@@ -165,22 +168,22 @@ export default class AttachmentContent extends BaseModel {
 
   /** Prepares an upload session and returns a client upload target. */
   public static async PrepareUpload(req: PrepareUploadReq): Promise<PrepareUploadResp> {
-    return prepareUpload(req);
+    return withDocumentStorageWorkflow(() => prepareUpload(req));
   }
 
   /** Finalizes a prepared upload session into active attachment content. */
   public static async FinalizeUpload(req: FinalizeUploadReq): Promise<FinalizeUploadResp> {
-    return finalizeUpload(req);
+    return withDocumentStorageWorkflow(() => finalizeUpload(req));
   }
 
   /** Issues a direct upload ticket after validating the upload session and principal. */
   public static async AuthorizeUploadPut(req: AuthorizeUploadPutReq): Promise<AuthorizeUploadPutResp> {
-    return authorizeUploadPut(req);
+    return withDocumentStorageWorkflow(() => authorizeUploadPut(req));
   }
 
   /** Commits uploaded payload metadata back into the upload session lifecycle. */
   public static async CommitUploadPut(req: CommitUploadPutReq): Promise<CommitUploadPutResp> {
-    return commitUploadPut(req);
+    return withDocumentStorageWorkflow(() => commitUploadPut(req));
   }
 
   /**
@@ -189,15 +192,45 @@ export default class AttachmentContent extends BaseModel {
    * TaskWorker invokes this in-process via the FullMethod allowlist.
    */
   static async RunGarbageCollection(nowISO?: string): Promise<Record<string, unknown>> {
-    return runGarbageCollection(nowISO);
+    return withDocumentGcWorkflow(() => runGarbageCollection(nowISO));
+  }
+
+  static async Create(value: any, returnFields?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Create(value, returnFields);
+  }
+
+  static async CreateMany(values: any[], returnFields?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.CreateMany(values, returnFields);
+  }
+
+  static async Update(condition: any, values: any, returnFields?: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Update(condition, values, returnFields, options);
+  }
+
+  static async UpdateById(id: string, values: any, returnFields?: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.UpdateById(id, values, returnFields, options);
+  }
+
+  static async Delete(condition: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Delete(condition, options);
+  }
+
+  static async DeleteById(id: string, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.DeleteById(id, options);
   }
 
   protected static async createUploadSessionInternal(req: PrepareUploadReq): Promise<string> {
-    return createUploadSessionInternal(req);
+    return withDocumentStorageWorkflow(() => createUploadSessionInternal(req));
   }
 
   protected static async finalizeUploadInternal(uploadId: string): Promise<FinalizeUploadResp> {
-    return finalizeUploadInternal(uploadId);
+    return withDocumentStorageWorkflow(() => finalizeUploadInternal(uploadId));
   }
 }
 
@@ -213,7 +246,7 @@ const { _t } = createTranslate('document');
 
 function getAttachmentUploadSessionModel(): typeof AttachmentUploadSession {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  return require('./upload_session').default as typeof AttachmentUploadSession;
+  return require('./attachment_upload_session').default as typeof AttachmentUploadSession;
 }
 
 function getAttachmentMutationLedgerModel(): typeof AttachmentMutationLedger {
@@ -244,9 +277,9 @@ async function findUploadSessionByBusinessRequestId(
         ['IssuerUserId', '=', issuerUserId],
       ],
     },
-    { limit: 1 }
+    { limit: 1, fields: ATTACHMENT_UPLOAD_SESSION_LOAD_FIELDS }
   );
-  return rows[0] ?? null;
+  return (rows[0] as AttachmentUploadSession | undefined) ?? null;
 }
 
 async function mustLoadUploadSession(uploadId: string): Promise<AttachmentUploadSession> {
@@ -258,8 +291,9 @@ async function mustLoadUploadSession(uploadId: string): Promise<AttachmentUpload
         opts as SearchOptions<AttachmentUploadSession> | undefined
       ) as Promise<AttachmentUploadSession[]>,
     ['Id', '=', uploadId],
-    _t('Upload session not found', { scope: 'service/models/attachment_object' }),
-    { uploadId }
+    _t('Upload session not found', { scope: 'service/models/attachment_content' }),
+    { uploadId },
+    ATTACHMENT_UPLOAD_SESSION_LOAD_FIELDS
   );
 }
 
@@ -290,7 +324,7 @@ async function resolveStoredContentIdForFinalize(uploadedPayloadRef: UploadedPay
   if (!uploadedPayloadRef) {
     throwDocumentError(
       DocumentErrCode.FAILED_PRECONDITION,
-      _t('Upload session is missing uploaded payload reference', { scope: 'service/models/attachment_object' }),
+      _t('Upload session is missing uploaded payload reference', { scope: 'service/models/attachment_content' }),
       GrpcCode.FailedPrecondition,
       {
         stage: 'finalize',
@@ -306,27 +340,12 @@ async function resolveStoredContentIdForFinalize(uploadedPayloadRef: UploadedPay
   if (normalizedCompanyID !== companyId) {
     throwDocumentError(
       DocumentErrCode.PERMISSION_DENIED,
-      _t('Stored content company does not match upload session company', { scope: 'service/models/attachment_object' }),
+      _t('Stored content company does not match upload session company', { scope: 'service/models/attachment_content' }),
       GrpcCode.PermissionDenied,
       {
         stage: 'finalize',
         uploadId,
         storedContentId,
-      }
-    );
-  }
-
-  const storedStatus = normalizeOptionalString(stored.Status);
-  if (storedStatus !== 'active') {
-    throwDocumentError(
-      DocumentErrCode.FAILED_PRECONDITION,
-      _t('Stored content must be active before finalize', { scope: 'service/models/attachment_object' }),
-      GrpcCode.FailedPrecondition,
-      {
-        stage: 'finalize',
-        uploadId,
-        storedContentId,
-        status: String(storedStatus || ''),
       }
     );
   }
@@ -342,8 +361,9 @@ async function mustLoadAttachmentContent(attachmentContentId: string): Promise<A
         opts as SearchOptions<AttachmentContent> | undefined
       ) as Promise<AttachmentContent[]>,
     ['Id', '=', attachmentContentId],
-    _t('Attachment content not found', { scope: 'service/models/attachment_object' }),
-    { attachmentContentId }
+    _t('Attachment content not found', { scope: 'service/models/attachment_content' }),
+    { attachmentContentId },
+    ATTACHMENT_CONTENT_LOAD_FIELDS
   );
 }
 
@@ -379,8 +399,8 @@ async function prepareUpload(req: PrepareUploadReq): Promise<PrepareUploadResp> 
 }
 
 async function finalizeUpload(req: FinalizeUploadReq): Promise<FinalizeUploadResp> {
-  const uploadId = requireText(req?.uploadId, 'uploadId');
-  const businessRequestId = requireText(req?.businessRequestId, 'businessRequestId');
+  const uploadId = requireText(req?.UploadId, 'UploadId');
+  const businessRequestId = requireText(req?.BusinessRequestId, 'BusinessRequestId');
 
   const session = await mustLoadUploadSession(uploadId);
   assertFinalizeIdentity(session, AttachmentContent.userId, AttachmentContent.companyId, AttachmentContent.companyIds);
@@ -389,7 +409,7 @@ async function finalizeUpload(req: FinalizeUploadReq): Promise<FinalizeUploadRes
     throwDocumentError(
       DocumentErrCode.IDEMPOTENCY_KEY_REUSED,
       _t('FinalizeUpload businessRequestId does not match the existing upload session', {
-        scope: 'service/models/attachment_object',
+        scope: 'service/models/attachment_content',
       }),
       GrpcCode.FailedPrecondition,
       { uploadId, businessRequestId, expectedBusinessRequestId: String(session.BusinessRequestId || '') }
@@ -438,7 +458,7 @@ async function authorizeUploadPut(req: AuthorizeUploadPutReq): Promise<Authorize
   if ((normalized.requestMeta.contentLength ?? 0) > maxUploadBytes) {
     throwDocumentError(
       DocumentErrCode.UPLOAD_TOO_LARGE,
-      _t('upload body exceeds maxUploadBytes', { scope: 'service/models/attachment_object' }),
+      _t('upload body exceeds maxUploadBytes', { scope: 'service/models/attachment_content' }),
       GrpcCode.InvalidArgument,
       {
         uploadId: normalized.uploadId,
@@ -452,7 +472,7 @@ async function authorizeUploadPut(req: AuthorizeUploadPutReq): Promise<Authorize
   if (!isMimeTypeAllowed(contentType, allowedMimeTypes)) {
     throwDocumentError(
       DocumentErrCode.MIME_TYPE_NOT_ALLOWED,
-      _t('content type is not allowed', { scope: 'service/models/attachment_object' }),
+      _t('content type is not allowed', { scope: 'service/models/attachment_content' }),
       GrpcCode.InvalidArgument,
       {
         uploadId: normalized.uploadId,
@@ -465,19 +485,19 @@ async function authorizeUploadPut(req: AuthorizeUploadPutReq): Promise<Authorize
   if (expectedChecksumSha256 && normalized.requestMeta.checksumSha256 && normalized.requestMeta.checksumSha256 !== expectedChecksumSha256) {
     throwDocumentError(
       DocumentErrCode.CHECKSUM_MISMATCH,
-      _t('checksum mismatch', { scope: 'service/models/attachment_object' }),
+      _t('checksum mismatch', { scope: 'service/models/attachment_content' }),
       GrpcCode.FailedPrecondition,
       { uploadId: normalized.uploadId }
     );
   }
 
   return {
-    uploadId: normalized.uploadId,
-    maxUploadBytes,
-    requiredChecksumAlgorithm: 'sha256',
-    expectedChecksumSha256,
-    allowedMimeTypes: allowedMimeTypes.length > 0 ? allowedMimeTypes : undefined,
-    payloadWriteTicket: buildPayloadWriteTicket(session, principal),
+    UploadId: normalized.uploadId,
+    MaxUploadBytes: maxUploadBytes,
+    RequiredChecksumAlgorithm: 'sha256',
+    ExpectedChecksumSha256: expectedChecksumSha256,
+    AllowedMimeTypes: allowedMimeTypes.length > 0 ? allowedMimeTypes : undefined,
+    PayloadWriteTicket: buildPayloadWriteTicket(session, principal),
   };
 }
 
@@ -507,15 +527,15 @@ async function commitUploadPut(req: CommitUploadPutReq): Promise<CommitUploadPut
 
   if (session.Status === 'uploaded') {
     return {
-      uploadId: normalized.uploadId,
-      attachmentUploadSessionStatus: 'uploaded',
+      UploadId: normalized.uploadId,
+      AttachmentUploadSessionStatus: 'uploaded',
     };
   }
 
   if (session.Status !== 'prepared') {
     throwDocumentError(
       DocumentErrCode.FAILED_PRECONDITION,
-      _t('Upload session must be prepared before commit', { scope: 'service/models/attachment_object' }),
+      _t('Upload session must be prepared before commit', { scope: 'service/models/attachment_content' }),
       GrpcCode.FailedPrecondition,
       {
         uploadId: normalized.uploadId,
@@ -528,7 +548,7 @@ async function commitUploadPut(req: CommitUploadPutReq): Promise<CommitUploadPut
   if (normalized.payloadReceipt.sizeBytes > maxUploadBytes) {
     throwDocumentError(
       DocumentErrCode.UPLOAD_TOO_LARGE,
-      _t('upload body exceeds maxUploadBytes', { scope: 'service/models/attachment_object' }),
+      _t('upload body exceeds maxUploadBytes', { scope: 'service/models/attachment_content' }),
       GrpcCode.InvalidArgument,
       {
         uploadId: normalized.uploadId,
@@ -542,7 +562,7 @@ async function commitUploadPut(req: CommitUploadPutReq): Promise<CommitUploadPut
   if (!isMimeTypeAllowed(contentType, allowedMimeTypes)) {
     throwDocumentError(
       DocumentErrCode.MIME_TYPE_NOT_ALLOWED,
-      _t('content type is not allowed', { scope: 'service/models/attachment_object' }),
+      _t('content type is not allowed', { scope: 'service/models/attachment_content' }),
       GrpcCode.InvalidArgument,
       {
         uploadId: normalized.uploadId,
@@ -555,7 +575,7 @@ async function commitUploadPut(req: CommitUploadPutReq): Promise<CommitUploadPut
   if (expectedChecksumSha256 && normalized.payloadReceipt.checksumSha256 !== expectedChecksumSha256) {
     throwDocumentError(
       DocumentErrCode.CHECKSUM_MISMATCH,
-      _t('checksum mismatch', { scope: 'service/models/attachment_object' }),
+      _t('checksum mismatch', { scope: 'service/models/attachment_content' }),
       GrpcCode.FailedPrecondition,
       { uploadId: normalized.uploadId }
     );
@@ -575,8 +595,8 @@ async function commitUploadPut(req: CommitUploadPutReq): Promise<CommitUploadPut
   );
 
   return {
-    uploadId: normalized.uploadId,
-    attachmentUploadSessionStatus: 'uploaded',
+    UploadId: normalized.uploadId,
+    AttachmentUploadSessionStatus: 'uploaded',
   };
 }
 
@@ -637,7 +657,7 @@ async function finalizeUploadInternal(uploadId: string): Promise<FinalizeUploadR
   assertFinalizeIdentity(session, AttachmentContent.userId, AttachmentContent.companyId, AttachmentContent.companyIds);
 
   if (session.Status === 'finalized') {
-    const finalizedContentId = requireText(session.AttachmentContentId, 'attachmentContentId');
+    const finalizedContentId = requireText(normalizeRefId(session.AttachmentContentId as any), 'attachmentContentId');
     const finalizedContent = await mustLoadAttachmentContent(finalizedContentId);
     return buildFinalizeResp(finalizedContent);
   }
@@ -650,7 +670,7 @@ async function finalizeUploadInternal(uploadId: string): Promise<FinalizeUploadR
   if (session.Status !== 'uploaded') {
     throwDocumentError(
       DocumentErrCode.FAILED_PRECONDITION,
-      _t('Upload session must be uploaded before finalize', { scope: 'service/models/attachment_object' }),
+      _t('Upload session must be uploaded before finalize', { scope: 'service/models/attachment_content' }),
       GrpcCode.FailedPrecondition,
       {
         uploadId: normalizedUploadId,
@@ -672,13 +692,12 @@ async function finalizeUploadInternal(uploadId: string): Promise<FinalizeUploadR
       And: [
         ['StoredContentId', '=', storedContentId],
         ['CompanyId', '=', companyId],
-        ['Status', '=', 'active'],
         ['MimeType', '=', mimeType],
         ['SizeBytes', '=', sizeBytes],
         ['ChecksumSha256', '=', checksumSha256],
       ],
     },
-    { limit: 1 }
+    { limit: 1, fields: ATTACHMENT_CONTENT_LOAD_FIELDS }
   );
   const reusableContent = (existingContentRows[0] as AttachmentContent | undefined) ?? null;
 
@@ -690,10 +709,9 @@ async function finalizeUploadInternal(uploadId: string): Promise<FinalizeUploadR
         SizeBytes: sizeBytes,
         MimeType: mimeType,
         ChecksumSha256: checksumSha256,
-        Status: 'active',
         CompanyId: companyId,
       },
-      ['Id', 'StoredContentId', 'SizeBytes', 'MimeType', 'ChecksumSha256', 'Status', 'ImageWidth', 'ImageHeight', 'ImageFormat'] as const
+      ['Id', 'StoredContentId', 'SizeBytes', 'MimeType', 'ChecksumSha256', 'ImageWidth', 'ImageHeight', 'ImageFormat'] as const
     )) as AttachmentContent);
 
   const attachmentContentId = requireText((created as { Id?: unknown } | null | undefined)?.Id, 'attachmentContentId');

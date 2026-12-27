@@ -41,10 +41,10 @@ func uploadHandler(w http.ResponseWriter, r *http.Request, runtimeScope scope.Sc
 
 	requestMeta := map[string]any{}
 	if contentType != "" {
-		requestMeta["contentType"] = contentType
+		requestMeta["ContentType"] = contentType
 	}
 	if r.ContentLength >= 0 {
-		requestMeta["contentLength"] = r.ContentLength
+		requestMeta["ContentLength"] = r.ContentLength
 	}
 
 	authorizeResult, err := authorizeUploadPut(rpcCtx, uploadID, requestMeta)
@@ -93,10 +93,10 @@ func uploadHandler(w http.ResponseWriter, r *http.Request, runtimeScope scope.Sc
 func authorizeUploadPut(ctx context.Context, uploadID string, requestMeta map[string]any) (authorizeUploadPutResult, error) {
 	// Principal comes from the authenticated session (outgoing auth context), not the wire body.
 	req := map[string]any{
-		"uploadId": strings.TrimSpace(uploadID),
+		"UploadId": strings.TrimSpace(uploadID),
 	}
 	if len(requestMeta) > 0 {
-		req["requestMeta"] = requestMeta
+		req["RequestMeta"] = requestMeta
 	}
 
 	resp, err := callDocumentAttachmentContentMethod(ctx, documentAuthorizeUploadPutMethod, map[string]any{"req": req})
@@ -109,13 +109,13 @@ func authorizeUploadPut(ctx context.Context, uploadID string, requestMeta map[st
 		return authorizeUploadPutResult{}, fmt.Errorf("authorize upload response missing result payload")
 	}
 
-	payloadWriteTicket := normalizeOptionalText(result["payloadWriteTicket"])
+	payloadWriteTicket := normalizeOptionalText(result["PayloadWriteTicket"])
 	if payloadWriteTicket == "" {
-		return authorizeUploadPutResult{}, fmt.Errorf("authorize upload response missing payloadWriteTicket")
+		return authorizeUploadPutResult{}, fmt.Errorf("authorize upload response missing PayloadWriteTicket")
 	}
 
 	maxUploadBytes := defaultMaxUploadBytes
-	if parsed, ok := parseOptionalInt64(result["maxUploadBytes"]); ok && parsed > 0 {
+	if parsed, ok := parseOptionalInt64(result["MaxUploadBytes"]); ok && parsed > 0 {
 		maxUploadBytes = parsed
 	}
 
@@ -127,17 +127,17 @@ func authorizeUploadPut(ctx context.Context, uploadID string, requestMeta map[st
 
 func commitUploadPut(ctx context.Context, uploadID string, receipt payloadPutReceipt) error {
 	payloadReceipt := map[string]any{
-		"payloadId":      receipt.payloadID,
-		"sizeBytes":      receipt.sizeBytes,
-		"checksumSha256": receipt.checksumSHA256,
+		"PayloadId":      receipt.payloadID,
+		"SizeBytes":      receipt.sizeBytes,
+		"ChecksumSha256": receipt.checksumSHA256,
 	}
 	if receipt.contentType != "" {
-		payloadReceipt["contentType"] = receipt.contentType
+		payloadReceipt["ContentType"] = receipt.contentType
 	}
 
 	req := map[string]any{
-		"uploadId":       strings.TrimSpace(uploadID),
-		"payloadReceipt": payloadReceipt,
+		"UploadId":       strings.TrimSpace(uploadID),
+		"PayloadReceipt": payloadReceipt,
 	}
 
 	resp, err := callDocumentAttachmentContentMethod(ctx, documentCommitUploadPutMethod, map[string]any{"req": req})
@@ -150,6 +150,6 @@ func commitUploadPut(ctx context.Context, uploadID string, receipt payloadPutRec
 		return fmt.Errorf("commit upload response missing result payload")
 	}
 
-	_ = normalizeOptionalText(result["attachmentUploadSessionStatus"])
+	_ = normalizeOptionalText(result["AttachmentUploadSessionStatus"])
 	return nil
 }

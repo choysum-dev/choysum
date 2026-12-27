@@ -15,7 +15,6 @@ type CreateStoredContentInput struct {
 	Provider    string
 	BlobData    []byte
 	LocatorJSON string
-	Status      string
 	CompanyID   string
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
@@ -26,13 +25,12 @@ type StoredContentRecord struct {
 	Provider    string
 	BlobData    []byte
 	LocatorJSON string
-	Status      string
 	CompanyID   string
 }
 
 type StoredContentRepository interface {
 	Create(ctx context.Context, input CreateStoredContentInput) error
 	GetByID(ctx context.Context, id string) (StoredContentRecord, error)
-	MarkDeleted(ctx context.Context, id string, updatedAt time.Time) (rowsAffected int64, err error)
+	Delete(ctx context.Context, id string) (rowsAffected int64, err error)
 	Exists(ctx context.Context, id string) (bool, error)
 }

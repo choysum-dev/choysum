@@ -13,28 +13,28 @@ export type AttachmentOwnerUnbindReason = 'replace' | 'clear' | 'owner_deleted' 
 
 export type AttachmentOwnerBindReq = {
   AttachmentContentId: string;
-  ownerModel: string;
-  ownerRecordId: string;
-  fieldName: string;
-  displayFileName?: string;
-  downloadDisposition?: AttachmentOwnerDownloadDisposition;
-  mutationId: string;
+  OwnerModel: string;
+  OwnerRecordId: string;
+  FieldName: string;
+  DisplayFileName?: string;
+  DownloadDisposition?: AttachmentOwnerDownloadDisposition;
+  MutationId: string;
 };
 
 export type AttachmentOwnerBindResp = {
-  attachmentBindingId: string;
-  status: 'active';
-  descriptor?: unknown;
+  AttachmentBindingId: string;
+  Status: 'active';
+  Descriptor?: unknown;
 };
 
 export type AttachmentOwnerUnbindReq = {
-  attachmentBindingId: string;
-  mutationId: string;
-  reason?: AttachmentOwnerUnbindReason;
+  AttachmentBindingId: string;
+  MutationId: string;
+  Reason?: AttachmentOwnerUnbindReason;
 };
 
 export type AttachmentOwnerUnbindResp = {
-  attachmentBindingId: string;
-  status: 'unbound';
-  gcEligibleAfter?: string;
+  AttachmentBindingId: string;
+  Status: 'unbound';
+  GcEligibleAfter?: string;
 };

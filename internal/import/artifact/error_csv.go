@@ -124,7 +124,6 @@ func defaultStoreArtifact(ctx context.Context, runtimeScope scope.Scope, company
 		Provider:    driver.Provider(),
 		BlobData:    mutation.BlobData,
 		LocatorJSON: mutation.LocatorJSON,
-		Status:      "active",
 		CompanyID:   companyID,
 		CreatedAt:   now,
 		UpdatedAt:   now,
@@ -137,10 +136,11 @@ func defaultStoreArtifact(ctx context.Context, runtimeScope scope.Scope, company
 		"id":                contentID,
 		"stored_content_id": storedContentID,
 		"company_id":        companyID,
-		"status":            "active",
 		"mime_type":         contentType,
 		"size_bytes":        len(body),
 		"checksum_sha256":   sha256Hex(body),
+		"created_at":        now,
+		"updated_at":        now,
 	}).Error; err != nil {
 		return "", fmt.Errorf("create attachment content: %w", err)
 	}

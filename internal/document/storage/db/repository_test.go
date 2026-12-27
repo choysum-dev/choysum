@@ -47,7 +47,6 @@ func TestStoredContentRepositoryDBBlobRoundTrip(t *testing.T) {
 		ID:        "stored-db-001",
 		Provider:  "db",
 		BlobData:  []byte("hello-db"),
-		Status:    "active",
 		CompanyID: "cmp-001",
 		CreatedAt: now,
 		UpdatedAt: now,
@@ -81,7 +80,6 @@ func TestStoredContentRepositoryS3LocatorRoundTrip(t *testing.T) {
 		ID:          "stored-s3-001",
 		Provider:    "s3",
 		LocatorJSON: locatorJSON,
-		Status:      "active",
 		CompanyID:   "cmp-001",
 		CreatedAt:   now,
 		UpdatedAt:   now,
@@ -121,7 +119,6 @@ func TestStoredContentRepositoryGenericLocatorRoundTrip(t *testing.T) {
 		ID:          "stored-file-001",
 		Provider:    "file",
 		LocatorJSON: locatorJSON,
-		Status:      "active",
 		CompanyID:   "cmp-001",
 		CreatedAt:   now,
 		UpdatedAt:   now,
@@ -151,7 +148,7 @@ func TestStoredContentRepositoryGenericLocatorRoundTrip(t *testing.T) {
 	}
 }
 
-func TestStoredContentRepositoryMarkDeletedClearsBlobData(t *testing.T) {
+func TestStoredContentRepositoryDeleteClearsBlobData(t *testing.T) {
 	db := newStoredContentTestDB(t)
 	repo := documentdb.NewStoredContentRepository(documentdb.RepositoryDeps{DB: db})
 	now := time.Now().UTC().Truncate(time.Second)
@@ -160,7 +157,6 @@ func TestStoredContentRepositoryMarkDeletedClearsBlobData(t *testing.T) {
 		ID:        "stored-delete-001",
 		Provider:  "db",
 		BlobData:  []byte("delete-me"),
-		Status:    "active",
 		CompanyID: "cmp-001",
 		CreatedAt: now,
 		UpdatedAt: now,
@@ -169,23 +165,24 @@ func TestStoredContentRepositoryMarkDeletedClearsBlobData(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	rowsAffected, err := repo.MarkDeleted(context.Background(), "stored-delete-001", now.Add(time.Minute))
+	rowsAffected, err := repo.Delete(context.Background(), "stored-delete-001")
 	if err != nil {
-		t.Fatalf("MarkDeleted() error = %v", err)
+		t.Fatalf("Delete() error = %v", err)
 	}
 	if rowsAffected != 1 {
 		t.Fatalf("rowsAffected = %d, want 1", rowsAffected)
 	}
 
-	record, err := repo.GetByID(context.Background(), "stored-delete-001")
+	_, err = repo.GetByID(context.Background(), "stored-delete-001")
+	if err == nil {
+		t.Fatal("GetByID() error = nil, want missing row after delete")
+	}
+	exists, err := repo.Exists(context.Background(), "stored-delete-001")
 	if err != nil {
-		t.Fatalf("GetByID() error = %v", err)
+		t.Fatalf("Exists() error = %v", err)
 	}
-	if record.Status != "deleted" {
-		t.Fatalf("record.Status = %q, want deleted", record.Status)
-	}
-	if len(record.BlobData) != 0 {
-		t.Fatalf("record.BlobData = %q, want empty", string(record.BlobData))
+	if exists {
+		t.Fatal("Exists() = true, want false after delete")
 	}
 }
 
@@ -200,7 +197,6 @@ func TestStoredContentRepositoryUsesContextScopeBeforeBaseDB(t *testing.T) {
 		ID:        "stored-ctx-001",
 		Provider:  "db",
 		BlobData:  []byte("hello-ctx"),
-		Status:    "active",
 		CompanyID: "cmp-ctx",
 		CreatedAt: now,
 		UpdatedAt: now,
@@ -233,23 +229,17 @@ func TestStoredContentRepositoryUsesContextScopeBeforeBaseDB(t *testing.T) {
 		t.Fatalf("record.BlobData = %q, want hello-ctx", string(record.BlobData))
 	}
 
-	rowsAffected, err := repo.MarkDeleted(ctx, "stored-ctx-001", now.Add(time.Minute))
+	rowsAffected, err := repo.Delete(ctx, "stored-ctx-001")
 	if err != nil {
-		t.Fatalf("MarkDeleted() error = %v", err)
+		t.Fatalf("Delete() error = %v", err)
 	}
 	if rowsAffected != 1 {
 		t.Fatalf("rowsAffected = %d, want 1", rowsAffected)
 	}
 
-	record, err = repo.GetByID(ctx, "stored-ctx-001")
-	if err != nil {
-		t.Fatalf("GetByID(after delete) error = %v", err)
-	}
-	if record.Status != "deleted" {
-		t.Fatalf("record.Status = %q, want deleted", record.Status)
-	}
-	if len(record.BlobData) != 0 {
-		t.Fatalf("record.BlobData = %q, want empty", string(record.BlobData))
+	_, err = repo.GetByID(ctx, "stored-ctx-001")
+	if err == nil {
+		t.Fatal("GetByID(after delete) error = nil, want missing row")
 	}
 }
 
@@ -269,7 +259,6 @@ func TestStoredContentRepositoryExists(t *testing.T) {
 		ID:        "stored-exists-001",
 		Provider:  "db",
 		BlobData:  []byte("exists"),
-		Status:    "active",
 		CompanyID: "cmp-001",
 		CreatedAt: now,
 		UpdatedAt: now,
@@ -295,7 +284,6 @@ func TestStoredContentRepositoryRejectsInvalidS3LocatorJSON(t *testing.T) {
 		ID:          "stored-invalid-s3-001",
 		Provider:    "s3",
 		LocatorJSON: `{"bucket":"choysum-attachments-test"}`,
-		Status:      "active",
 		CompanyID:   "cmp-001",
 		CreatedAt:   now,
 		UpdatedAt:   now,
@@ -317,7 +305,6 @@ func newStoredContentTestDB(t *testing.T) *gorm.DB {
 			provider TEXT,
 			locator_json TEXT,
 			blob_data BLOB,
-			status TEXT,
 			company_id TEXT,
 			created_at DATETIME,
 			updated_at DATETIME

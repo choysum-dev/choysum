@@ -177,13 +177,9 @@ func TestColumnSpecFromFieldEdgeCases(t *testing.T) {
 			name  string
 			table string
 		}{
-			{app: "document", name: "AttachmentObject", table: ""},
-			{app: "document", name: "UploadSession", table: ""},
 			{app: "document", name: "AttachmentContent", table: ""},
 			{app: "document", name: "AttachmentUploadSession", table: ""},
 			{app: "document", name: "StoredContent", table: ""},
-			{app: "other", name: "User", table: "document_attachment_object"},
-			{app: "other", name: "User", table: "document_upload_session"},
 			{app: "other", name: "User", table: "document_attachment_content"},
 			{app: "other", name: "User", table: "document_attachment_upload_session"},
 			{app: "other", name: "User", table: "document_stored_content"},

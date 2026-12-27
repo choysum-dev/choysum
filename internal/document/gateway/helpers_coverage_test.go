@@ -195,8 +195,8 @@ func TestWriteDocumentRPCError(t *testing.T) {
 		runtimeScope,
 		rr,
 		newGatewayDocumentStatusError(codes.PermissionDenied, "PERMISSION_DENIED", "nope", map[string]string{
-			"stage": "download",
-			" ":     "skip-empty-key",
+			"stage":  "download",
+			" ":      "skip-empty-key",
 			"reason": "owner_record_rule_false",
 			"blank":  "   ",
 		}),
@@ -677,31 +677,31 @@ func TestResolveDownloadContentParsingEdges(t *testing.T) {
 		check   func(t *testing.T, got resolveDownloadContentResult)
 	}{
 		{
-			name:  "missing result payload",
-			setup: func(f *gatewayDocumentAttachmentFixture) { f.resolveOmitResultBody = true },
+			name:    "missing result payload",
+			setup:   func(f *gatewayDocumentAttachmentFixture) { f.resolveOmitResultBody = true },
 			wantErr: "missing result payload",
 		},
 		{
 			name:    "missing ticket",
-			result:  map[string]any{"sizeBytes": int64(1)},
-			wantErr: "missing payloadReadTicket",
+			result:  map[string]any{"SizeBytes": int64(1)},
+			wantErr: "missing PayloadReadTicket",
 		},
 		{
 			name: "negative sizeBytes",
 			result: map[string]any{
-				"payloadReadTicket": "ticket",
-				"sizeBytes":         int64(-1),
+				"PayloadReadTicket": "ticket",
+				"SizeBytes":         int64(-1),
 			},
-			wantErr: "invalid sizeBytes",
+			wantErr: "invalid SizeBytes",
 		},
 		{
 			name: "defaults mime disposition filename",
 			result: map[string]any{
-				"payloadReadTicket":   "ticket",
-				"sizeBytes":           int64(1),
-				"mimeType":            "",
-				"downloadDisposition": "weird",
-				"fileName":            "  ",
+				"PayloadReadTicket":   "ticket",
+				"SizeBytes":           int64(1),
+				"MimeType":            "",
+				"DownloadDisposition": "weird",
+				"FileName":            "  ",
 			},
 			check: func(t *testing.T, got resolveDownloadContentResult) {
 				t.Helper()
@@ -719,10 +719,10 @@ func TestResolveDownloadContentParsingEdges(t *testing.T) {
 		{
 			name: "inline with mime suffix filename",
 			result: map[string]any{
-				"payloadReadTicket":   "ticket",
-				"sizeBytes":           int64(2),
-				"mimeType":            "image/png",
-				"downloadDisposition": "inline",
+				"PayloadReadTicket":   "ticket",
+				"SizeBytes":           int64(2),
+				"MimeType":            "image/png",
+				"DownloadDisposition": "inline",
 			},
 			check: func(t *testing.T, got resolveDownloadContentResult) {
 				t.Helper()
@@ -767,12 +767,12 @@ func TestResolveDownloadContentParsingEdges(t *testing.T) {
 func TestAuthorizeAndCommitUploadParsingEdges(t *testing.T) {
 	t.Run("authorize missing ticket", func(t *testing.T) {
 		docFixture := newGatewayDocumentAttachmentFixture()
-		docFixture.authorizeResult = map[string]any{"maxUploadBytes": int64(10)}
+		docFixture.authorizeResult = map[string]any{"MaxUploadBytes": int64(10)}
 		dialer := newGatewayDocumentDialer(t, docFixture)
 		ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
 
 		_, err := authorizeUploadPut(ctx, "up1", nil)
-		if err == nil || !strings.Contains(err.Error(), "missing payloadWriteTicket") {
+		if err == nil || !strings.Contains(err.Error(), "missing PayloadWriteTicket") {
 			t.Fatalf("error = %v", err)
 		}
 	})
@@ -780,13 +780,13 @@ func TestAuthorizeAndCommitUploadParsingEdges(t *testing.T) {
 	t.Run("authorize default max bytes", func(t *testing.T) {
 		docFixture := newGatewayDocumentAttachmentFixture()
 		docFixture.authorizeResult = map[string]any{
-			"payloadWriteTicket": "ticket",
-			"maxUploadBytes":     int64(0),
+			"PayloadWriteTicket": "ticket",
+			"MaxUploadBytes":     int64(0),
 		}
 		dialer := newGatewayDocumentDialer(t, docFixture)
 		ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
 
-		got, err := authorizeUploadPut(ctx, "up1", map[string]any{"contentType": "text/plain"})
+		got, err := authorizeUploadPut(ctx, "up1", map[string]any{"ContentType": "text/plain"})
 		if err != nil {
 			t.Fatalf("authorizeUploadPut: %v", err)
 		}
@@ -816,10 +816,10 @@ func TestBindingContentHandlerNilOpenBody(t *testing.T) {
 	runtimeScope := newGatewayTestScope(t)
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"payloadReadTicket": "ticket",
-		"sizeBytes":         int64(1),
-		"mimeType":          "text/plain",
-		"fileName":          "a.txt",
+		"PayloadReadTicket": "ticket",
+		"SizeBytes":         int64(1),
+		"MimeType":          "text/plain",
+		"FileName":          "a.txt",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -859,7 +859,7 @@ func TestCallDocumentRPCMethodResponseMapError(t *testing.T) {
 	ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
 
 	_, err := callDocumentAttachmentBindingMethod(ctx, documentResolveDownloadContentMethod, map[string]any{
-		"req": map[string]any{"attachmentBindingId": "b1"},
+		"req": map[string]any{"AttachmentBindingId": "b1"},
 	})
 	if err == nil || !strings.Contains(err.Error(), "convert document rpc response") {
 		t.Fatalf("error = %v", err)
@@ -870,10 +870,10 @@ func TestBindingContentHandlerChinesePercentEncodedPath(t *testing.T) {
 	runtimeScope := newGatewayTestScope(t)
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"payloadReadTicket": "ticket",
-		"sizeBytes":         int64(3),
-		"mimeType":          "image/png",
-		"fileName":          "截屏2026-09-30 13.45.31 (2).png",
+		"PayloadReadTicket": "ticket",
+		"SizeBytes":         int64(3),
+		"MimeType":          "image/png",
+		"FileName":          "截屏2026-09-30 13.45.31 (2).png",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -904,8 +904,8 @@ func TestUploadHandlerReadBodyError(t *testing.T) {
 	runtimeScope := newGatewayTestScope(t)
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.authorizeResult = map[string]any{
-		"maxUploadBytes":     int64(16),
-		"payloadWriteTicket": "ticket",
+		"MaxUploadBytes":     int64(16),
+		"PayloadWriteTicket": "ticket",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 

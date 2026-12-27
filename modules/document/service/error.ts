@@ -32,6 +32,7 @@ export namespace DocumentErrCode {
   export const CHECKSUM_MISMATCH = 'CHECKSUM_MISMATCH';
   export const BINDING_NOT_FOUND = 'BINDING_NOT_FOUND';
   export const ATTACHMENT_NOT_FOUND = 'ATTACHMENT_NOT_FOUND';
+  export const WRITE_FORBIDDEN = 'WRITE_FORBIDDEN';
   export const SKELETON_NOT_IMPLEMENTED = 'SKELETON_NOT_IMPLEMENTED';
 }
 
@@ -61,6 +62,7 @@ export const DOCUMENT_ERROR_HTTP_STATUS: Readonly<Record<DocumentErrCodeType, nu
   [DocumentErrCode.CHECKSUM_MISMATCH]: 422,
   [DocumentErrCode.BINDING_NOT_FOUND]: 404,
   [DocumentErrCode.ATTACHMENT_NOT_FOUND]: 404,
+  [DocumentErrCode.WRITE_FORBIDDEN]: 412,
   [DocumentErrCode.SKELETON_NOT_IMPLEMENTED]: 501,
 };
 

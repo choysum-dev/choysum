@@ -119,25 +119,25 @@ test('query executor binary/image descriptor decode > enriches descriptors by ca
       if (modelName === 'document.AttachmentBinding') {
         return {
           BatchDescribe: async () => ({
-            items: [
+            Items: [
               {
-                attachmentBindingId: 'bind-avatar',
-                descriptor: {
-                  fileName: 'avatar.png',
-                  mimeType: 'image/png',
-                  downloadUrl: '/_document/bindings/bind-avatar/content',
+                AttachmentBindingId: 'bind-avatar',
+                Descriptor: {
+                  FileName: 'avatar.png',
+                  MimeType: 'image/png',
+                  DownloadUrl: '/_document/bindings/bind-avatar/content',
                 },
-                displayName: 'Avatar Binding',
+                DisplayName: 'Avatar Binding',
               },
               {
-                attachmentBindingId: 'bind-cover',
-                descriptor: {
-                  fileName: 'cover.jpg',
-                  mimeType: 'image/jpeg',
-                  downloadUrl: '/_document/bindings/bind-cover/content',
-                  sizeBytes: 2048,
+                AttachmentBindingId: 'bind-cover',
+                Descriptor: {
+                  FileName: 'cover.jpg',
+                  MimeType: 'image/jpeg',
+                  DownloadUrl: '/_document/bindings/bind-cover/content',
+                  SizeBytes: 2048,
                 },
-                displayName: 'Cover Binding',
+                DisplayName: 'Cover Binding',
               },
             ],
           }),
@@ -192,15 +192,15 @@ test('query executor binary/image descriptor decode > appends query token for in
       if (modelName === 'document.AttachmentBinding') {
         return {
           BatchDescribe: async () => ({
-            items: [
+            Items: [
               {
-                attachmentBindingId: 'bind-cover',
-                descriptor: {
-                  fileName: 'cover.jpg',
-                  mimeType: 'image/jpeg',
-                  downloadUrl: '/_document/bindings/bind-cover/content',
+                AttachmentBindingId: 'bind-cover',
+                Descriptor: {
+                  FileName: 'cover.jpg',
+                  MimeType: 'image/jpeg',
+                  DownloadUrl: '/_document/bindings/bind-cover/content',
                 },
-                displayName: 'Cover Binding',
+                DisplayName: 'Cover Binding',
               },
             ],
           }),

@@ -5,10 +5,11 @@
     "type": "git",
     "url": "git+https://github.com/choysum-dev/choysum.git"
   },
-  "description": "Document attachment control-plane and data-plane skeleton",
+  "description": "Attachment storage plane and document library",
   "license": "Apache-2.0",
   "author": "Choysum Team",
   "type": "module",
+  "main": "index.ts",
   "choysum": {
     "moduleName": "document",
     "application": "document",
@@ -22,7 +23,10 @@
     "cli": ">=0.0.0-0 <0.0.0",
     "entryPoints": {
       "service": "./service/index.ts"
-    }
+    },
+    "data": [
+      "data/bootstrap.json"
+    ]
   },
   "publishConfig": {
     "access": "public"

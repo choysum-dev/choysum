@@ -14,7 +14,7 @@ import { DocumentErrCode, throwDocumentError } from '../error';
 import type { PrincipalContext, PrepareUploadReq, AuthorizeUploadPutReq, CommitUploadPutReq } from '../contracts';
 import { requireText, requireUserId, requireCompanyId, rejectLegacyPrincipalField } from './_document_bridge';
 import { DEFAULT_GLOBAL_MAX_UPLOAD_BYTES } from '@/core/service/orm/upload_limits';
-import type AttachmentUploadSession from './upload_session';
+import type AttachmentUploadSession from './attachment_upload_session';
 
 const { _t } = createTranslate('document');
 
@@ -112,10 +112,10 @@ export function assertPayloadReceiptID(payloadId: unknown): string {
 // ---------------------------------------------------------------------------
 
 export function assertPrepareUploadReq(req: PrepareUploadReq | undefined | null): NormalizedPrepareUploadReq {
-  const ownerModel = requireText(req?.ownerModel, 'ownerModel');
-  const fieldName = requireText(req?.fieldName, 'fieldName');
-  const operation = requireText(req?.operation, 'operation');
-  const businessRequestId = requireText(req?.businessRequestId, 'businessRequestId');
+  const ownerModel = requireText(req?.OwnerModel, 'OwnerModel');
+  const fieldName = requireText(req?.FieldName, 'FieldName');
+  const operation = requireText(req?.Operation, 'Operation');
+  const businessRequestId = requireText(req?.BusinessRequestId, 'BusinessRequestId');
 
   if (operation !== 'create' && operation !== 'update') {
     throwDocumentError(
@@ -126,11 +126,11 @@ export function assertPrepareUploadReq(req: PrepareUploadReq | undefined | null)
     );
   }
 
-  const ownerRecordId = normalizeOptionalString(req?.ownerRecordId);
+  const ownerRecordId = normalizeOptionalString(req?.OwnerRecordId);
   if (operation === 'update' && !ownerRecordId) {
     throwDocumentError(
       DocumentErrCode.INVALID_ARGUMENT,
-      _t('ownerRecordId is required when operation=update', { scope: 'service/models/_upload' }),
+      _t('OwnerRecordId is required when Operation=update', { scope: 'service/models/_upload' }),
       GrpcCode.InvalidArgument
     );
   }
@@ -141,43 +141,43 @@ export function assertPrepareUploadReq(req: PrepareUploadReq | undefined | null)
     operation,
     ownerRecordId,
     businessRequestId,
-    proposedFileName: normalizeOptionalString(req?.proposedFileName ?? req?.originalFileName),
-    proposedContentType: normalizeOptionalString(req?.proposedContentType ?? req?.clientContentType),
-    proposedSizeBytes: normalizeOptionalNonNegativeInt(req?.proposedSizeBytes),
-    checksumSha256: normalizeChecksumSha256(req?.checksumSha256),
+    proposedFileName: normalizeOptionalString(req?.ProposedFileName ?? req?.OriginalFileName),
+    proposedContentType: normalizeOptionalString(req?.ProposedContentType ?? req?.ClientContentType),
+    proposedSizeBytes: normalizeOptionalNonNegativeInt(req?.ProposedSizeBytes),
+    checksumSha256: normalizeChecksumSha256(req?.ChecksumSha256),
   };
 }
 
 export function assertAuthorizeUploadPutReq(req: AuthorizeUploadPutReq | undefined | null): NormalizedAuthorizeUploadPutReq {
   rejectLegacyPrincipalField(req, 'authorize_upload_put');
-  const uploadId = requireText(req?.uploadId, 'uploadId');
-  const requestMeta = asRecord(req?.requestMeta);
+  const uploadId = requireText(req?.UploadId, 'UploadId');
+  const requestMeta = asRecord(req?.RequestMeta);
 
   return {
     uploadId,
     requestMeta: {
-      contentType: normalizeContentType(requestMeta?.contentType),
+      contentType: normalizeContentType(requestMeta?.ContentType),
       contentLength:
-        requestMeta && Object.prototype.hasOwnProperty.call(requestMeta, 'contentLength')
-          ? parseRequiredNonNegativeInt(requestMeta.contentLength, 'requestMeta.contentLength')
+        requestMeta && Object.prototype.hasOwnProperty.call(requestMeta, 'ContentLength')
+          ? parseRequiredNonNegativeInt(requestMeta.ContentLength, 'RequestMeta.ContentLength')
           : undefined,
-      checksumSha256: normalizeChecksumSha256(requestMeta?.checksumSha256),
+      checksumSha256: normalizeChecksumSha256(requestMeta?.ChecksumSha256),
     },
   };
 }
 
 export function assertCommitUploadPutReq(req: CommitUploadPutReq | undefined | null): NormalizedCommitUploadPutReq {
   rejectLegacyPrincipalField(req, 'commit_upload_put');
-  const uploadId = requireText(req?.uploadId, 'uploadId');
-  const payloadReceipt = asRecord(req?.payloadReceipt);
+  const uploadId = requireText(req?.UploadId, 'UploadId');
+  const payloadReceipt = asRecord(req?.PayloadReceipt);
 
   return {
     uploadId,
     payloadReceipt: {
-      payloadId: assertPayloadReceiptID(payloadReceipt?.payloadId),
-      sizeBytes: parseRequiredNonNegativeInt(payloadReceipt?.sizeBytes, 'payloadReceipt.sizeBytes'),
-      checksumSha256: requireText(normalizeChecksumSha256(payloadReceipt?.checksumSha256), 'payloadReceipt.checksumSha256'),
-      contentType: normalizeContentType(payloadReceipt?.contentType),
+      payloadId: assertPayloadReceiptID(payloadReceipt?.PayloadId),
+      sizeBytes: parseRequiredNonNegativeInt(payloadReceipt?.SizeBytes, 'PayloadReceipt.SizeBytes'),
+      checksumSha256: requireText(normalizeChecksumSha256(payloadReceipt?.ChecksumSha256), 'PayloadReceipt.ChecksumSha256'),
+      contentType: normalizeContentType(payloadReceipt?.ContentType),
     },
   };
 }

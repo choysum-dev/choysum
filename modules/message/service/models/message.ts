@@ -49,10 +49,10 @@ export type PostMessageReq = {
 
 type BindAttachmentReq = {
   AttachmentContentId: string;
-  ownerModel: string;
-  ownerRecordId: string;
-  fieldName: string;
-  mutationId: string;
+  OwnerModel: string;
+  OwnerRecordId: string;
+  FieldName: string;
+  MutationId: string;
 };
 
 type BindAttachmentFn = (req: BindAttachmentReq) => Promise<unknown>;
@@ -375,10 +375,10 @@ export default class Message extends PolymorphicRecordModel {
       try {
         await bind({
           AttachmentContentId: attachmentObjectId,
-          ownerModel: 'message.Message',
-          ownerRecordId,
-          fieldName: MESSAGE_ATTACHMENT_FIELD,
-          mutationId,
+          OwnerModel: 'message.Message',
+          OwnerRecordId: ownerRecordId,
+          FieldName: MESSAGE_ATTACHMENT_FIELD,
+          MutationId: mutationId,
         });
       } catch (err) {
         // Compensate unbound Message when Bind fails outside a rolled-back ambient TX.

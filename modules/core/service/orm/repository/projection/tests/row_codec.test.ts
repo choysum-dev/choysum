@@ -233,8 +233,8 @@ test('repository row codec skips owner binary/image writes but keeps storage blo
 
   const storageMeta = {
     application: 'document',
-    modelName: 'AttachmentObject',
-    fullModelName: 'document.AttachmentObject',
+    modelName: 'StoredContent',
+    fullModelName: 'document.StoredContent',
     fields: new Map<string, any>([
       ['BlobData', { type: 'binary', column: { name: 'BlobData' } }],
       ['PreviewData', { type: 'image', column: { name: 'PreviewData' } }],

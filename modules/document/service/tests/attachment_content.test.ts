@@ -3,8 +3,9 @@
 
 import { withContext } from '@/core/service/api/context';
 import { ChoysumError } from '@/core/service/error';
-import AttachmentObject from '../models/attachment_object';
-import UploadSession from '../models/upload_session';
+import { normalizeRefId } from '@/core/service/utils/normalization';
+import AttachmentObject from '../models/attachment_content';
+import UploadSession from '../models/attachment_upload_session';
 import StoredContent from '../models/stored_content';
 import {
   ensureDocumentAuthUserStub,
@@ -138,7 +139,6 @@ async function createActiveAttachmentObjectRecord(input: {
       SizeBytes: input.sizeBytes,
       MimeType: input.mimeType,
       ChecksumSha256: checksumSha256,
-      Status: 'active',
       CompanyId: input.companyId} as any,
     ['Id'] as any
   );
@@ -160,7 +160,6 @@ async function createStoredContentRecord(input: {
 }): Promise<string> {
   const storedPayload: Record<string, unknown> = {
     Provider: input.backend,
-    Status: 'active',
     CompanyId: input.companyId};
   if (input.backend === 's3') {
     storedPayload.LocatorJson = {
@@ -184,29 +183,30 @@ async function loadAttachmentObjectById(objectId: string): Promise<any> {
     ['Id', '=', objectId] as any,
     {
       limit: 1,
-      fields: ['Id', 'Status', 'StoredContentId', 'MetadataJson'] as any} as any
+      fields: ['Id', 'StoredContentId', 'MetadataJson'] as any} as any
   );
   expect(rows.length).toBe(1);
 
   const objectRecord = rows[0] as any;
-  const storedContentId = String(objectRecord?.StoredContentId || '').trim();
+  const storedContentId = normalizeRefId(objectRecord?.StoredContentId) ?? '';
   expect(storedContentId).toBeTruthy();
 
   const storedRows = await StoredContent.Search(
     ['Id', '=', storedContentId] as any,
     {
       limit: 1,
-      fields: ['Id', 'Provider', 'BlobData', 'LocatorJson', 'Status'] as any} as any
+      fields: ['Id', 'Provider', 'BlobData', 'LocatorJson'] as any} as any
   );
   expect(storedRows.length).toBe(1);
 
   const stored = storedRows[0] as any;
   return {
     ...objectRecord,
+    StoredContentId: storedContentId,
     Backend: stored?.Provider,
     BlobData: stored?.BlobData,
     LocatorJson: stored?.LocatorJson,
-    StoredContentStatus: stored?.Status};
+    };
 }
 
 function cleanupStateOf(record: any): Record<string, any> {
@@ -227,11 +227,11 @@ test('document.attachment_object: PrepareUpload rejects unauthenticated and crea
 
     try {
       await AttachmentObject.PrepareUpload({
-        ownerModel: 'auth.User',
-        ownerRecordId: uid('owner_no_auth'),
-        fieldName: 'Avatar',
-        operation: 'update',
-        businessRequestId});
+        OwnerModel: 'auth.User',
+        OwnerRecordId: uid('owner_no_auth'),
+        FieldName: 'Avatar',
+        Operation: 'update',
+        BusinessRequestId: businessRequestId});
       throw new Error('expected unauthenticated error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -251,11 +251,11 @@ test('document.attachment_object: PrepareUpload rejects when owner write authori
     const businessRequestId = uid('biz_prepare_owner_denied');
     try {
       await AttachmentObject.PrepareUpload({
-        ownerModel: 'unknown.Model',
-        ownerRecordId: uid('owner_unknown_model'),
-        fieldName: 'Avatar',
-        operation: 'update',
-        businessRequestId});
+        OwnerModel: 'unknown.Model',
+        OwnerRecordId: uid('owner_unknown_model'),
+        FieldName: 'Avatar',
+        Operation: 'update',
+        BusinessRequestId: businessRequestId});
       throw new Error('expected owner authorization denied error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -274,22 +274,22 @@ test('document.attachment_object: PrepareUpload replays same uploadId for same b
   resetRequestContext();
   await withDocumentScope(async () => {
     const req = {
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner'),
-      fieldName: 'Avatar',
-      operation: 'update' as const,
-      businessRequestId: uid('biz_prepare_replay'),
-      proposedFileName: 'avatar.png',
-      proposedContentType: 'image/png',
-      proposedSizeBytes: 12};
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner'),
+      FieldName: 'Avatar',
+      Operation: 'update' as const,
+      BusinessRequestId: uid('biz_prepare_replay'),
+      ProposedFileName: 'avatar.png',
+      ProposedContentType: 'image/png',
+      ProposedSizeBytes: 12};
 
     const first = await AttachmentObject.PrepareUpload(req);
     const replay = await AttachmentObject.PrepareUpload(req);
 
-    expect(first.uploadId).toBeTruthy();
-    expect(replay.uploadId).toBe(first.uploadId);
-    expect(first.uploadTarget.url).toBe(`/_document/uploads/${first.uploadId}`);
-    expect(first.uploadTarget.method).toBe('PUT');
+    expect(first.UploadId).toBeTruthy();
+    expect(replay.UploadId).toBe(first.UploadId);
+    expect(first.UploadTarget.Url).toBe(`/_document/uploads/${first.UploadId}`);
+    expect(first.UploadTarget.Method).toBe('PUT');
   });
 });
 
@@ -298,36 +298,36 @@ test('document.attachment_object: PrepareUpload idempotency key is isolated by c
   const businessRequestId = uid('biz_prepare_scope');
 
   const req = {
-    ownerModel: 'auth.User',
-    ownerRecordId: uid('owner_scope'),
-    fieldName: 'Avatar',
-    operation: 'update' as const,
-    businessRequestId};
+    OwnerModel: 'auth.User',
+    OwnerRecordId: uid('owner_scope'),
+    FieldName: 'Avatar',
+    Operation: 'update' as const,
+    BusinessRequestId: businessRequestId};
 
   const first = await withScope('cmp_scope_a', 'usr_scope_a', async () => AttachmentObject.PrepareUpload(req));
   const second = await withScope('cmp_scope_b', 'usr_scope_b', async () => AttachmentObject.PrepareUpload(req));
 
-  expect(first.uploadId).toBeTruthy();
-  expect(second.uploadId).toBeTruthy();
-  expect(second.uploadId).not.toBe(first.uploadId);
+  expect(first.UploadId).toBeTruthy();
+  expect(second.UploadId).toBeTruthy();
+  expect(second.UploadId).not.toBe(first.UploadId);
 });
 
 test('document.attachment_object: AuthorizeUploadPut rejects caller mismatch', async () => {
   resetRequestContext();
   const prepared = await withDocumentScope(async () => {
     return AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_authorize_mismatch'),
-      fieldName: 'Avatar',
-      operation: 'update',
-      businessRequestId: uid('biz_authorize_mismatch'),
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_authorize_mismatch'),
+      FieldName: 'Avatar',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_authorize_mismatch'),
     });
   });
 
   await withScope(TEST_COMPANY_ID, uid('usr_mismatch'), async () => {
     try {
       await AttachmentObject.AuthorizeUploadPut({
-        uploadId: prepared.uploadId,
+        UploadId: prepared.UploadId,
       });
       throw new Error('expected principal mismatch error');
     } catch (err) {
@@ -344,11 +344,11 @@ test('document.attachment_object: AuthorizeUploadPut / CommitUploadPut reject mi
   resetRequestContext();
   const prepared = await withDocumentScope(async () => {
     return AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_authorize_no_identity'),
-      fieldName: 'Avatar',
-      operation: 'update',
-      businessRequestId: uid('biz_authorize_no_identity'),
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_authorize_no_identity'),
+      FieldName: 'Avatar',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_authorize_no_identity'),
     });
   });
 
@@ -358,7 +358,7 @@ test('document.attachment_object: AuthorizeUploadPut / CommitUploadPut reject mi
     jsCtx.identity = {};
     try {
       try {
-        await AttachmentObject.AuthorizeUploadPut({ uploadId: prepared.uploadId });
+        await AttachmentObject.AuthorizeUploadPut({ UploadId: prepared.UploadId });
         throw new Error('expected missing session identity to be rejected on authorize');
       } catch (err) {
         expect(err instanceof ChoysumError).toBe(true);
@@ -369,12 +369,12 @@ test('document.attachment_object: AuthorizeUploadPut / CommitUploadPut reject mi
 
       try {
         await AttachmentObject.CommitUploadPut({
-          uploadId: prepared.uploadId,
-          payloadReceipt: {
-            payloadId: `sc:${uid('sc_missing')}`,
-            sizeBytes: 1,
-            checksumSha256: EMPTY_SHA256,
-            contentType: 'text/plain',
+          UploadId: prepared.UploadId,
+          PayloadReceipt: {
+            PayloadId: `sc:${uid('sc_missing')}`,
+            SizeBytes: 1,
+            ChecksumSha256: EMPTY_SHA256,
+            ContentType: 'text/plain',
           },
         });
         throw new Error('expected missing session identity to be rejected on commit');
@@ -394,15 +394,15 @@ test('document.attachment_object: AuthorizeUploadPut enforces max upload size', 
   resetRequestContext();
   await withDocumentScope(async () => {
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_authorize_size'),
-      fieldName: 'IdentityDocument',
-      operation: 'update',
-      businessRequestId: uid('biz_authorize_size'),
-      proposedContentType: 'text/plain'});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_authorize_size'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_authorize_size'),
+      ProposedContentType: 'text/plain'});
 
     await UploadSession.UpdateById(
-      prepared.uploadId,
+      prepared.UploadId,
       {
         MaxUploadBytes: 4} as any,
       ['Id'] as any
@@ -410,10 +410,10 @@ test('document.attachment_object: AuthorizeUploadPut enforces max upload size', 
 
     try {
       await AttachmentObject.AuthorizeUploadPut({
-        uploadId: prepared.uploadId,
-        requestMeta: {
-          contentType: 'text/plain',
-          contentLength: 8}});
+        UploadId: prepared.UploadId,
+        RequestMeta: {
+          ContentType: 'text/plain',
+          ContentLength: 8}});
       throw new Error('expected max upload size error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -429,16 +429,16 @@ test('document.attachment_object: AuthorizeUploadPut validates mime and checksum
   await withDocumentScope(async () => {
     const expectedChecksum = 'a'.repeat(64);
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_authorize_constraints'),
-      fieldName: 'IdentityDocument',
-      operation: 'update',
-      businessRequestId: uid('biz_authorize_constraints'),
-      checksumSha256: expectedChecksum,
-      proposedContentType: 'image/png'});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_authorize_constraints'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_authorize_constraints'),
+      ChecksumSha256: expectedChecksum,
+      ProposedContentType: 'image/png'});
 
     await UploadSession.UpdateById(
-      prepared.uploadId,
+      prepared.UploadId,
       {
         AllowedMimeTypes: ['image/png']} as any,
       ['Id'] as any
@@ -446,11 +446,11 @@ test('document.attachment_object: AuthorizeUploadPut validates mime and checksum
 
     try {
       await AttachmentObject.AuthorizeUploadPut({
-        uploadId: prepared.uploadId,
-        requestMeta: {
-          contentType: 'text/plain',
-          contentLength: 1,
-          checksumSha256: expectedChecksum}});
+        UploadId: prepared.UploadId,
+        RequestMeta: {
+          ContentType: 'text/plain',
+          ContentLength: 1,
+          ChecksumSha256: expectedChecksum}});
       throw new Error('expected mime type deny error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -461,11 +461,11 @@ test('document.attachment_object: AuthorizeUploadPut validates mime and checksum
 
     try {
       await AttachmentObject.AuthorizeUploadPut({
-        uploadId: prepared.uploadId,
-        requestMeta: {
-          contentType: 'image/png',
-          contentLength: 1,
-          checksumSha256: 'b'.repeat(64)}});
+        UploadId: prepared.UploadId,
+        RequestMeta: {
+          ContentType: 'image/png',
+          ContentLength: 1,
+          ChecksumSha256: 'b'.repeat(64)}});
       throw new Error('expected checksum mismatch error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -480,29 +480,29 @@ test('document.attachment_object: AuthorizeUploadPut treats object AllowedMimeTy
   resetRequestContext();
   await withDocumentScope(async () => {
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_authorize_object_allowlist'),
-      fieldName: 'Avatar',
-      operation: 'update',
-      businessRequestId: uid('biz_authorize_object_allowlist'),
-      proposedContentType: 'image/jpeg'});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_authorize_object_allowlist'),
+      FieldName: 'Avatar',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_authorize_object_allowlist'),
+      ProposedContentType: 'image/jpeg'});
 
     await UploadSession.UpdateById(
-      prepared.uploadId,
+      prepared.UploadId,
       {
         AllowedMimeTypes: {} as any} as any,
       ['Id'] as any
     );
 
     const authorized = await AttachmentObject.AuthorizeUploadPut({
-      uploadId: prepared.uploadId,
-      requestMeta: {
-        contentType: 'image/jpeg',
-        contentLength: 1}});
+      UploadId: prepared.UploadId,
+      RequestMeta: {
+        ContentType: 'image/jpeg',
+        ContentLength: 1}});
 
-    expect(authorized.uploadId).toBe(prepared.uploadId);
-    expect(typeof authorized.payloadWriteTicket).toBe('string');
-    expect(authorized.payloadWriteTicket.length).toBeGreaterThan(0);
+    expect(authorized.UploadId).toBe(prepared.UploadId);
+    expect(typeof authorized.PayloadWriteTicket).toBe('string');
+    expect(authorized.PayloadWriteTicket.length).toBeGreaterThan(0);
   });
 });
 
@@ -511,48 +511,48 @@ test('document.attachment_object: CommitUploadPut persists uploaded state and su
   await withDocumentScope(async () => {
     const expectedChecksum = 'c'.repeat(64);
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_commit_ok'),
-      fieldName: 'IdentityDocument',
-      operation: 'update',
-      businessRequestId: uid('biz_commit_ok'),
-      checksumSha256: expectedChecksum,
-      proposedContentType: 'text/plain'});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_commit_ok'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_commit_ok'),
+      ChecksumSha256: expectedChecksum,
+      ProposedContentType: 'text/plain'});
 
     await UploadSession.UpdateById(
-      prepared.uploadId,
+      prepared.UploadId,
       {
         AllowedMimeTypes: ['text/plain']} as any,
       ['Id'] as any
     );
 
     const first = await AttachmentObject.CommitUploadPut({
-      uploadId: prepared.uploadId,
-      payloadReceipt: {
-        payloadId: `sc:${await createStoredContentRecord({ companyId: TEST_COMPANY_ID, backend: 'db', dbPayload: 'abc' })}`,
-        sizeBytes: 3,
-        checksumSha256: expectedChecksum,
-        contentType: 'text/plain'}});
+      UploadId: prepared.UploadId,
+      PayloadReceipt: {
+        PayloadId: `sc:${await createStoredContentRecord({ companyId: TEST_COMPANY_ID, backend: 'db', dbPayload: 'abc' })}`,
+        SizeBytes: 3,
+        ChecksumSha256: expectedChecksum,
+        ContentType: 'text/plain'}});
 
-    expect(first.uploadId).toBe(prepared.uploadId);
-    expect(first.attachmentUploadSessionStatus).toBe('uploaded');
+    expect(first.UploadId).toBe(prepared.UploadId);
+    expect(first.AttachmentUploadSessionStatus).toBe('uploaded');
 
     const replay = await AttachmentObject.CommitUploadPut({
-      uploadId: prepared.uploadId,
-      payloadReceipt: {
-        payloadId: String(
-          (await UploadSession.Search(['Id', '=', prepared.uploadId] as any, { limit: 1 } as any))[0]?.UploadedPayloadRef?.storedContentId
-            ? `sc:${(await UploadSession.Search(['Id', '=', prepared.uploadId] as any, { limit: 1 } as any))[0]?.UploadedPayloadRef?.storedContentId}`
+      UploadId: prepared.UploadId,
+      PayloadReceipt: {
+        PayloadId: String(
+          (await UploadSession.Search(['Id', '=', prepared.UploadId] as any, { limit: 1 } as any))[0]?.UploadedPayloadRef?.storedContentId
+            ? `sc:${(await UploadSession.Search(['Id', '=', prepared.UploadId] as any, { limit: 1 } as any))[0]?.UploadedPayloadRef?.storedContentId}`
             : ''
         ),
-        sizeBytes: 3,
-        checksumSha256: expectedChecksum,
-        contentType: 'text/plain'}});
+        SizeBytes: 3,
+        ChecksumSha256: expectedChecksum,
+        ContentType: 'text/plain'}});
 
-    expect(replay.uploadId).toBe(prepared.uploadId);
-    expect(replay.attachmentUploadSessionStatus).toBe('uploaded');
+    expect(replay.UploadId).toBe(prepared.UploadId);
+    expect(replay.AttachmentUploadSessionStatus).toBe('uploaded');
 
-    const rows = await UploadSession.Search(['Id', '=', prepared.uploadId] as any, { limit: 1 } as any);
+    const rows = await UploadSession.Search(['Id', '=', prepared.UploadId] as any, { limit: 1 } as any);
     expect(rows.length).toBe(1);
     const saved = rows[0] as any;
     expect(String(saved.Status || '')).toBe('uploaded');
@@ -569,15 +569,15 @@ test('document.attachment_object: CommitUploadPut rejects expired upload session
   resetRequestContext();
   await withDocumentScope(async () => {
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_commit_expired'),
-      fieldName: 'IdentityDocument',
-      operation: 'update',
-      businessRequestId: uid('biz_commit_expired'),
-      proposedContentType: 'text/plain'});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_commit_expired'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_commit_expired'),
+      ProposedContentType: 'text/plain'});
 
     await UploadSession.UpdateById(
-      prepared.uploadId,
+      prepared.UploadId,
       {
         ExpiresAt: new Date(Date.now() - 60 * 1000)} as any,
       ['Id'] as any
@@ -586,12 +586,12 @@ test('document.attachment_object: CommitUploadPut rejects expired upload session
     try {
       const storedContentId = await createStoredContentRecord({ companyId: TEST_COMPANY_ID, backend: 'db', dbPayload: 'abc' });
       await AttachmentObject.CommitUploadPut({
-        uploadId: prepared.uploadId,
-        payloadReceipt: {
-          payloadId: `sc:${storedContentId}`,
-          sizeBytes: 3,
-          checksumSha256: EMPTY_SHA256,
-          contentType: 'text/plain'}});
+        UploadId: prepared.UploadId,
+        PayloadReceipt: {
+          PayloadId: `sc:${storedContentId}`,
+          SizeBytes: 3,
+          ChecksumSha256: EMPTY_SHA256,
+          ContentType: 'text/plain'}});
       throw new Error('expected expired session error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -606,21 +606,21 @@ test('document.attachment_object: CommitUploadPut rejects inline byte payload id
   resetRequestContext();
   await withDocumentScope(async () => {
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_commit_inline_payload'),
-      fieldName: 'IdentityDocument',
-      operation: 'update',
-      businessRequestId: uid('biz_commit_inline_payload'),
-      proposedContentType: 'application/octet-stream'});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_commit_inline_payload'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_commit_inline_payload'),
+      ProposedContentType: 'application/octet-stream'});
 
     try {
       await AttachmentObject.CommitUploadPut({
-        uploadId: prepared.uploadId,
-        payloadReceipt: {
-          payloadId: 'inline_base64:AAECAw==',
-          sizeBytes: 3,
-          checksumSha256: EMPTY_SHA256,
-          contentType: 'application/octet-stream'}});
+        UploadId: prepared.UploadId,
+        PayloadReceipt: {
+          PayloadId: 'inline_base64:AAECAw==',
+          SizeBytes: 3,
+          ChecksumSha256: EMPTY_SHA256,
+          ContentType: 'application/octet-stream'}});
       throw new Error('expected inline payload id rejection');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -636,21 +636,21 @@ test('document.attachment_object: CommitUploadPut rejects data-url payload ids',
   resetRequestContext();
   await withDocumentScope(async () => {
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_commit_data_url_payload'),
-      fieldName: 'IdentityDocument',
-      operation: 'update',
-      businessRequestId: uid('biz_commit_data_url_payload'),
-      proposedContentType: 'application/octet-stream'});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_commit_data_url_payload'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_commit_data_url_payload'),
+      ProposedContentType: 'application/octet-stream'});
 
     try {
       await AttachmentObject.CommitUploadPut({
-        uploadId: prepared.uploadId,
-        payloadReceipt: {
-          payloadId: 'data:application/octet-stream;base64,AAECAw==',
-          sizeBytes: 3,
-          checksumSha256: EMPTY_SHA256,
-          contentType: 'application/octet-stream'}});
+        UploadId: prepared.UploadId,
+        PayloadReceipt: {
+          PayloadId: 'data:application/octet-stream;base64,AAECAw==',
+          SizeBytes: 3,
+          ChecksumSha256: EMPTY_SHA256,
+          ContentType: 'application/octet-stream'}});
       throw new Error('expected data-url payload id rejection');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -667,28 +667,27 @@ test('document.attachment_object: FinalizeUpload creates active object and suppo
   await withDocumentScope(async () => {
     const businessRequestId = uid('biz_finalize');
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_finalize'),
-      fieldName: 'IdentityDocument',
-      operation: 'update',
-      businessRequestId,
-      proposedFileName: 'doc.txt',
-      proposedContentType: 'text/plain',
-      proposedSizeBytes: 0});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_finalize'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: businessRequestId,
+      ProposedFileName: 'doc.txt',
+      ProposedContentType: 'text/plain',
+      ProposedSizeBytes: 0});
 
-    await markSessionUploaded(prepared.uploadId, 'text/plain');
+    await markSessionUploaded(prepared.UploadId, 'text/plain');
 
     const finalized = await AttachmentObject.FinalizeUpload({
-      uploadId: prepared.uploadId,
-      businessRequestId});
+      UploadId: prepared.UploadId,
+      BusinessRequestId: businessRequestId});
 
-    expect(finalized.status).toBe('active');
     expect(finalized.AttachmentContentId).toBeTruthy();
-    expect(finalized.mimeType).toBe('text/plain');
+    expect(finalized.MimeType).toBe('text/plain');
 
     const replay = await AttachmentObject.FinalizeUpload({
-      uploadId: prepared.uploadId,
-      businessRequestId});
+      UploadId: prepared.UploadId,
+      BusinessRequestId: businessRequestId});
     expect(replay.AttachmentContentId).toBe(finalized.AttachmentContentId);
   });
 });
@@ -698,20 +697,19 @@ test('document.attachment_object: FinalizeUpload accepts stored_content payload 
   await withDocumentScope(async () => {
     const businessRequestId = uid('biz_finalize_reuse_stored_content');
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_finalize_reuse_stored_content'),
-      fieldName: 'IdentityDocument',
-      operation: 'update',
-      businessRequestId,
-      proposedFileName: 'doc.bin',
-      proposedContentType: 'application/octet-stream',
-      proposedSizeBytes: 5});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_finalize_reuse_stored_content'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: businessRequestId,
+      ProposedFileName: 'doc.bin',
+      ProposedContentType: 'application/octet-stream',
+      ProposedSizeBytes: 5});
 
     const precreatedStoredContent = await StoredContent.Create(
       {
         Provider: 'db',
         BlobData: 'hello',
-        Status: 'active',
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
@@ -719,7 +717,7 @@ test('document.attachment_object: FinalizeUpload accepts stored_content payload 
     expect(storedContentId).toBeTruthy();
 
     await UploadSession.UpdateById(
-      prepared.uploadId,
+      prepared.UploadId,
       {
         Status: 'uploaded',
         UploadedSizeBytes: 5,
@@ -732,8 +730,8 @@ test('document.attachment_object: FinalizeUpload accepts stored_content payload 
     );
 
     const finalized = await AttachmentObject.FinalizeUpload({
-      uploadId: prepared.uploadId,
-      businessRequestId});
+      UploadId: prepared.UploadId,
+      BusinessRequestId: businessRequestId});
 
     const reloaded = await loadAttachmentObjectById(finalized.AttachmentContentId);
     expect(String(reloaded.StoredContentId || '')).toBe(storedContentId);
@@ -746,17 +744,17 @@ test('document.attachment_object: FinalizeUpload rejects uploaded session withou
   await withDocumentScope(async () => {
     const businessRequestId = uid('biz_finalize_missing_payload_ref');
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_finalize_missing_payload_ref'),
-      fieldName: 'IdentityDocument',
-      operation: 'update',
-      businessRequestId,
-      proposedFileName: 'doc.bin',
-      proposedContentType: 'application/octet-stream',
-      proposedSizeBytes: 5});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_finalize_missing_payload_ref'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: businessRequestId,
+      ProposedFileName: 'doc.bin',
+      ProposedContentType: 'application/octet-stream',
+      ProposedSizeBytes: 5});
 
     await UploadSession.UpdateById(
-      prepared.uploadId,
+      prepared.UploadId,
       {
         Status: 'uploaded',
         UploadedSizeBytes: 5,
@@ -767,8 +765,8 @@ test('document.attachment_object: FinalizeUpload rejects uploaded session withou
 
     try {
       await AttachmentObject.FinalizeUpload({
-        uploadId: prepared.uploadId,
-        businessRequestId});
+        UploadId: prepared.UploadId,
+        BusinessRequestId: businessRequestId});
       throw new Error('expected missing uploaded payload reference rejection');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -783,21 +781,21 @@ test('document.attachment_object: CommitUploadPut rejects legacy s3 payload ids'
   resetRequestContext();
   await withDocumentScope(async () => {
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_commit_legacy_s3_payload'),
-      fieldName: 'IdentityDocument',
-      operation: 'update',
-      businessRequestId: uid('biz_commit_legacy_s3_payload'),
-      proposedContentType: 'application/octet-stream'});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_commit_legacy_s3_payload'),
+      FieldName: 'IdentityDocument',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_commit_legacy_s3_payload'),
+      ProposedContentType: 'application/octet-stream'});
 
     try {
       await AttachmentObject.CommitUploadPut({
-        uploadId: prepared.uploadId,
-        payloadReceipt: {
-          payloadId: `s3://choysum-attachments-test/staging/${prepared.uploadId}/payload`,
-          sizeBytes: 3,
-          checksumSha256: EMPTY_SHA256,
-          contentType: 'application/octet-stream'}});
+        UploadId: prepared.UploadId,
+        PayloadReceipt: {
+          PayloadId: `s3://choysum-attachments-test/staging/${prepared.UploadId}/payload`,
+          SizeBytes: 3,
+          ChecksumSha256: EMPTY_SHA256,
+          ContentType: 'application/octet-stream'}});
       throw new Error('expected legacy s3 payload id rejection');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -823,26 +821,26 @@ test('document.attachment_object: FinalizeUpload reuses stored_content payload r
     await withDocumentScope(async () => {
       const businessRequestId = uid('biz_finalize_s3');
       const prepared = await AttachmentObject.PrepareUpload({
-        ownerModel: 'auth.User',
-        ownerRecordId: uid('owner_finalize_s3'),
-        fieldName: 'IdentityDocument',
-        operation: 'update',
-        businessRequestId,
-        proposedFileName: 'doc.txt',
-        proposedContentType: 'text/plain',
-        proposedSizeBytes: 0});
+        OwnerModel: 'auth.User',
+        OwnerRecordId: uid('owner_finalize_s3'),
+        FieldName: 'IdentityDocument',
+        Operation: 'update',
+        BusinessRequestId: businessRequestId,
+        ProposedFileName: 'doc.txt',
+        ProposedContentType: 'text/plain',
+        ProposedSizeBytes: 0});
 
       const stagingRef = {
         backend: 's3',
         bucket: 'choysum-attachments-test',
-        key: `staging/${prepared.uploadId}/manual`};
+        key: `staging/${prepared.UploadId}/manual`};
       const storedContentId = await createStoredContentRecord({
         companyId: TEST_COMPANY_ID,
         backend: 's3',
         bucket: stagingRef.bucket,
         documentKey: stagingRef.key});
       await UploadSession.UpdateById(
-        prepared.uploadId,
+        prepared.UploadId,
         {
           Status: 'uploaded',
           UploadedSizeBytes: 0,
@@ -855,8 +853,8 @@ test('document.attachment_object: FinalizeUpload reuses stored_content payload r
       );
 
       const finalized = await AttachmentObject.FinalizeUpload({
-        uploadId: prepared.uploadId,
-        businessRequestId});
+        UploadId: prepared.UploadId,
+        BusinessRequestId: businessRequestId});
 
       const reloaded = await loadAttachmentObjectById(finalized.AttachmentContentId);
       expect(String(reloaded.Backend || '')).toBe('s3');
@@ -877,16 +875,16 @@ test('document.attachment_object: FinalizeUpload rejects when upload session has
   await withDocumentScope(async () => {
     const businessRequestId = uid('biz_finalize_without_upload');
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_finalize_without_upload'),
-      fieldName: 'Avatar',
-      operation: 'update',
-      businessRequestId});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_finalize_without_upload'),
+      FieldName: 'Avatar',
+      Operation: 'update',
+      BusinessRequestId: businessRequestId});
 
     try {
       await AttachmentObject.FinalizeUpload({
-        uploadId: prepared.uploadId,
-        businessRequestId});
+        UploadId: prepared.UploadId,
+        BusinessRequestId: businessRequestId});
       throw new Error('expected finalize precondition error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -903,12 +901,12 @@ test('document.attachment_object: FinalizeUpload rejects when company context dr
   const businessRequestId = uid('biz_finalize_company_mismatch');
   const prepared = await withScope('cmp_finalize_a', 'usr_finalize_a', async () => {
     const result = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_finalize_company_mismatch'),
-      fieldName: 'Avatar',
-      operation: 'update',
-      businessRequestId});
-    await markSessionUploaded(result.uploadId, 'application/octet-stream', 'cmp_finalize_a');
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_finalize_company_mismatch'),
+      FieldName: 'Avatar',
+      Operation: 'update',
+      BusinessRequestId: businessRequestId});
+    await markSessionUploaded(result.UploadId, 'application/octet-stream', 'cmp_finalize_a');
     return result;
   });
 
@@ -927,8 +925,8 @@ test('document.attachment_object: FinalizeUpload rejects when company context dr
 
       try {
         await AttachmentObject.FinalizeUpload({
-          uploadId: prepared.uploadId,
-          businessRequestId});
+          UploadId: prepared.UploadId,
+          BusinessRequestId: businessRequestId});
         throw new Error('expected finalize company mismatch error');
       } catch (err) {
         expect(err instanceof ChoysumError).toBe(true);
@@ -946,18 +944,18 @@ test('document.attachment_object: FinalizeUpload rejects mismatched businessRequ
   resetRequestContext();
   await withDocumentScope(async () => {
     const prepared = await AttachmentObject.PrepareUpload({
-      ownerModel: 'auth.User',
-      ownerRecordId: uid('owner_finalize_mismatch'),
-      fieldName: 'Avatar',
-      operation: 'update',
-      businessRequestId: uid('biz_finalize_match')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_finalize_mismatch'),
+      FieldName: 'Avatar',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_finalize_match')});
 
-    await markSessionUploaded(prepared.uploadId, 'application/octet-stream');
+    await markSessionUploaded(prepared.UploadId, 'application/octet-stream');
 
     try {
       await AttachmentObject.FinalizeUpload({
-        uploadId: prepared.uploadId,
-        businessRequestId: uid('biz_finalize_mismatch')});
+        UploadId: prepared.UploadId,
+        BusinessRequestId: uid('biz_finalize_mismatch')});
       throw new Error('expected finalize mismatch error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -999,8 +997,8 @@ test('document.attachment_object: FinalizeUpload rejects when owner write author
 
     try {
       await AttachmentObject.FinalizeUpload({
-        uploadId,
-        businessRequestId});
+        UploadId: uploadId,
+        BusinessRequestId: businessRequestId});
       throw new Error('expected owner authorization denied on finalize');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -1030,14 +1028,8 @@ test('document.attachment_object: RunGarbageCollection deletes unbound db object
     const gcResult = await AttachmentObject.RunGarbageCollection(futureNowISO());
     expect(Number((gcResult as any)?.objects?.deletedCount || 0)).toBeGreaterThanOrEqual(1);
 
-    const reloaded = await loadAttachmentObjectById(objectId);
-    expect(String(reloaded.Status || '')).toBe('deleted');
-    expect(reloaded.BlobData === null || reloaded.BlobData === undefined || reloaded.BlobData === '').toBe(true);
-    expect(String(reloaded.StoredContentStatus || '')).toBe('deleted');
-
-    const cleanup = cleanupStateOf(reloaded);
-    expect(String(cleanup.state || '')).toBe('deleted');
-    expect(Number(cleanup.attempts || 0)).toBeGreaterThanOrEqual(1);
+    const remaining = await AttachmentObject.Search(['Id', '=', objectId] as any, { limit: 1 } as any);
+    expect(remaining.length).toBe(0);
   });
 });
 
@@ -1078,15 +1070,11 @@ test('document.attachment_object: RunGarbageCollection deletes unbound s3 stored
       const gcResult = await AttachmentObject.RunGarbageCollection(futureNowISO());
       expect(Number((gcResult as any)?.objects?.deletedCount || 0)).toBeGreaterThanOrEqual(1);
 
-      const reloaded = await loadAttachmentObjectById(objectId);
-      expect(String(reloaded.Status || '')).toBe('deleted');
-
-      const cleanup = cleanupStateOf(reloaded);
-      expect(String(cleanup.state || '')).toBe('deleted');
-      expect(Number(cleanup.attempts || 0)).toBeGreaterThanOrEqual(1);
+      const remaining = await AttachmentObject.Search(['Id', '=', objectId] as any, { limit: 1 } as any);
+      expect(remaining.length).toBe(0);
 
       expect(deleteCalls).toHaveLength(1);
-      expect(deleteCalls[0]).toEqual({ storedContentId: String(reloaded.StoredContentId || '') });
+      expect(String(deleteCalls[0]?.storedContentId || '')).toBeTruthy();
     });
   } finally {
     if (hasStorage) {

@@ -195,41 +195,41 @@ service AttachmentBinding {
 }
 
 message RequestMeta {
-	string contentType = 1;
-	int64 contentLength = 2;
-	string checksumSha256 = 3;
+	string ContentType = 1;
+	int64 ContentLength = 2;
+	string ChecksumSha256 = 3;
 }
 
 message AuthorizeUploadPutReq {
-	string uploadId = 1;
-	RequestMeta requestMeta = 2;
+	string UploadId = 1;
+	RequestMeta RequestMeta = 2;
 }
 
 message AuthorizeUploadPutResp {
-	string uploadId = 1;
-	int64 maxUploadBytes = 2;
-	string requiredChecksumAlgorithm = 3;
-	string expectedChecksumSha256 = 4;
-	repeated string allowedMimeTypes = 5;
-	string payloadWriteTicket = 6;
+	string UploadId = 1;
+	int64 MaxUploadBytes = 2;
+	string RequiredChecksumAlgorithm = 3;
+	string ExpectedChecksumSha256 = 4;
+	repeated string AllowedMimeTypes = 5;
+	string PayloadWriteTicket = 6;
 }
 
 message PayloadReceipt {
-	string payloadId = 1;
-	int64 sizeBytes = 2;
-	string checksumSha256 = 3;
-	string contentType = 4;
+	string PayloadId = 1;
+	int64 SizeBytes = 2;
+	string ChecksumSha256 = 3;
+	string ContentType = 4;
 }
 
 message CommitUploadPutReq {
-	string uploadId = 1;
-	PayloadReceipt payloadReceipt = 2;
+	string UploadId = 1;
+	PayloadReceipt PayloadReceipt = 2;
 }
 
 message CommitUploadPutResp {
-	string uploadId = 1;
-	string attachmentUploadSessionStatus = 2;
-	string attachmentContentId = 3;
+	string UploadId = 1;
+	string AttachmentUploadSessionStatus = 2;
+	string AttachmentContentId = 3;
 }
 
 message AttachmentContent_AuthorizeUploadPut_Req {
@@ -249,18 +249,18 @@ message AttachmentContent_CommitUploadPut_Resp {
 }
 
 message ResolveDownloadContentReq {
-	string attachmentBindingId = 1;
+	string AttachmentBindingId = 1;
 }
 
 message ResolveDownloadContentResp {
-	string attachmentBindingId = 1;
-	string payloadReadTicket = 2;
-	string mimeType = 3;
-	int64 sizeBytes = 4;
-	string checksumSha256 = 5;
-	string fileName = 6;
-	string downloadDisposition = 7;
-	string etag = 8;
+	string AttachmentBindingId = 1;
+	string PayloadReadTicket = 2;
+	string MimeType = 3;
+	int64 SizeBytes = 4;
+	string ChecksumSha256 = 5;
+	string FileName = 6;
+	string DownloadDisposition = 7;
+	string Etag = 8;
 }
 
 message AttachmentBinding_ResolveDownloadContent_Req {
@@ -282,11 +282,11 @@ type gatewayDocumentBindingService interface {
 }
 
 type gatewayDocumentAttachmentFixture struct {
-	authorizeResult map[string]any
-	commitResult    map[string]any
-	resolveResult   map[string]any
-	authorizeErr    error
-	commitErr       error
+	authorizeResult       map[string]any
+	commitResult          map[string]any
+	resolveResult         map[string]any
+	authorizeErr          error
+	commitErr             error
 	resolveErr            error
 	omitAuthorizeResult   bool
 	omitCommitResult      bool
@@ -305,19 +305,19 @@ func newGatewayDocumentAttachmentFixture() *gatewayDocumentAttachmentFixture {
 	registerGatewayDocumentProtoForTests()
 	return &gatewayDocumentAttachmentFixture{
 		authorizeResult: map[string]any{
-			"maxUploadBytes":     1024,
-			"payloadWriteTicket": "ticket",
+			"MaxUploadBytes":     1024,
+			"PayloadWriteTicket": "ticket",
 		},
 		commitResult: map[string]any{
-			"attachmentUploadSessionStatus": "uploaded",
+			"AttachmentUploadSessionStatus": "uploaded",
 		},
 		resolveResult: map[string]any{
-			"attachmentBindingId": "bnd-001",
-			"payloadReadTicket":   `{"attachmentBindingId":"bnd-001","storedContentId":"stored-001"}`,
-			"mimeType":            "application/octet-stream",
-			"sizeBytes":           int64(0),
-			"fileName":            "attachment.bin",
-			"downloadDisposition": "attachment",
+			"AttachmentBindingId": "bnd-001",
+			"PayloadReadTicket":   `{"attachmentBindingId":"bnd-001","storedContentId":"stored-001"}`,
+			"MimeType":            "application/octet-stream",
+			"SizeBytes":           int64(0),
+			"FileName":            "attachment.bin",
+			"DownloadDisposition": "attachment",
 		},
 	}
 }
@@ -647,13 +647,13 @@ func TestDocumentGatewayUploadHandlerPersistsUploadedPayload(t *testing.T) {
 	RegisterSkeletonHandlers(mux, runtimeScope)
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.authorizeResult = map[string]any{
-		"uploadId":           "up_db_001",
-		"maxUploadBytes":     1024,
-		"payloadWriteTicket": "ticket-db-001",
+		"UploadId":           "up_db_001",
+		"MaxUploadBytes":     1024,
+		"PayloadWriteTicket": "ticket-db-001",
 	}
 	docFixture.commitResult = map[string]any{
-		"uploadId":                      "up_db_001",
-		"attachmentUploadSessionStatus": "uploaded",
+		"UploadId":                      "up_db_001",
+		"AttachmentUploadSessionStatus": "uploaded",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -714,20 +714,20 @@ func TestDocumentGatewayUploadHandlerPersistsUploadedPayload(t *testing.T) {
 	if authorizeReq == nil {
 		t.Fatal("authorize req should not be nil")
 	}
-	if got := normalizeOptionalText(authorizeReq["uploadId"]); got != uploadID {
+	if got := normalizeOptionalText(authorizeReq["UploadId"]); got != uploadID {
 		t.Fatalf("authorize uploadId = %q, want %q", got, uploadID)
 	}
 	if _, hasPrincipal := authorizeReq["principal"]; hasPrincipal {
 		t.Fatal("authorize req must not carry wire principal; identity comes from session")
 	}
-	requestMeta := asRecord(authorizeReq["requestMeta"])
+	requestMeta := asRecord(authorizeReq["RequestMeta"])
 	if requestMeta == nil {
 		t.Fatal("authorize requestMeta should not be nil")
 	}
-	if got := normalizeOptionalText(requestMeta["contentType"]); got != "text/plain" {
+	if got := normalizeOptionalText(requestMeta["ContentType"]); got != "text/plain" {
 		t.Fatalf("requestMeta.contentType = %q, want text/plain", got)
 	}
-	if got, ok := parseOptionalInt64(requestMeta["contentLength"]); !ok || got != int64(len(body)) {
+	if got, ok := parseOptionalInt64(requestMeta["ContentLength"]); !ok || got != int64(len(body)) {
 		t.Fatalf("requestMeta.contentLength = %d, ok=%v, want %d", got, ok, len(body))
 	}
 
@@ -735,17 +735,17 @@ func TestDocumentGatewayUploadHandlerPersistsUploadedPayload(t *testing.T) {
 	if commitReq == nil {
 		t.Fatal("commit req should not be nil")
 	}
-	payloadReceipt := asRecord(commitReq["payloadReceipt"])
+	payloadReceipt := asRecord(commitReq["PayloadReceipt"])
 	if payloadReceipt == nil {
 		t.Fatal("commit payloadReceipt should not be nil")
 	}
-	if got := normalizeOptionalText(payloadReceipt["payloadId"]); got != "sc:stored-put-db-001" {
+	if got := normalizeOptionalText(payloadReceipt["PayloadId"]); got != "sc:stored-put-db-001" {
 		t.Fatalf("payloadReceipt.payloadId = %q, want sc:stored-put-db-001", got)
 	}
-	if got, ok := parseOptionalInt64(payloadReceipt["sizeBytes"]); !ok || got != int64(len(body)) {
+	if got, ok := parseOptionalInt64(payloadReceipt["SizeBytes"]); !ok || got != int64(len(body)) {
 		t.Fatalf("payloadReceipt.sizeBytes = %d, ok=%v, want %d", got, ok, len(body))
 	}
-	if got := normalizeOptionalText(payloadReceipt["checksumSha256"]); got != checksum {
+	if got := normalizeOptionalText(payloadReceipt["ChecksumSha256"]); got != checksum {
 		t.Fatalf("payloadReceipt.checksumSha256 = %q, want %q", got, checksum)
 	}
 
@@ -760,13 +760,13 @@ func TestDocumentGatewayUploadHandlerPersistsS3StagingRefWhenBackendS3(t *testin
 	RegisterSkeletonHandlers(mux, runtimeScope)
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.authorizeResult = map[string]any{
-		"uploadId":           "up_s3_001",
-		"maxUploadBytes":     1024,
-		"payloadWriteTicket": `{"uploadId":"up_s3_001","companyId":"c1","activeCompanyId":"c1","userId":"u1","status":"prepared"}`,
+		"UploadId":           "up_s3_001",
+		"MaxUploadBytes":     1024,
+		"PayloadWriteTicket": `{"uploadId":"up_s3_001","companyId":"c1","activeCompanyId":"c1","userId":"u1","status":"prepared"}`,
 	}
 	docFixture.commitResult = map[string]any{
-		"uploadId":                      "up_s3_001",
-		"attachmentUploadSessionStatus": "uploaded",
+		"UploadId":                      "up_s3_001",
+		"AttachmentUploadSessionStatus": "uploaded",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -834,18 +834,18 @@ func TestDocumentGatewayUploadHandlerPersistsS3StagingRefWhenBackendS3(t *testin
 	if commitReq == nil {
 		t.Fatal("commit req should not be nil")
 	}
-	payloadReceipt := asRecord(commitReq["payloadReceipt"])
+	payloadReceipt := asRecord(commitReq["PayloadReceipt"])
 	if payloadReceipt == nil {
 		t.Fatal("commit payloadReceipt should not be nil")
 	}
-	payloadID := normalizeOptionalText(payloadReceipt["payloadId"])
+	payloadID := normalizeOptionalText(payloadReceipt["PayloadId"])
 	if payloadID != "sc:stored-upload-s3-001" {
 		t.Fatalf("payloadReceipt.payloadId = %q, want sc:stored-upload-s3-001", payloadID)
 	}
-	if got := normalizeOptionalText(payloadReceipt["checksumSha256"]); got != checksum {
+	if got := normalizeOptionalText(payloadReceipt["ChecksumSha256"]); got != checksum {
 		t.Fatalf("payloadReceipt.checksumSha256 = %q, want %q", got, checksum)
 	}
-	if got, ok := parseOptionalInt64(payloadReceipt["sizeBytes"]); !ok || got != int64(len(body)) {
+	if got, ok := parseOptionalInt64(payloadReceipt["SizeBytes"]); !ok || got != int64(len(body)) {
 		t.Fatalf("payloadReceipt.sizeBytes = %d, ok=%v, want %d", got, ok, len(body))
 	}
 }
@@ -867,14 +867,14 @@ func TestDocumentGatewayDownloadHandlerReturnsBindingContent(t *testing.T) {
 
 			docFixture := newGatewayDocumentAttachmentFixture()
 			docFixture.resolveResult = map[string]any{
-				"attachmentBindingId": bindingID,
-				"payloadReadTicket":   ticket,
-				"mimeType":            "text/plain",
-				"sizeBytes":           int64(len(body)),
-				"checksumSha256":      checksumSHA256Hex(body),
-				"fileName":            "doc.txt",
-				"downloadDisposition": "attachment",
-				"etag":                `"sha256:` + checksumSHA256Hex(body) + `"`,
+				"AttachmentBindingId": bindingID,
+				"PayloadReadTicket":   ticket,
+				"MimeType":            "text/plain",
+				"SizeBytes":           int64(len(body)),
+				"ChecksumSha256":      checksumSHA256Hex(body),
+				"FileName":            "doc.txt",
+				"DownloadDisposition": "attachment",
+				"Etag":                `"sha256:` + checksumSHA256Hex(body) + `"`,
 			}
 			dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -934,7 +934,7 @@ func TestDocumentGatewayDownloadHandlerReturnsBindingContent(t *testing.T) {
 			if resolveReq == nil {
 				t.Fatal("resolve download req should not be nil")
 			}
-			if got := normalizeOptionalText(resolveReq["attachmentBindingId"]); got != bindingID {
+			if got := normalizeOptionalText(resolveReq["AttachmentBindingId"]); got != bindingID {
 				t.Fatalf("resolve attachmentBindingId = %q, want %q", got, bindingID)
 			}
 			if _, hasPrincipal := resolveReq["principal"]; hasPrincipal {
@@ -959,13 +959,13 @@ func TestDocumentGatewayDownloadHandlerReturnsInlineDisposition(t *testing.T) {
 
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"attachmentBindingId": bindingID,
-		"payloadReadTicket":   ticket,
-		"mimeType":            "text/plain",
-		"sizeBytes":           int64(len(body)),
-		"checksumSha256":      checksumSHA256Hex(body),
-		"fileName":            "note.txt",
-		"downloadDisposition": "inline",
+		"AttachmentBindingId": bindingID,
+		"PayloadReadTicket":   ticket,
+		"MimeType":            "text/plain",
+		"SizeBytes":           int64(len(body)),
+		"ChecksumSha256":      checksumSHA256Hex(body),
+		"FileName":            "note.txt",
+		"DownloadDisposition": "inline",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -1010,13 +1010,13 @@ func TestDocumentGatewayDownloadHandlerAcceptsContextSessionWhenRuntimeScopeSess
 
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"attachmentBindingId": bindingID,
-		"payloadReadTicket":   ticket,
-		"mimeType":            "text/plain",
-		"sizeBytes":           int64(len(body)),
-		"checksumSha256":      checksumSHA256Hex(body),
-		"fileName":            "ctx.txt",
-		"downloadDisposition": "attachment",
+		"AttachmentBindingId": bindingID,
+		"PayloadReadTicket":   ticket,
+		"MimeType":            "text/plain",
+		"SizeBytes":           int64(len(body)),
+		"ChecksumSha256":      checksumSHA256Hex(body),
+		"FileName":            "ctx.txt",
+		"DownloadDisposition": "attachment",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -1058,12 +1058,12 @@ func TestDocumentGatewayDownloadHandlerReturnsInternalWhenPayloadOpenFails(t *te
 	const bindingID = "bnd_download_payload_open_err"
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"attachmentBindingId": bindingID,
-		"payloadReadTicket":   `{"attachmentBindingId":"bnd_download_payload_open_err","storedContentId":"stored-open-fail"}`,
-		"mimeType":            "text/plain",
-		"sizeBytes":           int64(12),
-		"fileName":            "doc.txt",
-		"downloadDisposition": "attachment",
+		"AttachmentBindingId": bindingID,
+		"PayloadReadTicket":   `{"attachmentBindingId":"bnd_download_payload_open_err","storedContentId":"stored-open-fail"}`,
+		"MimeType":            "text/plain",
+		"SizeBytes":           int64(12),
+		"FileName":            "doc.txt",
+		"DownloadDisposition": "attachment",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -1102,9 +1102,9 @@ func TestDocumentGatewayUploadHandlerMapsPayloadInvalidArgument(t *testing.T) {
 	RegisterSkeletonHandlers(mux, runtimeScope)
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.authorizeResult = map[string]any{
-		"uploadId":           "up_db_payload_invalid_arg",
-		"maxUploadBytes":     1024,
-		"payloadWriteTicket": "ticket-invalid-arg",
+		"UploadId":           "up_db_payload_invalid_arg",
+		"MaxUploadBytes":     1024,
+		"PayloadWriteTicket": "ticket-invalid-arg",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -1147,12 +1147,12 @@ func TestDocumentGatewayDownloadHandlerMapsPayloadNotFound(t *testing.T) {
 	const bindingID = "bnd_download_payload_not_found"
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"attachmentBindingId": bindingID,
-		"payloadReadTicket":   `{"attachmentBindingId":"bnd_download_payload_not_found","storedContentId":"stored-missing"}`,
-		"mimeType":            "text/plain",
-		"sizeBytes":           int64(12),
-		"fileName":            "doc.txt",
-		"downloadDisposition": "attachment",
+		"AttachmentBindingId": bindingID,
+		"PayloadReadTicket":   `{"attachmentBindingId":"bnd_download_payload_not_found","storedContentId":"stored-missing"}`,
+		"MimeType":            "text/plain",
+		"SizeBytes":           int64(12),
+		"FileName":            "doc.txt",
+		"DownloadDisposition": "attachment",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -1191,9 +1191,9 @@ func TestDocumentGatewayUploadHandlerRejectsChecksumMismatch(t *testing.T) {
 	RegisterSkeletonHandlers(mux, runtimeScope)
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.authorizeResult = map[string]any{
-		"uploadId":           "up_db_checksum_mismatch",
-		"maxUploadBytes":     1024,
-		"payloadWriteTicket": "ticket-checksum",
+		"UploadId":           "up_db_checksum_mismatch",
+		"MaxUploadBytes":     1024,
+		"PayloadWriteTicket": "ticket-checksum",
 	}
 	docFixture.commitErr = newGatewayDocumentStatusError(
 		codes.FailedPrecondition,
@@ -1250,9 +1250,9 @@ func TestDocumentGatewayUploadHandlerRejectsMimeTypeNotAllowed(t *testing.T) {
 	RegisterSkeletonHandlers(mux, runtimeScope)
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.authorizeResult = map[string]any{
-		"uploadId":           "up_db_mime_reject",
-		"maxUploadBytes":     1024,
-		"payloadWriteTicket": "ticket-mime",
+		"UploadId":           "up_db_mime_reject",
+		"MaxUploadBytes":     1024,
+		"PayloadWriteTicket": "ticket-mime",
 	}
 	docFixture.commitErr = newGatewayDocumentStatusError(
 		codes.InvalidArgument,

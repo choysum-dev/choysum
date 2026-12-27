@@ -9,9 +9,9 @@ import AttachmentBinding, {
   documentRecordMutationSuccessForTest,
   documentIndexAttachmentContentsByIdForTest,
   documentCollectBindingsForDescribeForTest} from '../models/attachment_binding';
-import AttachmentObject from '../models/attachment_object';
+import AttachmentObject from '../models/attachment_content';
 import AttachmentMutationLedger from '../models/attachment_mutation_ledger';
-import UploadSession from '../models/upload_session';
+import UploadSession from '../models/attachment_upload_session';
 import StoredContent from '../models/stored_content';
 import { assertBatchDescribeReq } from '../models/_attachment_binding_codec';
 import {
@@ -108,7 +108,6 @@ async function markSessionUploaded(uploadId: string, companyId = TEST_COMPANY_ID
   const storedContent = await StoredContent.Create(
     {
       Provider: 'db',
-      Status: 'active',
       CompanyId: companyId} as any,
     ['Id'] as any
   );
@@ -136,7 +135,6 @@ async function createActiveContentRecord(input: { backend: 'db' | 's3'; mimeType
 
   const storedContentPayload: Record<string, unknown> = {
     Provider: input.backend,
-    Status: 'active',
     CompanyId: TEST_COMPANY_ID};
   if (input.backend === 's3') {
     storedContentPayload.LocatorJson = {
@@ -156,7 +154,6 @@ async function createActiveContentRecord(input: { backend: 'db' | 's3'; mimeType
       SizeBytes: input.sizeBytes,
       MimeType: input.mimeType,
       ChecksumSha256: checksumSha256,
-      Status: 'active',
       CompanyId: TEST_COMPANY_ID} as any,
     ['Id'] as any
   );
@@ -170,19 +167,19 @@ async function createActiveContentRecord(input: { backend: 'db' | 's3'; mimeType
 async function createActiveObject(ownerRecordId: string, fieldName: string, companyId = TEST_COMPANY_ID): Promise<string> {
   const businessRequestId = uid('biz_for_binding');
   const prepared = await AttachmentObject.PrepareUpload({
-    ownerModel: 'auth.User',
-    ownerRecordId,
-    fieldName,
-    operation: 'update',
-    businessRequestId,
-    proposedContentType: 'text/plain',
-    proposedSizeBytes: 0});
+    OwnerModel: 'auth.User',
+    OwnerRecordId: ownerRecordId,
+    FieldName: fieldName,
+    Operation: 'update',
+    BusinessRequestId: businessRequestId,
+    ProposedContentType: 'text/plain',
+    ProposedSizeBytes: 0});
 
-  await markSessionUploaded(prepared.uploadId, companyId);
+  await markSessionUploaded(prepared.UploadId, companyId);
 
   const finalized = await AttachmentObject.FinalizeUpload({
-    uploadId: prepared.uploadId,
-    businessRequestId});
+    UploadId: prepared.UploadId,
+    BusinessRequestId: businessRequestId});
   return finalized.AttachmentContentId;
 }
 
@@ -206,26 +203,26 @@ test('document.attachment_binding: Bind replays first success snapshot by mutati
 
     const first = await AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      displayFileName: 'contract.txt',
-      downloadDisposition: 'attachment',
-      mutationId});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      DisplayFileName: 'contract.txt',
+      DownloadDisposition: 'attachment',
+      MutationId: mutationId});
 
     const replay = await AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      displayFileName: 'contract.txt',
-      downloadDisposition: 'attachment',
-      mutationId});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      DisplayFileName: 'contract.txt',
+      DownloadDisposition: 'attachment',
+      MutationId: mutationId});
 
-    expect(first.status).toBe('active');
-    expect(replay.attachmentBindingId).toBe(first.attachmentBindingId);
-    expect(replay.descriptor.id).toBe(first.descriptor.id);
-    expect(replay.descriptor.downloadUrl).toBe(`/_document/bindings/${first.attachmentBindingId}/content`);
+    expect(first.Status).toBe('active');
+    expect(replay.AttachmentBindingId).toBe(first.AttachmentBindingId);
+    expect(replay.Descriptor.Id).toBe(first.Descriptor.Id);
+    expect(replay.Descriptor.DownloadUrl).toBe(`/_document/bindings/${first.AttachmentBindingId}/content`);
   });
 });
 
@@ -242,10 +239,10 @@ test('document.attachment_binding: Bind rejects unauthenticated and does not cre
     try {
       await AttachmentBinding.Bind({
         AttachmentContentId: attachmentObjectId,
-        ownerModel: 'auth.User',
-        ownerRecordId,
-        fieldName,
-        mutationId: uid('mutation_bind_unauth')});
+        OwnerModel: 'auth.User',
+        OwnerRecordId: ownerRecordId,
+        FieldName: fieldName,
+        MutationId: uid('mutation_bind_unauth')});
       throw new Error('expected bind unauthenticated error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -278,10 +275,10 @@ test('document.attachment_binding: Bind rejects when owner write authorization d
     try {
       await AttachmentBinding.Bind({
         AttachmentContentId: attachmentObjectId,
-        ownerModel: 'unknown.Model',
-        ownerRecordId,
-        fieldName,
-        mutationId: uid('mutation_bind_owner_denied')});
+        OwnerModel: 'unknown.Model',
+        OwnerRecordId: ownerRecordId,
+        FieldName: fieldName,
+        MutationId: uid('mutation_bind_owner_denied')});
       throw new Error('expected owner authorization denied on bind');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -302,25 +299,25 @@ test('document.attachment_binding: Unbind replays first success snapshot by muta
 
     const bound = await AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_bind_for_unbind')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_for_unbind')});
 
     const mutationId = uid('mutation_unbind');
     const first = await AttachmentBinding.Unbind({
-      attachmentBindingId: bound.attachmentBindingId,
-      mutationId,
-      reason: 'clear'});
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: mutationId,
+      Reason: 'clear'});
 
     const replay = await AttachmentBinding.Unbind({
-      attachmentBindingId: bound.attachmentBindingId,
-      mutationId,
-      reason: 'clear'});
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: mutationId,
+      Reason: 'clear'});
 
-    expect(first.status).toBe('unbound');
-    expect(replay.attachmentBindingId).toBe(first.attachmentBindingId);
-    expect(replay.gcEligibleAfter).toBe(first.gcEligibleAfter);
+    expect(first.Status).toBe('unbound');
+    expect(replay.AttachmentBindingId).toBe(first.AttachmentBindingId);
+    expect(replay.GcEligibleAfter).toBe(first.GcEligibleAfter);
   });
 });
 
@@ -333,29 +330,29 @@ test('document.attachment_binding: Unbind handles stale unbound row for same own
     const firstObjectId = await createActiveObject(ownerRecordId, fieldName);
     const firstBind = await AttachmentBinding.Bind({
       AttachmentContentId: firstObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_bind_conflict_cleanup_1')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_conflict_cleanup_1')});
     await AttachmentBinding.Unbind({
-      attachmentBindingId: firstBind.attachmentBindingId,
-      mutationId: uid('mutation_unbind_conflict_cleanup_1'),
-      reason: 'clear'});
+      AttachmentBindingId: firstBind.AttachmentBindingId,
+      MutationId: uid('mutation_unbind_conflict_cleanup_1'),
+      Reason: 'clear'});
 
     const secondObjectId = await createActiveObject(ownerRecordId, fieldName);
     const secondBind = await AttachmentBinding.Bind({
       AttachmentContentId: secondObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_bind_conflict_cleanup_2')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_conflict_cleanup_2')});
 
     const secondUnbind = await AttachmentBinding.Unbind({
-      attachmentBindingId: secondBind.attachmentBindingId,
-      mutationId: uid('mutation_unbind_conflict_cleanup_2'),
-      reason: 'clear'});
+      AttachmentBindingId: secondBind.AttachmentBindingId,
+      MutationId: uid('mutation_unbind_conflict_cleanup_2'),
+      Reason: 'clear'});
 
-    expect(secondUnbind.status).toBe('unbound');
+    expect(secondUnbind.Status).toBe('unbound');
 
     const unboundRows = await AttachmentBinding.Search(
       {
@@ -368,7 +365,7 @@ test('document.attachment_binding: Unbind handles stale unbound row for same own
       { limit: 10 } as any
     );
     expect(unboundRows.length).toBe(1);
-    expect(String((unboundRows[0] as any)?.Id || '')).toBe(secondBind.attachmentBindingId);
+    expect(String((unboundRows[0] as any)?.Id || '')).toBe(secondBind.AttachmentBindingId);
   });
 });
 
@@ -381,33 +378,33 @@ test('document.attachment_binding: Bind handles stale unbound row when replacing
     const firstObjectId = await createActiveObject(ownerRecordId, fieldName);
     const firstBind = await AttachmentBinding.Bind({
       AttachmentContentId: firstObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_bind_replace_conflict_1')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_replace_conflict_1')});
     await AttachmentBinding.Unbind({
-      attachmentBindingId: firstBind.attachmentBindingId,
-      mutationId: uid('mutation_unbind_replace_conflict_1'),
-      reason: 'clear'});
+      AttachmentBindingId: firstBind.AttachmentBindingId,
+      MutationId: uid('mutation_unbind_replace_conflict_1'),
+      Reason: 'clear'});
 
     const secondObjectId = await createActiveObject(ownerRecordId, fieldName);
     const secondBind = await AttachmentBinding.Bind({
       AttachmentContentId: secondObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_bind_replace_conflict_2')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_replace_conflict_2')});
 
     const thirdObjectId = await createActiveObject(ownerRecordId, fieldName);
     const thirdBind = await AttachmentBinding.Bind({
       AttachmentContentId: thirdObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_bind_replace_conflict_3')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_replace_conflict_3')});
 
-    expect(thirdBind.status).toBe('active');
-    expect(thirdBind.attachmentBindingId).not.toBe(secondBind.attachmentBindingId);
+    expect(thirdBind.Status).toBe('active');
+    expect(thirdBind.AttachmentBindingId).not.toBe(secondBind.AttachmentBindingId);
 
     const activeRows = await AttachmentBinding.Search(
       {
@@ -420,7 +417,7 @@ test('document.attachment_binding: Bind handles stale unbound row when replacing
       { limit: 10 } as any
     );
     expect(activeRows.length).toBe(1);
-    expect(String((activeRows[0] as any)?.Id || '')).toBe(thirdBind.attachmentBindingId);
+    expect(String((activeRows[0] as any)?.Id || '')).toBe(thirdBind.AttachmentBindingId);
 
     const unboundRows = await AttachmentBinding.Search(
       {
@@ -433,7 +430,7 @@ test('document.attachment_binding: Bind handles stale unbound row when replacing
       { limit: 10 } as any
     );
     expect(unboundRows.length).toBe(1);
-    expect(String((unboundRows[0] as any)?.Id || '')).toBe(secondBind.attachmentBindingId);
+    expect(String((unboundRows[0] as any)?.Id || '')).toBe(secondBind.AttachmentBindingId);
   });
 });
 
@@ -451,7 +448,6 @@ test('document.attachment_binding: Unbind rejects when owner write authorization
         FieldName: fieldName,
         AttachmentContentId: attachmentObjectId,
         DownloadDisposition: 'attachment',
-        Status: 'active',
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id', 'Status'] as any
     );
@@ -461,8 +457,8 @@ test('document.attachment_binding: Unbind rejects when owner write authorization
 
     try {
       await AttachmentBinding.Unbind({
-        attachmentBindingId,
-        mutationId: uid('mutation_unbind_owner_denied')});
+        AttachmentBindingId: attachmentBindingId,
+        MutationId: uid('mutation_unbind_owner_denied')});
       throw new Error('expected owner authorization denied on unbind');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -488,16 +484,16 @@ test('document.attachment_binding: descriptor read interface allows same-company
 
       const bound = await AttachmentBinding.Bind({
         AttachmentContentId: attachmentObjectId,
-        ownerModel: 'auth.User',
-        ownerRecordId,
-        fieldName,
-        displayFileName: 'descriptor.txt',
-        mutationId: uid(`mutation_bind_descriptor_allow_${backend}`)});
+        OwnerModel: 'auth.User',
+        OwnerRecordId: ownerRecordId,
+        FieldName: fieldName,
+        DisplayFileName: 'descriptor.txt',
+        MutationId: uid(`mutation_bind_descriptor_allow_${backend}`)});
 
-      const descriptor = await AttachmentBindingDescriptorTestProxy.BuildDescriptor(bound.attachmentBindingId);
-      expect(descriptor.id).toBe(bound.attachmentBindingId);
-      expect(descriptor.fileName).toBe('descriptor.txt');
-      expect(descriptor.downloadUrl).toBe(`/_document/bindings/${bound.attachmentBindingId}/content`);
+      const descriptor = await AttachmentBindingDescriptorTestProxy.BuildDescriptor(bound.AttachmentBindingId);
+      expect(descriptor.Id).toBe(bound.AttachmentBindingId);
+      expect(descriptor.FileName).toBe('descriptor.txt');
+      expect(descriptor.DownloadUrl).toBe(`/_document/bindings/${bound.AttachmentBindingId}/content`);
     }
   });
 });
@@ -511,16 +507,16 @@ test('document.attachment_binding: descriptor read interface denies unauthentica
 
     const bound = await AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_bind_descriptor_unauth')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_descriptor_unauth')});
 
     const jsCtx = ensureRequestContext();
     jsCtx.identity = {};
 
     try {
-      await AttachmentBindingDescriptorTestProxy.BuildDescriptor(bound.attachmentBindingId);
+      await AttachmentBindingDescriptorTestProxy.BuildDescriptor(bound.AttachmentBindingId);
       throw new Error('expected unauthenticated descriptor error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -543,15 +539,15 @@ test('document.attachment_binding: descriptor read interface denies activeCompan
   const bound = await withScope('cmp_desc_a', ['cmp_desc_a'], 'usr_desc_a', async () => {
     return AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_bind_descriptor_company_mismatch')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_descriptor_company_mismatch')});
   });
 
   await withScope('cmp_desc_b', ['cmp_desc_a', 'cmp_desc_b'], 'usr_desc_a', async () => {
     try {
-      await AttachmentBindingDescriptorTestProxy.BuildDescriptor(bound.attachmentBindingId);
+      await AttachmentBindingDescriptorTestProxy.BuildDescriptor(bound.AttachmentBindingId);
       throw new Error('expected company mismatch descriptor error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -670,7 +666,6 @@ test('document.attachment_binding: ResolveDownloadContent returns read ticket an
         AttachmentContentId: attachmentContentId,
         DisplayFileName: 'cover.png',
         DownloadDisposition: 'inline',
-        Status: 'active',
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
@@ -681,7 +676,7 @@ test('document.attachment_binding: ResolveDownloadContent returns read ticket an
     const savedIdentity = jsCtx.identity;
     jsCtx.identity = {};
     try {
-      await AttachmentBinding.ResolveDownloadContent({ attachmentBindingId });
+      await AttachmentBinding.ResolveDownloadContent({ AttachmentBindingId: attachmentBindingId });
       throw new Error('expected missing session identity to be rejected');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -693,18 +688,18 @@ test('document.attachment_binding: ResolveDownloadContent returns read ticket an
     }
 
     const resolved = await AttachmentBinding.ResolveDownloadContent({
-      attachmentBindingId
+      AttachmentBindingId: attachmentBindingId
     });
 
-    expect(resolved.attachmentBindingId).toBe(attachmentBindingId);
-    expect(resolved.mimeType).toBe('image/png');
-    expect(resolved.sizeBytes).toBe(32);
-    expect(resolved.checksumSha256).toBe(EMPTY_SHA256);
-    expect(resolved.fileName).toBe('cover.png');
-    expect(resolved.downloadDisposition).toBe('inline');
-    expect(resolved.etag).toBe(`"sha256:${EMPTY_SHA256}"`);
+    expect(resolved.AttachmentBindingId).toBe(attachmentBindingId);
+    expect(resolved.MimeType).toBe('image/png');
+    expect(resolved.SizeBytes).toBe(32);
+    expect(resolved.ChecksumSha256).toBe(EMPTY_SHA256);
+    expect(resolved.FileName).toBe('cover.png');
+    expect(resolved.DownloadDisposition).toBe('inline');
+    expect(resolved.Etag).toBe(`"sha256:${EMPTY_SHA256}"`);
 
-    const readTicket = JSON.parse(resolved.payloadReadTicket) as Record<string, unknown>;
+    const readTicket = JSON.parse(resolved.PayloadReadTicket) as Record<string, unknown>;
     expect(readTicket.attachmentBindingId).toBe(attachmentBindingId);
     expect(readTicket.attachmentContentId).toBe(attachmentContentId);
     expect(String(readTicket.storedContentId || '')).toBeTruthy();
@@ -731,7 +726,6 @@ test('document.attachment_binding: ResolveDownloadContent downgrades inline to a
         FieldName: fieldName,
         AttachmentContentId: attachmentContentId,
         DownloadDisposition: 'inline',
-        Status: 'active',
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
@@ -739,13 +733,13 @@ test('document.attachment_binding: ResolveDownloadContent downgrades inline to a
     expect(attachmentBindingId).toBeTruthy();
 
     const resolved = await AttachmentBinding.ResolveDownloadContent({
-      attachmentBindingId
+      AttachmentBindingId: attachmentBindingId
     });
 
-    expect(resolved.mimeType).toBe('application/octet-stream');
-    expect(resolved.downloadDisposition).toBe('attachment');
-    expect(resolved.fileName).toBe(`attachment-${attachmentBindingId}`);
-    expect(resolved.etag).toBe(`"sha256:${checksumSha256}"`);
+    expect(resolved.MimeType).toBe('application/octet-stream');
+    expect(resolved.DownloadDisposition).toBe('attachment');
+    expect(resolved.FileName).toBe(`attachment-${attachmentBindingId}`);
+    expect(resolved.Etag).toBe(`"sha256:${checksumSha256}"`);
   });
 });
 
@@ -762,16 +756,16 @@ test('document.attachment_binding: ResolveDownloadContent rejects activeCompany 
   const bound = await withScope('cmp_resolve_a', ['cmp_resolve_a'], 'usr_resolve_a', async () => {
     return AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_resolve_company_mismatch')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_resolve_company_mismatch')});
   });
 
   await withScope('cmp_resolve_b', ['cmp_resolve_a', 'cmp_resolve_b'], 'usr_resolve_a', async () => {
     try {
       await AttachmentBinding.ResolveDownloadContent({
-        attachmentBindingId: bound.attachmentBindingId
+        AttachmentBindingId: bound.AttachmentBindingId
       });
       throw new Error('expected company mismatch to be denied');
     } catch (err) {
@@ -805,7 +799,6 @@ test('document.attachment_binding: ResolveDownloadContent keeps stable etag for 
         AttachmentContentId: attachmentContentId,
         DisplayFileName: 'etag.txt',
         DownloadDisposition: 'attachment',
-        Status: 'active',
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
@@ -813,15 +806,15 @@ test('document.attachment_binding: ResolveDownloadContent keeps stable etag for 
     expect(attachmentBindingId).toBeTruthy();
 
     const first = await AttachmentBinding.ResolveDownloadContent({
-      attachmentBindingId
+      AttachmentBindingId: attachmentBindingId
     });
     const second = await AttachmentBinding.ResolveDownloadContent({
-      attachmentBindingId
+      AttachmentBindingId: attachmentBindingId
     });
 
-    expect(first.etag).toBe(`"sha256:${checksumSha256}"`);
-    expect(second.etag).toBe(first.etag);
-    expect(second.payloadReadTicket).toBe(first.payloadReadTicket);
+    expect(first.Etag).toBe(`"sha256:${checksumSha256}"`);
+    expect(second.Etag).toBe(first.Etag);
+    expect(second.PayloadReadTicket).toBe(first.PayloadReadTicket);
   });
 });
 
@@ -850,7 +843,6 @@ test('document.attachment_binding: BatchDescribe returns descriptors in request 
         AttachmentContentId: imageObjectId,
         DisplayFileName: 'cover.png',
         DownloadDisposition: 'inline',
-        Status: 'active',
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
@@ -862,7 +854,6 @@ test('document.attachment_binding: BatchDescribe returns descriptors in request 
         AttachmentContentId: textObjectId,
         DisplayFileName: 'notes.txt',
         DownloadDisposition: 'attachment',
-        Status: 'active',
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
@@ -873,22 +864,22 @@ test('document.attachment_binding: BatchDescribe returns descriptors in request 
     expect(textBindingId).toBeTruthy();
 
     const response = await AttachmentBinding.BatchDescribe({
-      attachmentBindingIds: [textBindingId, uid('missing_binding'), imageBindingId, textBindingId]});
+      AttachmentBindingIds: [textBindingId, uid('missing_binding'), imageBindingId, textBindingId]});
 
-    expect(response.items.map(item => item.attachmentBindingId)).toEqual([textBindingId, imageBindingId]);
+    expect(response.Items.map(item => item.AttachmentBindingId)).toEqual([textBindingId, imageBindingId]);
 
-    const textItem = response.items[0];
-    const imageItem = response.items[1];
+    const textItem = response.Items[0];
+    const imageItem = response.Items[1];
 
-    expect(textItem.displayName).toBe('notes.txt');
-    expect(textItem.descriptor.fileName).toBe('notes.txt');
-    expect(textItem.descriptor.mimeType).toBe('text/plain');
-    expect(textItem.previewUrl).toBeUndefined();
+    expect(textItem.DisplayName).toBe('notes.txt');
+    expect(textItem.Descriptor.FileName).toBe('notes.txt');
+    expect(textItem.Descriptor.MimeType).toBe('text/plain');
+    expect(textItem.PreviewUrl).toBeUndefined();
 
-    expect(imageItem.displayName).toBe('cover.png');
-    expect(imageItem.descriptor.fileName).toBe('cover.png');
-    expect(imageItem.descriptor.mimeType).toBe('image/png');
-    expect(imageItem.previewUrl).toBe(`/_document/bindings/${imageBindingId}/content`);
+    expect(imageItem.DisplayName).toBe('cover.png');
+    expect(imageItem.Descriptor.FileName).toBe('cover.png');
+    expect(imageItem.Descriptor.MimeType).toBe('image/png');
+    expect(imageItem.PreviewUrl).toBe(`/_document/bindings/${imageBindingId}/content`);
   });
 });
 
@@ -907,7 +898,6 @@ test('document.attachment_binding: BatchDescribe rejects unauthenticated caller'
         AttachmentContentId: attachmentObjectId,
         DisplayFileName: 'unauth.txt',
         DownloadDisposition: 'attachment',
-        Status: 'active',
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
@@ -918,7 +908,7 @@ test('document.attachment_binding: BatchDescribe rejects unauthenticated caller'
     jsCtx.identity = {};
 
     try {
-      await AttachmentBinding.BatchDescribe({ attachmentBindingIds: [attachmentBindingId] });
+      await AttachmentBinding.BatchDescribe({ AttachmentBindingIds: [attachmentBindingId] });
       throw new Error('expected batch describe unauthenticated error');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -943,7 +933,6 @@ test('document.attachment_binding: BatchDescribe denies owner record-rule false'
         FieldName: fieldName,
         AttachmentContentId: attachmentObjectId,
         DownloadDisposition: 'attachment',
-        Status: 'active',
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
@@ -951,7 +940,7 @@ test('document.attachment_binding: BatchDescribe denies owner record-rule false'
     expect(attachmentBindingId).toBeTruthy();
 
     try {
-      await AttachmentBinding.BatchDescribe({ attachmentBindingIds: [attachmentBindingId] });
+      await AttachmentBinding.BatchDescribe({ AttachmentBindingIds: [attachmentBindingId] });
       throw new Error('expected owner record-rule false error on batch describe');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -967,21 +956,21 @@ test('document.attachment_binding: BatchDescribe rejects when attachmentBindingI
   const oversizedIds = Array.from({ length: 201 }, (_, i) => `bid_${i}`);
   let caught: ChoysumError | undefined;
   try {
-    assertBatchDescribeReq({ attachmentBindingIds: oversizedIds } as any);
+    assertBatchDescribeReq({ AttachmentBindingIds: oversizedIds } as any);
   } catch (err) {
     caught = err as ChoysumError;
   }
   expect(caught).toBeDefined();
   expect(caught!.domain).toBe('document');
   expect(caught!.code).toBe('INVALID_ARGUMENT');
-  expect(caught!.metadata?.field).toBe('attachmentBindingIds');
+  expect(caught!.metadata?.field).toBe('AttachmentBindingIds');
 });
 
 test('document.attachment_binding: BatchDescribe returns empty list for empty attachmentBindingIds', async () => {
   resetRequestContext();
   await withDocumentScope(async () => {
-    const response = await AttachmentBinding.BatchDescribe({ attachmentBindingIds: [] });
-    expect(response.items).toEqual([]);
+    const response = await AttachmentBinding.BatchDescribe({ AttachmentBindingIds: [] });
+    expect(response.Items).toEqual([]);
   });
 });
 
@@ -994,23 +983,23 @@ test('document.attachment_binding: Bind patches presentation when rebinding same
 
     const first = await AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      displayFileName: 'a.txt',
-      downloadDisposition: 'attachment',
-      mutationId: uid('mutation_bind_presentation_1')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      DisplayFileName: 'a.txt',
+      DownloadDisposition: 'attachment',
+      MutationId: uid('mutation_bind_presentation_1')});
     const second = await AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      displayFileName: 'b.txt',
-      downloadDisposition: 'inline',
-      mutationId: uid('mutation_bind_presentation_2')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      DisplayFileName: 'b.txt',
+      DownloadDisposition: 'inline',
+      MutationId: uid('mutation_bind_presentation_2')});
 
-    expect(second.attachmentBindingId).toBe(first.attachmentBindingId);
-    expect(second.descriptor.fileName).toBe('b.txt');
+    expect(second.AttachmentBindingId).toBe(first.AttachmentBindingId);
+    expect(second.Descriptor.FileName).toBe('b.txt');
   });
 });
 
@@ -1033,10 +1022,10 @@ test('document.attachment_binding: Bind rejects failed and invalid succeeded mut
     try {
       await AttachmentBinding.Bind({
         AttachmentContentId: attachmentObjectId,
-        ownerModel: 'auth.User',
-        ownerRecordId: uid('owner_bind_ledger_failed'),
-        fieldName: 'Doc',
-        mutationId: failedMutationId});
+        OwnerModel: 'auth.User',
+        OwnerRecordId: uid('owner_bind_ledger_failed'),
+        FieldName: 'Doc',
+        MutationId: failedMutationId});
       throw new Error('expected bind ledger failed rejection');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -1057,10 +1046,10 @@ test('document.attachment_binding: Bind rejects failed and invalid succeeded mut
     try {
       await AttachmentBinding.Bind({
         AttachmentContentId: attachmentObjectId,
-        ownerModel: 'auth.User',
-        ownerRecordId: uid('owner_bind_ledger_bad_snapshot'),
-        fieldName: 'Doc2',
-        mutationId: badSnapshotId});
+        OwnerModel: 'auth.User',
+        OwnerRecordId: uid('owner_bind_ledger_bad_snapshot'),
+        FieldName: 'Doc2',
+        MutationId: badSnapshotId});
       throw new Error('expected invalid bind ledger snapshot rejection');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -1077,27 +1066,27 @@ test('document.attachment_binding: Unbind is idempotent for already unbound rows
     const attachmentObjectId = await createActiveObject(ownerRecordId, fieldName);
     const bound = await AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_unbind_idempotent_bind')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_unbind_idempotent_bind')});
     const firstUnbind = await AttachmentBinding.Unbind({
-      attachmentBindingId: bound.attachmentBindingId,
-      mutationId: uid('mutation_unbind_idempotent_1'),
-      reason: 'clear'});
-    expect(firstUnbind.status).toBe('unbound');
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: uid('mutation_unbind_idempotent_1'),
+      Reason: 'clear'});
+    expect(firstUnbind.Status).toBe('unbound');
 
     const root: any = (globalThis as any).$choysum ?? {};
     await root.db.execute(
       'update document_attachment_binding set unbound_at = null where id = ?',
-      JSON.stringify([bound.attachmentBindingId])
+      JSON.stringify([bound.AttachmentBindingId])
     );
 
     const secondUnbind = await AttachmentBinding.Unbind({
-      attachmentBindingId: bound.attachmentBindingId,
-      mutationId: uid('mutation_unbind_idempotent_2'),
-      reason: 'other'});
-    expect(secondUnbind.status).toBe('unbound');
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: uid('mutation_unbind_idempotent_2'),
+      Reason: 'other'});
+    expect(secondUnbind.Status).toBe('unbound');
 
     const contentId = await createActiveContentRecord({
       backend: 'db',
@@ -1109,15 +1098,14 @@ test('document.attachment_binding: Unbind is idempotent for already unbound rows
         OwnerRecordId: uid('owner_batch_no_display'),
         FieldName: 'AttachmentField',
         AttachmentContentId: contentId,
-        Status: 'active',
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
     const described = await AttachmentBinding.BatchDescribe({
-      attachmentBindingIds: [String((noName as any)?.Id || '')]});
-    expect(described.items.length).toBe(1);
-    expect(described.items[0].displayName).toBeTruthy();
-    expect(described.items[0].previewUrl).toBeTruthy();
+      AttachmentBindingIds: [String((noName as any)?.Id || '')]});
+    expect(described.Items.length).toBe(1);
+    expect(described.Items[0].DisplayName).toBeTruthy();
+    expect(described.Items[0].PreviewUrl).toBeTruthy();
   });
 });
 
@@ -1143,10 +1131,10 @@ test('document.attachment_binding: replay reports empty ledger status when statu
     try {
       await AttachmentBinding.Bind({
         AttachmentContentId: await createActiveObject(uid('owner_blank_status'), 'AttachmentField'),
-        ownerModel: 'auth.User',
-        ownerRecordId: uid('owner_blank_status'),
-        fieldName: 'AttachmentField',
-        mutationId: bindMutationId});
+        OwnerModel: 'auth.User',
+        OwnerRecordId: uid('owner_blank_status'),
+        FieldName: 'AttachmentField',
+        MutationId: bindMutationId});
       throw new Error('expected blank bind ledger status rejection');
     } catch (err) {
       expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
@@ -1170,15 +1158,15 @@ test('document.attachment_binding: replay reports empty ledger status when statu
     const ownerRecordId = uid('owner_unbind_blank_status');
     const bound = await AttachmentBinding.Bind({
       AttachmentContentId: await createActiveObject(ownerRecordId, 'AttachmentField'),
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName: 'AttachmentField',
-      mutationId: uid('mutation_unbind_blank_status_ok')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: 'AttachmentField',
+      MutationId: uid('mutation_unbind_blank_status_ok')});
     try {
       await AttachmentBinding.Unbind({
-        attachmentBindingId: bound.attachmentBindingId,
-        mutationId: unbindMutationId,
-        reason: 'other'});
+        AttachmentBindingId: bound.AttachmentBindingId,
+        MutationId: unbindMutationId,
+        Reason: 'other'});
       throw new Error('expected blank unbind ledger status rejection');
     } catch (err) {
       expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
@@ -1186,40 +1174,56 @@ test('document.attachment_binding: replay reports empty ledger status when statu
   });
 });
 
-test('document.attachment_binding: hard delete cleanup rejects when db.execute is unavailable', async () => {
+test('document.attachment_binding: hard delete cleanup removes the binding row through ORM', async () => {
   resetRequestContext();
   await withDocumentScope(async () => {
-    const root: any = (globalThis as any).$choysum ?? {};
-    const savedDb = root.db;
-    root.db = {};
-    try {
-      await documentHardDeleteBindingForTest(uid('binding_hard_delete'), TEST_COMPANY_ID);
-      throw new Error('expected db execute guard rejection');
-    } catch (err) {
-      expect(err instanceof ChoysumError).toBe(true);
-      expect((err as ChoysumError).code).toBe('SKELETON_NOT_IMPLEMENTED');
-    } finally {
-      root.db = savedDb;
-    }
+    const contentId = await createActiveContentRecord({
+      backend: 'db',
+      mimeType: 'text/plain',
+      sizeBytes: 1});
+    const created = await AttachmentBinding.Create(
+      {
+        OwnerModel: 'auth.User',
+        OwnerRecordId: uid('owner_hard_delete'),
+        FieldName: 'AttachmentField',
+        AttachmentContentId: contentId,
+        Status: 'unbound',
+        CompanyId: TEST_COMPANY_ID} as any,
+      ['Id'] as any
+    );
+    const bindingId = String((created as any)?.Id || '').trim();
+    expect(bindingId).toBeTruthy();
+    await documentHardDeleteBindingForTest(bindingId, TEST_COMPANY_ID);
+    const remaining = await AttachmentBinding.Search(['Id', '=', bindingId] as any, { limit: 1 } as any);
+    expect(remaining.length).toBe(0);
   });
 });
 
 test('document.attachment_binding: ResolveDownloadContent rejects missing active content and stored content', async () => {
   resetRequestContext();
   await withDocumentScope(async () => {
+    const missingContentId = await createActiveContentRecord({
+      backend: 'db',
+      mimeType: 'text/plain',
+      sizeBytes: 1});
     const missingContentBinding = await AttachmentBinding.Create(
       {
         OwnerModel: 'auth.User',
         OwnerRecordId: uid('owner_resolve_missing_content'),
         FieldName: 'AttachmentField',
-        AttachmentContentId: uid('missing_active_content'),
-        Status: 'active',
+        AttachmentContentId: missingContentId,
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
+    const missingContentBindingId = String((missingContentBinding as any)?.Id || '');
+    const root: any = (globalThis as any).$choysum ?? {};
+    await root.db.execute(
+      'update document_attachment_binding set attachment_content_id = ? where id = ?',
+      JSON.stringify([uid('missing_active_content'), missingContentBindingId])
+    );
     try {
       await AttachmentBinding.ResolveDownloadContent({
-        attachmentBindingId: String((missingContentBinding as any)?.Id || '')
+        AttachmentBindingId: missingContentBindingId
       });
       throw new Error('expected missing active content');
     } catch (err) {
@@ -1236,14 +1240,16 @@ test('document.attachment_binding: ResolveDownloadContent rejects missing active
         OwnerRecordId: uid('owner_resolve_missing_stored'),
         FieldName: 'AttachmentField',
         AttachmentContentId: contentId,
-        Status: 'active',
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
-    await AttachmentObject.UpdateById(contentId, { StoredContentId: uid('missing_stored_content') } as any, ['Id'] as any);
+    await root.db.execute(
+      'update document_attachment_content set stored_content_id = ? where id = ?',
+      JSON.stringify([uid('missing_stored_content'), contentId])
+    );
     try {
       await AttachmentBinding.ResolveDownloadContent({
-        attachmentBindingId: String((binding as any)?.Id || '')
+        AttachmentBindingId: String((binding as any)?.Id || '')
       });
       throw new Error('expected missing stored content');
     } catch (err) {
@@ -1260,22 +1266,22 @@ test('document.attachment_binding: Bind no-ops presentation patch when values ar
     const attachmentObjectId = await createActiveObject(ownerRecordId, fieldName);
     const first = await AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      displayFileName: 'same.txt',
-      downloadDisposition: 'attachment',
-      mutationId: uid('mutation_bind_noop_1')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      DisplayFileName: 'same.txt',
+      DownloadDisposition: 'attachment',
+      MutationId: uid('mutation_bind_noop_1')});
     const second = await AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      displayFileName: 'same.txt',
-      downloadDisposition: 'attachment',
-      mutationId: uid('mutation_bind_noop_2')});
-    expect(second.attachmentBindingId).toBe(first.attachmentBindingId);
-    expect(second.descriptor.fileName).toBe('same.txt');
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      DisplayFileName: 'same.txt',
+      DownloadDisposition: 'attachment',
+      MutationId: uid('mutation_bind_noop_2')});
+    expect(second.AttachmentBindingId).toBe(first.AttachmentBindingId);
+    expect(second.Descriptor.FileName).toBe('same.txt');
   });
 });
 
@@ -1284,9 +1290,9 @@ test('document.attachment_binding: Unbind and BuildDescriptor reject missing bin
   await withDocumentScope(async () => {
     try {
       await AttachmentBinding.Unbind({
-        attachmentBindingId: uid('missing_binding_unbind'),
-        mutationId: uid('mutation_unbind_missing'),
-        reason: 'other'});
+        AttachmentBindingId: uid('missing_binding_unbind'),
+        MutationId: uid('mutation_unbind_missing'),
+        Reason: 'other'});
       throw new Error('expected missing binding on unbind');
     } catch (err) {
       expect((err as ChoysumError).code).toBe('NOT_FOUND');
@@ -1304,23 +1310,32 @@ test('document.attachment_binding: Unbind and BuildDescriptor reject missing bin
 test('document.attachment_binding: BatchDescribe skips active bindings whose content is unavailable', async () => {
   resetRequestContext();
   await withDocumentScope(async () => {
+    const orphanContentId = await createActiveContentRecord({
+      backend: 'db',
+      mimeType: 'text/plain',
+      sizeBytes: 1});
     const orphan = await AttachmentBinding.Create(
       {
         OwnerModel: 'auth.User',
         OwnerRecordId: uid('owner_batch_orphan_content'),
         FieldName: 'AttachmentField',
-        AttachmentContentId: uid('missing_batch_content'),
-        Status: 'active',
+        AttachmentContentId: orphanContentId,
         CompanyId: TEST_COMPANY_ID} as any,
       ['Id'] as any
     );
+    const orphanBindingId = String((orphan as any)?.Id || '');
+    const root: any = (globalThis as any).$choysum ?? {};
+    await root.db.execute(
+      'update document_attachment_binding set attachment_content_id = ? where id = ?',
+      JSON.stringify([uid('missing_batch_content'), orphanBindingId])
+    );
     const response = await AttachmentBinding.BatchDescribe({
-      attachmentBindingIds: [String((orphan as any)?.Id || '')]});
-    expect(response.items).toEqual([]);
+      AttachmentBindingIds: [orphanBindingId]});
+    expect(response.Items).toEqual([]);
 
     const unknown = await AttachmentBinding.BatchDescribe({
-      attachmentBindingIds: [uid('batch_unknown_binding')]});
-    expect(unknown.items).toEqual([]);
+      AttachmentBindingIds: [uid('batch_unknown_binding')]});
+    expect(unknown.Items).toEqual([]);
   });
 });
 
@@ -1330,10 +1345,10 @@ test('document.attachment_binding: Bind rejects missing active content in compan
     try {
       await AttachmentBinding.Bind({
         AttachmentContentId: uid('missing_bind_content'),
-        ownerModel: 'auth.User',
-        ownerRecordId: uid('owner_bind_missing_content'),
-        fieldName: 'AttachmentField',
-        mutationId: uid('mutation_bind_missing_content')});
+        OwnerModel: 'auth.User',
+        OwnerRecordId: uid('owner_bind_missing_content'),
+        FieldName: 'AttachmentField',
+        MutationId: uid('mutation_bind_missing_content')});
       throw new Error('expected missing active content on bind');
     } catch (err) {
       expect((err as ChoysumError).code).toBe('NOT_FOUND');
@@ -1349,33 +1364,33 @@ test('document.attachment_binding: purge keeps the requested unbound row and rem
     const firstObjectId = await createActiveObject(ownerRecordId, fieldName);
     const first = await AttachmentBinding.Bind({
       AttachmentContentId: firstObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_purge_keep_1')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_purge_keep_1')});
     await AttachmentBinding.Unbind({
-      attachmentBindingId: first.attachmentBindingId,
-      mutationId: uid('mutation_purge_keep_unbind_1'),
-      reason: 'clear'});
+      AttachmentBindingId: first.AttachmentBindingId,
+      MutationId: uid('mutation_purge_keep_unbind_1'),
+      Reason: 'clear'});
 
     const secondObjectId = await createActiveObject(ownerRecordId, fieldName);
     const second = await AttachmentBinding.Bind({
       AttachmentContentId: secondObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_purge_keep_2')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_purge_keep_2')});
     await AttachmentBinding.Unbind({
-      attachmentBindingId: second.attachmentBindingId,
-      mutationId: uid('mutation_purge_keep_unbind_2'),
-      reason: 'clear'});
+      AttachmentBindingId: second.AttachmentBindingId,
+      MutationId: uid('mutation_purge_keep_unbind_2'),
+      Reason: 'clear'});
 
     await documentPurgeConflictingUnboundBindingsForTest(
       'auth.User',
       ownerRecordId,
       fieldName,
       TEST_COMPANY_ID,
-      second.attachmentBindingId
+      second.AttachmentBindingId
     );
 
     const remaining = await AttachmentBinding.Search(
@@ -1389,7 +1404,7 @@ test('document.attachment_binding: purge keeps the requested unbound row and rem
       { fields: ['Id'], limit: 10 } as any
     );
     expect(remaining.length).toBe(1);
-    expect(String((remaining[0] as any)?.Id || '')).toBe(second.attachmentBindingId);
+    expect(String((remaining[0] as any)?.Id || '')).toBe(second.AttachmentBindingId);
   });
 });
 
@@ -1398,16 +1413,15 @@ test('document.attachment_binding: mutation ledger Create conflict replays succe
   await withDocumentScope(async () => {
     const mutationId = uid('mutation_ledger_replay_success');
     const snapshot = {
-      attachmentBindingId: uid('binding_ledger_replay'),
-      status: 'active',
-      descriptor: {
-        id: uid('binding_ledger_replay'),
-        fileName: 'replay.txt',
-        mimeType: 'text/plain',
-        sizeBytes: 1,
-        checksumSha256: EMPTY_SHA256,
-        downloadUrl: '/_document/bindings/x/content',
-        downloadDisposition: 'attachment'}};
+      AttachmentBindingId: uid('binding_ledger_replay'),
+      Status: 'active',
+      Descriptor: {
+        Id: uid('binding_ledger_replay'),
+        FileName: 'replay.txt',
+        MimeType: 'text/plain',
+        SizeBytes: 1,
+        ChecksumSha256: EMPTY_SHA256,
+        DownloadUrl: '/_document/bindings/x/content'}};
     await AttachmentMutationLedger.Create(
       {
         Action: 'bind',
@@ -1423,14 +1437,14 @@ test('document.attachment_binding: mutation ledger Create conflict replays succe
 
     const unbindMutationId = uid('mutation_ledger_replay_unbind');
     const unbindSnapshot = {
-      attachmentBindingId: uid('binding_ledger_unbind'),
-      status: 'unbound',
-      gcEligibleAfter: new Date().toISOString()};
+      AttachmentBindingId: uid('binding_ledger_unbind'),
+      Status: 'unbound',
+      GcEligibleAfter: new Date().toISOString()};
     await AttachmentMutationLedger.Create(
       {
         Action: 'unbind',
         MutationId: unbindMutationId,
-        RequestJson: { mutationId: unbindMutationId },
+        RequestJson: { MutationId: unbindMutationId },
         ResponseJson: unbindSnapshot,
         Status: 'succeeded',
         CompanyId: TEST_COMPANY_ID} as any,
@@ -1440,7 +1454,7 @@ test('document.attachment_binding: mutation ledger Create conflict replays succe
       'unbind',
       unbindMutationId,
       TEST_COMPANY_ID,
-      { mutationId: unbindMutationId },
+      { MutationId: unbindMutationId },
       unbindSnapshot as any
     );
   });
@@ -1474,7 +1488,7 @@ test('document.attachment_binding: mutation ledger create failure rethrows when 
         'bind',
         uid('mutation_ledger_no_replay'),
         TEST_COMPANY_ID,
-        { mutationId: 'x' },
+        { MutationId: 'x' },
         { status: 'active' }
       );
       throw new Error('expected forced create failure to be rethrown');
@@ -1494,10 +1508,10 @@ test('document.attachment_binding: Unbind rejects failed and invalid succeeded m
     const attachmentObjectId = await createActiveObject(ownerRecordId, fieldName);
     const bound = await AttachmentBinding.Bind({
       AttachmentContentId: attachmentObjectId,
-      ownerModel: 'auth.User',
-      ownerRecordId,
-      fieldName,
-      mutationId: uid('mutation_unbind_ledger_ok')});
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_unbind_ledger_ok')});
 
     const failedMutationId = uid('mutation_unbind_ledger_failed');
     await AttachmentMutationLedger.Create(
@@ -1512,9 +1526,9 @@ test('document.attachment_binding: Unbind rejects failed and invalid succeeded m
     );
     try {
       await AttachmentBinding.Unbind({
-        attachmentBindingId: bound.attachmentBindingId,
-        mutationId: failedMutationId,
-        reason: 'other'});
+        AttachmentBindingId: bound.AttachmentBindingId,
+        MutationId: failedMutationId,
+        Reason: 'other'});
       throw new Error('expected unbind ledger failed rejection');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);
@@ -1534,9 +1548,9 @@ test('document.attachment_binding: Unbind rejects failed and invalid succeeded m
     );
     try {
       await AttachmentBinding.Unbind({
-        attachmentBindingId: bound.attachmentBindingId,
-        mutationId: badSnapshotId,
-        reason: 'other'});
+        AttachmentBindingId: bound.AttachmentBindingId,
+        MutationId: badSnapshotId,
+        Reason: 'other'});
       throw new Error('expected invalid unbind ledger snapshot rejection');
     } catch (err) {
       expect(err instanceof ChoysumError).toBe(true);

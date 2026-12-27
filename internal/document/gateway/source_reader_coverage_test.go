@@ -26,9 +26,9 @@ func TestReadBindingSourceBytes_Errors(t *testing.T) {
 	identity := gatewayFakeIdentity{userID: "u1", tokenID: "tok", metadata: map[string]any{"activeCompanyId": "c1"}}
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"attachmentBindingId": "bnd-1",
-		"payloadReadTicket":   `{"attachmentBindingId":"bnd-1"}`,
-		"sizeBytes":           int64(1),
+		"AttachmentBindingId": "bnd-1",
+		"PayloadReadTicket":   `{"attachmentBindingId":"bnd-1"}`,
+		"SizeBytes":           int64(1),
 	}
 	ctx := auth.ContextWithIdentity(context.Background(), identity)
 	ctx = auth.ContextWithAccessToken(ctx, "token")
@@ -81,8 +81,8 @@ func TestReadAttachmentContentSourceBytes_MoreErrors(t *testing.T) {
 		t.Fatal("expected session error")
 	}
 
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id, status) VALUES (?, ?, ?, ?)`,
-		"att-empty-stored", "", "c1", "active").Error; err != nil {
+	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+		"att-empty-stored", "", "c1").Error; err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	if _, err := readAttachmentContentSourceBytes(context.Background(), runtimeScope, "att-empty-stored", identity); err == nil {
@@ -92,8 +92,8 @@ func TestReadAttachmentContentSourceBytes_MoreErrors(t *testing.T) {
 
 func TestReadAttachmentContentSourceBytes_OpenErrors(t *testing.T) {
 	db := newAttachmentContentTestDB(t)
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id, status) VALUES (?, ?, ?, ?)`,
-		"att-open-fail", "stored-missing", "c1", "active").Error; err != nil {
+	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+		"att-open-fail", "stored-missing", "c1").Error; err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	runtimeScope := &gatewayTestScope{
@@ -116,8 +116,7 @@ func newAttachmentContentTestDB(t *testing.T) *gorm.DB {
 	if err := db.Exec(`CREATE TABLE document_attachment_content (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
-		company_id TEXT NOT NULL,
-		status TEXT NOT NULL
+		company_id TEXT NOT NULL
 	)`).Error; err != nil {
 		t.Fatalf("create table: %v", err)
 	}
@@ -142,9 +141,9 @@ func TestReadBindingSourceBytes_ReadAllError(t *testing.T) {
 	identity := gatewayFakeIdentity{userID: "u1", tokenID: "tok", metadata: map[string]any{"activeCompanyId": "c1"}}
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"attachmentBindingId": "bnd-1",
-		"payloadReadTicket":   `{"attachmentBindingId":"bnd-1"}`,
-		"sizeBytes":           int64(1),
+		"AttachmentBindingId": "bnd-1",
+		"PayloadReadTicket":   `{"attachmentBindingId":"bnd-1"}`,
+		"SizeBytes":           int64(1),
 	}
 	ctx := auth.ContextWithIdentity(context.Background(), identity)
 	ctx = auth.ContextWithAccessToken(ctx, "token")
@@ -162,8 +161,8 @@ func TestReadBindingSourceBytes_ReadAllError(t *testing.T) {
 
 func TestReadAttachmentContentSourceBytes_EmptyBodyAndMarshalError(t *testing.T) {
 	db := newAttachmentContentTestDB(t)
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id, status) VALUES (?, ?, ?, ?)`,
-		"att-empty-body", "stored-1", "c1", "active").Error; err != nil {
+	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+		"att-empty-body", "stored-1", "c1").Error; err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	runtimeScope := &gatewayTestScope{

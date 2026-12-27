@@ -258,10 +258,10 @@ test('message.Message: Post binds attachment via document Binding dial seam', as
 
     expect(binds.length).toBe(1);
     expect(binds[0].AttachmentContentId).toBe('att_obj_fixture_____');
-    expect(binds[0].ownerModel).toBe('message.Message');
-    expect(binds[0].ownerRecordId).toBe(String((row as any).Id));
-    expect(binds[0].fieldName).toBe(MESSAGE_ATTACHMENT_FIELD);
-    expect(binds[0].mutationId).toBe('mut_fixture________');
+    expect(binds[0].OwnerModel).toBe('message.Message');
+    expect(binds[0].OwnerRecordId).toBe(String((row as any).Id));
+    expect(binds[0].FieldName).toBe(MESSAGE_ATTACHMENT_FIELD);
+    expect(binds[0].MutationId).toBe('mut_fixture________');
 
     // Whitespace mutation id falls back to generated id; fields already include Id.
     binds.length = 0;
@@ -276,7 +276,7 @@ test('message.Message: Post binds attachment via document Binding dial seam', as
       ['Id', 'Body']
     );
     expect(binds.length).toBe(1);
-    expect(String(binds[0].mutationId || '').trim()).not.toBe('');
+    expect(String(binds[0].MutationId || '').trim()).not.toBe('');
 
     // Custom fields omitting Id must still resolve ownerRecordId for Bind.
     binds.length = 0;
@@ -290,7 +290,7 @@ test('message.Message: Post binds attachment via document Binding dial seam', as
       ['Body', 'Type']
     );
     expect(binds.length).toBe(1);
-    expect(String(binds[0].ownerRecordId || '')).not.toBe('');
+    expect(String(binds[0].OwnerRecordId || '')).not.toBe('');
     // Caller asked for Body/Type only; Id was used internally for Bind but must not leak.
     expect((slim as any).Id).toBeUndefined();
     expect(String((slim as any).Body || '')).toBe('slim fields');
@@ -433,7 +433,7 @@ test('message.Message: Post via dialOverride Bind stamps session CompanyId and s
     );
     expect(String((withCompany as any).CompanyId)).toBe(companyId);
     expect(dialBinds.length).toBe(1);
-    expect(String(dialBinds[0].mutationId || '')).not.toBe('');
+    expect(String(dialBinds[0].MutationId || '')).not.toBe('');
   });
 });
 
@@ -575,8 +575,8 @@ test('message.Message: Post generates mutationId when xid seam is unavailable or
       Body: 'no-xid',
       AttachmentContentId: 'att_noxid_____________',
     });
-    expect(String(noXidBinds[0].mutationId || '').length).toBeGreaterThan(0);
-    expect(String(noXidBinds[0].mutationId).length).toBeLessThanOrEqual(20);
+    expect(String(noXidBinds[0].MutationId || '').length).toBeGreaterThan(0);
+    expect(String(noXidBinds[0].MutationId).length).toBeLessThanOrEqual(20);
 
     const blankXidBinds: any[] = [];
     __setMessageXidNewForTest(() => '   ');
@@ -590,8 +590,8 @@ test('message.Message: Post generates mutationId when xid seam is unavailable or
       Body: 'blank-xid',
       AttachmentContentId: 'att_blankxid__________',
     });
-    expect(String(blankXidBinds[0].mutationId || '').length).toBeGreaterThan(0);
-    expect(String(blankXidBinds[0].mutationId).length).toBeLessThanOrEqual(20);
+    expect(String(blankXidBinds[0].MutationId || '').length).toBeGreaterThan(0);
+    expect(String(blankXidBinds[0].MutationId).length).toBeLessThanOrEqual(20);
   });
 });
 

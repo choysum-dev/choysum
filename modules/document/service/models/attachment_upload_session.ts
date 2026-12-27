@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import { parseISODate } from '@/core/service/utils/datetime';
 import { getBackendEnvPositiveInt } from '@/core/service/runtime/env/backend_env';
 import { UploadOperation, UploadSessionStatus, UploadedPayloadRef } from '../contracts';
@@ -11,14 +11,30 @@ import { paginateBatch } from '@/core/service/utils/pagination';
 import type { QueryCondition, SearchOptions } from '@/core/service/api/query';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { DEFAULT_UPLOAD_SESSION_TTL_SECONDS } from './_upload';
+import { assertTrustedDocumentWrite, withDocumentGcWorkflow } from './_trusted_write';
 import type Company from '@/base/service/models/company';
-import type AttachmentContent from './attachment_object';
+import AttachmentContent from './attachment_content';
 
 /**
  * AttachmentUploadSession tracks staged uploads before payloads become active content.
  */
-@Model('AttachmentUploadSession', { application: 'document', companyField: 'CompanyId' })
+@Model('AttachmentUploadSession', { companyField: 'CompanyId', softDelete: false })
 export default class AttachmentUploadSession extends BaseModel {
+  /**
+   * Chrome title: BusinessRequestId · Status.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'document.model.AttachmentUploadSession.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<AttachmentUploadSession>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(' · ', this.$sql.field('BusinessRequestId'), this.$sql.field('Status'));
+  }
+
   /**
    * Owner model that will receive the uploaded attachment.
    */
@@ -61,8 +77,8 @@ export default class AttachmentUploadSession extends BaseModel {
   @Field({
     type: 'selection',
     selection: [
-      { value: 'create', label: 'create' },
-      { value: 'update', label: 'update' },
+      { value: 'create', label: _lt('Create', { scope: 'document.model.AttachmentUploadSession.fields' }) },
+      { value: 'update', label: _lt('Update', { scope: 'document.model.AttachmentUploadSession.fields' }) },
     ],
     size: 16,
     notNull: true,
@@ -195,7 +211,7 @@ export default class AttachmentUploadSession extends BaseModel {
    */
   @Field({
     type: 'selection',
-    selection: [{ value: 'sha256', label: 'sha256' }],
+    selection: [{ value: 'sha256', label: _lt('SHA-256', { scope: 'document.model.AttachmentUploadSession.fields' }) }],
     size: 16,
     notNull: true,
     default: () => 'sha256',
@@ -230,10 +246,10 @@ export default class AttachmentUploadSession extends BaseModel {
   @Field({
     type: 'selection',
     selection: [
-      { value: 'prepared', label: 'prepared' },
-      { value: 'uploaded', label: 'uploaded' },
-      { value: 'finalized', label: 'finalized' },
-      { value: 'expired', label: 'expired' },
+      { value: 'prepared', label: _lt('Prepared', { scope: 'document.model.AttachmentUploadSession.fields' }) },
+      { value: 'uploaded', label: _lt('Uploaded', { scope: 'document.model.AttachmentUploadSession.fields' }) },
+      { value: 'finalized', label: _lt('Finalized', { scope: 'document.model.AttachmentUploadSession.fields' }) },
+      { value: 'expired', label: _lt('Expired', { scope: 'document.model.AttachmentUploadSession.fields' }) },
     ],
     size: 16,
     notNull: true,
@@ -246,16 +262,18 @@ export default class AttachmentUploadSession extends BaseModel {
   /**
    * Attachment content record created when the upload is finalized.
    */
-  @Field<AttachmentContent>({
-    type: 'ManyToOneId',
-    relation: { targetModel: 'document.AttachmentContent' },
-    size: 20,
+  @Field({
+    type: 'ManyToOne',
+    relation: { targetModel: () => AttachmentContent, onDelete: 'SET NULL' },
     checkCompany: true,
     index: true,
     copy: false,
     string: _lt('Attachment Content', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    help: _lt('Set when the upload is finalized. Cleared if that content row is removed.', {
+      scope: 'document.model.AttachmentUploadSession.fields',
+    }),
   })
-  AttachmentContentId?: string;
+  AttachmentContentId?: AttachmentContent;
 
   /**
    * Company that owns the upload session.
@@ -275,6 +293,10 @@ export default class AttachmentUploadSession extends BaseModel {
    * Expires pending sessions and purges finalized or expired rows past retention.
    */
   public static async garbageCollectExpired(nowISO?: string): Promise<{ expiredCount: number; purgedCount: number }> {
+    return withDocumentGcWorkflow(() => this.garbageCollectExpiredTrusted(nowISO));
+  }
+
+  private static async garbageCollectExpiredTrusted(nowISO?: string): Promise<{ expiredCount: number; purgedCount: number }> {
     const now = parseISODate(nowISO);
     const batch = resolveGcBatchSize();
     const uploadSessionTTLSeconds = getBackendEnvPositiveInt(
@@ -328,5 +350,35 @@ export default class AttachmentUploadSession extends BaseModel {
       expiredCount,
       purgedCount,
     };
+  }
+
+  static async Create(value: any, returnFields?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Create(value, returnFields);
+  }
+
+  static async CreateMany(values: any[], returnFields?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.CreateMany(values, returnFields);
+  }
+
+  static async Update(condition: any, values: any, returnFields?: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Update(condition, values, returnFields, options);
+  }
+
+  static async UpdateById(id: string, values: any, returnFields?: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.UpdateById(id, values, returnFields, options);
+  }
+
+  static async Delete(condition: any, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.Delete(condition, options);
+  }
+
+  static async DeleteById(id: string, options?: any): Promise<any> {
+    assertTrustedDocumentWrite();
+    return super.DeleteById(id, options);
   }
 }

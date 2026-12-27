@@ -91,11 +91,11 @@ test('update clear pipeline falls back to active binding search when direct unbi
 
   const service = {
     async Bind() {
-      return { attachmentBindingId: 'unused' };
+      return { AttachmentBindingId: 'unused' };
     },
     async Unbind(req: any) {
       unbindCalls.push(req);
-      if (req.attachmentBindingId === 'bind-old') {
+      if (req.AttachmentBindingId === 'bind-old') {
         throw { code: 'not_found', message: 'not found' };
       }
       return { ok: true };
@@ -109,8 +109,8 @@ test('update clear pipeline falls back to active binding search when direct unbi
   await __clearAttachmentBindingForTest(service as any, 'demo.Asset', 'RID-42', 'Avatar', 'mut-clear', 'bind-old');
 
   expect(unbindCalls).toEqual([
-    { attachmentBindingId: 'bind-old', mutationId: 'mut-clear', reason: 'clear' },
-    { attachmentBindingId: 'bind-active', mutationId: 'mut-clear', reason: 'clear' },
+    { AttachmentBindingId: 'bind-old', MutationId: 'mut-clear', Reason: 'clear' },
+    { AttachmentBindingId: 'bind-active', MutationId: 'mut-clear', Reason: 'clear' },
   ]);
   expect(searchCalls.length).toBe(1);
 });
@@ -123,7 +123,7 @@ test('update clear pipeline skips fallback search when direct unbind succeeds', 
 
   const service = {
     async Bind() {
-      return { attachmentBindingId: 'unused' };
+      return { AttachmentBindingId: 'unused' };
     },
     Unbind: async (_req: any) => {
       calls.unbind += 1;
@@ -142,12 +142,12 @@ test('update clear pipeline skips fallback search when direct unbind succeeds', 
 });
 
 test('attachment write pipeline model exclusions remain explicit for storage internals', () => {
-  expect(__isCreateAttachmentWritePipelineEnabledForTest('document.AttachmentObject')).toBe(false);
-  expect(__isCreateAttachmentWritePipelineEnabledForTest('document.UploadSession')).toBe(false);
+  expect(__isCreateAttachmentWritePipelineEnabledForTest('document.AttachmentContent')).toBe(false);
+  expect(__isCreateAttachmentWritePipelineEnabledForTest('document.AttachmentUploadSession')).toBe(false);
   expect(__isCreateAttachmentWritePipelineEnabledForTest('demo.Asset')).toBe(true);
 
-  expect(__isUpdateAttachmentWritePipelineEnabledForTest('document.AttachmentObject')).toBe(false);
-  expect(__isUpdateAttachmentWritePipelineEnabledForTest('document.UploadSession')).toBe(false);
+  expect(__isUpdateAttachmentWritePipelineEnabledForTest('document.AttachmentContent')).toBe(false);
+  expect(__isUpdateAttachmentWritePipelineEnabledForTest('document.AttachmentUploadSession')).toBe(false);
   expect(__isUpdateAttachmentWritePipelineEnabledForTest('demo.Asset')).toBe(true);
 });
 

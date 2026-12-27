@@ -242,9 +242,6 @@ func (a *adapter) loadActiveStoredContentRecord(ctx context.Context, storedConte
 	if err != nil {
 		return pkgstorage.StoredContentRecord{}, err
 	}
-	if strings.TrimSpace(record.Status) != "active" {
-		return pkgstorage.StoredContentRecord{}, NotFound("active stored content not found")
-	}
 	return record, nil
 }
 
@@ -271,10 +268,9 @@ func (a *adapter) deleteStoredContentRecord(ctx context.Context, record pkgstora
 		return InternalWrap("delete stored content payload", err)
 	}
 
-	now := time.Now().UTC()
-	rowsAffected, err := repository.MarkDeleted(ctx, record.ID, now)
+	rowsAffected, err := repository.Delete(ctx, record.ID)
 	if err != nil {
-		return InternalWrap("mark stored content payload deleted", err)
+		return InternalWrap("delete stored content payload row", err)
 	}
 	if rowsAffected > 0 {
 		return nil
@@ -326,7 +322,6 @@ func (a *adapter) putStoredContent(ctx context.Context, req PutRequest, ticket p
 		Provider:    driver.Provider(),
 		BlobData:    mutation.BlobData,
 		LocatorJSON: mutation.LocatorJSON,
-		Status:      "active",
 		CompanyID:   companyID,
 		CreatedAt:   now,
 		UpdatedAt:   now,

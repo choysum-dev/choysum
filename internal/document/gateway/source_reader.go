@@ -78,18 +78,14 @@ func readAttachmentContentSourceBytes(ctx context.Context, runtimeScope scope.Sc
 	var row struct {
 		StoredContentID string `gorm:"column:stored_content_id"`
 		CompanyID       string `gorm:"column:company_id"`
-		Status          string `gorm:"column:status"`
 	}
 	err := session.DB.WithContext(ctx).
 		Table("document_attachment_content").
-		Select("stored_content_id", "company_id", "status").
+		Select("stored_content_id", "company_id").
 		Where("id = ?", attachmentContentID).
 		First(&row).Error
 	if err != nil {
 		return nil, fmt.Errorf("attachment content not found: %w", err)
-	}
-	if strings.TrimSpace(row.Status) != "active" {
-		return nil, fmt.Errorf("attachment content is not active")
 	}
 	if strings.TrimSpace(row.CompanyID) != activeCompanyID {
 		return nil, fmt.Errorf("attachment content company mismatch")
@@ -151,11 +147,11 @@ func isSourceNotFound(err error) bool {
 	return strings.Contains(msg, "not found") || strings.Contains(msg, "record not found")
 }
 
-// Company / status mismatches must not fall through to binding resolve.
+// Company mismatches must not fall through to binding resolve.
 func isAttachmentContentHardFailure(err error) bool {
 	if err == nil {
 		return false
 	}
 	msg := strings.ToLower(err.Error())
-	return strings.Contains(msg, "company mismatch") || strings.Contains(msg, "not active")
+	return strings.Contains(msg, "company mismatch")
 }

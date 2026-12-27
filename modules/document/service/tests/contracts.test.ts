@@ -47,29 +47,29 @@ test('document contracts: permission denied stage/reason contract exports expect
 
 test('document contracts: stage-1 request shape compile smoke', () => {
   const authorizeReq: AuthorizeUploadPutReq = {
-    uploadId: 'up_001',
-    requestMeta: {
-      contentType: 'image/png',
-      contentLength: 128,
-      checksumSha256: 'a'.repeat(64),
+    UploadId: 'up_001',
+    RequestMeta: {
+      ContentType: 'image/png',
+      ContentLength: 128,
+      ChecksumSha256: 'a'.repeat(64),
     },
   };
 
   const commitReq: CommitUploadPutReq = {
-    uploadId: 'up_001',
-    payloadReceipt: {
-      payloadId: 'pld_001',
-      sizeBytes: 128,
-      checksumSha256: 'b'.repeat(64),
-      contentType: 'image/png',
+    UploadId: 'up_001',
+    PayloadReceipt: {
+      PayloadId: 'pld_001',
+      SizeBytes: 128,
+      ChecksumSha256: 'b'.repeat(64),
+      ContentType: 'image/png',
     },
   };
 
   const resolveReq: ResolveDownloadContentReq = {
-    attachmentBindingId: 'bnd_001',
+    AttachmentBindingId: 'bnd_001',
   };
 
-  expect(authorizeReq.uploadId).toBe('up_001');
-  expect(commitReq.payloadReceipt.payloadId).toBe('pld_001');
-  expect(resolveReq.attachmentBindingId).toBe('bnd_001');
+  expect(authorizeReq.UploadId).toBe('up_001');
+  expect(commitReq.PayloadReceipt.PayloadId).toBe('pld_001');
+  expect(resolveReq.AttachmentBindingId).toBe('bnd_001');
 });
