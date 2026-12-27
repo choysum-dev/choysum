@@ -31,6 +31,11 @@ func TestTaskJobExecutionHelpers(t *testing.T) {
 	if !runtimeScope.Session().DB.Migrator().HasTable("task_job_execution") {
 		t.Fatal("expected task_job_execution table to be migrated")
 	}
+	for _, col := range []string{"id", "deleted_at", "created_uid", "updated_uid", "deleted_uid"} {
+		if !runtimeScope.Session().DB.Migrator().HasColumn("task_job_execution", col) {
+			t.Fatalf("expected task_job_execution.%s", col)
+		}
+	}
 
 	closedRuntimeScope := newSchemaTestScope(t)
 	sqlDB, err := closedRuntimeScope.Session().DB.DB()

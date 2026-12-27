@@ -173,6 +173,16 @@ func (s *Scheduler) processSchedule(db *gorm.DB, sch *Schedule, now time.Time) {
 		if len(sch.PayloadTemplate) > 0 {
 			_ = json.Unmarshal(sch.PayloadTemplate, &payload)
 		}
+		sanitized, err := SanitizePayloadWithMaxBytes(s.resolvedRuntimeOptions().sanitizePayloadMaxBytes, payload)
+		if err != nil {
+			payload = map[string]any{"_sanitize_error": true}
+		} else if sanitized.Value != nil {
+			if asMap, ok := sanitized.Value.(map[string]any); ok {
+				payload = asMap
+			} else {
+				payload = map[string]any{"_value": sanitized.Value}
+			}
+		}
 
 		job := taskcontract.QueueJob{
 			ID:                xid.New().String(),

@@ -55,8 +55,8 @@ func TestModelMigratorRuntimePaths(t *testing.T) {
 	if runtimeScope.Session().Migrator().HasTable("sales_disabled") {
 		t.Fatal("expected automigrate=false model table to be skipped")
 	}
-	if !runtimeScope.Session().Migrator().HasTable("task_job_execution") {
-		t.Fatal("expected task_job_execution table to be ensured")
+	if runtimeScope.Session().Migrator().HasTable("task_job_execution") {
+		t.Fatal("expected task_job_execution to be owned by the task module schema, not MigrateSchema of unrelated models")
 	}
 }
 
@@ -122,7 +122,7 @@ func TestModelMigratorErrorPaths(t *testing.T) {
 			t.Fatalf("MigrateSchema(closed DB) error = %v", err)
 		}
 		if err := newModelMigrator(runtimeScope, nil, nil).MigrateSchema(); err == nil {
-			t.Fatal("expected MigrateSchema() to fail when task_job_execution migration uses closed DB")
+			t.Fatal("expected MigrateSchema() to fail on closed DB")
 		}
 	})
 }

@@ -177,6 +177,20 @@ export function computeNextRunAt(schedule: { CronExpr?: string; Timezone?: strin
 }
 
 /**
+ * Asserts a five-field cron expression and returns the trimmed value.
+ */
+export function assertCronExpr(value?: string): string {
+  const expr = (value ?? '').trim();
+  if (!expr) {
+    throw new Error(_t('cron expression is required', { scope: 'service/models/_cron' }));
+  }
+  if (!parseCronExpr(expr)) {
+    throw new Error(_t('invalid cron expression: %s', { scope: 'service/models/_cron' }, expr));
+  }
+  return expr;
+}
+
+/**
  * Asserts an IANA timezone string.
  */
 export function assertTimezone(value?: string): string {

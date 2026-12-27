@@ -82,7 +82,7 @@ message ImportRunAsyncRequest {
 
 message ImportRunAsyncResponse {
   string data_transfer_job_id = 1;
-  string task_job_id = 2;
+  string job_id = 2;
   ImportReport report = 3;
 }
 

@@ -33,13 +33,26 @@ function asSpecSnapshot(value: unknown): Record<string, unknown> | string | unde
   return undefined;
 }
 
-/** Task worker entry: replays SpecSnapshotJson via $choysum.import.run and writes report. */
-export async function executeImport(dataTransferJobId: string): Promise<Record<string, unknown>> {
-  const id = String(dataTransferJobId || '').trim();
+async function loadTransferByJobId(jobId: string): Promise<DataTransferJob> {
+  const id = String(jobId || '').trim();
   if (!id) {
-    throw new Error('dataTransferJobId is required');
+    throw new Error('jobId is required');
   }
-  const row = await DataTransferJob.Browse(id, ['Id', 'SpecSnapshotJson', 'Direction']);
+  const rows = await DataTransferJob.Search(['JobId', '=', id] as any, {
+    fields: ['Id', 'SpecSnapshotJson', 'Direction'] as any,
+    limit: 1,
+  });
+  const row = rows?.[0];
+  if (!row) {
+    throw new Error(`data transfer job for job ${id} not found`);
+  }
+  return row as DataTransferJob;
+}
+
+/** Task worker entry: looks up the ledger by JobId, then replays SpecSnapshotJson. */
+export async function executeImport(jobId: string): Promise<Record<string, unknown>> {
+  const row = await loadTransferByJobId(jobId);
+  const id = String(row?.Id || '').trim();
   const direction = String(row?.Direction || '').trim();
   if (direction && direction !== 'import') {
     throw new Error(`ExecuteImport requires Direction=import (got ${JSON.stringify(direction)})`);
@@ -58,13 +71,10 @@ export async function executeImport(dataTransferJobId: string): Promise<Record<s
   return report ?? {};
 }
 
-/** Task worker entry: replays SpecSnapshotJson via $choysum.export.run and writes report. */
-export async function executeExport(dataTransferJobId: string): Promise<Record<string, unknown>> {
-  const id = String(dataTransferJobId || '').trim();
-  if (!id) {
-    throw new Error('dataTransferJobId is required');
-  }
-  const row = await DataTransferJob.Browse(id, ['Id', 'SpecSnapshotJson', 'Direction']);
+/** Task worker entry: looks up the ledger by JobId, then replays SpecSnapshotJson. */
+export async function executeExport(jobId: string): Promise<Record<string, unknown>> {
+  const row = await loadTransferByJobId(jobId);
+  const id = String(row?.Id || '').trim();
   const direction = String(row?.Direction || '').trim();
   if (direction && direction !== 'export') {
     throw new Error(`ExecuteExport requires Direction=export (got ${JSON.stringify(direction)})`);

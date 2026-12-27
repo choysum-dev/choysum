@@ -36,7 +36,7 @@ type enqueueDataTransferJobInput struct {
 
 type enqueueDataTransferJobResult struct {
 	DataTransferJobID string `json:"dataTransferJobId"`
-	TaskJobID         string `json:"taskJobId"`
+	JobID             string `json:"jobId"`
 }
 
 func runImportAsync(
@@ -110,7 +110,7 @@ func runImportAsync(
 	}
 	return &importpb.ImportRunAsyncResponse{
 		DataTransferJobId: result.DataTransferJobID,
-		TaskJobId:         result.TaskJobID,
+		JobId:             result.JobID,
 		Report:            importproto.ReportToProto(emptyReport),
 	}, nil
 }
@@ -138,7 +138,7 @@ func enqueueDataTransferJob(ctx context.Context, deps Deps, input enqueueDataTra
 	if err := json.Unmarshal(raw, &result); err != nil {
 		return enqueueDataTransferJobResult{}, status.Errorf(codes.Internal, "decode enqueue result: %v", err)
 	}
-	if strings.TrimSpace(result.DataTransferJobID) == "" || strings.TrimSpace(result.TaskJobID) == "" {
+	if strings.TrimSpace(result.DataTransferJobID) == "" || strings.TrimSpace(result.JobID) == "" {
 		return enqueueDataTransferJobResult{}, status.Error(codes.Internal, "enqueue data transfer job returned incomplete ids")
 	}
 	return result, nil

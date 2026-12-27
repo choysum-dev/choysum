@@ -151,6 +151,25 @@ test('task.Schedule TriggerSchedule requires a session even when SchedulerUserId
   expect(String((error as Error)?.message || error)).toContain('authenticated user');
 });
 
+test('task.Schedule Create rejects an invalid cron expression', async () => {
+  resetRequestContext();
+  let error: unknown;
+  try {
+    await Schedule.Create({
+      Active: true,
+      Name: 'invalid_cron_create',
+      TargetApp: 'auth',
+      FullMethod: 'auth.User/Login',
+      PayloadTemplateJson: {},
+      CronExpr: 'not valid',
+      Timezone: 'UTC',
+    });
+  } catch (err) {
+    error = err;
+  }
+  expect(String((error as Error)?.message || error)).toMatch(/invalid cron|INVALID_CRON/i);
+});
+
 test('task.Schedule assignNextRunAt clears NextRunAt when the cron expression has no upcoming run', async () => {
   resetRequestContext();
   const schedule = await Schedule.Create({
@@ -166,8 +185,69 @@ test('task.Schedule assignNextRunAt clears NextRunAt when the cron expression ha
   });
   expect(Boolean(schedule.NextRunAt)).toBe(true);
 
-  const updated = await Schedule.UpdateById(schedule.Id as any, { CronExpr: 'not valid' }, ['Id', 'NextRunAt'] as any);
-  expect(Boolean(updated.NextRunAt)).toBe(false);
+  let error: unknown;
+  try {
+    await Schedule.UpdateById(schedule.Id as any, { CronExpr: 'not valid' }, ['Id', 'NextRunAt'] as any);
+  } catch (err) {
+    error = err;
+  }
+  expect(String((error as Error)?.message || error)).toMatch(/invalid cron|INVALID_CRON/i);
+  const reloaded = await Schedule.Browse(schedule.Id as any, ['Id', 'NextRunAt', 'CronExpr'] as any);
+  expect(String(reloaded.CronExpr)).toBe('* * * * *');
+  expect(Boolean(reloaded.NextRunAt)).toBe(true);
+});
+
+test('task.Schedule Create overwrites forged actor ids from the session', async () => {
+  resetRequestContext();
+  const schedule = await Schedule.Create({
+    Active: true,
+    Name: 'session_actor_schedule',
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    PayloadTemplateJson: { password: 'secret' },
+    SchedulerUserId: 'spoof',
+    TriggeredByUserId: 'spoof',
+    CronExpr: '* * * * *',
+    Timezone: 'UTC',
+  });
+  const reloaded = await Schedule.Browse(schedule.Id as any, [
+    'Id',
+    'SchedulerUserId',
+    'TriggeredByUserId',
+    'PayloadTemplateJson',
+  ] as any);
+  expect(reloaded.SchedulerUserId).toBe('admin');
+  expect(reloaded.TriggeredByUserId).toBe('admin');
+  expect((reloaded.PayloadTemplateJson as any)?.password).toBe('***');
+});
+
+test('task.Schedule TriggerSchedule rejects missing and inactive schedules', async () => {
+  resetRequestContext();
+  let missing: unknown;
+  try {
+    await Schedule.TriggerSchedule({ ScheduleId: 'missing-schedule' });
+  } catch (err) {
+    missing = err;
+  }
+  expect(String((missing as Error)?.message || missing)).toMatch(/not found|NOT_FOUND/i);
+
+  const schedule = await Schedule.Create({
+    Active: true,
+    Name: 'inactive_trigger',
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    PayloadTemplateJson: {},
+    CronExpr: '* * * * *',
+    Timezone: 'UTC',
+  });
+  await Schedule.UpdateById(schedule.Id as any, { Active: false } as any);
+  let inactive: unknown;
+  try {
+    await Schedule.TriggerSchedule({ ScheduleId: schedule.Id as any });
+  } catch (err) {
+    inactive = err;
+  }
+  expect(String((inactive as Error)?.message || inactive)).toMatch(/inactive|SCHEDULE_INACTIVE/i);
 });
 
 test('task.Schedule Timezone FieldsGet exposes dynamic IANA selection', async () => {

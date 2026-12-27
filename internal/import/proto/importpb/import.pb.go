@@ -711,7 +711,7 @@ func (x *ImportRunAsyncRequest) GetRun() *ImportRunRequest {
 type ImportRunAsyncResponse struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	DataTransferJobId string                 `protobuf:"bytes,1,opt,name=data_transfer_job_id,json=dataTransferJobId,proto3" json:"data_transfer_job_id,omitempty"`
-	TaskJobId         string                 `protobuf:"bytes,2,opt,name=task_job_id,json=taskJobId,proto3" json:"task_job_id,omitempty"`
+	JobId             string                 `protobuf:"bytes,2,opt,name=job_id,json=jobId,proto3" json:"job_id,omitempty"`
 	Report            *ImportReport          `protobuf:"bytes,3,opt,name=report,proto3" json:"report,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
@@ -754,9 +754,9 @@ func (x *ImportRunAsyncResponse) GetDataTransferJobId() string {
 	return ""
 }
 
-func (x *ImportRunAsyncResponse) GetTaskJobId() string {
+func (x *ImportRunAsyncResponse) GetJobId() string {
 	if x != nil {
-		return x.TaskJobId
+		return x.JobId
 	}
 	return ""
 }
@@ -998,10 +998,10 @@ const file_import_proto_rawDesc = "" +
 	"\x11ImportRunResponse\x12,\n" +
 	"\x06report\x18\x01 \x01(\v2\x14.import.ImportReportR\x06report\"C\n" +
 	"\x15ImportRunAsyncRequest\x12*\n" +
-	"\x03run\x18\x01 \x01(\v2\x18.import.ImportRunRequestR\x03run\"\x97\x01\n" +
+	"\x03run\x18\x01 \x01(\v2\x18.import.ImportRunRequestR\x03run\"\x8e\x01\n" +
 	"\x16ImportRunAsyncResponse\x12/\n" +
-	"\x14data_transfer_job_id\x18\x01 \x01(\tR\x11dataTransferJobId\x12\x1e\n" +
-	"\vtask_job_id\x18\x02 \x01(\tR\ttaskJobId\x12,\n" +
+	"\x14data_transfer_job_id\x18\x01 \x01(\tR\x11dataTransferJobId\x12\x15\n" +
+	"\x06job_id\x18\x02 \x01(\tR\x05jobId\x12,\n" +
 	"\x06report\x18\x03 \x01(\v2\x14.import.ImportReportR\x06report\"\x90\x01\n" +
 	"\x0fImportFieldNode\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x14\n" +

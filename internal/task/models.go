@@ -4,9 +4,12 @@
 package task
 
 import (
+	"strings"
 	"time"
 
+	"github.com/rs/xid"
 	"gorm.io/datatypes"
+	"gorm.io/gorm"
 )
 
 type Job struct {
@@ -39,7 +42,8 @@ func (Job) TableName() string {
 }
 
 type Execution struct {
-	JobId             string         `gorm:"column:job_id;primaryKey"`
+	Id                string         `gorm:"column:id;primaryKey;type:char(20)"`
+	JobId             string         `gorm:"column:job_id;size:64;uniqueIndex;not null"`
 	Status            string         `gorm:"column:status"`
 	LeaseOwner        string         `gorm:"column:lease_owner"`
 	LeaseUntil        *time.Time     `gorm:"column:lease_until"`
@@ -59,10 +63,25 @@ type Execution struct {
 	FinishedAt        *time.Time     `gorm:"column:finished_at"`
 	CreatedAt         time.Time      `gorm:"column:created_at"`
 	UpdatedAt         time.Time      `gorm:"column:updated_at"`
+	DeletedAt         *time.Time     `gorm:"column:deleted_at;index"`
+	CreatedUid        string         `gorm:"column:created_uid;type:char(20);index"`
+	UpdatedUid        string         `gorm:"column:updated_uid;type:char(20);index"`
+	DeletedUid        string         `gorm:"column:deleted_uid;type:char(20);index"`
 }
 
 func (Execution) TableName() string {
 	return "task_job_execution"
+}
+
+// BeforeCreate assigns a BaseModel id when the worker or a test insert omits it.
+func (e *Execution) BeforeCreate(*gorm.DB) error {
+	if e == nil {
+		return nil
+	}
+	if strings.TrimSpace(e.Id) == "" {
+		e.Id = xid.New().String()
+	}
+	return nil
 }
 
 type Schedule struct {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import Job from '@/task/service/models/job';
+import JobExecution from '@/task/service/models/execution';
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -57,6 +58,8 @@ function resetRequestContext(): void {
       'Schedule:read',
       'Schedule:write',
       'Schedule:delete',
+      'task.JobExecution:read',
+      'JobExecution:read',
     ],
     fieldRuleMode: 'skip',
   };
@@ -128,12 +131,12 @@ test('task.Job enqueue/list/cancel basics', async () => {
   expect(job.MaxAttempts).toBe(1);
   expect(job.TimeoutMs).toBe(0);
 
-  const listed = await Job.ListJobsPaged({ targetApp: 'auth', fullMethod, limit: 10, offset: 0 });
+  const listed = await Job.ListJobsPaged({ TargetApp: 'auth', FullMethod: fullMethod, limit: 10, offset: 0 });
   expect(listed.total >= 1).toBe(true);
   expect(listed.items.length > 0).toBe(true);
 
   const reason = uid('cancel');
-  await Job.CancelJob(job.Id as any, reason);
+  await Job.CancelJob({ JobId: job.Id as any, Reason: reason });
   const reloaded = await Job.GetJob(job.Id as any, ['Id', 'Status', 'CancelRequestedAt', 'CancelledAt', 'FinishedAt', 'LastErrorJson'] as any);
   expect(reloaded.Status).toBe('cancelled');
   expect(reloaded.CancelledAt).toBeTruthy();
@@ -211,4 +214,96 @@ test('task.Job EnqueueJob ignores forged actor ids and uses the session user', a
   const reloaded = await Job.GetJob(job.Id as any, ['Id', 'SchedulerUserId', 'TriggeredByUserId'] as any);
   expect(reloaded.SchedulerUserId).toBe('admin');
   expect(reloaded.TriggeredByUserId).toBe('admin');
+});
+
+test('task.Job Create rejects missing TargetApp or FullMethod', async () => {
+  resetRequestContext();
+  let error: unknown;
+  try {
+    await Job.Create({ FullMethod: 'auth.User/Login', PayloadJson: {} } as any);
+  } catch (err) {
+    error = err;
+  }
+  expect(String((error as Error)?.message || error)).toMatch(/TargetApp and FullMethod|INVALID_ARGUMENT/i);
+});
+
+test('task.Job generic Create stamps enqueue invariants and sanitizes payload', async () => {
+  resetRequestContext();
+  const job = await Job.Create({
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    PayloadJson: { password: 'secret', email: 'a@b.com' },
+    SchedulerUserId: 'spoof',
+    TriggeredByUserId: 'spoof',
+    Status: 'succeeded',
+    Attempt: 9,
+    ResultJson: { forged: true },
+  } as any);
+  const reloaded = await Job.GetJob(job.Id as any, [
+    'Id',
+    'Status',
+    'Attempt',
+    'SchedulerUserId',
+    'TriggeredByUserId',
+    'PayloadJson',
+    'ResultJson',
+  ] as any);
+  expect(reloaded.Status).toBe('queued');
+  expect(reloaded.Attempt).toBe(0);
+  expect(reloaded.SchedulerUserId).toBe('admin');
+  expect(reloaded.TriggeredByUserId).toBe('admin');
+  expect((reloaded.PayloadJson as any)?.password).toBe('***');
+  expect(reloaded.ResultJson == null || Object.keys((reloaded.ResultJson as any) || {}).length === 0).toBe(true);
+});
+
+test('task.Job interactive Update rejects worker fields and cancel of finished jobs', async () => {
+  resetRequestContext();
+  const job = await Job.EnqueueJob({
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    Payload: {},
+  });
+  let workerWrite: unknown;
+  try {
+    await Job.UpdateById(job.Id as any, { Status: 'succeeded' } as any);
+  } catch (err) {
+    workerWrite = err;
+  }
+  expect(String((workerWrite as Error)?.message || workerWrite)).toMatch(/worker fields|JOB_WRITE_FORBIDDEN/i);
+
+  await Job.CancelJob({ JobId: job.Id as any, Reason: 'done' });
+  let cancelAgain: unknown;
+  try {
+    await Job.CancelJob({ JobId: job.Id as any });
+  } catch (err) {
+    cancelAgain = err;
+  }
+  expect(String((cancelAgain as Error)?.message || cancelAgain)).toMatch(/queued or dispatching|JOB_NOT_CANCELLABLE/i);
+});
+
+test('task.Job queued Update sanitizes payload and allows RunAfter', async () => {
+  resetRequestContext();
+  const job = await Job.EnqueueJob({
+    TargetApp: 'auth',
+    FullMethod: 'auth.User/Login',
+    Payload: { email: 'a@b.com' },
+  });
+  const runAfter = new Date('2026-02-01T00:00:00Z');
+  await Job.UpdateById(job.Id as any, {
+    PayloadJson: { token: 'abc', email: 'b@b.com' },
+    RunAfter: runAfter,
+  } as any);
+  const reloaded = await Job.GetJob(job.Id as any, ['Id', 'PayloadJson', 'RunAfter'] as any);
+  expect((reloaded.PayloadJson as any)?.token).toBe('***');
+  expect((reloaded.PayloadJson as any)?.email).toBe('b@b.com');
+});
+
+test('task.JobExecution Search returns BaseModel Id', async () => {
+  resetRequestContext();
+  const rows = await JobExecution.Search([], { limit: 5 } as any);
+  expect(Array.isArray(rows)).toBe(true);
+  for (const row of rows) {
+    expect(String(row.Id || '').trim().length).toBeGreaterThan(0);
+    expect(String(row.JobId || '').trim().length).toBeGreaterThan(0);
+  }
 });

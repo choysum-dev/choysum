@@ -1,6 +1,6 @@
 {
   "name": "@choysum-dev/task",
-  "version": "0.0.0-20260626031438",
+  "version": "0.0.0-20261227130000",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/choysum-dev/choysum.git"
@@ -11,7 +11,9 @@
   "type": "module",
   "main": "index.ts",
   "peerDependencies": {
-    "moment-timezone": "^0.6.2"
+    "moment-timezone": "^0.6.2",
+    "vue": "^3.5.48",
+    "vue-router": "^5.1.0"
   },
   "choysum": {
     "moduleName": "task",
@@ -22,7 +24,24 @@
     ],
     "cli": ">=0.0.0-0 <0.0.0",
     "entryPoints": {
-      "service": "./service/index.ts"
+      "service": "./service/index.ts",
+      "web": "./web/index.ts"
+    },
+    "unitTest": {
+      "hostModules": [
+        "audit"
+      ]
+    },
+    "e2e": {
+      "specs": "e2e",
+      "hostModules": [
+        "auth"
+      ],
+      "scenarios": {
+        "default": {
+          "fixtures": []
+        }
+      }
     }
   },
   "publishConfig": {

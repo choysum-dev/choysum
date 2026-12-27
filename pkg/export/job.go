@@ -9,7 +9,7 @@ type DataTransferJobRecord struct {
 	Profile          Profile `json:"profile"`
 	TargetModel      string  `json:"target_model,omitempty"`
 	SourceRef        string  `json:"source_ref,omitempty"`
-	TaskJobID        string  `json:"task_job_id,omitempty"`
+	JobID            string  `json:"job_id,omitempty"`
 	CompanyID        string  `json:"company_id,omitempty"`
 	SpecSnapshotJSON []byte  `json:"spec_snapshot_json,omitempty"`
 	Direction        string  `json:"direction,omitempty"` // always export for this DTO

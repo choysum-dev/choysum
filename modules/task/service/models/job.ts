@@ -1,17 +1,21 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import type { FieldSelection, RowOrProjected } from '@/core/service/api/selection';
 import type { SearchOptions, QueryCondition, OrderBy, UntypedQueryCondition } from '@/core/service/api/query';
 import { condition } from '@/core/service/api/query';
 import { normalizeOffset } from '@/core/service/utils/normalization';
 import { toDate } from '@/core/service/utils/datetime';
-import { getUserId } from '@/core/service/api/context';
 import { getBackendEnvPositiveInt } from '@/core/service/runtime/env/backend_env';
-import { _lt } from '../i18n';
+import { GrpcCode, TaskErrCode, throwTaskError } from '../error';
+import { _lt, _t } from '../i18n';
 import { clampLimit } from './_limit';
 import { sanitizePayload } from './_payload';
+import { requireSessionUserId } from './_session';
+import { isTrustedJobLifecycleWrite, withTrustedJobLifecycleWrite } from './_lifecycle_write';
+import JobExecution from './execution';
+import DataTransferJob from './data_transfer_job';
 
 /**
  * Command envelope for creating a queued job.
@@ -27,42 +31,187 @@ export type EnqueueJobReq = {
 };
 
 /**
+ * Command envelope for cancelling a queued or dispatching job.
+ */
+export type CancelJobReq = {
+  JobId: string;
+  Reason?: string;
+};
+
+/**
  * Supported lifecycle states for queued jobs.
  */
 type JobStatus = 'queued' | 'dispatching' | 'succeeded' | 'failed' | 'cancelled';
+
+const JOB_STATUSES: Array<{ value: JobStatus; label: ReturnType<typeof _lt> }> = [
+  { value: 'queued', label: _lt('Queued', { scope: 'task.model.Job.fields' }) },
+  { value: 'dispatching', label: _lt('Dispatching', { scope: 'task.model.Job.fields' }) },
+  { value: 'succeeded', label: _lt('Succeeded', { scope: 'task.model.Job.fields' }) },
+  { value: 'failed', label: _lt('Failed', { scope: 'task.model.Job.fields' }) },
+  { value: 'cancelled', label: _lt('Cancelled', { scope: 'task.model.Job.fields' }) },
+];
 
 /**
  * Filter and pagination options for paged job listing.
  */
 type ListJobsParams = {
-  targetApp?: string;
-  fullMethod?: string;
-  statuses?: JobStatus[];
-  schedulerUserId?: string;
-  triggeredByUserId?: string;
-  createdAtGte?: string | number | Date;
-  createdAtLt?: string | number | Date;
-  runAfterGte?: string | number | Date;
-  runAfterLt?: string | number | Date;
+  TargetApp?: string;
+  FullMethod?: string;
+  Statuses?: JobStatus[];
+  SchedulerUserId?: string;
+  TriggeredByUserId?: string;
+  CreatedAtGte?: string | number | Date;
+  CreatedAtLt?: string | number | Date;
+  RunAfterGte?: string | number | Date;
+  RunAfterLt?: string | number | Date;
   limit?: number;
   offset?: number;
   orderBy?: OrderBy<Job> | OrderBy<Job>[];
   fields?: FieldSelection<Job>;
 };
 
+const JOB_WORKER_FIELDS = [
+  'Status',
+  'Attempt',
+  'CancelRequestedAt',
+  'CancelledAt',
+  'FinishedAt',
+  'LastErrorJson',
+  'LastErrorHash',
+  'LastErrorTruncated',
+  'ResultJson',
+  'ResultHash',
+  'ResultTruncated',
+  'SchedulerUserId',
+  'TriggeredByUserId',
+] as const;
+
+const JOB_QUEUED_EDIT_FIELDS = ['TargetApp', 'FullMethod', 'PayloadJson', 'RunAfter', 'MaxAttempts', 'TimeoutMs'] as const;
+
+function hasOwn(values: Record<string, unknown> | null | undefined, key: string): boolean {
+  return Boolean(values) && Object.prototype.hasOwnProperty.call(values, key);
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+function sanitizePayloadValue(value: unknown): Record<string, unknown> {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    return sanitizePayload(value as Record<string, unknown>);
+  }
+  return sanitizePayload({});
+}
+
+function defaultMaxAttempts(): number {
+  return getBackendEnvPositiveInt('CHOYSUM_TASK_DEFAULT_MAX_ATTEMPTS', 1);
+}
+
+/** Stamp enqueue invariants onto a generic Job.Create payload. */
+function normalizeJobCreateValues(raw: unknown): Record<string, unknown> {
+  const values = { ...asRecord(raw) };
+  const userId = requireSessionUserId(_t('enqueue job', { scope: 'service/models/job' }));
+  const targetApp = String(values.TargetApp ?? '').trim();
+  const fullMethod = String(values.FullMethod ?? '').trim();
+  if (!targetApp || !fullMethod) {
+    throwTaskError(TaskErrCode.INVALID_ARGUMENT, _t('TargetApp and FullMethod are required', { scope: 'service/models/job' }));
+  }
+  const maxAttempts = values.MaxAttempts;
+  const timeoutMs = values.TimeoutMs;
+  values.TargetApp = targetApp;
+  values.FullMethod = fullMethod;
+  values.PayloadJson = sanitizePayloadValue(values.PayloadJson ?? values.Payload);
+  delete values.Payload;
+  values.SchedulerUserId = userId;
+  values.TriggeredByUserId = userId;
+  values.Status = 'queued';
+  values.Attempt = 0;
+  values.RunAfter = toDate(values.RunAfter as any) ?? new Date();
+  values.MaxAttempts = typeof maxAttempts === 'number' && maxAttempts > 0 ? maxAttempts : defaultMaxAttempts();
+  values.TimeoutMs = typeof timeoutMs === 'number' && timeoutMs >= 0 ? timeoutMs : 0;
+  delete values.CancelRequestedAt;
+  delete values.CancelledAt;
+  delete values.FinishedAt;
+  delete values.LastErrorJson;
+  delete values.LastErrorHash;
+  delete values.LastErrorTruncated;
+  delete values.ResultJson;
+  delete values.ResultHash;
+  delete values.ResultTruncated;
+  return values;
+}
+
+function assertJobInteractiveUpdate(existing: { Status?: string } | null | undefined, raw: unknown): Record<string, unknown> {
+  const values = { ...asRecord(raw) };
+  if (!existing) {
+    throwTaskError(TaskErrCode.NOT_FOUND, _t('job not found', { scope: 'service/models/job' }), GrpcCode.NotFound);
+  }
+  if (isTrustedJobLifecycleWrite()) {
+    if (hasOwn(values, 'PayloadJson')) values.PayloadJson = sanitizePayloadValue(values.PayloadJson);
+    return values;
+  }
+  for (const field of JOB_WORKER_FIELDS) {
+    if (hasOwn(values, field)) {
+      throwTaskError(
+        TaskErrCode.JOB_WRITE_FORBIDDEN,
+        _t('job worker fields cannot be updated interactively', { scope: 'service/models/job' }),
+        GrpcCode.FailedPrecondition,
+        { field },
+      );
+    }
+  }
+  const status = String(existing.Status || '').trim();
+  const queued = status === 'queued';
+  for (const field of Object.keys(values)) {
+    if ((JOB_QUEUED_EDIT_FIELDS as readonly string[]).includes(field) && !queued) {
+      throwTaskError(
+        TaskErrCode.JOB_WRITE_FORBIDDEN,
+        _t('only queued jobs can change enqueue fields', { scope: 'service/models/job' }),
+        GrpcCode.FailedPrecondition,
+        { field, status },
+      );
+    }
+  }
+  if (hasOwn(values, 'TargetApp')) {
+    const targetApp = String(values.TargetApp ?? '').trim();
+    if (!targetApp) {
+      throwTaskError(TaskErrCode.INVALID_ARGUMENT, _t('TargetApp and FullMethod are required', { scope: 'service/models/job' }));
+    }
+    values.TargetApp = targetApp;
+  }
+  if (hasOwn(values, 'FullMethod')) {
+    const fullMethod = String(values.FullMethod ?? '').trim();
+    if (!fullMethod) {
+      throwTaskError(TaskErrCode.INVALID_ARGUMENT, _t('TargetApp and FullMethod are required', { scope: 'service/models/job' }));
+    }
+    values.FullMethod = fullMethod;
+  }
+  if (hasOwn(values, 'PayloadJson')) values.PayloadJson = sanitizePayloadValue(values.PayloadJson);
+  if (hasOwn(values, 'RunAfter')) values.RunAfter = toDate(values.RunAfter as any) ?? values.RunAfter;
+  if (hasOwn(values, 'MaxAttempts')) {
+    const maxAttempts = values.MaxAttempts;
+    values.MaxAttempts = typeof maxAttempts === 'number' && maxAttempts > 0 ? maxAttempts : defaultMaxAttempts();
+  }
+  if (hasOwn(values, 'TimeoutMs')) {
+    const timeoutMs = values.TimeoutMs;
+    values.TimeoutMs = typeof timeoutMs === 'number' && timeoutMs >= 0 ? timeoutMs : 0;
+  }
+  return values;
+}
+
 /** Builds a search condition from paged job list parameters. */
 function buildJobCondition(params: ListJobsParams): QueryCondition<Job> | [] {
   const and: UntypedQueryCondition[] = [];
-  if (params.targetApp) and.push(['TargetApp', '=', params.targetApp]);
-  if (params.fullMethod) and.push(['FullMethod', '=', params.fullMethod]);
-  if (params.statuses && params.statuses.length > 0) and.push(['Status', 'in', params.statuses]);
-  if (params.schedulerUserId) and.push(['SchedulerUserId', '=', params.schedulerUserId]);
-  if (params.triggeredByUserId) and.push(['TriggeredByUserId', '=', params.triggeredByUserId]);
+  if (params.TargetApp) and.push(['TargetApp', '=', params.TargetApp]);
+  if (params.FullMethod) and.push(['FullMethod', '=', params.FullMethod]);
+  if (params.Statuses && params.Statuses.length > 0) and.push(['Status', 'in', params.Statuses]);
+  if (params.SchedulerUserId) and.push(['SchedulerUserId', '=', params.SchedulerUserId]);
+  if (params.TriggeredByUserId) and.push(['TriggeredByUserId', '=', params.TriggeredByUserId]);
 
-  const createdAtGte = toDate(params.createdAtGte);
-  const createdAtLt = toDate(params.createdAtLt);
-  const runAfterGte = toDate(params.runAfterGte);
-  const runAfterLt = toDate(params.runAfterLt);
+  const createdAtGte = toDate(params.CreatedAtGte);
+  const createdAtLt = toDate(params.CreatedAtLt);
+  const runAfterGte = toDate(params.RunAfterGte);
+  const runAfterLt = toDate(params.RunAfterLt);
 
   if (createdAtGte) and.push(['CreatedAt', '>=', createdAtGte]);
   if (createdAtLt) and.push(['CreatedAt', '<', createdAtLt]);
@@ -78,6 +227,21 @@ function buildJobCondition(params: ListJobsParams): QueryCondition<Job> | [] {
  */
 @Model('Job', { application: 'task' })
 export default class Job extends BaseModel {
+  /**
+   * Chrome title: FullMethod · Status.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    string: _lt('Display Name', { scope: 'task.model.Job.fields' }),
+  })
+  public readonly DisplayName!: string;
+
+  @SqlCompute<Job>('DisplayName')
+  sqlDisplayName() {
+    return this.$sql.str.concatWs!(' · ', this.$sql.field('FullMethod'), this.$sql.field('Status'));
+  }
+
   /** Target application that owns the job. */
   @Field({
     type: 'varchar',
@@ -95,7 +259,7 @@ export default class Job extends BaseModel {
     index: true,
     notNull: true,
     string: _lt('Full Method', { scope: 'task.model.Job.fields' }),
-    help: _lt('gRPC method executed by this queued job.', {
+    help: _lt('Service method executed by this queued job.', {
       scope: 'task.model.Job.fields',
     }),
   })
@@ -105,39 +269,44 @@ export default class Job extends BaseModel {
   @Field({
     type: 'jsonobject',
     string: _lt('Payload', { scope: 'task.model.Job.fields' }),
+    help: _lt('Sensitive keys are masked and oversized payloads are truncated before storage.', {
+      scope: 'task.model.Job.fields',
+    }),
   })
   PayloadJson: Record<string, unknown>;
 
   /** User who scheduled the job. */
   @Field({
-    type: 'varchar',
+    type: 'ManyToOneId',
+    relation: { targetModel: 'auth.User' },
     size: 20,
     index: true,
     notNull: true,
     string: _lt('Scheduler User', { scope: 'task.model.Job.fields' }),
+    help: _lt('Written from the session on enqueue; clients cannot choose this actor.', {
+      scope: 'task.model.Job.fields',
+    }),
   })
   SchedulerUserId: string;
 
   /** User who triggered the job. */
   @Field({
-    type: 'varchar',
+    type: 'ManyToOneId',
+    relation: { targetModel: 'auth.User' },
     size: 20,
     index: true,
     notNull: true,
     string: _lt('Triggered By User', { scope: 'task.model.Job.fields' }),
+    help: _lt('Written from the session on enqueue; clients cannot choose this actor.', {
+      scope: 'task.model.Job.fields',
+    }),
   })
   TriggeredByUserId: string;
 
   /** Current queue status. */
   @Field({
     type: 'selection',
-    selection: [
-      { value: 'queued', label: 'queued' },
-      { value: 'dispatching', label: 'dispatching' },
-      { value: 'succeeded', label: 'succeeded' },
-      { value: 'failed', label: 'failed' },
-      { value: 'cancelled', label: 'cancelled' },
-    ],
+    selection: JOB_STATUSES,
     size: 20,
     index: true,
     notNull: true,
@@ -182,6 +351,9 @@ export default class Job extends BaseModel {
     type: 'int',
     default: () => 0,
     string: _lt('Timeout Ms', { scope: 'task.model.Job.fields' }),
+    help: _lt('0 uses the platform default (no timeout unless configured).', {
+      scope: 'task.model.Job.fields',
+    }),
   })
   TimeoutMs: number;
 
@@ -255,34 +427,51 @@ export default class Job extends BaseModel {
   })
   ResultTruncated: boolean;
 
+  /** Runtime execution snapshot for this job. */
+  @Field({
+    type: 'OneToMany',
+    relation: { targetModel: () => JobExecution, inverseField: 'JobId' },
+    string: _lt('Execution', { scope: 'task.model.Job.fields' }),
+  })
+  Executions?: JobExecution[];
+
+  static async Create(value: any, returnFields?: any): Promise<any> {
+    return await super.Create(normalizeJobCreateValues(value) as any, returnFields);
+  }
+
+  static async CreateMany(values: any[], returnFields?: any): Promise<any> {
+    const normalized = (values || []).map(row => normalizeJobCreateValues(row));
+    return await super.CreateMany(normalized as any, returnFields);
+  }
+
+  static async Update(condition: any, values: any, returnFields?: any, options?: any): Promise<any> {
+    if (isTrustedJobLifecycleWrite()) {
+      return await super.Update(condition, assertJobInteractiveUpdate({ Status: 'queued' }, values) as any, returnFields, options);
+    }
+    const rows = await this.Search(condition, { fields: ['Id', 'Status'] as any });
+    for (const row of rows || []) {
+      assertJobInteractiveUpdate(row, values);
+    }
+    const sanitized = rows?.length ? assertJobInteractiveUpdate(rows[0], values) : assertJobInteractiveUpdate({ Status: 'queued' }, values);
+    return await super.Update(condition, sanitized as any, returnFields, options);
+  }
+
+  static async UpdateById(id: string, values: any, returnFields?: any, options?: any): Promise<any> {
+    const existing = await this.Browse(id, ['Id', 'Status'] as any);
+    const sanitized = assertJobInteractiveUpdate(existing, values);
+    return await super.UpdateById(id, sanitized as any, returnFields, options);
+  }
+
   /** Creates a queued job with sanitized payload data. Actor ids come from the session, not the request. */
   static async EnqueueJob(req: EnqueueJobReq): Promise<Job> {
-    const userId = String(getUserId() || '').trim();
-    if (!userId) {
-      throw new Error('authenticated user is required to enqueue job');
-    }
-    const targetApp = String(req?.TargetApp || '').trim();
-    const fullMethod = String(req?.FullMethod || '').trim();
-    if (!targetApp || !fullMethod) {
-      throw new Error('TargetApp and FullMethod are required');
-    }
-    const runAfterAt = toDate(req?.RunAfter) ?? new Date();
-    const payloadSanitized = sanitizePayload(req?.Payload ?? {});
-    const defaultMaxAttempts = getBackendEnvPositiveInt('CHOYSUM_TASK_DEFAULT_MAX_ATTEMPTS', 1);
-    const maxAttempts = req?.MaxAttempts;
-    const timeoutMs = req?.TimeoutMs;
-    return await this.Create({
-      TargetApp: targetApp,
-      FullMethod: fullMethod,
-      PayloadJson: payloadSanitized,
-      SchedulerUserId: userId,
-      TriggeredByUserId: userId,
-      Status: 'queued',
-      RunAfter: runAfterAt,
-      Attempt: 0,
-      MaxAttempts: typeof maxAttempts === 'number' && maxAttempts > 0 ? maxAttempts : defaultMaxAttempts,
-      TimeoutMs: typeof timeoutMs === 'number' && timeoutMs >= 0 ? timeoutMs : 0,
-    });
+    return (await this.Create({
+      TargetApp: req?.TargetApp,
+      FullMethod: req?.FullMethod,
+      PayloadJson: req?.Payload ?? {},
+      RunAfter: req?.RunAfter,
+      MaxAttempts: req?.MaxAttempts,
+      TimeoutMs: req?.TimeoutMs,
+    } as any)) as Job;
   }
 
   /** Loads a single job by identifier. */
@@ -321,20 +510,65 @@ export default class Job extends BaseModel {
   }
 
   /** Cancels a queued job or requests cancellation for a running one. */
-  static async CancelJob(jobId: string, reason?: string): Promise<Job> {
-    const now = new Date();
+  static async CancelJob(req: CancelJobReq): Promise<Job> {
+    const jobId = String(req?.JobId || '').trim();
+    if (!jobId) {
+      throwTaskError(TaskErrCode.INVALID_ARGUMENT, _t('JobId is required', { scope: 'service/models/job' }));
+    }
     const existing = await this.Browse(jobId, ['Id', 'Status']);
+    if (!existing) {
+      throwTaskError(TaskErrCode.NOT_FOUND, _t('job not found', { scope: 'service/models/job' }), GrpcCode.NotFound, { jobId });
+    }
+    const status = String(existing.Status || '').trim();
+    if (status !== 'queued' && status !== 'dispatching') {
+      throwTaskError(
+        TaskErrCode.JOB_NOT_CANCELLABLE,
+        _t('only queued or dispatching jobs can be cancelled', { scope: 'service/models/job' }),
+        GrpcCode.FailedPrecondition,
+        { jobId, status },
+      );
+    }
+    const now = new Date();
     const values: Partial<Job> = {};
-    if (existing?.Status === 'queued') {
+    if (status === 'queued') {
       values.Status = 'cancelled';
       values.CancelledAt = now;
       values.FinishedAt = now;
     } else {
       values.CancelRequestedAt = now;
     }
+    const reason = String(req?.Reason || '').trim();
     if (reason) {
       values.LastErrorJson = { reason };
     }
-    return await this.UpdateById(jobId, values) as Job;
+    return (await withTrustedJobLifecycleWrite(() => this.UpdateById(jobId, values))) as Job;
+  }
+
+  static async Delete(condition?: any, options?: any): Promise<any> {
+    const rows = await this.Search(condition, { fields: ['Id'] as any });
+    await assertJobHasNoTransferLedger((rows || []).map(row => String(row?.Id || '').trim()).filter(Boolean));
+    return await super.Delete(condition, options);
+  }
+
+  static async DeleteById(id: string, options?: any): Promise<any> {
+    const jobId = String(id || '').trim();
+    if (jobId) await assertJobHasNoTransferLedger([jobId]);
+    return await super.DeleteById(id, options);
+  }
+}
+
+async function assertJobHasNoTransferLedger(jobIds: string[]): Promise<void> {
+  if (!jobIds.length) return;
+  const linked = await DataTransferJob.Search(['JobId', 'in', jobIds] as any, {
+    fields: ['Id', 'JobId'] as any,
+    limit: 1,
+  });
+  if (linked?.length) {
+    throwTaskError(
+      TaskErrCode.JOB_WRITE_FORBIDDEN,
+      _t('cannot delete a job that still has a data transfer ledger', { scope: 'service/models/job' }),
+      GrpcCode.FailedPrecondition,
+      { jobId: jobIds[0] },
+    );
   }
 }

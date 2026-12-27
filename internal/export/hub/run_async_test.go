@@ -51,7 +51,7 @@ func TestRunAsync_CreatesDataTransferJob_DirectionExport(t *testing.T) {
 		JSExecutor: stubExportEnqueueExecutor{
 			result: map[string]any{
 				"dataTransferJobId": "ej-1",
-				"taskJobId":         "tj-1",
+				"jobId":             "tj-1",
 			},
 		},
 	}))
@@ -65,7 +65,7 @@ func TestRunAsync_CreatesDataTransferJob_DirectionExport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RunAsync: %v", err)
 	}
-	if resp.GetDataTransferJobId() != "ej-1" || resp.GetTaskJobId() != "tj-1" {
+	if resp.GetDataTransferJobId() != "ej-1" || resp.GetJobId() != "tj-1" {
 		t.Fatalf("response = %+v", resp)
 	}
 	if resp.GetReport() == nil || resp.GetReport().GetMeta().GetTargetModel() != "base.Country" {

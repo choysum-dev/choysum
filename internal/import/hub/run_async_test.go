@@ -50,7 +50,7 @@ func TestRunAsync_CreatesDataTransferJobAndTaskJob(t *testing.T) {
 		JSExecutor: stubEnqueueExecutor{
 			result: map[string]any{
 				"dataTransferJobId": "ij-1",
-				"taskJobId":         "tj-1",
+				"jobId":             "tj-1",
 			},
 		},
 	}))
@@ -65,7 +65,7 @@ func TestRunAsync_CreatesDataTransferJobAndTaskJob(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RunAsync: %v", err)
 	}
-	if resp.GetDataTransferJobId() != "ij-1" || resp.GetTaskJobId() != "tj-1" {
+	if resp.GetDataTransferJobId() != "ij-1" || resp.GetJobId() != "tj-1" {
 		t.Fatalf("response = %+v", resp)
 	}
 	if resp.GetReport() == nil || resp.GetReport().GetMeta().GetTargetModel() != "base.Country" {
@@ -153,7 +153,7 @@ func TestRunAsync_ErrorPaths(t *testing.T) {
 			RuntimeScope: runtimeScope,
 			JSExecutor: stubEnqueueExecutor{result: map[string]any{
 				"dataTransferJobId": "ij-active",
-				"taskJobId":         "tj-active",
+				"jobId":             "tj-active",
 			}},
 		})
 		resp, err := h.RunAsync(ctx, &importpb.ImportRunAsyncRequest{
@@ -319,7 +319,7 @@ func TestRunAsync_ErrorPaths(t *testing.T) {
 			RuntimeScope: runtimeScope,
 			JSExecutor: stubEnqueueExecutor{result: map[string]any{
 				"dataTransferJobId": "ij-sk",
-				"taskJobId":         "tj-sk",
+				"jobId":             "tj-sk",
 			}},
 		})
 		resp, err := h.RunAsync(ctx, &importpb.ImportRunAsyncRequest{
@@ -334,7 +334,7 @@ func TestRunAsync_ErrorPaths(t *testing.T) {
 		if err != nil {
 			t.Fatalf("RunAsync: %v", err)
 		}
-		if resp.GetTaskJobId() != "tj-sk" {
+		if resp.GetJobId() != "tj-sk" {
 			t.Fatalf("resp = %+v", resp)
 		}
 	})

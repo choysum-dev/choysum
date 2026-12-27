@@ -80,10 +80,15 @@ func (g serviceGuard) authorizeExecuteJobMethod(ctx context.Context, runtimeScop
 	}
 	isSystemScheduler := systemUserID != "" && strings.TrimSpace(req.SchedulerUserId) == systemUserID
 	if isWorkerOnlyFullMethod(req.FullMethod) {
-		if isSystemScheduler {
-			return nil, nil
+		if isSystemSchedulerOnlyWorkerMethod(req.FullMethod) {
+			if isSystemScheduler {
+				return nil, nil
+			}
+			return nil, accessDeniedError{reason: "worker_only_method"}
 		}
-		return nil, accessDeniedError{reason: "worker_only_method"}
+		// User-enqueued worker methods have no public descriptor; the job token
+		// already bound this ExecuteJob call to the queued row.
+		return nil, nil
 	}
 
 	return g.runMethodAccess(ctx, runtimeScope, jsCtx, fullMethod, true)

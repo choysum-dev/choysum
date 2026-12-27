@@ -5,3 +5,4 @@
  * Task service model exports.
  */
 export * from './models';
+export * from './error';

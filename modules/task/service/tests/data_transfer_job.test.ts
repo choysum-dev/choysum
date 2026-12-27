@@ -8,6 +8,7 @@ import DataTransferJob, {
 import { getQueueStatus } from '@/task/service/models/data_transfer_job_queue';
 import { executeExport, executeImport } from '@/task/service/models/data_transfer_job_worker';
 import Job from '@/task/service/models/job';
+import JobExecution from '@/task/service/models/execution';
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -48,6 +49,14 @@ function resetRequestContext(): void {
       'DataTransferJob:read',
       'DataTransferJob:write',
       'DataTransferJob:delete',
+      'task.JobExecution:create',
+      'task.JobExecution:read',
+      'task.JobExecution:write',
+      'task.JobExecution:delete',
+      'JobExecution:create',
+      'JobExecution:read',
+      'JobExecution:write',
+      'JobExecution:delete',
     ],
     fieldRuleMode: 'skip',
   };
@@ -79,6 +88,13 @@ function sampleExportSnapshot(model: string) {
   };
 }
 
+function relationId(value: unknown): string {
+  if (value && typeof value === 'object' && !Array.isArray(value) && 'Id' in (value as Record<string, unknown>)) {
+    return String((value as { Id?: unknown }).Id ?? '').trim();
+  }
+  return String(value ?? '').trim();
+}
+
 async function expectAsyncError(run: () => Promise<unknown>, pattern: RegExp): Promise<void> {
   let thrown: any;
   try {
@@ -98,15 +114,6 @@ test('DataTransferJob model has no State field metadata', () => {
 
 test('DataTransferJob Direction is required and defaults to import', async () => {
   resetRequestContext();
-
-  const created = await DataTransferJob.Create({
-    TargetModel: 'base.Country',
-    SourceRef: 'doc-direction-default',
-    SpecSnapshotJson: sampleSnapshot('doc-direction-default'),
-  } as Partial<DataTransferJob>);
-  const createdRow = await DataTransferJob.Browse(created.Id, ['Direction'] as any);
-  expect((createdRow as any).Direction).toBe('import');
-
   const enqueued = await DataTransferJob.EnqueueRecordImport({
     TargetModel: 'base.Country',
     SourceRef: 'doc-direction-required',
@@ -116,8 +123,8 @@ test('DataTransferJob Direction is required and defaults to import', async () =>
   expect((row as any).Direction).toBe('import');
 
   await expectAsyncError(
-    () => DataTransferJob.ExecuteExport(enqueued.DataTransferJobId),
-    /ExecuteExport requires Direction=export/
+    () => DataTransferJob.ExecuteExport(enqueued.JobId),
+    /ExecuteExport requires Direction=export/,
   );
 });
 
@@ -126,22 +133,21 @@ test('DataTransferJob.EnqueueRecordImport creates linked task job', async () => 
   const result = await DataTransferJob.EnqueueRecordImport({
     TargetModel: 'base.Country',
     SourceRef: 'doc-ref-1',
-    CompanyId: 'cmp-1',
     Policy: 'atomic',
     SpecSnapshot: sampleSnapshot('doc-ref-1'),
   });
   expect(result.DataTransferJobId).toBeTruthy();
-  expect(result.TaskJobId).toBeTruthy();
+  expect(result.JobId).toBeTruthy();
 
-  const row = await DataTransferJob.Browse(result.DataTransferJobId, ['TaskJobId', 'TargetModel', 'Policy', 'Direction'] as any);
-  expect((row as any).TaskJobId).toBe(result.TaskJobId);
+  const row = await DataTransferJob.Browse(result.DataTransferJobId, ['JobId', 'TargetModel', 'Policy', 'Direction'] as any);
+  expect(relationId((row as any).JobId)).toBe(result.JobId);
   expect((row as any).TargetModel).toBe('base.Country');
   expect((row as any).Policy).toBe('atomic');
   expect((row as any).Direction).toBe('import');
 
-  const taskJob = await Job.GetJob(result.TaskJobId, ['FullMethod', 'PayloadJson'] as any);
+  const taskJob = await Job.GetJob(result.JobId, ['FullMethod', 'PayloadJson'] as any);
   expect((taskJob as any).FullMethod).toBe(DATA_TRANSFER_JOB_EXECUTE_IMPORT_FULL_METHOD);
-  expect((taskJob as any).PayloadJson?.dataTransferJobId).toBe(result.DataTransferJobId);
+  expect((taskJob as any).PayloadJson?.dataTransferJobId).toBeUndefined();
 });
 
 test('DataTransferJob.EnqueueRecordExport creates linked export task job', async () => {
@@ -149,21 +155,20 @@ test('DataTransferJob.EnqueueRecordExport creates linked export task job', async
   const result = await DataTransferJob.EnqueueRecordExport({
     TargetModel: 'base.Country',
     SourceRef: 'export:base.Country',
-    CompanyId: 'cmp-1',
     SpecSnapshot: sampleExportSnapshot('base.Country'),
   });
   expect(result.DataTransferJobId).toBeTruthy();
-  expect(result.TaskJobId).toBeTruthy();
+  expect(result.JobId).toBeTruthy();
 
-  const row = await DataTransferJob.Browse(result.DataTransferJobId, ['TaskJobId', 'TargetModel', 'Direction', 'SourceRef'] as any);
-  expect((row as any).TaskJobId).toBe(result.TaskJobId);
+  const row = await DataTransferJob.Browse(result.DataTransferJobId, ['JobId', 'TargetModel', 'Direction', 'SourceRef'] as any);
+  expect(relationId((row as any).JobId)).toBe(result.JobId);
   expect((row as any).TargetModel).toBe('base.Country');
   expect((row as any).Direction).toBe('export');
   expect((row as any).SourceRef).toBe('export:base.Country');
 
-  const taskJob = await Job.GetJob(result.TaskJobId, ['FullMethod', 'PayloadJson'] as any);
+  const taskJob = await Job.GetJob(result.JobId, ['FullMethod', 'PayloadJson'] as any);
   expect((taskJob as any).FullMethod).toBe(DATA_TRANSFER_JOB_EXECUTE_EXPORT_FULL_METHOD);
-  expect((taskJob as any).PayloadJson?.dataTransferJobId).toBe(result.DataTransferJobId);
+  expect((taskJob as any).PayloadJson?.dataTransferJobId).toBeUndefined();
 });
 
 test('DataTransferJob.EnqueueRecordExport validation paths', async () => {
@@ -179,7 +184,7 @@ test('DataTransferJob.EnqueueRecordExport validation paths', async () => {
           SourceRef: 'export:base.Country',
           SpecSnapshot: sampleExportSnapshot('base.Country'),
         }),
-      /authenticated user/
+      /authenticated user/,
     );
   } finally {
     jsCtx.identity.userId = previousUserId;
@@ -192,7 +197,7 @@ test('DataTransferJob.EnqueueRecordExport validation paths', async () => {
         SourceRef: 'export:base.Country',
         SpecSnapshot: sampleExportSnapshot('base.Country'),
       } as any),
-    /TargetModel and SourceRef/
+    /TargetModel and SourceRef/,
   );
   await expectAsyncError(
     () =>
@@ -201,7 +206,7 @@ test('DataTransferJob.EnqueueRecordExport validation paths', async () => {
         SourceRef: '',
         SpecSnapshot: sampleExportSnapshot('base.Country'),
       } as any),
-    /TargetModel and SourceRef/
+    /TargetModel and SourceRef/,
   );
   await expectAsyncError(
     () =>
@@ -210,7 +215,7 @@ test('DataTransferJob.EnqueueRecordExport validation paths', async () => {
         SourceRef: 'export:base.Country',
         SpecSnapshot: null as any,
       }),
-    /SpecSnapshot/
+    /SpecSnapshot/,
   );
 });
 
@@ -224,7 +229,7 @@ test('DataTransferJob.EnqueueRecordExport rejects non-record profiles', async ()
         Profile: 'terminology',
         SpecSnapshot: sampleExportSnapshot('base.Country'),
       }),
-    /unsupported data transfer profile/
+    /unsupported data transfer profile/,
   );
   await expectAsyncError(
     () =>
@@ -234,23 +239,15 @@ test('DataTransferJob.EnqueueRecordExport rejects non-record profiles', async ()
         Profile: 'initdata',
         SpecSnapshot: sampleExportSnapshot('base.Country'),
       }),
-    /unsupported data transfer profile/
+    /unsupported data transfer profile/,
   );
 });
 
-test('DataTransferJob.EnqueueRecordImport rolls back row when EnqueueJob fails', async () => {
+test('DataTransferJob.EnqueueRecordImport rolls back when EnqueueJob fails', async () => {
   resetRequestContext();
   const enqueueJob = (Job as any).EnqueueJob.bind(Job);
-  const deleteById = (DataTransferJob as any).DeleteById.bind(DataTransferJob);
-  let createdId = '';
-  const create = (DataTransferJob as any).Create.bind(DataTransferJob);
   (Job as any).EnqueueJob = async () => {
     throw new Error('enqueue boom');
-  };
-  (DataTransferJob as any).Create = async (values: Partial<DataTransferJob>) => {
-    const row = await create(values);
-    createdId = row.Id;
-    return row;
   };
   try {
     await expectAsyncError(
@@ -260,29 +257,25 @@ test('DataTransferJob.EnqueueRecordImport rolls back row when EnqueueJob fails',
           SourceRef: 'doc-enqueue-fail',
           SpecSnapshot: sampleSnapshot('doc-enqueue-fail'),
         }),
-      /enqueue boom/
+      /enqueue boom/,
     );
-    await expectAsyncError(() => DataTransferJob.Browse(createdId, ['Id'] as any), /not found/i);
+    const leftover = await DataTransferJob.Search(['SourceRef', '=', 'doc-enqueue-fail'] as any, {
+      fields: ['Id'] as any,
+      limit: 1,
+    });
+    expect(leftover?.length || 0).toBe(0);
   } finally {
     (Job as any).EnqueueJob = enqueueJob;
-    (DataTransferJob as any).Create = create;
-    (DataTransferJob as any).DeleteById = deleteById;
   }
 });
 
-test('DataTransferJob.EnqueueRecordExport rolls back row when EnqueueJob fails', async () => {
+test('DataTransferJob.EnqueueRecordExport rolls back job when ledger Create fails', async () => {
   resetRequestContext();
-  const enqueueJob = (Job as any).EnqueueJob.bind(Job);
-  const deleteById = (DataTransferJob as any).DeleteById.bind(DataTransferJob);
-  let createdId = '';
   const create = (DataTransferJob as any).Create.bind(DataTransferJob);
-  (Job as any).EnqueueJob = async () => {
-    throw new Error('enqueue boom');
-  };
+  let jobId = '';
   (DataTransferJob as any).Create = async (values: Partial<DataTransferJob>) => {
-    const row = await create(values);
-    createdId = row.Id;
-    return row;
+    jobId = relationId((values as any).JobId);
+    throw new Error('create boom');
   };
   try {
     await expectAsyncError(
@@ -292,39 +285,12 @@ test('DataTransferJob.EnqueueRecordExport rolls back row when EnqueueJob fails',
           SourceRef: 'export:base.Country',
           SpecSnapshot: sampleExportSnapshot('base.Country'),
         }),
-      /enqueue boom/
+      /create boom/,
     );
-    await expectAsyncError(() => DataTransferJob.Browse(createdId, ['Id'] as any), /not found/i);
+    expect(jobId).toBeTruthy();
+    await expectAsyncError(() => Job.GetJob(jobId, ['Id'] as any), /not found/i);
   } finally {
-    (Job as any).EnqueueJob = enqueueJob;
     (DataTransferJob as any).Create = create;
-    (DataTransferJob as any).DeleteById = deleteById;
-  }
-});
-
-test('DataTransferJob.EnqueueRecordExport throws when rollback DeleteById fails', async () => {
-  resetRequestContext();
-  const enqueueJob = (Job as any).EnqueueJob.bind(Job);
-  const deleteById = (DataTransferJob as any).DeleteById.bind(DataTransferJob);
-  (Job as any).EnqueueJob = async () => {
-    throw new Error('enqueue boom');
-  };
-  (DataTransferJob as any).DeleteById = async () => {
-    throw new Error('delete boom');
-  };
-  try {
-    await expectAsyncError(
-      () =>
-        DataTransferJob.EnqueueRecordExport({
-          TargetModel: 'base.Country',
-          SourceRef: 'export:base.Country',
-          SpecSnapshot: sampleExportSnapshot('base.Country'),
-        }),
-      /enqueue boom/
-    );
-  } finally {
-    (Job as any).EnqueueJob = enqueueJob;
-    (DataTransferJob as any).DeleteById = deleteById;
   }
 });
 
@@ -340,48 +306,6 @@ test('DataTransferJob.EnqueueRecordExport omits blank companyId', async () => {
   expect((row as any).CompanyId == null).toBe(true);
 });
 
-test('DataTransferJob.EnqueueRecordExport keeps row when UpdateById fails after enqueue', async () => {
-  resetRequestContext();
-  const updateById = (DataTransferJob as any).UpdateById.bind(DataTransferJob);
-  let createdId = '';
-  let taskJobId = '';
-  const create = (DataTransferJob as any).Create.bind(DataTransferJob);
-  const enqueueJob = (Job as any).EnqueueJob.bind(Job);
-  (DataTransferJob as any).Create = async (values: Partial<DataTransferJob>) => {
-    const row = await create(values);
-    createdId = row.Id;
-    return row;
-  };
-  (Job as any).EnqueueJob = async (...args: any[]) => {
-    const job = await enqueueJob(...args);
-    taskJobId = job.Id;
-    return job;
-  };
-  (DataTransferJob as any).UpdateById = async () => {
-    throw new Error('update boom');
-  };
-  try {
-    await expectAsyncError(
-      () =>
-        DataTransferJob.EnqueueRecordExport({
-          TargetModel: 'base.Country',
-          SourceRef: 'export:base.Country',
-          SpecSnapshot: sampleExportSnapshot('base.Country'),
-        }),
-      /update boom/
-    );
-    const row = await DataTransferJob.Browse(createdId, ['TaskJobId'] as any);
-    expect(row).toBeTruthy();
-    expect((row as any).TaskJobId).toBeFalsy();
-    const taskJob = await Job.GetJob(taskJobId, ['FullMethod'] as any);
-    expect((taskJob as any).FullMethod).toBe(DATA_TRANSFER_JOB_EXECUTE_EXPORT_FULL_METHOD);
-  } finally {
-    (DataTransferJob as any).UpdateById = updateById;
-    (DataTransferJob as any).Create = create;
-    (Job as any).EnqueueJob = enqueueJob;
-  }
-});
-
 test('DataTransferJob.EnqueueRecordImport validation paths', async () => {
   resetRequestContext();
   const jsCtx = ensureRequestContext();
@@ -394,7 +318,7 @@ test('DataTransferJob.EnqueueRecordImport validation paths', async () => {
         SourceRef: 'doc',
         SpecSnapshot: sampleSnapshot('doc'),
       }),
-    /authenticated user/
+    /authenticated user/,
   );
   jsCtx.identity.userId = previousUserId;
 
@@ -405,7 +329,7 @@ test('DataTransferJob.EnqueueRecordImport validation paths', async () => {
         SourceRef: 'doc',
         SpecSnapshot: sampleSnapshot('doc'),
       } as any),
-    /TargetModel and SourceRef/
+    /TargetModel and SourceRef/,
   );
 
   await expectAsyncError(
@@ -415,7 +339,7 @@ test('DataTransferJob.EnqueueRecordImport validation paths', async () => {
         SourceRef: '',
         SpecSnapshot: sampleSnapshot('doc'),
       } as any),
-    /TargetModel and SourceRef/
+    /TargetModel and SourceRef/,
   );
 
   await expectAsyncError(
@@ -425,7 +349,7 @@ test('DataTransferJob.EnqueueRecordImport validation paths', async () => {
         SourceRef: 'doc',
         SpecSnapshot: null as any,
       }),
-    /SpecSnapshot/
+    /SpecSnapshot/,
   );
 
   await expectAsyncError(
@@ -436,7 +360,7 @@ test('DataTransferJob.EnqueueRecordImport validation paths', async () => {
         Profile: 'nope',
         SpecSnapshot: sampleSnapshot('doc'),
       }),
-    /unsupported data transfer profile/
+    /unsupported data transfer profile/,
   );
 
   await expectAsyncError(
@@ -447,7 +371,7 @@ test('DataTransferJob.EnqueueRecordImport validation paths', async () => {
         Policy: 'nope',
         SpecSnapshot: sampleSnapshot('doc'),
       }),
-    /unsupported data transfer policy/
+    /unsupported data transfer policy/,
   );
 
   const defaults = await DataTransferJob.EnqueueRecordImport({
@@ -462,18 +386,67 @@ test('DataTransferJob.EnqueueRecordImport validation paths', async () => {
   expect((row as any).Policy).toBe('atomic');
 });
 
-test('DataTransferJob field defaults apply on minimal Create', async () => {
+test('DataTransferJob interactive Create is rejected', async () => {
   resetRequestContext();
-  const row = await DataTransferJob.Create({
+  await expectAsyncError(
+    () =>
+      DataTransferJob.Create({
+        TargetModel: 'base.Country',
+        SourceRef: 'doc-interactive-create',
+        SpecSnapshotJson: sampleSnapshot('doc-interactive-create'),
+      } as Partial<DataTransferJob>),
+    /created by enqueue|TRANSFER_WRITE_FORBIDDEN/i,
+  );
+});
+
+test('DataTransferJob interactive Update cannot forge JobId or Report', async () => {
+  resetRequestContext();
+  const enqueued = await DataTransferJob.EnqueueRecordImport({
+    TargetModel: 'base.Country',
+    SourceRef: 'doc-forged-ledger',
+    SpecSnapshot: sampleSnapshot('doc-forged-ledger'),
+  });
+  await expectAsyncError(
+    () => DataTransferJob.UpdateById(enqueued.DataTransferJobId, { JobId: 'forged-job' } as any),
+    /ledger fields|TRANSFER_WRITE_FORBIDDEN/i,
+  );
+  await expectAsyncError(
+    () => DataTransferJob.UpdateById(enqueued.DataTransferJobId, { ReportJson: { forged: true } } as any),
+    /ledger fields|TRANSFER_WRITE_FORBIDDEN/i,
+  );
+});
+
+test('JobExecution interactive writes are rejected', async () => {
+  resetRequestContext();
+  await expectAsyncError(() => JobExecution.Create({ JobId: 'job-x', Status: 'queued' } as any), /task worker|EXECUTION_WRITE_FORBIDDEN/i);
+});
+
+test('DataTransferJob field defaults apply on enqueue', async () => {
+  resetRequestContext();
+  const enqueued = await DataTransferJob.EnqueueRecordImport({
     TargetModel: 'base.Country',
     SourceRef: 'doc-field-defaults',
-    SpecSnapshotJson: sampleSnapshot('doc-field-defaults'),
-  } as Partial<DataTransferJob>);
-  const loaded = await DataTransferJob.Browse(row.Id, ['Profile', 'Policy', 'DryRun', 'Direction'] as any);
+    SpecSnapshot: sampleSnapshot('doc-field-defaults'),
+  });
+  const loaded = await DataTransferJob.Browse(enqueued.DataTransferJobId, ['Profile', 'Policy', 'DryRun', 'Direction'] as any);
   expect((loaded as any).Profile).toBe('record');
   expect((loaded as any).Policy).toBe('atomic');
   expect((loaded as any).DryRun).toBe(false);
   expect((loaded as any).Direction).toBe('import');
+});
+
+test('queued transfer and linked job cannot be deleted', async () => {
+  resetRequestContext();
+  const enqueued = await DataTransferJob.EnqueueRecordImport({
+    TargetModel: 'base.Country',
+    SourceRef: 'doc-delete-guard',
+    SpecSnapshot: sampleSnapshot('doc-delete-guard'),
+  });
+  await expectAsyncError(
+    () => DataTransferJob.DeleteById(enqueued.DataTransferJobId),
+    /queued or dispatching|TRANSFER_WRITE_FORBIDDEN/i,
+  );
+  await expectAsyncError(() => Job.DeleteById(enqueued.JobId), /data transfer ledger|JOB_WRITE_FORBIDDEN/i);
 });
 
 test('getQueueStatus joins DataTransferJob with Job.Status', async () => {
@@ -485,7 +458,7 @@ test('getQueueStatus joins DataTransferJob with Job.Status', async () => {
   });
   const status = await getQueueStatus(enqueued.DataTransferJobId);
   expect(status.queueStatus).toBe('queued');
-  expect(status.taskJobId).toBe(enqueued.TaskJobId);
+  expect(status.jobId).toBe(enqueued.JobId);
 });
 
 test('getQueueStatus error paths', async () => {
@@ -501,18 +474,24 @@ test('getQueueStatus error paths', async () => {
     (DataTransferJob as any).Browse = browse;
   }
 
-  const row = await DataTransferJob.Create({
-    Profile: 'record',
-    Policy: 'atomic',
-    DryRun: false,
-    TargetModel: 'base.Country',
-    SourceRef: 'doc-unlinked',
-    SpecSnapshotJson: sampleSnapshot('doc-unlinked'),
-    Direction: 'import',
-    ProgressDone: 0,
-    ProgressTotal: 0,
-  } as Partial<DataTransferJob>);
-  await expectAsyncError(() => getQueueStatus(row.Id), /missing task job link/);
+  (DataTransferJob as any).Browse = async () =>
+    ({
+      Id: 'import-purged',
+      JobId: null,
+      ProgressDone: 1,
+      ProgressTotal: 1,
+      ReportJson: { stats: { ok: 1 } },
+      ReportRef: 'art-purged',
+    }) as any;
+  try {
+    const status = await getQueueStatus('import-purged');
+    expect(status.jobId).toBe('');
+    expect(status.queueStatus).toBe('');
+    expect(status.progressDone).toBe(1);
+    expect(status.reportRef).toBe('art-purged');
+  } finally {
+    (DataTransferJob as any).Browse = browse;
+  }
 });
 
 test('getQueueStatus joins empty progress and report fallbacks', async () => {
@@ -522,7 +501,7 @@ test('getQueueStatus joins empty progress and report fallbacks', async () => {
   (DataTransferJob as any).Browse = async () =>
     ({
       Id: 'import-fallback',
-      TaskJobId: 'task-fallback',
+      JobId: 'task-fallback',
       ProgressDone: null,
       ProgressTotal: undefined,
       ReportJson: null,
@@ -563,7 +542,7 @@ test('executeImport writes report via import bridge', async () => {
       SpecSnapshot: sampleSnapshot('doc-ref-3'),
     });
 
-    const report = (await DataTransferJob.ExecuteImport(enqueued.DataTransferJobId)) as Record<string, any>;
+    const report = (await DataTransferJob.ExecuteImport(enqueued.JobId)) as Record<string, any>;
     expect(report?.stats?.ok).toBe(2);
 
     const row = await DataTransferJob.Browse(enqueued.DataTransferJobId, [
@@ -609,7 +588,7 @@ test('executeExport writes report via export bridge', async () => {
       SpecSnapshot: sampleExportSnapshot('base.Country'),
     });
 
-    const report = (await DataTransferJob.ExecuteExport(enqueued.DataTransferJobId)) as Record<string, any>;
+    const report = (await DataTransferJob.ExecuteExport(enqueued.JobId)) as Record<string, any>;
     expect(report?.stats?.ok).toBe(2);
 
     const row = await DataTransferJob.Browse(enqueued.DataTransferJobId, [
@@ -638,119 +617,85 @@ test('executeImport and FinalizeReport error paths', async () => {
   const root: any = (globalThis as any).$choysum;
   const previousImport = root.import;
   try {
-    await expectAsyncError(() => executeImport(''), /dataTransferJobId is required/);
-    await expectAsyncError(() => executeImport('   '), /dataTransferJobId is required/);
-    await expectAsyncError(() => executeImport(null as any), /dataTransferJobId is required/);
-    await expectAsyncError(() => executeExport(''), /dataTransferJobId is required/);
-    await expectAsyncError(() => executeExport('   '), /dataTransferJobId is required/);
-    await expectAsyncError(() => executeExport(undefined as any), /dataTransferJobId is required/);
+    await expectAsyncError(() => executeImport(''), /jobId is required/);
+    await expectAsyncError(() => executeImport('   '), /jobId is required/);
+    await expectAsyncError(() => executeImport(null as any), /jobId is required/);
+    await expectAsyncError(() => executeExport(''), /jobId is required/);
+    await expectAsyncError(() => executeExport('   '), /jobId is required/);
+    await expectAsyncError(() => executeExport(undefined as any), /jobId is required/);
+    await expectAsyncError(() => executeImport('missing-job-id'), /not found/);
     await expectAsyncError(() => DataTransferJob.FinalizeReport({ DataTransferJobId: '', Report: {} }), /DataTransferJobId is required/);
 
-    const exportDirection = await DataTransferJob.Create({
-      Profile: 'record',
-      Policy: 'atomic',
-      DryRun: false,
+    const exportDirection = await DataTransferJob.EnqueueRecordExport({
       TargetModel: 'base.Country',
-      SourceRef: 'doc-export-direction',
-      SpecSnapshotJson: sampleSnapshot('doc-export-direction'),
-      Direction: 'export',
-    } as Partial<DataTransferJob>);
-    await expectAsyncError(
-      () => executeImport(exportDirection.Id),
-      /ExecuteImport requires Direction=import/
-    );
+      SourceRef: 'export:doc-export-direction',
+      SpecSnapshot: sampleExportSnapshot('base.Country'),
+    });
+    await expectAsyncError(() => executeImport(exportDirection.JobId), /ExecuteImport requires Direction=import/);
     delete root.export;
-    await expectAsyncError(
-      () => executeExport(exportDirection.Id),
-      /export bridge is not available/
-    );
+    await expectAsyncError(() => executeExport(exportDirection.JobId), /export bridge is not available/);
 
-    const importDirection = await DataTransferJob.Create({
-      Profile: 'record',
-      Policy: 'atomic',
-      DryRun: false,
+    const importDirection = await DataTransferJob.EnqueueRecordImport({
       TargetModel: 'base.Country',
       SourceRef: 'doc-import-direction',
-      SpecSnapshotJson: sampleSnapshot('doc-import-direction'),
-      Direction: 'import',
-    } as Partial<DataTransferJob>);
-    await expectAsyncError(
-      () => executeExport(importDirection.Id),
-      /ExecuteExport requires Direction=export/
-    );
+      SpecSnapshot: sampleSnapshot('doc-import-direction'),
+    });
+    await expectAsyncError(() => executeExport(importDirection.JobId), /ExecuteExport requires Direction=export/);
 
-    const missingDirection = await DataTransferJob.Create({
-      Profile: 'record',
-      Policy: 'atomic',
-      DryRun: false,
+    const missingDirection = await DataTransferJob.EnqueueRecordImport({
       TargetModel: 'base.Country',
       SourceRef: 'doc-missing-direction',
-      SpecSnapshotJson: sampleSnapshot('doc-missing-direction'),
-      Direction: 'import',
-    } as Partial<DataTransferJob>);
-    const browse = (DataTransferJob as any).Browse.bind(DataTransferJob);
-    (DataTransferJob as any).Browse = async (_id: string, fields?: any) => {
-      const row = await browse(_id, fields);
-      if (!row) return row;
-      return { ...(row as any), Direction: '' };
+      SpecSnapshot: sampleSnapshot('doc-missing-direction'),
+    });
+    const search = (DataTransferJob as any).Search.bind(DataTransferJob);
+    (DataTransferJob as any).Search = async (...args: any[]) => {
+      const rows = await search(...args);
+      return (rows || []).map((row: any) => ({ ...row, Direction: '' }));
     };
     root.import = {
       run: async () => ({ stats: { total: 0, ok: 0, error: 0, skip: 0 } }),
     };
     try {
-      const report = (await executeImport(missingDirection.Id)) as Record<string, any>;
+      const report = (await executeImport(missingDirection.JobId)) as Record<string, any>;
       expect(report?.stats?.total).toBe(0);
     } finally {
-      (DataTransferJob as any).Browse = browse;
+      (DataTransferJob as any).Search = search;
     }
 
-    const missingExportDirection = await DataTransferJob.Create({
-      Profile: 'record',
-      Policy: 'atomic',
-      DryRun: false,
+    const missingExportDirection = await DataTransferJob.EnqueueRecordExport({
       TargetModel: 'base.Country',
-      SourceRef: 'doc-missing-export-direction',
-      SpecSnapshotJson: sampleExportSnapshot('base.Country'),
-      Direction: 'export',
-    } as Partial<DataTransferJob>);
-    (DataTransferJob as any).Browse = async (_id: string, fields?: any) => {
-      const row = await browse(_id, fields);
-      if (!row) return row;
-      return { ...(row as any), Direction: '' };
+      SourceRef: 'export:doc-missing-export-direction',
+      SpecSnapshot: sampleExportSnapshot('base.Country'),
+    });
+    (DataTransferJob as any).Search = async (...args: any[]) => {
+      const rows = await search(...args);
+      return (rows || []).map((row: any) => ({ ...row, Direction: '' }));
     };
     root.export = {
       run: async () => ({ stats: { total: 0, ok: 0, error: 0, skip: 0 } }),
     };
     try {
-      const exportReport = (await executeExport(missingExportDirection.Id)) as Record<string, any>;
+      const exportReport = (await executeExport(missingExportDirection.JobId)) as Record<string, any>;
       expect(exportReport?.stats?.total).toBe(0);
     } finally {
-      (DataTransferJob as any).Browse = browse;
+      (DataTransferJob as any).Search = search;
     }
 
-    const withoutSnapshot = await DataTransferJob.Create({
-      Profile: 'record',
-      Policy: 'atomic',
-      DryRun: false,
+    const withoutSnapshot = await DataTransferJob.EnqueueRecordImport({
       TargetModel: 'base.Country',
       SourceRef: 'doc-no-snapshot',
-      SpecSnapshotJson: { ok: true },
-      Direction: 'import',
-    } as Partial<DataTransferJob>);
-    await (DataTransferJob as any).UpdateById(withoutSnapshot.Id, { SpecSnapshotJson: 0 } as any);
-    await expectAsyncError(() => executeImport(withoutSnapshot.Id), /missing spec snapshot/);
+      SpecSnapshot: sampleSnapshot('doc-no-snapshot'),
+    });
+    await (DataTransferJob as any).UpdateById(withoutSnapshot.DataTransferJobId, { SpecSnapshotJson: 0 } as any);
+    await expectAsyncError(() => executeImport(withoutSnapshot.JobId), /missing spec snapshot/);
 
-    const withoutExportSnapshot = await DataTransferJob.Create({
-      Profile: 'record',
-      Policy: 'atomic',
-      DryRun: false,
+    const withoutExportSnapshot = await DataTransferJob.EnqueueRecordExport({
       TargetModel: 'base.Country',
-      SourceRef: 'doc-no-export-snapshot',
-      SpecSnapshotJson: sampleExportSnapshot('base.Country'),
-      Direction: 'export',
-    } as Partial<DataTransferJob>);
-    await (DataTransferJob as any).UpdateById(withoutExportSnapshot.Id, { SpecSnapshotJson: 0 } as any);
-    await expectAsyncError(() => executeExport(withoutExportSnapshot.Id), /missing spec snapshot/);
+      SourceRef: 'export:doc-no-export-snapshot',
+      SpecSnapshot: sampleExportSnapshot('base.Country'),
+    });
+    await (DataTransferJob as any).UpdateById(withoutExportSnapshot.DataTransferJobId, { SpecSnapshotJson: 0 } as any);
+    await expectAsyncError(() => executeExport(withoutExportSnapshot.JobId), /missing spec snapshot/);
 
     delete root.import;
     const enqueued = await DataTransferJob.EnqueueRecordImport({
@@ -758,7 +703,7 @@ test('executeImport and FinalizeReport error paths', async () => {
       SourceRef: 'doc-no-bridge',
       SpecSnapshot: sampleSnapshot('doc-no-bridge'),
     });
-    await expectAsyncError(() => executeImport(enqueued.DataTransferJobId), /import bridge is not available/);
+    await expectAsyncError(() => executeImport(enqueued.JobId), /import bridge is not available/);
 
     root.import = {
       run: async () => null,
@@ -768,7 +713,7 @@ test('executeImport and FinalizeReport error paths', async () => {
       SourceRef: 'doc-null-report',
       SpecSnapshot: sampleSnapshot('doc-null-report'),
     });
-    const empty = await executeImport(nullReportJob.DataTransferJobId);
+    const empty = await executeImport(nullReportJob.JobId);
     expect(empty).toEqual({});
 
     await DataTransferJob.FinalizeReport({
@@ -793,17 +738,17 @@ test('executeImport and FinalizeReport error paths', async () => {
       SourceRef: 'export:base.Country',
       SpecSnapshot: sampleExportSnapshot('base.Country'),
     });
-    await expectAsyncError(() => executeExport(exportJob.DataTransferJobId), /export bridge is not available/);
+    await expectAsyncError(() => executeExport(exportJob.JobId), /export bridge is not available/);
 
     root.export = {
       run: async () => null,
     };
     const nullExportJob = await DataTransferJob.EnqueueRecordExport({
       TargetModel: 'base.Country',
-      SourceRef: 'export:base.Country',
+      SourceRef: 'export:null-report',
       SpecSnapshot: sampleExportSnapshot('base.Country'),
     });
-    const emptyExport = await executeExport(nullExportJob.DataTransferJobId);
+    const emptyExport = await executeExport(nullExportJob.JobId);
     expect(emptyExport).toEqual({});
 
     root.export = {
@@ -811,10 +756,10 @@ test('executeImport and FinalizeReport error paths', async () => {
     };
     const undefinedExportJob = await DataTransferJob.EnqueueRecordExport({
       TargetModel: 'base.Country',
-      SourceRef: 'export:base.Country',
+      SourceRef: 'export:undefined-report',
       SpecSnapshot: sampleExportSnapshot('base.Country'),
     });
-    const undefinedExport = await executeExport(undefinedExportJob.DataTransferJobId);
+    const undefinedExport = await executeExport(undefinedExportJob.JobId);
     expect(undefinedExport).toEqual({});
   } finally {
     if (previousImport === undefined) {
