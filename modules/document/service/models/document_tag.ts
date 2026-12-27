@@ -106,12 +106,12 @@ export async function assertTagCompanyKeepsDocuments(tagId: string, nextCompanyI
   const tags = await Tag.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'CompanyId'], limit: 1 });
   const currentCompanyId = String(tags[0]?.CompanyId || '').trim();
   if (!currentCompanyId) return;
-  const deleted = await Document.Search(
+  const snapshots = await Document.Search(
     { And: [['CompanyId', '=', currentCompanyId]] },
-    { fields: ['Id', 'CompanyId', 'TagSnapshot'], onlyDeleted: true },
+    { fields: ['Id', 'CompanyId', 'TagSnapshot'], withDeleted: true },
   );
   if (
-    deleted.some(
+    snapshots.some(
       document =>
         snapshotContainsTag(document.TagSnapshot, id) && String(document.CompanyId || '').trim() !== companyId,
     )

@@ -592,6 +592,58 @@ test('Restore retries file and tags when TagSnapshot is still set', async () => 
   });
 });
 
+test('Restore retry keeps a newer tag set and does not rebind a cleared file', async () => {
+  await withLibraryScope(async companyId => {
+    await withDocumentOwnerAuth(async () => {
+      const first = await Tag.Create({ Name: uid('tag-retry-file') } as any, ['Id'] as any);
+      const second = await Tag.Create({ Name: uid('tag-retry-file-other') } as any, ['Id'] as any);
+      const created = await Document.Create(
+        { Name: uid('doc-retry-file'), Tags: [{ Id: (first as any).Id }] } as any,
+        ['Id'] as any,
+      );
+      const id = String((created as any).Id);
+      const contentId = await createLibraryFileContent(companyId);
+      await bindDocumentFile(id, contentId);
+      expect(await Document.DeleteById(id)).toBe(1);
+      expect(await Document.RestoreById(id)).toBe(1);
+      const liveBinding = await AttachmentBinding.Search(
+        {
+          And: [
+            ['OwnerModel', '=', 'document.Document'],
+            ['OwnerRecordId', '=', id],
+            ['FieldName', '=', 'File'],
+            ['Status', '=', 'active'],
+          ],
+        },
+        { fields: ['Id'], limit: 1 },
+      );
+      await Document.AttachmentUnbind({
+        AttachmentBindingId: String(liveBinding[0]?.Id || ''),
+        MutationId: newLibraryMutationId(),
+        Reason: 'clear',
+      });
+      await Document.UpdateById(id, {
+        Tags: [{ Id: (second as any).Id }],
+        TagSnapshot: JSON.stringify([String((first as any).Id)]),
+        FileContentId: contentId,
+      } as any);
+      expect(await Document.RestoreById(id)).toBe(0);
+      const rebound = await AttachmentBinding.Search(
+        {
+          And: [
+            ['OwnerModel', '=', 'document.Document'],
+            ['OwnerRecordId', '=', id],
+            ['FieldName', '=', 'File'],
+            ['Status', '=', 'active'],
+          ],
+        },
+        { fields: ['Id'], limit: 1 },
+      );
+      expect(rebound).toEqual([]);
+    });
+  });
+});
+
 test('Restore skips a file whose content company no longer matches', async () => {
   await withLibraryScope(async companyId => {
     await withDocumentOwnerAuth(async () => {
@@ -663,6 +715,43 @@ test('tag company change is rejected while a deleted document still snapshots it
     const tag = await Tag.Create({ Name: uid('tag-snap-move') } as any, ['Id'] as any);
     const created = await Document.Create({ Name: uid('doc-snap-move'), Tags: [{ Id: (tag as any).Id }] } as any, ['Id'] as any);
     expect(await Document.DeleteById(String((created as any).Id))).toBe(1);
+    await withContext(
+      { activeCompanyId: companyId, enabledCompanyIds: [companyId, otherId] } as any,
+      async () => {
+        let tagMessage = '';
+        try {
+          await Tag.UpdateById(String((tag as any).Id), { CompanyId: otherId } as any);
+        } catch (err) {
+          tagMessage = String((err as Error)?.message || err);
+        }
+        expect(tagMessage.includes('same company')).toBe(true);
+      },
+    );
+  });
+});
+
+test('tag company change is rejected while a live document still snapshots it', async () => {
+  await withLibraryScope(async companyId => {
+    const Company = dial('base.Company') as any;
+    const current = await Company.Search({ And: [['Id', '=', companyId]] }, { fields: ['Id', 'CurrencyId', 'Timezone'], limit: 1 });
+    const extras = await Company.Search({ And: [['Id', '!=', companyId], ['IsActive', '=', true]] }, { fields: ['Id'], limit: 1 });
+    let otherId = String(extras[0]?.Id || '').trim();
+    if (!otherId) {
+      const createdCompany = await Company.Create(
+        {
+          Name: uid('lib-co-live-snap'),
+          Code: uid('L').slice(0, 8).toUpperCase(),
+          Timezone: String(current[0]?.Timezone || 'UTC'),
+          CurrencyId: current[0]?.CurrencyId,
+          IsActive: true,
+        } as any,
+        ['Id'] as any,
+      );
+      otherId = String((createdCompany as any)?.Id || '').trim();
+    }
+    const tag = await Tag.Create({ Name: uid('tag-live-snap') } as any, ['Id'] as any);
+    const created = await Document.Create({ Name: uid('doc-live-snap') } as any, ['Id'] as any);
+    await Document.UpdateById(String((created as any).Id), { TagSnapshot: JSON.stringify([String((tag as any).Id)]) } as any);
     await withContext(
       { activeCompanyId: companyId, enabledCompanyIds: [companyId, otherId] } as any,
       async () => {

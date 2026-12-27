@@ -376,13 +376,13 @@ async function rebindRestoredRows(rows: RestoreTarget[]): Promise<void> {
     );
     if (!live[0]) continue;
     if (String(live[0].TagSnapshot || '') !== String(row.TagSnapshot || '')) continue;
-    await rebindFile(documentId, String(row.FileContentId || '').trim());
     const snapshot = String(row.TagSnapshot || '').trim();
     const liveTagIds = await loadTagIds(documentId);
     if (liveTagIds.length && !sameIdSet(liveTagIds, parseTagSnapshot(snapshot))) {
       await Document.UpdateById(documentId, { TagSnapshot: '' } as any, undefined, { withDeleted: true });
       continue;
     }
+    await rebindFile(documentId, String(row.FileContentId || '').trim());
     await rebindTags(documentId, snapshot, String(live[0].CompanyId || '').trim());
   }
 }

@@ -207,7 +207,10 @@ async function assertFolderCompanyKeepsTree(
     );
   }
   if (!parentId) return;
-  const parents = await Folder.Search({ And: [['Id', '=', parentId]] }, { fields: ['Id', 'CompanyId'], limit: 1 });
+  const parents = await Folder.Search(
+    { And: [['Id', '=', parentId]] },
+    { fields: ['Id', 'CompanyId'], limit: 1, withDeleted: true },
+  );
   if (String(parents[0]?.CompanyId || '').trim() !== nextCompanyId) {
     throw throwDocumentError(
       DocumentErrCode.INVALID_ARGUMENT,
