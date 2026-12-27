@@ -1,11 +1,18 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { withContext } from '@/core/service/api/context';
+import { getCurrentReq, withContext } from '@/core/service/api/context';
+import { normalizeRefId } from '@/core/service/utils/normalization';
 import { ChoysumError } from '@/core/service/error';
 import AttachmentObject from '../models/attachment_content';
+import AttachmentBinding from '../models/attachment_binding';
+import AttachmentMutationLedger from '../models/attachment_mutation_ledger';
 import UploadSession from '../models/attachment_upload_session';
 import StoredContent from '../models/stored_content';
+import {
+  assertTrustedDocumentWrite,
+  isTrustedDocumentWrite,
+  withTrustedDocumentWrite} from '../models/_trusted_write';
 import {
   assertOwnerReadAuthorization,
   assertOwnerWriteAuthorization,
@@ -730,5 +737,343 @@ test('inlined owner auth coverage: probe and expr scope denials', async () => {
         }
       }
     );
+  });
+});
+
+test('inlined trusted-write coverage: rejects interactive CRUD and allows workflow wrappers', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const req = getCurrentReq() as Record<string, unknown>;
+    const previousDepth = req.__documentTrustInternalWriteDepth;
+    delete req.__documentTrustInternalWriteDepth;
+    try {
+      expect(isTrustedDocumentWrite()).toBe(false);
+      try {
+        assertTrustedDocumentWrite();
+        throw new Error('expected trusted-write rejection');
+      } catch (err) {
+        expect((err as ChoysumError).code).toBe('WRITE_FORBIDDEN');
+      }
+      try {
+        await StoredContent.Create({ Provider: 'db', CompanyId: TEST_COMPANY_ID } as any, ['Id'] as any);
+        throw new Error('expected stored content create rejection');
+      } catch (err) {
+        expect((err as ChoysumError).code).toBe('WRITE_FORBIDDEN');
+      }
+    } finally {
+      req.__documentTrustInternalWriteDepth = previousDepth ?? 1;
+    }
+
+    const storedId = await createStoredContent(TEST_COMPANY_ID);
+    await StoredContent.CreateMany([{ Provider: 'db', CompanyId: TEST_COMPANY_ID, BlobData: 'many' }] as any, ['Id'] as any);
+    await StoredContent.Update(['Id', '=', storedId] as any, { BlobData: 'y' } as any, ['Id'] as any);
+    await StoredContent.UpdateById(storedId, { BlobData: 'z' } as any, ['Id'] as any);
+    const storedMany = await StoredContent.Search(['Id', '=', storedId] as any, { limit: 1, fields: ['Id', 'DisplayName'] } as any);
+    expect(storedMany.length).toBe(1);
+
+    const content = await AttachmentObject.Create(
+      {
+        StoredContentId: storedId,
+        SizeBytes: 1,
+        MimeType: 'text/plain',
+        ChecksumSha256: EMPTY_SHA256,
+        CompanyId: TEST_COMPANY_ID} as any,
+      ['Id'] as any
+    );
+    const contentId = String((content as any).Id);
+    await AttachmentObject.CreateMany(
+      [
+        {
+          StoredContentId: storedId,
+          SizeBytes: 1,
+          MimeType: 'text/plain',
+          ChecksumSha256: EMPTY_SHA256,
+          CompanyId: TEST_COMPANY_ID},
+      ] as any,
+      ['Id'] as any
+    );
+    await AttachmentObject.Update(['Id', '=', contentId] as any, { MimeType: 'text/plain' } as any, ['Id'] as any);
+    await AttachmentObject.UpdateById(contentId, { SizeBytes: 1 } as any, ['Id'] as any);
+    await AttachmentObject.Delete(['Id', '=', contentId] as any);
+
+    const extraContent = await AttachmentObject.Search(['StoredContentId', '=', storedId] as any, { limit: 10 } as any);
+    for (const row of extraContent) {
+      await AttachmentObject.DeleteById(String((row as any).Id));
+    }
+
+    const ledger = await AttachmentMutationLedger.Create(
+      {
+        Action: 'bind',
+        MutationId: uid('ledger_cov'),
+        Status: 'succeeded',
+        CompanyId: TEST_COMPANY_ID} as any,
+      ['Id'] as any
+    );
+    const ledgerId = String((ledger as any).Id);
+    await AttachmentMutationLedger.CreateMany(
+      [
+        {
+          Action: 'unbind',
+          MutationId: uid('ledger_cov_many'),
+          Status: 'succeeded',
+          CompanyId: TEST_COMPANY_ID},
+      ] as any,
+      ['Id'] as any
+    );
+    await AttachmentMutationLedger.Update(['Id', '=', ledgerId] as any, { Status: 'succeeded' } as any, ['Id'] as any);
+    await AttachmentMutationLedger.UpdateById(ledgerId, { ErrorCode: '' } as any, ['Id'] as any);
+    const ledgerRows = await AttachmentMutationLedger.Search(['Id', '=', ledgerId] as any, {
+      limit: 1,
+      fields: ['Id', 'DisplayName'] as any} as any);
+    expect(String((ledgerRows[0] as any)?.DisplayName || '')).toBeTruthy();
+    await AttachmentMutationLedger.Delete(['Id', '=', ledgerId] as any);
+    const leftoverLedgers = await AttachmentMutationLedger.Search(['CompanyId', '=', TEST_COMPANY_ID] as any, { limit: 20 } as any);
+    for (const row of leftoverLedgers) {
+      await AttachmentMutationLedger.DeleteById(String((row as any).Id));
+    }
+
+    const session = await UploadSession.Create(
+      {
+        OwnerModel: 'auth.User',
+        OwnerRecordId: TEST_USER_ID,
+        FieldName: 'Avatar',
+        Operation: 'update',
+        IssuerUserId: TEST_USER_ID,
+        BusinessRequestId: uid('session_cov'),
+        MaxUploadBytes: 1024,
+        RequiredChecksumAlgorithm: 'sha256',
+        Status: 'prepared',
+        CompanyId: TEST_COMPANY_ID,
+        ExpiresAt: new Date(Date.now() + 60_000)} as any,
+      ['Id'] as any
+    );
+    const sessionId = String((session as any).Id);
+    await UploadSession.CreateMany(
+      [
+        {
+          OwnerModel: 'auth.User',
+          OwnerRecordId: TEST_USER_ID,
+          FieldName: 'Banner',
+          Operation: 'update',
+          IssuerUserId: TEST_USER_ID,
+          BusinessRequestId: uid('session_cov_many'),
+          MaxUploadBytes: 1024,
+          RequiredChecksumAlgorithm: 'sha256',
+          Status: 'prepared',
+          CompanyId: TEST_COMPANY_ID,
+          ExpiresAt: new Date(Date.now() + 60_000)},
+      ] as any,
+      ['Id'] as any
+    );
+    await UploadSession.Update(['Id', '=', sessionId] as any, { Status: 'prepared' } as any, ['Id'] as any);
+    await UploadSession.Delete(['Id', '=', sessionId] as any);
+    const leftoverSessions = await UploadSession.Search(['CompanyId', '=', TEST_COMPANY_ID] as any, { limit: 20 } as any);
+    for (const row of leftoverSessions) {
+      await UploadSession.DeleteById(String((row as any).Id));
+    }
+
+    const bindingContentId = await (async () => {
+      const stored = await createStoredContent(TEST_COMPANY_ID);
+      const created = await AttachmentObject.Create(
+        {
+          StoredContentId: stored,
+          SizeBytes: 1,
+          MimeType: 'text/plain',
+          ChecksumSha256: EMPTY_SHA256,
+          CompanyId: TEST_COMPANY_ID} as any,
+        ['Id'] as any
+      );
+      return String((created as any).Id);
+    })();
+    const binding = await AttachmentBinding.Create(
+      {
+        OwnerModel: 'auth.User',
+        OwnerRecordId: TEST_USER_ID,
+        FieldName: 'Avatar',
+        AttachmentContentId: bindingContentId,
+        Status: 'active',
+        CompanyId: TEST_COMPANY_ID} as any,
+      ['Id'] as any
+    );
+    const bindingId = String((binding as any).Id);
+    await AttachmentBinding.CreateMany(
+      [
+        {
+          OwnerModel: 'auth.User',
+          OwnerRecordId: TEST_USER_ID,
+          FieldName: 'Banner',
+          AttachmentContentId: bindingContentId,
+          Status: 'unbound',
+          CompanyId: TEST_COMPANY_ID},
+      ] as any,
+      ['Id'] as any
+    );
+    await AttachmentBinding.Update(['Id', '=', bindingId] as any, { Status: 'active' } as any, ['Id'] as any);
+    await AttachmentBinding.DeleteById(bindingId);
+    const leftoverBindings = await AttachmentBinding.Search(['AttachmentContentId', '=', bindingContentId] as any, { limit: 10 } as any);
+    for (const row of leftoverBindings) {
+      await AttachmentBinding.Delete(['Id', '=', String((row as any).Id)] as any);
+    }
+    await AttachmentObject.DeleteById(bindingContentId);
+    await StoredContent.Delete(['CompanyId', '=', TEST_COMPANY_ID] as any);
+    const leftoverStored = await StoredContent.Search(['CompanyId', '=', TEST_COMPANY_ID] as any, { limit: 20 } as any);
+    for (const row of leftoverStored) {
+      await StoredContent.DeleteById(String((row as any).Id));
+    }
+    const disposableStoredId = await createStoredContent(TEST_COMPANY_ID);
+    await StoredContent.DeleteById(disposableStoredId);
+  });
+});
+
+test('inlined trusted-write coverage: unbound depth tracks writes without a request bag', async () => {
+  resetRequestContext();
+  const root: any = (globalThis as any).$choysum;
+  const previousReq = root.request.context.req;
+  delete root.request.context.req;
+  try {
+    expect(isTrustedDocumentWrite()).toBe(false);
+    await withTrustedDocumentWrite(async () => {
+      expect(isTrustedDocumentWrite()).toBe(true);
+    });
+    expect(isTrustedDocumentWrite()).toBe(false);
+  } finally {
+    root.request.context.req = previousReq;
+  }
+});
+
+test('inlined GC coverage: expire sessions, reuse content, and sweep orphan stored payloads', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const expiredPrepared = await AttachmentObject.PrepareUpload({
+      OwnerModel: 'auth.User',
+      OwnerRecordId: TEST_USER_ID,
+      FieldName: 'Avatar',
+      Operation: 'update',
+      BusinessRequestId: uid('biz_gc_expire')});
+    await UploadSession.UpdateById(
+      expiredPrepared.UploadId,
+      { ExpiresAt: new Date(Date.now() - 60_000), Status: 'prepared' } as any,
+      ['Id'] as any
+    );
+
+    const first = await prepareUploadedSession(uid('owner_gc_reuse'), 'Avatar');
+    const finalized = await AttachmentObject.FinalizeUpload({
+      UploadId: first.UploadId,
+      BusinessRequestId: first.BusinessRequestId});
+    const contentRows = await AttachmentObject.Search(['Id', '=', finalized.AttachmentContentId] as any, {
+      limit: 1,
+      fields: ['Id', 'StoredContentId', 'MimeType', 'SizeBytes', 'ChecksumSha256'] as any} as any);
+    const storedContentId = normalizeRefId((contentRows[0] as any)?.StoredContentId) ?? '';
+    expect(storedContentId).toBeTruthy();
+
+    const secondBiz = uid('biz_gc_reuse_second');
+    const second = await AttachmentObject.PrepareUpload({
+      OwnerModel: 'auth.User',
+      OwnerRecordId: uid('owner_gc_reuse_second'),
+      FieldName: 'Avatar',
+      Operation: 'update',
+      BusinessRequestId: secondBiz,
+      ProposedContentType: 'text/plain',
+      ProposedSizeBytes: 1});
+    await UploadSession.UpdateById(
+      second.UploadId,
+      {
+        Status: 'uploaded',
+        UploadedSizeBytes: 1,
+        UploadedChecksumSha256: EMPTY_SHA256,
+        UploadedContentType: 'text/plain',
+        UploadedPayloadRef: { kind: 'stored_content', storedContentId }} as any,
+      ['Id'] as any
+    );
+    const reused = await AttachmentObject.FinalizeUpload({
+      UploadId: second.UploadId,
+      BusinessRequestId: secondBiz});
+    expect(reused.AttachmentContentId).toBe(finalized.AttachmentContentId);
+
+    const orphanA = await createStoredContent(TEST_COMPANY_ID);
+    const orphanB = await createStoredContent(TEST_COMPANY_ID);
+    expect(orphanA && orphanB).toBeTruthy();
+
+    const envRoot: any = globalThis as any;
+    const envKey = '__choysumBackendEnv';
+    const prevEnv = envRoot[envKey] && typeof envRoot[envKey] === 'object' ? { ...envRoot[envKey] } : {};
+    envRoot[envKey] = { ...prevEnv, CHOYSUM_DOCUMENT_GC_BATCH_SIZE: 1 };
+
+    const root: any = (globalThis as any).$choysum ?? {};
+
+    const originalSessionSearch = UploadSession.Search.bind(UploadSession);
+    const originalStoredSearch = StoredContent.Search.bind(StoredContent);
+    let sessionSearchCalls = 0;
+    (UploadSession as any).Search = async (condition: unknown, options?: unknown) => {
+      sessionSearchCalls += 1;
+      if (sessionSearchCalls === 1) return [{}];
+      return originalSessionSearch(condition as any, options as any);
+    };
+
+    const previousStorage = root.document;
+    const hasStorage = Object.prototype.hasOwnProperty.call(root, 'document');
+    let deleteMode: 'not_found' | 'boom' | 'ok' = 'not_found';
+    root.document = {
+      ...(previousStorage && typeof previousStorage === 'object' ? previousStorage : {}),
+      deleteStoredContent: async () => {
+        if (deleteMode === 'not_found') {
+          const err: any = new Error('stored content not found');
+          err.status = 404;
+          throw err;
+        }
+        if (deleteMode === 'boom') throw new Error('stored content delete failed');
+      }};
+
+    try {
+      const future = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+      const expired = await UploadSession.garbageCollectExpired(future);
+      expect(expired.expiredCount).toBeGreaterThanOrEqual(0);
+
+      deleteMode = 'not_found';
+      const gcNotFound = await AttachmentObject.RunGarbageCollection(future);
+      expect(Number((gcNotFound as any)?.storedContents?.deletedCount || 0)).toBeGreaterThanOrEqual(1);
+
+      const orphanC = await createStoredContent(TEST_COMPANY_ID);
+      expect(orphanC).toBeTruthy();
+      deleteMode = 'boom';
+      const gcBoom = await AttachmentObject.RunGarbageCollection(future);
+      expect(Number((gcBoom as any)?.storedContents?.skippedCount || 0)).toBeGreaterThanOrEqual(1);
+
+      (StoredContent as any).Search = async () => [{}];
+      try {
+        await AttachmentObject.RunGarbageCollection(future);
+        throw new Error('expected missing stored content id abort');
+      } catch (err) {
+        expect(String((err as Error).message || err)).toMatch(/missing a valid Id/);
+      }
+    } finally {
+      (UploadSession as any).Search = originalSessionSearch;
+      (StoredContent as any).Search = originalStoredSearch;
+      if (Object.keys(prevEnv).length) envRoot[envKey] = prevEnv;
+      else delete envRoot[envKey];
+      if (hasStorage) root.document = previousStorage;
+      else delete root.document;
+    }
+  });
+});
+
+test('inlined unbind coverage: non-not-found binding load errors propagate', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const originalSearch = AttachmentBinding.Search.bind(AttachmentBinding);
+    (AttachmentBinding as any).Search = async () => {
+      throw Object.assign(new Error('binding search failed'), { code: 'INTERNAL' });
+    };
+    try {
+      await AttachmentBinding.Unbind({
+        AttachmentBindingId: 'bnd-missing',
+        MutationId: uid('mutation_unbind_search_fail'),
+        Reason: 'other'});
+      throw new Error('expected unbind search failure');
+    } catch (err) {
+      expect(String((err as Error).message || err)).toMatch(/binding search failed/);
+    } finally {
+      (AttachmentBinding as any).Search = originalSearch;
+    }
   });
 });

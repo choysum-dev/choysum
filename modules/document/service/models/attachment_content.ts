@@ -31,7 +31,7 @@ import {
   ATTACHMENT_UPLOAD_SESSION_LOAD_FIELDS,
   mustLoadOne,
 } from './_query_loaders';
-import { garbageCollectUnboundObjects } from './_attachment_gc';
+import { garbageCollectOrphanStoredContents, garbageCollectUnboundObjects } from './_attachment_gc';
 import { isMimeTypeAllowed } from '@/core/service/utils/mime';
 import type { QueryCondition, SearchOptions } from '@/core/service/api/query';
 import { DEFAULT_UPLOAD_SESSION_TTL_SECONDS, DEFAULT_MAX_UPLOAD_BYTES, EMPTY_SHA256, assertPrepareUploadReq, assertAuthorizeUploadPutReq, assertCommitUploadPutReq, assertUploadSessionPrincipal, assertFinalizeIdentity, assertPrepareReplayConsistency } from './_upload';
@@ -609,12 +609,14 @@ async function runGarbageCollection(nowISO?: string): Promise<Record<string, unk
   const uploadSession = await AttachmentUploadSessionModel.garbageCollectExpired(nowAt);
   const mutationLedger = await AttachmentMutationLedgerModel.garbageCollectRetention(nowAt);
   const objects = await garbageCollectUnboundObjects(AttachmentContent, nowAt);
+  const storedContents = await garbageCollectOrphanStoredContents(nowAt);
 
   return {
     now: nowAt,
     uploadSession,
     mutationLedger,
     objects,
+    storedContents,
   };
 }
 
@@ -700,6 +702,10 @@ async function finalizeUploadInternal(uploadId: string): Promise<FinalizeUploadR
     { limit: 1, fields: ATTACHMENT_CONTENT_LOAD_FIELDS }
   );
   const reusableContent = (existingContentRows[0] as AttachmentContent | undefined) ?? null;
+  if (reusableContent) {
+    const StoredContentModel = getStoredContentModel();
+    await StoredContentModel.mustLoadByID(storedContentId);
+  }
 
   const created =
     reusableContent ??

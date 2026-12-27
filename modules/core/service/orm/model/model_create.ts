@@ -197,6 +197,11 @@ export const __rewriteCreateInputForAttachmentsForTest = rewriteCreateInputForAt
 export const __isCreateAttachmentWritePipelineEnabledForTest = isAttachmentWritePipelineEnabled;
 
 /**
+ * Test seam for bind-response AttachmentBindingId validation during create.
+ */
+export const __requireCreateAttachmentBindingIdForTest = requireAttachmentBindingId;
+
+/**
  * CreateOperations owns model create flows, including defaults, relations, attachments, and compute propagation.
  */
 export class CreateOperations {

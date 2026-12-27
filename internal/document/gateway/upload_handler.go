@@ -150,6 +150,9 @@ func commitUploadPut(ctx context.Context, uploadID string, receipt payloadPutRec
 		return fmt.Errorf("commit upload response missing result payload")
 	}
 
-	_ = normalizeOptionalText(result["AttachmentUploadSessionStatus"])
+	status := normalizeOptionalText(result["AttachmentUploadSessionStatus"])
+	if status != "uploaded" {
+		return fmt.Errorf("commit upload response status = %q, want uploaded", status)
+	}
 	return nil
 }

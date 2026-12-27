@@ -5,6 +5,7 @@ import { withContext } from '@/core/service/api/context';
 import { ChoysumError } from '@/core/service/error';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import AttachmentObject from '../models/attachment_content';
+import AttachmentBinding from '../models/attachment_binding';
 import UploadSession from '../models/attachment_upload_session';
 import StoredContent from '../models/stored_content';
 import {
@@ -1067,14 +1068,20 @@ test('document.attachment_object: RunGarbageCollection deletes unbound s3 stored
         documentKey});
       expect(objectId).toBeTruthy();
 
+      const beforeGc = await AttachmentObject.Search(['Id', '=', objectId] as any, {
+        limit: 1,
+        fields: ['Id', 'StoredContentId'] as any} as any);
+      const storedContentId = normalizeRefId((beforeGc[0] as any)?.StoredContentId) ?? '';
+      expect(storedContentId).toBeTruthy();
+
       const gcResult = await AttachmentObject.RunGarbageCollection(futureNowISO());
       expect(Number((gcResult as any)?.objects?.deletedCount || 0)).toBeGreaterThanOrEqual(1);
 
       const remaining = await AttachmentObject.Search(['Id', '=', objectId] as any, { limit: 1 } as any);
       expect(remaining.length).toBe(0);
 
-      expect(deleteCalls).toHaveLength(1);
-      expect(String(deleteCalls[0]?.storedContentId || '')).toBeTruthy();
+      expect(deleteCalls.length).toBeGreaterThanOrEqual(1);
+      expect(deleteCalls.every(call => call.storedContentId === storedContentId)).toBe(true);
     });
   } finally {
     if (hasStorage) {
@@ -1084,6 +1091,44 @@ test('document.attachment_object: RunGarbageCollection deletes unbound s3 stored
     }
     (globalThis as any).$choysum = root;
   }
+});
+
+test('document.attachment_object: RunGarbageCollection deletes unbound bindings before content rows', async () => {
+  resetRequestContext();
+  const companyId = uid('cmp_gc_unbound');
+  const userId = uid('usr_gc_unbound');
+
+  await withScope(companyId, userId, async () => {
+    const objectId = await createActiveAttachmentObjectRecord({
+      companyId,
+      backend: 'db',
+      sizeBytes: 4,
+      mimeType: 'text/plain',
+      checksumSha256: EMPTY_SHA256,
+      dbPayload: 'gone'});
+    const binding = await AttachmentBinding.Create(
+      {
+        OwnerModel: 'auth.User',
+        OwnerRecordId: userId,
+        FieldName: 'Avatar',
+        AttachmentContentId: objectId,
+        DownloadDisposition: 'attachment',
+        Status: 'unbound',
+        UnboundAt: new Date(),
+        CompanyId: companyId} as any,
+      ['Id'] as any
+    );
+    const bindingId = String((binding as any)?.Id || '');
+    expect(bindingId).toBeTruthy();
+
+    const gcResult = await AttachmentObject.RunGarbageCollection(futureNowISO());
+    expect(Number((gcResult as any)?.objects?.deletedCount || 0)).toBeGreaterThanOrEqual(1);
+
+    const remainingContent = await AttachmentObject.Search(['Id', '=', objectId] as any, { limit: 1 } as any);
+    expect(remainingContent.length).toBe(0);
+    const remainingBinding = await AttachmentBinding.Search(['Id', '=', bindingId] as any, { limit: 1 } as any);
+    expect(remainingBinding.length).toBe(0);
+  });
 });
 
 test('document owner auth fixtures: restore env and suite-owned RR grant', async () => {

@@ -295,6 +295,11 @@ export const __clearAttachmentBindingForTest = clearAttachmentBinding;
 export const __isUpdateAttachmentWritePipelineEnabledForTest = isAttachmentWritePipelineEnabled;
 
 /**
+ * Test seam for bind-response AttachmentBindingId validation during update.
+ */
+export const __requireUpdateAttachmentBindingIdForTest = requireAttachmentBindingId;
+
+/**
  * UpdateOperations owns model update flows, including attachments, relation writes, and compute propagation.
  */
 export class UpdateOperations {

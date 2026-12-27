@@ -227,20 +227,25 @@ export function buildDescriptor(binding: AttachmentBinding, attachmentContent: A
 // Response parsers
 // ---------------------------------------------------------------------------
 
+function readCompatText(record: Record<string, unknown>, pascalKey: string, camelKey: string): string | undefined {
+  return normalizeOptionalString(record[pascalKey]) ?? normalizeOptionalString(record[camelKey]);
+}
+
 export function parseBindResp(value: unknown): BindResp | null {
   const record = asRecord(value);
   if (!record) return null;
 
-  const attachmentBindingId = normalizeOptionalString(record.AttachmentBindingId);
-  const status = normalizeOptionalString(record.Status);
-  const descriptorRaw = asRecord(record.Descriptor);
+  const attachmentBindingId = readCompatText(record, 'AttachmentBindingId', 'attachmentBindingId');
+  const status = readCompatText(record, 'Status', 'status');
+  const descriptorRaw = asRecord(record.Descriptor) ?? asRecord(record.descriptor);
   if (!attachmentBindingId || status !== 'active' || !descriptorRaw) return null;
 
-  const descriptorId = normalizeOptionalString(descriptorRaw.Id);
-  const fileName = normalizeOptionalString(descriptorRaw.FileName);
-  const mimeType = normalizeOptionalString(descriptorRaw.MimeType);
-  const checksumSha256 = normalizeOptionalString(descriptorRaw.ChecksumSha256) ?? '';
-  const sizeBytes = normalizeOptionalNonNegativeInt(descriptorRaw.SizeBytes);
+  const descriptorId = readCompatText(descriptorRaw, 'Id', 'id');
+  const fileName = readCompatText(descriptorRaw, 'FileName', 'fileName');
+  const mimeType = readCompatText(descriptorRaw, 'MimeType', 'mimeType');
+  const checksumSha256 = readCompatText(descriptorRaw, 'ChecksumSha256', 'checksumSha256') ?? '';
+  const sizeBytes =
+    normalizeOptionalNonNegativeInt(descriptorRaw.SizeBytes) ?? normalizeOptionalNonNegativeInt(descriptorRaw.sizeBytes);
   if (!descriptorId || !fileName || !mimeType || sizeBytes === undefined) return null;
 
   return {
@@ -252,8 +257,8 @@ export function parseBindResp(value: unknown): BindResp | null {
       MimeType: mimeType,
       SizeBytes: sizeBytes,
       ChecksumSha256: checksumSha256,
-      DownloadUrl: normalizeOptionalString(descriptorRaw.DownloadUrl),
-      DownloadUrlExpiresAt: normalizeOptionalString(descriptorRaw.DownloadUrlExpiresAt),
+      DownloadUrl: readCompatText(descriptorRaw, 'DownloadUrl', 'downloadUrl'),
+      DownloadUrlExpiresAt: readCompatText(descriptorRaw, 'DownloadUrlExpiresAt', 'downloadUrlExpiresAt'),
     },
   };
 }
@@ -262,9 +267,9 @@ export function parseUnbindResp(value: unknown): UnbindResp | null {
   const record = asRecord(value);
   if (!record) return null;
 
-  const attachmentBindingId = normalizeOptionalString(record.AttachmentBindingId);
-  const status = normalizeOptionalString(record.Status);
-  const gcEligibleAfter = normalizeOptionalString(record.GcEligibleAfter);
+  const attachmentBindingId = readCompatText(record, 'AttachmentBindingId', 'attachmentBindingId');
+  const status = readCompatText(record, 'Status', 'status');
+  const gcEligibleAfter = readCompatText(record, 'GcEligibleAfter', 'gcEligibleAfter');
   if (!attachmentBindingId || status !== 'unbound') return null;
 
   return {

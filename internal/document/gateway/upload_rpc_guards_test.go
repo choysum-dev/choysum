@@ -53,6 +53,26 @@ func TestCommitUploadPut_MissingResultPayload(t *testing.T) {
 	}
 }
 
+func TestCommitUploadPut_UnexpectedStatus(t *testing.T) {
+	t.Parallel()
+
+	docFixture := newGatewayDocumentAttachmentFixture()
+	docFixture.commitResult = map[string]any{
+		"AttachmentUploadSessionStatus": "finalized",
+	}
+	dialer := newGatewayDocumentDialer(t, docFixture)
+	ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
+
+	err := commitUploadPut(ctx, "up-bad-status", payloadPutReceipt{
+		payloadID:      "p1",
+		sizeBytes:      1,
+		checksumSHA256: "aa",
+	})
+	if err == nil || !strings.Contains(err.Error(), "want uploaded") {
+		t.Fatalf("error = %v, want unexpected commit status", err)
+	}
+}
+
 func TestUploadHandler_AuthorizeRPCError(t *testing.T) {
 	t.Parallel()
 

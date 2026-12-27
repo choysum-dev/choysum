@@ -1559,6 +1559,141 @@ test('document.attachment_binding: Unbind rejects failed and invalid succeeded m
   });
 });
 
+test('document.attachment_binding: Bind rejects content marked deleted by previous GC cleanup state', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_bind_cleanup_deleted');
+    const attachmentObjectId = await createActiveObject(ownerRecordId, 'AttachmentField');
+    await AttachmentObject.UpdateById(
+      attachmentObjectId,
+      { MetadataJson: { cleanup: { state: 'deleted' } } } as any,
+      ['Id'] as any
+    );
+
+    try {
+      await AttachmentBinding.Bind({
+        AttachmentContentId: attachmentObjectId,
+        OwnerModel: 'auth.User',
+        OwnerRecordId: ownerRecordId,
+        FieldName: 'AttachmentField',
+        MutationId: uid('mutation_bind_cleanup_deleted')});
+      throw new Error('expected bind to reject cleanup-deleted content');
+    } catch (err) {
+      expect(err instanceof ChoysumError).toBe(true);
+      expect((err as ChoysumError).code).toBe('NOT_FOUND');
+    }
+  });
+});
+
+test('document.attachment_binding: Bind and Unbind replay legacy camelCase ledger snapshots', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_legacy_replay');
+    const fieldName = 'AttachmentField';
+    const attachmentObjectId = await createActiveObject(ownerRecordId, fieldName);
+    const bindMutationId = uid('mutation_legacy_bind');
+    const unbindMutationId = uid('mutation_legacy_unbind');
+
+    const bound = await AttachmentBinding.Bind({
+      AttachmentContentId: attachmentObjectId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: bindMutationId});
+
+    await AttachmentMutationLedger.Update(
+      {
+        And: [
+          ['Action', '=', 'bind'],
+          ['MutationId', '=', bindMutationId],
+          ['CompanyId', '=', TEST_COMPANY_ID],
+        ]} as any,
+      {
+        ResponseJson: {
+          attachmentBindingId: bound.AttachmentBindingId,
+          status: 'active',
+          descriptor: {
+            id: bound.Descriptor.Id,
+            fileName: bound.Descriptor.FileName,
+            mimeType: bound.Descriptor.MimeType,
+            sizeBytes: bound.Descriptor.SizeBytes,
+            checksumSha256: bound.Descriptor.ChecksumSha256,
+            downloadUrl: bound.Descriptor.DownloadUrl,
+          },
+        },
+      } as any,
+      ['Id'] as any
+    );
+
+    const bindReplay = await AttachmentBinding.Bind({
+      AttachmentContentId: attachmentObjectId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: bindMutationId});
+    expect(bindReplay.AttachmentBindingId).toBe(bound.AttachmentBindingId);
+
+    const unbound = await AttachmentBinding.Unbind({
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: unbindMutationId,
+      Reason: 'other'});
+    await AttachmentMutationLedger.Update(
+      {
+        And: [
+          ['Action', '=', 'unbind'],
+          ['MutationId', '=', unbindMutationId],
+          ['CompanyId', '=', TEST_COMPANY_ID],
+        ]} as any,
+      {
+        ResponseJson: {
+          attachmentBindingId: unbound.AttachmentBindingId,
+          status: 'unbound',
+          gcEligibleAfter: unbound.GcEligibleAfter,
+        },
+      } as any,
+      ['Id'] as any
+    );
+
+    const unbindReplay = await AttachmentBinding.Unbind({
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: unbindMutationId,
+      Reason: 'other'});
+    expect(unbindReplay.AttachmentBindingId).toBe(bound.AttachmentBindingId);
+    expect(unbindReplay.Status).toBe('unbound');
+  });
+});
+
+test('document.attachment_binding: Unbind replay succeeds after GC removes the binding row', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_unbind_after_gc');
+    const fieldName = 'AttachmentField';
+    const attachmentObjectId = await createActiveObject(ownerRecordId, fieldName);
+    const bound = await AttachmentBinding.Bind({
+      AttachmentContentId: attachmentObjectId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_before_gc')});
+    const mutationId = uid('mutation_unbind_before_gc');
+    const unbound = await AttachmentBinding.Unbind({
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: mutationId,
+      Reason: 'other'});
+
+    await AttachmentObject.RunGarbageCollection(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString());
+    const remaining = await AttachmentBinding.Search(['Id', '=', bound.AttachmentBindingId] as any, { limit: 1 } as any);
+    expect(remaining.length).toBe(0);
+
+    const replay = await AttachmentBinding.Unbind({
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: mutationId,
+      Reason: 'other'});
+    expect(replay.AttachmentBindingId).toBe(unbound.AttachmentBindingId);
+    expect(replay.Status).toBe('unbound');
+  });
+});
+
 test('document owner auth fixtures: restore env and suite-owned RR/FR fixtures (binding suite)', async () => {
   await restoreDocumentOwnerAuthFixtures();
 });

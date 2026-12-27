@@ -139,28 +139,15 @@ export async function garbageCollectUnboundObjects(
       try {
         const storedContentId = normalizeRefId((candidate as { StoredContentId?: unknown })?.StoredContentId);
         if (!storedContentId) throw new Error('attachment content missing storedContentId');
+        const companyId = normalizeOptionalString((candidate as { CompanyId?: unknown })?.CompanyId);
 
-        const documentBridge = resolveChoysum()?.document;
-        const deleteStoredContent =
-          typeof documentBridge?.deleteStoredContent === 'function' ? documentBridge.deleteStoredContent.bind(documentBridge) : undefined;
-        if (!deleteStoredContent) throw new Error('document.deleteStoredContent bridge is unavailable');
-        try {
-          await deleteStoredContent({ storedContentId });
-        } catch (err: unknown) {
-          const errBag = err as { message?: unknown; code?: unknown; status?: unknown } | null | undefined;
-          const errMsg = String(errBag?.message || err).toLowerCase();
-          const isNotFound =
-            errMsg.includes('not found') || errMsg.includes('nosuchkey') || errBag?.code === 'NoSuchKey' || errBag?.status === 404;
-          if (!isNotFound) throw err;
-        }
-
+        const unboundConditions: UntypedQueryCondition[] = [
+          ['AttachmentContentId', '=', contentId],
+          ['Status', '=', 'unbound'],
+        ];
+        if (companyId) unboundConditions.push(['CompanyId', '=', companyId]);
         const unboundBindings = await AttachmentBinding.Search(
-          {
-            And: [
-              ['AttachmentContentId', '=', contentId],
-              ['Status', '=', 'unbound'],
-            ],
-          },
+          { And: unboundConditions } as any,
           { fields: ['Id'] as const }
         );
         for (const binding of unboundBindings) {
@@ -169,6 +156,14 @@ export async function garbageCollectUnboundObjects(
         }
 
         await modelOps.DeleteById(contentId);
+
+        const remainingContent = await modelOps.Search(
+          { And: [['StoredContentId', '=', storedContentId]] },
+          { limit: 1, fields: ['Id'] as const }
+        );
+        if (!remainingContent.length) {
+          await deleteStoredContentPayload(storedContentId);
+        }
         deletedCount += 1;
       } catch (error) {
         const message = String((error as { message?: unknown })?.message || error || 'attachment cleanup failed');
@@ -207,4 +202,85 @@ export async function garbageCollectUnboundObjects(
   }
 
   return { scannedCount, deletedCount, retriedCount, failedCount, skippedCount };
+}
+
+async function deleteStoredContentPayload(storedContentId: string): Promise<void> {
+  const documentBridge = resolveChoysum()?.document;
+  const deleteStoredContent =
+    typeof documentBridge?.deleteStoredContent === 'function' ? documentBridge.deleteStoredContent.bind(documentBridge) : undefined;
+  if (!deleteStoredContent) throw new Error('document.deleteStoredContent bridge is unavailable');
+  try {
+    await deleteStoredContent({ storedContentId });
+  } catch (err: unknown) {
+    const errBag = err as { message?: unknown; code?: unknown; status?: unknown } | null | undefined;
+    const errMsg = String(errBag?.message || err).toLowerCase();
+    const isNotFound =
+      errMsg.includes('not found') || errMsg.includes('nosuchkey') || errBag?.code === 'NoSuchKey' || errBag?.status === 404;
+    if (!isNotFound) throw err;
+  }
+}
+
+/** Deletes stored payloads that no content row references after the unbound-content grace window. */
+export async function garbageCollectOrphanStoredContents(
+  nowISO?: string
+): Promise<{ scannedCount: number; deletedCount: number; skippedCount: number }> {
+  const now = parseISODate(nowISO);
+  const batch = resolveGcBatchSize();
+  const unboundGraceSeconds = getBackendEnvPositiveInt(
+    ['CHOYSUM_DOCUMENT_ATTACHMENT_UNBOUND_OBJECT_GRACE_SECONDS', 'CHOYSUM_DOCUMENT_UNBOUND_OBJECT_GRACE_SECONDS'],
+    DEFAULT_UNBOUND_OBJECT_GRACE_SECONDS
+  );
+  const graceCutoff = new Date(now.getTime() - unboundGraceSeconds * 1000);
+  const StoredContent = (await import('./stored_content')).default;
+  const AttachmentContent = (await import('./attachment_content')).default;
+
+  let scannedCount = 0;
+  let deletedCount = 0;
+  let skippedCount = 0;
+  let lastId: string | null = null;
+
+  for (;;) {
+    const baseConditions: UntypedQueryCondition[] = [['UpdatedAt', '<', graceCutoff]];
+    if (lastId) {
+      baseConditions.push(['Id', '>', lastId]);
+    }
+    const candidates = await StoredContent.Search(
+      { And: baseConditions } as any,
+      { limit: batch, orderBy: { field: 'Id', order: 'asc' }, fields: ['Id'] as const } as any
+    );
+    if (!candidates.length) break;
+
+    for (const candidate of candidates) {
+      scannedCount += 1;
+      const storedContentId = normalizeOptionalString((candidate as { Id?: unknown })?.Id);
+      if (!storedContentId) {
+        skippedCount += 1;
+        continue;
+      }
+      const remainingContent = await AttachmentContent.Search(
+        { And: [['StoredContentId', '=', storedContentId]] } as any,
+        { limit: 1, fields: ['Id'] as const } as any
+      );
+      if (remainingContent.length) {
+        skippedCount += 1;
+        continue;
+      }
+      try {
+        await deleteStoredContentPayload(storedContentId);
+        deletedCount += 1;
+      } catch {
+        skippedCount += 1;
+      }
+    }
+
+    const lastCandidate = candidates[candidates.length - 1];
+    const nextLastId = normalizeOptionalString((lastCandidate as { Id?: unknown })?.Id);
+    if (!nextLastId) {
+      throw new Error('Stored content garbage collection aborted: candidate is missing a valid Id');
+    }
+    lastId = nextLastId;
+    if (candidates.length < batch) break;
+  }
+
+  return { scannedCount, deletedCount, skippedCount };
 }

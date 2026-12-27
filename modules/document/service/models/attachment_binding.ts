@@ -18,10 +18,10 @@ import {
 import { _lt } from '../i18n';
 import type Company from '@/base/service/models/company';
 import AttachmentContent from './attachment_content';
-import { normalizeOptionalString, normalizeRefId } from '@/core/service/utils/normalization';
+import { asRecord, normalizeOptionalString, normalizeRefId } from '@/core/service/utils/normalization';
 import { createTranslate } from '@/core/service/i18n';
 import { toDate } from '@/core/service/utils/datetime';
-import { GrpcCode, DocumentErrCode, throwDocumentError } from '../error';
+import { ChoysumError, GrpcCode, DocumentErrCode, throwDocumentError } from '../error';
 import type AttachmentMutationLedger from './attachment_mutation_ledger';
 import type StoredContent from './stored_content';
 import { requireText, requireUserId, requireCompanyId, principalFromRuntime } from './_document_bridge';
@@ -288,7 +288,7 @@ async function mustLoadActiveAttachmentContent(attachmentContentId: string, comp
   );
 
   const record = rows[0] as AttachmentContent | undefined;
-  if (!record) {
+  if (!record || isCleanupDeletedContent(record)) {
     throwDocumentError(
       DocumentErrCode.NOT_FOUND,
       _t('Active attachment content not found in company scope', { scope: 'service/models/attachment_binding' }),
@@ -303,6 +303,12 @@ async function mustLoadActiveAttachmentContent(attachmentContentId: string, comp
   return record;
 }
 
+function isCleanupDeletedContent(record: AttachmentContent): boolean {
+  const metadata = asRecord((record as { MetadataJson?: unknown }).MetadataJson);
+  const cleanup = asRecord(metadata?.cleanup);
+  return normalizeOptionalString(cleanup?.state)?.toLowerCase() === 'deleted';
+}
+
 async function mustLoadActiveAttachmentContentById(attachmentContentId: string): Promise<AttachmentContent> {
   const AttachmentContentModel = getAttachmentContentModel();
   const rows = await AttachmentContentModel.Search(
@@ -315,7 +321,7 @@ async function mustLoadActiveAttachmentContentById(attachmentContentId: string):
   );
 
   const record = rows[0] as AttachmentContent | undefined;
-  if (!record) {
+  if (!record || isCleanupDeletedContent(record)) {
     throwDocumentError(
       DocumentErrCode.NOT_FOUND,
       _t('Active attachment content not found', { scope: 'service/models/attachment_binding' }),
@@ -667,26 +673,50 @@ async function bindAttachment(req: BindReq): Promise<BindResp> {
   return response;
 }
 
+function isDocumentNotFound(err: unknown): boolean {
+  return err instanceof ChoysumError && err.code === DocumentErrCode.NOT_FOUND;
+}
+
+async function tryLoadBinding(bindingId: string, companyId: string): Promise<AttachmentBinding | null> {
+  try {
+    return await mustLoadBinding(bindingId, companyId);
+  } catch (err) {
+    if (isDocumentNotFound(err)) return null;
+    throw err;
+  }
+}
+
 async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
   const normalized = assertUnbindReq(req);
   const companyId = requireCompanyId(AttachmentBinding.companyId, 'unbind');
   const userId = requireUserId(AttachmentBinding.userId);
 
-  const binding = await mustLoadBinding(normalized.attachmentBindingId, companyId);
-  await assertOwnerWriteAuthorization({
-    stage: 'unbind',
-    ownerModel: requireText(binding.OwnerModel, 'ownerModel'),
-    ownerRecordId: requireText(binding.OwnerRecordId, 'ownerRecordId'),
-    fieldName: requireText(binding.FieldName, 'fieldName'),
-    operation: 'update',
-    companyId,
-    companyIds: AttachmentBinding.companyIds,
-    userId,
-  });
+  const binding = await tryLoadBinding(normalized.attachmentBindingId, companyId);
+  if (binding) {
+    await assertOwnerWriteAuthorization({
+      stage: 'unbind',
+      ownerModel: requireText(binding.OwnerModel, 'ownerModel'),
+      ownerRecordId: requireText(binding.OwnerRecordId, 'ownerRecordId'),
+      fieldName: requireText(binding.FieldName, 'fieldName'),
+      operation: 'update',
+      companyId,
+      companyIds: AttachmentBinding.companyIds,
+      userId,
+    });
+  }
 
   const replay = await tryReplayUnbindMutation(normalized.mutationId, companyId);
   if (replay) {
     return replay;
+  }
+
+  if (!binding) {
+    throwDocumentError(
+      DocumentErrCode.NOT_FOUND,
+      _t('Attachment binding not found', { scope: 'service/models/attachment_binding' }),
+      GrpcCode.NotFound,
+      { attachmentBindingId: normalized.attachmentBindingId, companyId }
+    );
   }
 
   const unboundAt = binding.Status === 'unbound' ? (toDate(binding.UnboundAt) ?? new Date()) : new Date();
@@ -935,7 +965,7 @@ async function buildDescriptorForBinding(bindingId: string): Promise<AttachmentD
   return buildDescriptor(binding, attachmentContent);
 }
 
-/** Test seam for binding hard-delete cleanup when db.execute is unavailable. */
+/** Test seam for company-scoped binding hard-delete cleanup. */
 export async function documentHardDeleteBindingForTest(bindingId: string, companyId: string): Promise<void> {
   return hardDeleteBindingById(bindingId, companyId);
 }

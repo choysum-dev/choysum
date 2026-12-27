@@ -4,12 +4,14 @@
 import {
   __collectCreateAttachmentWriteActionsForTest,
   __isCreateAttachmentWritePipelineEnabledForTest,
+  __requireCreateAttachmentBindingIdForTest,
   __rewriteCreateInputForAttachmentsForTest,
 } from './model_create';
 import {
   __clearAttachmentBindingForTest,
   __collectUpdateAttachmentWriteActionsForTest,
   __isUpdateAttachmentWritePipelineEnabledForTest,
+  __requireUpdateAttachmentBindingIdForTest,
   __rewriteUpdateInputForAttachmentsForTest,
 } from './model_update';
 
@@ -186,5 +188,24 @@ test('update attachment pipeline rejects invalid downloadDisposition', () => {
     expect(false).toBe(true);
   } catch (err: any) {
     expect(String(err?.code ?? err?.message ?? err)).toMatch(/invalid_enum_value/);
+  }
+});
+
+test('create and update bind responses require PascalCase AttachmentBindingId', () => {
+  expect(__requireCreateAttachmentBindingIdForTest({ AttachmentBindingId: ' bind-create ' }, 'Avatar')).toBe('bind-create');
+  expect(__requireUpdateAttachmentBindingIdForTest({ AttachmentBindingId: 'bind-update' }, 'Icon')).toBe('bind-update');
+
+  try {
+    __requireCreateAttachmentBindingIdForTest({ attachmentBindingId: 'legacy' }, 'Avatar');
+    expect(false).toBe(true);
+  } catch (err: any) {
+    expect(String(err?.message || err)).toMatch(/missing AttachmentBindingId/);
+  }
+
+  try {
+    __requireUpdateAttachmentBindingIdForTest({}, 'Icon');
+    expect(false).toBe(true);
+  } catch (err: any) {
+    expect(String(err?.message || err)).toMatch(/missing AttachmentBindingId/);
   }
 });
