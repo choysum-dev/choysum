@@ -1120,6 +1120,28 @@ test('inlined GC coverage: orphan sweep keeps payloads for unexpired upload sess
   });
 });
 
+test('inlined GC coverage: unbind ledger scan aborts on missing ledger id', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const originalSearch = AttachmentMutationLedger.Search.bind(AttachmentMutationLedger);
+    (AttachmentMutationLedger as any).Search = async (condition: unknown, options?: { fields?: unknown }) => {
+      const fields = Array.isArray(options?.fields) ? options.fields : [];
+      if (fields.includes('RequestJson') && fields.includes('Id') && fields.length === 2) {
+        return [{}];
+      }
+      return originalSearch(condition as any, options as any);
+    };
+    try {
+      await AttachmentObject.RunGarbageCollection(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString());
+      throw new Error('expected missing unbind ledger id abort');
+    } catch (err) {
+      expect(String((err as Error).message || err)).toMatch(/missing a valid Id/);
+    } finally {
+      (AttachmentMutationLedger as any).Search = originalSearch;
+    }
+  });
+});
+
 test('inlined unbind coverage: non-not-found binding load errors propagate', async () => {
   resetRequestContext();
   await withDocumentScope(async () => {

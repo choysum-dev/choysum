@@ -1813,6 +1813,8 @@ test('document.attachment_binding: Unbind replay after GC rejects ledger rows wi
     );
     const ledgerId = String((ledgerRows[0] as any)?.Id || '').trim();
     expect(ledgerId).toBeTruthy();
+    await AttachmentObject.RunGarbageCollection(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString());
+
     await AttachmentMutationLedger.UpdateById(
       ledgerId,
       {
@@ -1822,8 +1824,6 @@ test('document.attachment_binding: Unbind replay after GC rejects ledger rows wi
           Reason: 'other'}} as any,
       ['Id'] as any
     );
-
-    await AttachmentObject.RunGarbageCollection(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString());
 
     try {
       await AttachmentBinding.Unbind({
@@ -1835,6 +1835,62 @@ test('document.attachment_binding: Unbind replay after GC rejects ledger rows wi
       expect(err instanceof ChoysumError).toBe(true);
       expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
     }
+  });
+});
+
+test('document.attachment_binding: GC backfills owner fields onto legacy unbind ledger rows', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_unbind_legacy_backfill');
+    const fieldName = 'AttachmentField';
+    const attachmentObjectId = await createActiveObject(ownerRecordId, fieldName);
+    const bound = await AttachmentBinding.Bind({
+      AttachmentContentId: attachmentObjectId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_legacy_backfill')});
+    const mutationId = uid('mutation_unbind_legacy_backfill');
+    const unbound = await AttachmentBinding.Unbind({
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: mutationId,
+      Reason: 'other'});
+
+    const ledgerRows = await AttachmentMutationLedger.Search(
+      { And: [['Action', '=', 'unbind'], ['MutationId', '=', mutationId]] } as any,
+      { limit: 1, fields: ['Id'] as any } as any
+    );
+    const ledgerId = String((ledgerRows[0] as any)?.Id || '').trim();
+    expect(ledgerId).toBeTruthy();
+    await AttachmentMutationLedger.UpdateById(
+      ledgerId,
+      {
+        RequestJson: {
+          attachmentBindingId: bound.AttachmentBindingId,
+          mutationId,
+          reason: 'other'}} as any,
+      ['Id'] as any
+    );
+
+    await AttachmentObject.RunGarbageCollection(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString());
+    const remaining = await AttachmentBinding.Search(['Id', '=', bound.AttachmentBindingId] as any, { limit: 1 } as any);
+    expect(remaining.length).toBe(0);
+
+    const repaired = await AttachmentMutationLedger.Search(
+      ['Id', '=', ledgerId] as any,
+      { limit: 1, fields: ['RequestJson'] as any } as any
+    );
+    const requestJson = (repaired[0] as any)?.RequestJson || {};
+    expect(requestJson.OwnerModel).toBe('auth.User');
+    expect(requestJson.OwnerRecordId).toBe(ownerRecordId);
+    expect(requestJson.FieldName).toBe(fieldName);
+
+    const replay = await AttachmentBinding.Unbind({
+      AttachmentBindingId: bound.AttachmentBindingId,
+      MutationId: mutationId,
+      Reason: 'other'});
+    expect(replay.AttachmentBindingId).toBe(unbound.AttachmentBindingId);
+    expect(replay.Status).toBe('unbound');
   });
 });
 

@@ -72,6 +72,7 @@ export async function garbageCollectUnboundObjects(
   const graceCutoff = new Date(now.getTime() - unboundGraceSeconds * 1000);
 
   const AttachmentBinding = (await import('./attachment_binding')).default;
+  const unbindLedgersByBindingId = await loadSucceededUnbindLedgersByBindingId(batch);
 
   let scannedCount = 0;
   let deletedCount = 0;
@@ -148,11 +149,13 @@ export async function garbageCollectUnboundObjects(
         if (companyId) unboundConditions.push(['CompanyId', '=', companyId]);
         const unboundBindings = await AttachmentBinding.Search(
           { And: unboundConditions } as any,
-          { fields: ['Id'] as const }
+          { fields: ['Id', 'OwnerModel', 'OwnerRecordId', 'FieldName'] as const }
         );
         for (const binding of unboundBindings) {
           const bindingId = normalizeOptionalString((binding as { Id?: unknown })?.Id);
-          if (bindingId) await AttachmentBinding.DeleteById(bindingId);
+          if (!bindingId) continue;
+          await backfillUnbindLedgerOwnerFields(bindingId, binding as Record<string, unknown>, unbindLedgersByBindingId);
+          await AttachmentBinding.DeleteById(bindingId);
         }
 
         await modelOps.DeleteById(contentId);
@@ -202,6 +205,93 @@ export async function garbageCollectUnboundObjects(
   }
 
   return { scannedCount, deletedCount, retriedCount, failedCount, skippedCount };
+}
+
+type UnbindLedgerRef = { id: string; requestJson: Record<string, unknown> };
+
+function readUnbindRequestBindingId(requestJson: Record<string, unknown>): string | undefined {
+  return normalizeOptionalString(requestJson.AttachmentBindingId ?? requestJson.attachmentBindingId);
+}
+
+function ledgerHasUnbindOwnerFields(requestJson: Record<string, unknown>): boolean {
+  return Boolean(
+    normalizeOptionalString(requestJson.OwnerModel ?? requestJson.ownerModel) &&
+      normalizeOptionalString(requestJson.OwnerRecordId ?? requestJson.ownerRecordId) &&
+      normalizeOptionalString(requestJson.FieldName ?? requestJson.fieldName)
+  );
+}
+
+/** Indexes succeeded unbind ledger rows by the binding id stored on the request snapshot. */
+async function loadSucceededUnbindLedgersByBindingId(batch: number): Promise<Map<string, UnbindLedgerRef[]>> {
+  const AttachmentMutationLedger = (await import('./attachment_mutation_ledger')).default;
+  const index = new Map<string, UnbindLedgerRef[]>();
+  let lastId: string | null = null;
+
+  for (;;) {
+    const conditions: UntypedQueryCondition[] = [
+      ['Action', '=', 'unbind'],
+      ['Status', '=', 'succeeded'],
+    ];
+    if (lastId) {
+      conditions.push(['Id', '>', lastId]);
+    }
+    const rows = await AttachmentMutationLedger.Search(
+      { And: conditions } as any,
+      { limit: batch, orderBy: { field: 'Id', order: 'asc' }, fields: ['Id', 'RequestJson'] as const } as any
+    );
+    if (!rows.length) break;
+
+    for (const row of rows) {
+      const ledgerId = normalizeOptionalString((row as { Id?: unknown })?.Id);
+      const requestJson = asRecord((row as { RequestJson?: unknown })?.RequestJson);
+      const bindingId = requestJson ? readUnbindRequestBindingId(requestJson) : null;
+      if (!ledgerId || !requestJson || !bindingId) continue;
+      const bucket = index.get(bindingId) ?? [];
+      bucket.push({ id: ledgerId, requestJson });
+      index.set(bindingId, bucket);
+    }
+
+    const lastRow = rows[rows.length - 1];
+    const nextLastId = normalizeOptionalString((lastRow as { Id?: unknown })?.Id);
+    if (!nextLastId) {
+      throw new Error('Unbind ledger scan aborted: ledger row is missing a valid Id');
+    }
+    lastId = nextLastId;
+    if (rows.length < batch) break;
+  }
+
+  return index;
+}
+
+/**
+ * Copies owner fields from a still-present binding onto legacy unbind ledger rows
+ * so a post-GC replay can re-check owner write authorization.
+ */
+async function backfillUnbindLedgerOwnerFields(
+  bindingId: string,
+  binding: Record<string, unknown>,
+  ledgersByBindingId: Map<string, UnbindLedgerRef[]>
+): Promise<void> {
+  const ownerModel = normalizeOptionalString(binding.OwnerModel);
+  const ownerRecordId = normalizeOptionalString(binding.OwnerRecordId);
+  const fieldName = normalizeOptionalString(binding.FieldName);
+  if (!ownerModel || !ownerRecordId || !fieldName) return;
+
+  const ledgers = ledgersByBindingId.get(bindingId);
+  if (!ledgers?.length) return;
+
+  const AttachmentMutationLedger = (await import('./attachment_mutation_ledger')).default;
+  for (const ledger of ledgers) {
+    if (ledgerHasUnbindOwnerFields(ledger.requestJson)) continue;
+    const nextRequestJson = {
+      ...ledger.requestJson,
+      OwnerModel: ownerModel,
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+    };
+    await AttachmentMutationLedger.UpdateById(ledger.id, { RequestJson: nextRequestJson }, ['Id'] as const);
+    ledger.requestJson = nextRequestJson;
+  }
 }
 
 async function deleteStoredContentPayload(storedContentId: string): Promise<void> {
