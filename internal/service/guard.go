@@ -6,6 +6,7 @@ package service
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/choysum-dev/choysum/internal/auth/methodaccess"
 	"github.com/choysum-dev/choysum/internal/jwtauth"
+	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
 	middleware "github.com/choysum-dev/choysum/internal/server/middleware/auth"
 	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/grpc/client"
@@ -45,41 +47,43 @@ func (s *ApplicationService) guard() serviceGuard {
 
 func (g serviceGuard) authorizeUnary(ctx context.Context, runtimeScope scope.Scope, jsCtx map[string]interface{}, fullMethod string) (*jsengine.JsExecutionRouting, error) {
 	g.injectMethodMetaAndEntryPolicy(jsCtx, fullMethod)
+	if isWorkerOnlyFullMethod(strings.TrimPrefix(fullMethod, "/")) {
+		return nil, accessDeniedError{reason: "worker_only_method"}
+	}
 	if stampedInternalHostIdentity(ctx) {
 		return nil, nil
 	}
 	return g.runMethodAccess(ctx, runtimeScope, jsCtx, fullMethod, false)
 }
 
-func (g serviceGuard) authorizeExecuteJobCaller(ctx context.Context, req *executeJobRequest) (context.Context, bool, error) {
-	internalCaller := false
-	if identity := auth.IdentityFromContext(ctx); identity != nil && identity.IsValid() {
-		if err := g.validateJobToken(ctx, req); err != nil {
-			return ctx, false, err
-		}
-	} else if authorizeInternalCallerWithOptions(ctx, g.runtimeOpts) {
-		internalCaller = true
-		ctx = ensureInternalIdentity(ctx, g.appName, req)
-	} else if err := g.validateJobToken(ctx, req); err != nil {
-		return ctx, false, err
-	}
-
+func (g serviceGuard) authorizeExecuteJobCaller(ctx context.Context, req *executeJobRequest) (context.Context, error) {
 	if req == nil || !strings.HasPrefix(req.FullMethod, g.appName+".") {
-		return ctx, false, status.Error(codes.InvalidArgument, "fullMethod does not match target app")
+		return ctx, status.Error(codes.InvalidArgument, "fullMethod does not match target app")
 	}
-
-	return ctx, internalCaller, nil
+	if err := g.validateJobToken(ctx, req); err != nil {
+		return ctx, err
+	}
+	return ctx, nil
 }
 
-func (g serviceGuard) authorizeExecuteJobMethod(ctx context.Context, runtimeScope scope.Scope, jsCtx map[string]interface{}, req *executeJobRequest, internalCaller bool) (*jsengine.JsExecutionRouting, error) {
+func (g serviceGuard) authorizeExecuteJobMethod(ctx context.Context, runtimeScope scope.Scope, jsCtx map[string]interface{}, req *executeJobRequest) (*jsengine.JsExecutionRouting, error) {
 	if req == nil {
 		return nil, status.Error(codes.InvalidArgument, "fullMethod does not match target app")
 	}
 
 	fullMethod := "/" + req.FullMethod
 	g.injectMethodMetaAndEntryPolicy(jsCtx, fullMethod)
-	if internalCaller {
-		return nil, nil
+
+	systemUserID := ""
+	if runtimeScope != nil {
+		systemUserID = strings.TrimSpace(systemidentity.LookupSystemUserID(ctx, runtimeScope))
+	}
+	isSystemScheduler := systemUserID != "" && strings.TrimSpace(req.SchedulerUserId) == systemUserID
+	if isWorkerOnlyFullMethod(req.FullMethod) {
+		if isSystemScheduler {
+			return nil, nil
+		}
+		return nil, accessDeniedError{reason: "worker_only_method"}
 	}
 
 	return g.runMethodAccess(ctx, runtimeScope, jsCtx, fullMethod, true)
@@ -105,12 +109,11 @@ func (g serviceGuard) runMethodAccess(ctx context.Context, runtimeScope scope.Sc
 	}
 
 	emit := func(string, string, map[string]any) {}
-	if !strict {
-		logMode := strings.TrimSpace(opts.authzDecisionLog)
-		logDenied := logMode == "deny" || logMode == "all"
-		logAllowed := logMode == "all"
-		auditEnabled := opts.authzDecisionAudit
-
+	logMode := strings.TrimSpace(opts.authzDecisionLog)
+	logDenied := strict || logMode == "deny" || logMode == "all"
+	logAllowed := logMode == "all"
+	auditEnabled := opts.authzDecisionAudit
+	if logDenied || logAllowed || auditEnabled {
 		emit = func(decision string, basis string, extra map[string]any) {
 			if decision == "deny" {
 				if !logDenied {
@@ -123,6 +126,13 @@ func (g serviceGuard) runMethodAccess(ctx context.Context, runtimeScope scope.Sc
 			userID := ""
 			if id := auth.IdentityFromContext(ctx); id != nil {
 				userID = strings.TrimSpace(id.GetUserID())
+			}
+			jobID := ""
+			if cm, ok := jsCtx["ctx"].(map[string]any); ok {
+				jobID = strings.TrimSpace(fmt.Sprintf("%v", cm["jobId"]))
+				if jobID == "<nil>" {
+					jobID = ""
+				}
 			}
 			activeCompanyID := ""
 			enabledCompanyIDs := []string{}
@@ -154,6 +164,12 @@ func (g serviceGuard) runMethodAccess(ctx context.Context, runtimeScope scope.Sc
 				"userId":            userID,
 				"activeCompanyId":   activeCompanyID,
 				"enabledCompanyIds": enabledCompanyIDs,
+			}
+			if jobID != "" {
+				payload["jobId"] = jobID
+			}
+			if strict {
+				payload["strict"] = true
 			}
 			for key, value := range extra {
 				payload[key] = value
@@ -231,7 +247,7 @@ func (g serviceGuard) runMethodAccess(ctx context.Context, runtimeScope scope.Sc
 	}
 	if !allowed {
 		emit("deny", "acl_denied", methodAccessDiagnosticsExtra(diagnostics))
-		return nil, status.Error(codes.PermissionDenied, "access denied")
+		return nil, accessDeniedError{reason: diagnostics.reason}
 	}
 
 	emit("allow", "acl_allowed", methodAccessDiagnosticsExtra(diagnostics))
@@ -542,6 +558,26 @@ func ensureInternalIdentity(ctx context.Context, appName string, req *executeJob
 	return auth.ContextWithIdentity(ctx, identity)
 }
 
+type accessDeniedError struct {
+	reason string
+}
+
+func (e accessDeniedError) Error() string {
+	return "access denied"
+}
+
+func (e accessDeniedError) GRPCStatus() *status.Status {
+	return status.New(codes.PermissionDenied, "access denied")
+}
+
+func accessDeniedReason(err error) string {
+	var denied accessDeniedError
+	if errors.As(err, &denied) {
+		return strings.TrimSpace(denied.reason)
+	}
+	return ""
+}
+
 func errToTaskError(err error) map[string]any {
 	if err == nil {
 		return nil
@@ -551,6 +587,9 @@ func errToTaskError(err error) map[string]any {
 	out := map[string]any{
 		"grpc_code": int32(st.Code()),
 		"message":   st.Message(),
+	}
+	if reason := accessDeniedReason(err); reason != "" {
+		out["details"] = map[string]any{"reason": reason}
 	}
 	if info != nil {
 		if info.Domain != "" {

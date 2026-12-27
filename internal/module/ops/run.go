@@ -429,6 +429,61 @@ func (o *Ops) succeedOperation(ctx context.Context, row *modmeta.ModuleOperation
 	return nil
 }
 
+func isTerminalOperationStatus(status string) bool {
+	switch strings.ToLower(strings.TrimSpace(status)) {
+	case StatusSucceeded, StatusFailed, StatusCancelled:
+		return true
+	default:
+		return false
+	}
+}
+
+// FailIfNonTerminal marks a queued or running operation failed. Terminal
+// statuses, including succeeded, are left unchanged.
+func (o *Ops) FailIfNonTerminal(ctx context.Context, id, domain, code, message string) error {
+	return o.finishIfNonTerminal(ctx, id, StatusFailed, domain, code, message)
+}
+
+// CancelIfNonTerminal marks a queued or running operation cancelled. Terminal
+// statuses are left unchanged.
+func (o *Ops) CancelIfNonTerminal(ctx context.Context, id, reason string) error {
+	return o.finishIfNonTerminal(ctx, id, StatusCancelled, "task", "JOB_CANCELLED", reason)
+}
+
+func (o *Ops) finishIfNonTerminal(ctx context.Context, id, terminalStatus, domain, code, message string) error {
+	if o == nil {
+		return errors.New("ops: nil host")
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	id = strings.TrimSpace(id)
+	if id == "" {
+		return errors.New("ops: operation id is required")
+	}
+	row, err := o.loadOperation(ctx, id)
+	if err != nil {
+		return err
+	}
+	if isTerminalOperationStatus(row.Status) {
+		return nil
+	}
+	expect := row.Status
+	now := time.Now().UTC()
+	row.Status = terminalStatus
+	row.Phase = PhaseDone
+	row.ErrorDomain = strings.TrimSpace(domain)
+	row.ErrorCode = strings.TrimSpace(code)
+	row.ErrorMessage = strings.TrimSpace(message)
+	row.FinishedAt = &now
+	if err := o.casSaveOperation(ctx, row, expect); err != nil {
+		return err
+	}
+	o.clearCatalogActiveOpBestEffort(ctx, row.Id.String)
+	o.publishOperationChanged(ctx, row)
+	return nil
+}
+
 // ForceFailTerminal flips an operation to failed with a CAS on the loaded status.
 // Used by e2e bridge seams when a post-Run hook must override a successful Run write.
 func (o *Ops) ForceFailTerminal(ctx context.Context, id, domain, code, message string) error {

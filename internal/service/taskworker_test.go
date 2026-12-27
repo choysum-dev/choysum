@@ -35,6 +35,22 @@ import (
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
+func executeJobTokenContext(jobID, fullMethod, schedulerUserID, triggeredByUserID string, attempt int) context.Context {
+	return auth.ContextWithIdentity(context.Background(), &testIdentity{
+		userID:  schedulerUserID,
+		tokenID: "job-tok",
+		meta: map[string]any{
+			"purpose":           "task_job",
+			"jobId":             jobID,
+			"fullMethod":        fullMethod,
+			"targetApp":         "task",
+			"schedulerUserId":   schedulerUserID,
+			"triggeredByUserId": triggeredByUserID,
+			"attempt":           float64(attempt),
+		},
+	})
+}
+
 func newTaskExecutionStoreTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	dsn := fmt.Sprintf("file:task_execution_store_%d?mode=memory&cache=shared", time.Now().UnixNano())
@@ -1410,7 +1426,7 @@ message WorkerEchoRunResp { string result = 1; }
 		cfg.Auth.InternalKey = "secret"
 		runtimeScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: newTaskExecutionStoreTestDB(t)}
 		svc := &ApplicationService{name: "task", runtimeScope: runtimeScope}
-		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+		ctx := executeJobTokenContext("job-app-mismatch", "other.Job/GetJob", "scheduler-1", "user-1", 1)
 		resp, err := svc.taskWorkerAdapter().unaryHandler()(ctx, buildTaskWorkerReqMsg(t, "task", map[string]any{
 			"job_id":               "job-app-mismatch",
 			"attempt":              1,
@@ -1461,7 +1477,7 @@ message WorkerEchoRunResp { string result = 1; }
 			}
 			return &jsengine.JsResponse{Id: req.Id, Result: "done"}, nil
 		})
-		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+		ctx := executeJobTokenContext("job-success", "task.WorkerEcho/Run", "scheduler-1", "user-1", 1)
 		svc := &ApplicationService{name: "task", runtimeScope: runtimeScope, jsExecutor: executor}
 
 		resp, err := svc.taskWorkerAdapter().unaryHandler()(ctx, buildTaskWorkerReqMsg(t, "task", map[string]any{
@@ -1515,10 +1531,11 @@ message WorkerEchoRunResp { string result = 1; }
 
 		cfg := &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()}
 		cfg.Auth.InternalKey = "secret"
+		cfg.Auth.Enabled = false
 		cfg.Task = &config.TaskConfig{Worker: &config.TaskWorkerConfig{AlreadyRunningRetryAfterMaxMs: 250}}
 		runtimeScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: db}
 		svc := &ApplicationService{name: "task", runtimeScope: runtimeScope}
-		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+		ctx := executeJobTokenContext("job-already-running", "task.Job/GetJob", "scheduler-1", "user-1", 1)
 
 		resp, err := svc.taskWorkerAdapter().unaryHandler()(ctx, buildTaskWorkerReqMsg(t, "task", map[string]any{
 			"job_id":               "job-already-running",
@@ -1547,10 +1564,11 @@ message WorkerEchoRunResp { string result = 1; }
 			t.Fatalf("open sqlite: %v", err)
 		}
 		cfg := &config.Config{Auth: config.NewDefaultAuthConfig(), Server: config.NewDefaultServerConfig()}
+		cfg.Auth.Enabled = false
 		cfg.Auth.InternalKey = "secret"
 		runtimeScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: db}
 		svc := &ApplicationService{name: "task", runtimeScope: runtimeScope}
-		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+		ctx := executeJobTokenContext("job-try-start-error", "task.Job/GetJob", "scheduler-1", "user-1", 1)
 
 		resp, err := svc.taskWorkerAdapter().unaryHandler()(ctx, buildTaskWorkerReqMsg(t, "task", map[string]any{
 			"job_id":               "job-try-start-error",
@@ -1578,9 +1596,10 @@ message WorkerEchoRunResp { string result = 1; }
 		cfg.Auth.InternalKey = "secret"
 		db := newTaskExecutionStoreTestDB(t)
 		insertTaskJob(t, db, task.Job{Id: "job-cancel-before-invoke", Status: "cancelled"})
+		cfg.Auth.Enabled = false
 		runtimeScope := &taskWorkerTestScope{ctx: context.Background(), cfg: cfg, db: db}
 		svc := &ApplicationService{name: "task", runtimeScope: runtimeScope}
-		ctx := metadata.NewIncomingContext(runtimeScope.ctx, metadata.Pairs(internalKeyHeader, "secret"))
+		ctx := executeJobTokenContext("job-cancel-before-invoke", "task.WorkerEcho/Run", "scheduler-1", "user-1", 1)
 
 		resp, err := svc.taskWorkerAdapter().unaryHandler()(ctx, buildTaskWorkerReqMsg(t, "task", map[string]any{
 			"job_id":               "job-cancel-before-invoke",
@@ -1627,7 +1646,7 @@ message WorkerEchoRetryRunResp { string result = 1; }
 			return nil, status.Error(codes.Unavailable, "upstream unavailable")
 		})
 		svc := &ApplicationService{name: "task", runtimeScope: runtimeScope, jsExecutor: executor}
-		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+		ctx := executeJobTokenContext("job-exec-error", "task.WorkerEchoRetry/Run", "scheduler-1", "user-1", 1)
 
 		resp, err := svc.taskWorkerAdapter().unaryHandler()(ctx, buildTaskWorkerReqMsg(t, "task", map[string]any{
 			"job_id":               "job-exec-error",

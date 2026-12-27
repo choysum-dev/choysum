@@ -1796,41 +1796,24 @@ func TestAuthorizeExecuteJobCallerPrefersJobTokenOverInternalKey(t *testing.T) {
 		"triggeredByUserId": req.TriggeredByUserId,
 		"attempt":           float64(req.Attempt),
 	}})
-	gotCtx, internalCaller, err := svc.guard().authorizeExecuteJobCaller(tokenCtx, req)
+	gotCtx, err := svc.guard().authorizeExecuteJobCaller(tokenCtx, req)
 	if err != nil {
 		t.Fatalf("job token path: %v", err)
-	}
-	if internalCaller {
-		t.Fatal("expected job token identity to take precedence over internal key")
 	}
 	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != "scheduler-1" {
 		t.Fatalf("identity = %#v, want scheduler-1", id)
 	}
 
 	keyCtx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
-	gotCtx, internalCaller, err = svc.guard().authorizeExecuteJobCaller(keyCtx, req)
-	if err != nil {
-		t.Fatalf("internal key path: %v", err)
-	}
-	if !internalCaller {
-		t.Fatal("expected key-only ExecuteJob to use the internal caller path")
-	}
-	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != req.SchedulerUserId {
-		t.Fatalf("synthesized identity = %#v, want SchedulerUserId %q", id, req.SchedulerUserId)
+	if _, err = svc.guard().authorizeExecuteJobCaller(keyCtx, req); status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("key-only ExecuteJob = %v, want Unauthenticated", err)
 	}
 
 	runtimeScope.cfg.Auth.JobTokenAllowedSANs = []string{"task.choysum.internal"}
 	tlsState := tls.ConnectionState{PeerCertificates: []*x509.Certificate{{DNSNames: []string{"task.choysum.internal"}}}}
 	sanCtx := peer.NewContext(context.Background(), &peer.Peer{AuthInfo: credentials.TLSInfo{State: tlsState}})
-	gotCtx, internalCaller, err = svc.guard().authorizeExecuteJobCaller(sanCtx, req)
-	if err != nil {
-		t.Fatalf("mTLS SAN path: %v", err)
-	}
-	if !internalCaller {
-		t.Fatal("expected SAN-only ExecuteJob to use the internal caller path")
-	}
-	if id := auth.IdentityFromContext(gotCtx); id == nil || id.GetUserID() != req.SchedulerUserId {
-		t.Fatalf("SAN synthesized identity = %#v, want SchedulerUserId %q", id, req.SchedulerUserId)
+	if _, err = svc.guard().authorizeExecuteJobCaller(sanCtx, req); status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("SAN-only ExecuteJob = %v, want Unauthenticated", err)
 	}
 }
 
@@ -3106,7 +3089,7 @@ func TestAuthorizeExecuteJobMethodNilReq(t *testing.T) {
 	t.Parallel()
 
 	g := serviceGuard{}
-	_, err := g.authorizeExecuteJobMethod(context.Background(), nil, map[string]interface{}{}, nil, false)
+	_, err := g.authorizeExecuteJobMethod(context.Background(), nil, map[string]interface{}{}, nil)
 	if status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("nil req err = %v", err)
 	}

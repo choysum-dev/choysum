@@ -17,7 +17,6 @@ import (
 	"github.com/choysum-dev/choysum/pkg/grpc/loader"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/dynamicpb"
 )
@@ -118,7 +117,7 @@ func TestTaskWorkerUnary_LeaseLostAndCancelAfterStart(t *testing.T) {
 			return &jsengine.JsResponse{Id: req.Id, Result: "late"}, nil
 		})
 		svc := &ApplicationService{name: "task", runtimeScope: runtimeScope, jsExecutor: executor}
-		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+		ctx := executeJobTokenContext("job-lease-lost", "task.WorkerEcho/Run", "scheduler-1", "user-1", 1)
 
 		type callResult struct {
 			resp any
@@ -194,7 +193,7 @@ func TestTaskWorkerUnary_LeaseLostAndCancelAfterStart(t *testing.T) {
 			return &jsengine.JsResponse{Id: req.Id, Result: "late"}, nil
 		})
 		svc := &ApplicationService{name: "task", runtimeScope: runtimeScope, jsExecutor: executor}
-		ctx := metadata.NewIncomingContext(context.Background(), metadata.Pairs(internalKeyHeader, "secret"))
+		ctx := executeJobTokenContext("job-cancel-late", "task.WorkerEcho/Run", "scheduler-1", "user-1", 1)
 
 		type callResult struct {
 			resp any

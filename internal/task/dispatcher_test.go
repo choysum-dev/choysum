@@ -34,6 +34,8 @@ import (
 	"time"
 )
 
+const internalKeyHeader = "x-choysum-internal-key"
+
 type testScope struct {
 	ctx    context.Context
 	db     *gorm.DB
@@ -2018,8 +2020,8 @@ func TestDispatcherCallExecuteJobPaths(t *testing.T) {
 		if got := seen.authorization; len(got) != 1 || got[0] != "Bearer token-1" {
 			t.Fatalf("authorization metadata = %#v", got)
 		}
-		if got := seen.internal; len(got) != 1 || got[0] != "secret" {
-			t.Fatalf("internal key metadata = %#v", got)
+		if got := seen.internal; len(got) != 0 {
+			t.Fatalf("internal key metadata = %#v, want none on ExecuteJob", got)
 		}
 	})
 
@@ -2110,8 +2112,8 @@ func TestDispatcherCallExecuteJobPaths(t *testing.T) {
 		if got := seen.authorization; len(got) != 1 || got[0] != "Bearer token-2" {
 			t.Fatalf("authorization metadata = %#v", got)
 		}
-		if got := seen.internal; len(got) != 1 || got[0] != "secret" {
-			t.Fatalf("internal key metadata = %#v, want secret in production", got)
+		if got := seen.internal; len(got) != 0 {
+			t.Fatalf("internal key metadata = %#v, want none on ExecuteJob", got)
 		}
 	})
 

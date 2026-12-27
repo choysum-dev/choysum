@@ -381,7 +381,7 @@ func TestAuthorizeExecuteJobCallerRejectsInvalidJobToken(t *testing.T) {
 		TriggeredByUserId: "user-1",
 	}
 	ctx := auth.ContextWithIdentity(context.Background(), &testIdentity{userID: "scheduler-1", tokenID: "tok-1"})
-	if _, _, err := svc.guard().authorizeExecuteJobCaller(ctx, req); status.Code(err) != codes.Unauthenticated {
+	if _, err := svc.guard().authorizeExecuteJobCaller(ctx, req); status.Code(err) != codes.Unauthenticated {
 		t.Fatalf("invalid job token = %v, want Unauthenticated", err)
 	}
 }
