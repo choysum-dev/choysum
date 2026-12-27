@@ -42,9 +42,13 @@ Review **after** the model field graph, public RPC, and backend behavior are
 coherent ([model-and-imd](./model-and-imd.md), [service-api](./service-api.md)).
 Do not paper over a muddy schema with Form layout.
 
+Inventory every model on the application and choose its UI surface
+([Model UI surface](#model-ui-surface)) **before** registering actions or menus.
+
 Per module (or change set):
 
 ```text
+  Model UI surface (inventory → Settings vs top-level app menu vs nested / none)
 0 Action registration (`*_actions.ts`)
 1 Menu
 2 Router
@@ -112,6 +116,139 @@ path: `web/menu/menus`, `web/route/routes`, `web/pages/…`, `web/views/…`,
 
 ---
 
+## Model UI surface
+
+An ORM model on `choysum.application` does not automatically get a sidebar
+menu. Inventory every model, choose the surface, then register Action → menu
+→ route → page → view.
+
+### Inventory
+
+For application `X`, list:
+
+- Product `@Model` classes declared by the module
+- Same-application extender models (for example `partner.BankAccount` from
+  `partner_bank`)
+- Host-injected platform models: `X.TranslationTerm`; and, when `X` is not
+  `core`, also `X.AppSetting`, `X.PropertyDefinition`, `X.FieldDefault`
+  ([`PLATFORM_APP_MODEL_NAMES`](../../../../modules/core/service/api/platform_models.ts))
+
+### Surface kinds
+
+| Kind | Menu | Route / List / Form |
+| --- | --- | --- |
+| Independent collection | Settings → `{app}` **or** a top-level app menu (one place only) | Collection + record routes; List + Form; create route when Create is a product verb |
+| Nested only | None | Parent Form hosts an O2M/M2M dialog Form. Exemplars: `PartnerContact`, `SandboxLine`, `BankAccount` |
+| No dedicated UI | None | Join/chip, raw tables, worker/ledger rows, RPC-only or parent-widget models. Exemplars: `SandboxRecordTag`, `auth.RoleInheritance`, document/task internals, meta raw |
+| No web entry | None | Module has no `entryPoints.web` (for example `task`, `document`) |
+
+Same-application extenders usually omit copied parent List/Form pages and
+use XPath plus supporting nested views ([module-layout](./module-layout.md)).
+
+### Settings → `{app}` versus top-level app menu
+
+A model with an independent List hangs in **exactly one** of:
+
+1. **Settings → `{application}`** — `parentMenu: 'web.menu.settings'`
+2. **Top-level app menu** — the module’s own sidebar root (Access Control,
+   Master Data, Partner Management, Modules, Sandbox)
+
+Do not register the same collection under both.
+
+#### Settings → `{app}`
+
+Settings is the cross-application configuration mount. The folder title is
+the application id string. The whole subtree uses
+`defaultRoles: ['auth.admin']`. Ordinary-user entries stay off Settings.
+
+Put here:
+
+- Platform catalogs for that application: Parameters, Translations,
+  Property Definitions, Field Defaults; optional curated Settings page
+  (sandbox)
+- Admin technical browsers and ledgers when the application has **no**
+  top-level business menu: `audit.RecordEvent`, message technical lists,
+  `meta.MetaModelData` (External IDs), `web.UserFilter`,
+  `web.ExportTemplate`
+- `core`: Translations only (hosted by web)
+
+Child order under Settings → `{app}`:
+
+```text
+Settings (optional curated page)
+  → Parameters
+  → Translations
+  → Property Definitions
+  → Field Defaults
+  → this application’s technical browsers / ledgers
+```
+
+See `modules/web/web/menu/menus.ts`.
+
+#### Top-level app menu
+
+The root uses a product title (`Access Control`, `Master Data`), not the
+application id. Put the application’s **primary work collections** here:
+rows that users or admins open to do that app’s job.
+
+Put here:
+
+- Business master data and document collections: Partner, Company, Address,
+  SandboxRecord, SandboxTag, base currency / country / sequence / UoM, …
+- Admin collections that **are** the app’s product duty: auth Users, Roles,
+  Access Rules, Sessions, Tokens; meta Modules Catalog
+- Companion ledgers that sit next to a primary collection:
+  `base.SequenceIdempotency` stays on Master Data beside Sequence
+- Ordinary-user collections such as Users (`defaultRoles` includes
+  `auth.user`)
+
+A top-level app may be admin-only (Master Data, Partner, Modules, Sandbox).
+Admin-only is not enough to move a primary work surface into Settings.
+
+#### Do not
+
+- Invent a top-level Audit or Message root for infrastructure apps; keep
+  those technical browsers under Settings → `{app}`
+- Hang Parameters / Translations / Property Definitions / Field Defaults
+  on a top-level app menu
+- Hang ordinary-user work under Settings
+- Duplicate one model on Settings and a top-level menu
+
+### Platform catalogs (always Settings)
+
+When the host injects the model, wire Settings entries and reuse web
+platform List/Form components. Do not hand-write parallel SFCs.
+
+| Model | Settings child | Routes |
+| --- | --- | --- |
+| `{app}.AppSetting` | Parameters | platform list / create / detail |
+| `{app}.TranslationTerm` | Translations | platform list / detail; no create (extract writes rows) |
+| `{app}.PropertyDefinition` | Property Definitions | platform list / create / detail |
+| `{app}.FieldDefault` | Field Defaults | platform list / create / detail |
+| `core.TranslationTerm` | Settings → core → Translations | same terminology pages |
+
+Key inventory for Parameters: [`app-setting`](../../app-setting/SKILL.md).
+
+### Form and actions follow model behavior
+
+- Writable business models: create / edit / delete; pair restore on soft
+  delete
+- Append-only, token, or secret rows may still have List + Form; Form
+  `view-mode="display"`; no create route; omit copy (audit rows, tokens,
+  secrets)
+- History that ordinary users already read from a parent Comments thread
+  does not also get an ordinary-user management browser
+- Audit browsers: read-only Form. Exemplar: audit `RecordEventFormView`
+
+### Wiring completeness
+
+A menu path must hit a real route. Collection routes set
+`pageKind: 'collection'`. Opening a row needs a `pageKind: 'record'`
+detail route and a Form. Lock menu paths and route meta in
+`web/__tests__/resourceWiring.test.ts`.
+
+---
+
 ## 0. Action registration
 
 Declare once under `web/views/<model>_actions.ts`; import from List / Form /
@@ -156,10 +293,13 @@ Exemplars: `modules/sandbox/web/views/sandbox_record_actions.ts`,
 - **Admin surfaces:** access control, master data, Settings, partner, sandbox,
   and module catalog declare `defaultRoles: ['auth.admin']`. Ordinary-user
   entries such as Users declare `defaultRoles: ['auth.user']`.
-- **Settings:** `parentMenu: 'web.menu.settings'` with
-  `defaultRoles: ['auth.admin']`. Parameters / Translations may reuse platform
-  list components (`appSettingListComponent` / `terminologyListComponent`) like
-  sandbox / audit / base.
+- **Settings vs top-level app menu:** choose the mount with
+  [Model UI surface](#model-ui-surface). Settings uses
+  `parentMenu: 'web.menu.settings'` and `defaultRoles: ['auth.admin']`.
+  Parameters / Translations / Property Definitions / Field Defaults reuse
+  platform list components (`appSettingListComponent`,
+  `terminologyListComponent`, `propertyDefinitionListComponent`,
+  `fieldDefaultListComponent`).
 - Application row titles may stay as the application id string (sandbox Settings
   row); other labels use `createTranslate` with `web/menu/…` scope.
 - Registration only — **no** business logic or stores in menu modules.
@@ -449,17 +589,18 @@ ChangePassword / AdminSetPassword follow the same pattern (see special shells).
 
 ## Optional platform hooks (settings, chatter, properties)
 
-When a domain module opts into platform catalogs or attachments, wire them the
-sandbox / partner way — do not invent a parallel settings app.
+When the host injects platform catalogs, or the module depends on message /
+document, wire them the sandbox / partner way — do not invent a parallel
+settings app. Per-model menu placement: [Model UI surface](#model-ui-surface).
 
 | Capability | Typical wiring | Notes |
 | --- | --- | --- |
-| App settings / Parameters | Settings menu → platform app-settings list for this application | `defaultRoles: ['auth.admin']`; exemplar sandbox Settings menus. Key inventory, seeds, and client delivery: [`app-setting`](../../app-setting/SKILL.md) |
-| Translations / terminology | Settings → terminology list for the application | Same Settings parent; editing ACL is usually auth.admin |
-| Property definitions / field defaults | Settings entries + platform list routes | Keep under Settings; do not duplicate as top-level app chrome unless product requires it |
+| App settings / Parameters | Settings → `{app}` → platform app-settings list | Required when `AppSetting` is injected. `defaultRoles: ['auth.admin']`. Key inventory: [`app-setting`](../../app-setting/SKILL.md) |
+| Translations / terminology | Settings → `{app}` → terminology list | Required when `TranslationTerm` is injected. `core` is Translations only |
+| Property definitions / field defaults | Settings → `{app}` entries + platform list / create / detail | Required when those models are injected. Keep under Settings |
 | Message / followers / subtypes | Depend on `message`; model `extends MessageThreadModel`; Form embeds `<ChoyComments :store prop="Comments" />` | Do not fork message List/Form into the domain module; see **Form comments** above |
 | Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)) |
-| Audit browsers | Read-only Form `view-mode="display"` when browsing events | Exemplar: audit `RecordEventFormView` |
+| Audit browsers | Settings → `audit` technical browser; read-only Form `view-mode="display"` | Exemplar: audit `RecordEventFormView`. No top-level Audit app menu |
 
 Initdata for platform isomorphic packs stays under the ownership rules in
 [initdata](./initdata.md) (auth `platform_acl.json` + install/upgrade commit expansion).
@@ -495,6 +636,7 @@ For Login / Register / Setup, guards, AppShell, and session stores — still pre
 | Layer | Must check |
 | --- | --- |
 | Principle / dirs | Prefer Choy*; naming table; optional dirs not used as a second framework |
+| Model UI surface | Inventory every app model; independent List hangs on Settings **or** a top-level app menu, never both; nested / no-UI models get no collection menu |
 | 0 Action | Shared `*_actions.ts`; restore paired; ids stable; ACL narrative |
 | 1 Menu | path → real route; Settings roles; no store/logic in menu |
 | 2 Router | page component; collection/record meta; **literal** `actions`; restore on soft-delete |
@@ -503,7 +645,7 @@ For Login / Register / Setup, guards, AppShell, and session stores — still pre
 | 5 Field | Choy*Field; no second schema; contract-row locks; i18n scope ↔ path; nested relation display open (omit = model index; ACL/line `:detail-to="false"`; no Form `router.push`) |
 | 6 Dialog | Dialog stack + embedded Form + dedicated submit; `data-testid`; no Update side-channel for secrets |
 | Shells / extenders | Guard vs ACL vs roles; Setup/Login thin; no shell fork; extenders = XPath + supporting views, not parent pages |
-| Platform hooks | Settings/chatter/attachments wired via platform hosts; Copy/import match model + ACL |
+| Platform hooks | Inventory each injected catalog and technical browser; judge Settings vs top-level app menu; wire catalogs under Settings; chatter/attachments via platform hosts; Copy/import match model + ACL |
 
 ### Review output
 
@@ -511,6 +653,8 @@ Report by layer (must-fix vs follow-up):
 
 - Wrong folder / file naming; CRUD state stuffed into `web/stores/`.
 - Missing / drifted ResourceIds; route `actions` not literals; wiring test stale.
+- Independent collection missing a menu, duplicated on Settings and a top-level
+  app menu, or platform catalog hung on a top-level app root.
 - Soft-delete without restore action / RMA / UI pairing.
 - Form Card-by-default; missing SheetHeader on a full-page record; titled
   primary section; second groups stacked as Cards/sections instead of tabs;

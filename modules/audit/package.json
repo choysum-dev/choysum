@@ -29,7 +29,18 @@
     },
     "data": [
       "data/bootstrap.json"
-    ]
+    ],
+    "e2e": {
+      "specs": "e2e",
+      "hostModules": [
+        "auth"
+      ],
+      "scenarios": {
+        "default": {
+          "fixtures": []
+        }
+      }
+    }
   },
   "publishConfig": {
     "access": "public"

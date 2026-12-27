@@ -376,7 +376,7 @@ test('audit.RecordEvent: Append/SearchByRecord validate inputs and correlation m
     resetRequestContext();
     let missingTypeErr: unknown;
     try {
-      await RecordEvent.Create({
+      await RecordEvent.Append({
         Model: 'base.UoM',
         ResId: uid('uom'),
       } as any);
@@ -430,38 +430,59 @@ test('audit.RecordEvent: AppendMany shares ChangeSetId and publishes one tip', a
   });
 });
 
-test('audit.RecordEvent: Create/CreateMany stamp ActorId and reject forged identity on Append', async () => {
+test('audit.RecordEvent: Append stamps ActorId and Create/CreateMany/Copy are rejected', async () => {
   await withAuditScope(async () => {
-    const created = await RecordEvent.Create({
+    const created = await RecordEvent.Append({
       Model: 'base.UoM',
       ResId: uid('uom'),
       Type: '  update  ',
       FieldName: 'Name',
       OldValue: { t: 'varchar', v: 'a' },
       NewValue: { t: 'varchar', v: 'b' },
-      ActorId: 'usr_forged_actor____',
     } as any, ['Id', 'Type', 'ActorId'] as any);
 
     expect(String((created as any).Type)).toBe('update');
     expect(String((created as any).ActorId)).toBe(TEST_USER_ID);
 
-    const many = await RecordEvent.CreateMany(
-      [
-        {
-          Model: 'base.UoM',
-          ResId: uid('uom'),
-          Type: ' create ',
-          ActorId: 'usr_forged_many_____',
-        },
-      ] as any,
-      ['Id', 'Type', 'ActorId'] as any
-    );
+    const many = await RecordEvent.AppendMany({
+      Model: 'base.UoM',
+      ResId: uid('uom'),
+      Events: [{ Type: ' create ' }],
+    } as any, ['Id', 'Type', 'ActorId'] as any);
     expect(many.length).toBe(1);
     expect(String((many[0] as any).Type)).toBe('create');
     expect(String((many[0] as any).ActorId)).toBe(TEST_USER_ID);
 
-    const emptyMany = await RecordEvent.CreateMany(null as any, ['Id'] as any);
-    expect(emptyMany).toEqual([]);
+    async function expectAppendOnly(fn: () => Promise<unknown>): Promise<void> {
+      let err: unknown;
+      try {
+        await fn();
+      } catch (e) {
+        err = e;
+      }
+      expect(isAuditError(err)).toBe(true);
+      expect((err as any).code).toBe(AuditErrCode.APPEND_ONLY);
+    }
+
+    await expectAppendOnly(() =>
+      RecordEvent.Create({
+        Model: 'base.UoM',
+        ResId: uid('uom'),
+        Type: 'create',
+      } as any)
+    );
+    await expectAppendOnly(() =>
+      RecordEvent.CreateMany([
+        {
+          Model: 'base.UoM',
+          ResId: uid('uom'),
+          Type: 'create',
+        },
+      ] as any)
+    );
+    await expectAppendOnly(() => RecordEvent.Copy(String((created as any).Id)));
+    const browsed = await RecordEvent.Browse(String((created as any).Id), ['Id'] as any);
+    await expectAppendOnly(() => (browsed as any).copy());
   });
 });
 
@@ -528,4 +549,16 @@ test('audit.RecordEvent: Append publishes tip even with restricted return fields
 test('audit.RecordEvent: companyField is CompanyId', () => {
   const meta = MetadataStorage.instance.getModelMetadata(RecordEvent as any);
   expect(meta?.companyField).toBe('CompanyId');
+});
+
+test('audit.RecordEvent: Type pairing constraint deps cover Type FieldName Action', () => {
+  const meta = MetadataStorage.instance.getModelMetadata(RecordEvent as any) as any;
+  const handlers = meta?.constraintHandlers as Array<{ fields?: string[] }> | undefined;
+  const pairing = (handlers || []).find(handler =>
+    Array.isArray(handler.fields) &&
+    handler.fields.includes('Type') &&
+    handler.fields.includes('FieldName') &&
+    handler.fields.includes('Action')
+  );
+  expect(pairing).toBeTruthy();
 });

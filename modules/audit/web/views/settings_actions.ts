@@ -6,6 +6,14 @@ import { createTranslate } from '@/web/web/i18n';
 
 const { _lt } = createTranslate('audit', { scope: 'web/views/settings_actions' });
 
+export const propertyDefinitionActions = defineModelActions('audit.PropertyDefinition', {
+  entityTitle: _lt('Property Definition'),
+});
+
+export const fieldDefaultActions = defineModelActions('audit.FieldDefault', {
+  entityTitle: _lt('Field Default'),
+});
+
 export const appSettingActions = defineModelActions('audit.AppSetting', {
   entityTitle: _lt('Parameter'),
 });

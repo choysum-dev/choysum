@@ -106,7 +106,8 @@ File naming and layer duties (Action → menu → … → dialog), plus when
 ### Extension modules (same `application`, e.g. `partner_bank`)
 
 Keep the same overall shape, but **usually omit** top-level app menus and
-standalone CRUD routes. Typical web surface:
+standalone CRUD routes ([web-resources Model UI surface](./web-resources.md)).
+Typical web surface:
 
 - `web/views/` — XPath patches on the parent Form/View (static `data-anchor` /
   `expr`) plus **supporting views** imported by those patches (e.g.

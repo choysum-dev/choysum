@@ -27,10 +27,22 @@ export const auditSettingsAppMenu: MenuItem = defineMenu('audit.menu.settings_ap
       sequence: 20,
       defaultRoles: ['auth.admin'],
     }),
+    defineMenu('audit.menu.property_definitions', {
+      title: _lt('Property Definitions'),
+      path: '/web/property-definitions/audit',
+      sequence: 40,
+      defaultRoles: ['auth.admin'],
+    }),
+    defineMenu('audit.menu.field_defaults', {
+      title: _lt('Field Defaults'),
+      path: '/web/field-defaults/audit',
+      sequence: 50,
+      defaultRoles: ['auth.admin'],
+    }),
     defineMenu('audit.menu.record_event_list', {
       title: _lt('Record Events'),
       path: '/audit/record-events',
-      sequence: 30,
+      sequence: 60,
       defaultRoles: ['auth.admin'],
     }),
   ],

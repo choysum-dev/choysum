@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Compute, Field, Model, type ModelCtor, type RowOf } from '@/core/service';
+import { Constraint } from '@/core/service/api/constraint';
 import { getCurrentReq, getUserId } from '@/core/service/api/context';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { getActiveCompanyId } from '@/core/service/runtime/context';
+import { normalizeOptionalString } from '@/core/service/utils/normalization';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, RowOrProjected } from '@/core/service/api/selection';
 import { projectToSelection } from '@/core/service/api/selection';
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
 import { AuditErrCode, newAuditError } from '../error';
-import { _lt } from '../i18n';
+import { _lt, _t } from '../i18n';
 import PolymorphicRecordModel from '@/core/service/mixins/polymorphic_record_model';
 import {
   assertTargetRecordReadable,
@@ -24,6 +26,8 @@ import {
   isUnlinkAppendAfterDelete,
 } from '@/core/service/orm/model/field_tracking';
 import { isInstallModeContext } from '@/core/service/api/authz';
+
+const ERROR_SCOPE = 'service/models/record_event';
 
 /** RecordEvent.Type closed set. */
 export const RECORD_EVENT_TYPES = ['create', 'update', 'unlink', 'action'] as const;
@@ -69,16 +73,15 @@ function assertNoTrustedIdentityKeys(req: object): void {
     if (Object.prototype.hasOwnProperty.call(req, key)) {
       throw newAuditError({
         code: AuditErrCode.INVALID_ARGUMENT,
-        message: `Append must not supply ${key}`,
+        message: _t('Append must not supply %s', { scope: ERROR_SCOPE }, key),
       });
     }
   }
 }
 
-function normalizeOptionalText(value: unknown): string | null {
-  if (value == null) return null;
-  const text = String(value).trim();
-  return text ? text : null;
+/** Trim optional text to a stored string, or null when empty. */
+function optionalTextOrNull(value: unknown): string | null {
+  return normalizeOptionalString(value) ?? null;
 }
 
 function asJsonObject(value: unknown): Record<string, unknown> | null {
@@ -86,10 +89,19 @@ function asJsonObject(value: unknown): Record<string, unknown> | null {
   if (typeof value !== 'object' || Array.isArray(value)) {
     throw newAuditError({
       code: AuditErrCode.INVALID_ARGUMENT,
-      message: 'RecordEvent OldValue/NewValue must be a JSON object envelope or null',
+      message: _t('RecordEvent OldValue/NewValue must be a JSON object envelope or null', {
+        scope: ERROR_SCOPE,
+      }),
     });
   }
   return value as Record<string, unknown>;
+}
+
+function appendOnly(verb: string): never {
+  throw newAuditError({
+    code: AuditErrCode.APPEND_ONLY,
+    message: _t('RecordEvent does not support %s', { scope: ERROR_SCOPE }, verb),
+  });
 }
 
 /**
@@ -103,52 +115,55 @@ export function assertRecordEventType(payload: {
 }): RecordEventTypeLiteral {
   const type = String(payload.Type ?? '').trim();
   if (!type) {
-    throw newAuditError({ code: AuditErrCode.INVALID_TYPE, message: 'RecordEvent.Type is required' });
+    throw newAuditError({
+      code: AuditErrCode.INVALID_TYPE,
+      message: _t('RecordEvent.Type is required', { scope: ERROR_SCOPE }),
+    });
   }
   if (!(RECORD_EVENT_TYPES as readonly string[]).includes(type)) {
     throw newAuditError({
       code: AuditErrCode.INVALID_TYPE,
-      message: `RecordEvent.Type must be create|update|unlink|action, got ${type}`,
+      message: _t('RecordEvent.Type must be create|update|unlink|action, got %s', { scope: ERROR_SCOPE }, type),
     });
   }
-  const fieldName = normalizeOptionalText(payload.FieldName);
-  const action = normalizeOptionalText(payload.Action);
+  const fieldName = optionalTextOrNull(payload.FieldName);
+  const action = optionalTextOrNull(payload.Action);
   if (action && action.length > 64) {
     throw newAuditError({
       code: AuditErrCode.INVALID_TYPE,
-      message: 'RecordEvent.Action must not exceed 64 characters',
+      message: _t('RecordEvent.Action must not exceed 64 characters', { scope: ERROR_SCOPE }),
     });
   }
   if (type === 'update') {
     if (!fieldName) {
       throw newAuditError({
         code: AuditErrCode.INVALID_TYPE,
-        message: 'RecordEvent.FieldName is required when Type=update',
+        message: _t('RecordEvent.FieldName is required when Type=update', { scope: ERROR_SCOPE }),
       });
     }
     if (action) {
       throw newAuditError({
         code: AuditErrCode.INVALID_TYPE,
-        message: 'RecordEvent.Action must be empty when Type=update',
+        message: _t('RecordEvent.Action must be empty when Type=update', { scope: ERROR_SCOPE }),
       });
     }
   } else if (type === 'action') {
     if (!action) {
       throw newAuditError({
         code: AuditErrCode.INVALID_TYPE,
-        message: 'RecordEvent.Action is required when Type=action',
+        message: _t('RecordEvent.Action is required when Type=action', { scope: ERROR_SCOPE }),
       });
     }
     if (fieldName) {
       throw newAuditError({
         code: AuditErrCode.INVALID_TYPE,
-        message: 'RecordEvent.FieldName must be empty when Type=action',
+        message: _t('RecordEvent.FieldName must be empty when Type=action', { scope: ERROR_SCOPE }),
       });
     }
   } else if (fieldName || action) {
     throw newAuditError({
       code: AuditErrCode.INVALID_TYPE,
-      message: `RecordEvent.FieldName and Action must be empty when Type=${type}`,
+      message: _t('RecordEvent.FieldName and Action must be empty when Type=%s', { scope: ERROR_SCOPE }, type),
     });
   }
   return type as RecordEventTypeLiteral;
@@ -196,10 +211,10 @@ function stampActorId(): string | null {
 }
 
 function stampCompanyId(explicit: unknown): string | null {
-  const fromPayload = normalizeOptionalText(explicit);
+  const fromPayload = optionalTextOrNull(explicit);
   if (fromPayload) return fromPayload;
   try {
-    return normalizeOptionalText(getActiveCompanyId());
+    return optionalTextOrNull(getActiveCompanyId());
   } catch {
     return null;
   }
@@ -211,13 +226,13 @@ function stampCompanyId(explicit: unknown): string | null {
 function prepareCreatePayload(payload: Record<string, unknown>): void {
   const type = assertRecordEventType(payload);
   payload.Type = type;
-  payload.FieldName = type === 'update' ? normalizeOptionalText(payload.FieldName) : null;
-  payload.Action = type === 'action' ? normalizeOptionalText(payload.Action) : null;
+  payload.FieldName = type === 'update' ? optionalTextOrNull(payload.FieldName) : null;
+  payload.Action = type === 'action' ? optionalTextOrNull(payload.Action) : null;
   payload.ActorId = stampActorId();
-  if (!normalizeOptionalText(payload.ChangeSetId)) {
+  if (!optionalTextOrNull(payload.ChangeSetId)) {
     payload.ChangeSetId = newChangeSetId();
   } else {
-    payload.ChangeSetId = normalizeOptionalText(payload.ChangeSetId);
+    payload.ChangeSetId = optionalTextOrNull(payload.ChangeSetId);
   }
 }
 
@@ -251,7 +266,7 @@ const DEFAULT_APPEND_FIELDS = [
 })
 export default class RecordEvent extends PolymorphicRecordModel {
   protected static override polymorphicDeniedMessage(): string {
-    return 'RecordEvent is not allowed for this record';
+    return _t('RecordEvent is not allowed for this record', { scope: ERROR_SCOPE });
   }
 
   protected static override raisePolymorphicInvalidArgument(message: string): never {
@@ -262,15 +277,18 @@ export default class RecordEvent extends PolymorphicRecordModel {
     await assertTargetRecordReadable(model, resId, this.polymorphicDeniedMessage());
   }
 
+  /** Full name of the audited model (`app.Model`). */
   @Field({
     type: 'varchar',
     size: 120,
     notNull: true,
     index: 'idx_audit_record_event_model_resid_created',
     string: _lt('Model', { scope: 'audit.model.RecordEvent.fields' }),
+    help: _lt('Full name of the audited model.', { scope: 'audit.model.RecordEvent.fields' }),
   })
   Model: string;
 
+  /** Target record id on Model. */
   @Field({
     type: 'Reference',
     modelField: 'Model',
@@ -278,88 +296,111 @@ export default class RecordEvent extends PolymorphicRecordModel {
     notNull: true,
     index: 'idx_audit_record_event_model_resid_created',
     string: _lt('Record', { scope: 'audit.model.RecordEvent.fields' }),
+    help: _lt('Id of the audited record on Model.', { scope: 'audit.model.RecordEvent.fields' }),
   })
   ResId: string;
 
+  /** Closed event kind. Update needs Field Name; action needs Action. */
   @Field({
     type: 'selection',
     selection: [
-      { value: 'create', label: 'create' },
-      { value: 'update', label: 'update' },
-      { value: 'unlink', label: 'unlink' },
-      { value: 'action', label: 'action' },
+      { value: 'create', label: _lt('Create', { scope: 'audit.model.RecordEvent.fields' }) },
+      { value: 'update', label: _lt('Update', { scope: 'audit.model.RecordEvent.fields' }) },
+      { value: 'unlink', label: _lt('Delete', { scope: 'audit.model.RecordEvent.fields' }) },
+      { value: 'action', label: _lt('Action', { scope: 'audit.model.RecordEvent.fields' }) },
     ],
     size: 16,
     notNull: true,
     index: true,
     string: _lt('Type', { scope: 'audit.model.RecordEvent.fields' }),
+    help: _lt('Update requires Field Name. Action requires Action. Create and Delete leave both empty.', {
+      scope: 'audit.model.RecordEvent.fields',
+    }),
   })
   Type: string;
 
+  /** Tracked field name; set only when Type is update. */
   @Field({
     type: 'varchar',
     size: 120,
     string: _lt('Field Name', { scope: 'audit.model.RecordEvent.fields' }),
+    help: _lt('Required when Type is Update. Empty for Create, Delete, and Action.', { scope: 'audit.model.RecordEvent.fields' }),
   })
   FieldName: string | null;
 
+  /** Named business action; set only when Type is action. */
   @Field({
     type: 'varchar',
     size: 64,
     string: _lt('Action', { scope: 'audit.model.RecordEvent.fields' }),
+    help: _lt('Required when Type is Action. Empty for Create, Update, and Delete.', { scope: 'audit.model.RecordEvent.fields' }),
   })
   Action: string | null;
 
+  /** JSON envelope of the previous field or action payload; null when unused. */
   @Field({
     type: 'jsonobject',
     string: _lt('Old Value', { scope: 'audit.model.RecordEvent.fields' }),
   })
   OldValue: Record<string, unknown> | null;
 
+  /** JSON envelope of the next field or action payload; null when unused. */
   @Field({
     type: 'jsonobject',
     string: _lt('New Value', { scope: 'audit.model.RecordEvent.fields' }),
   })
   NewValue: Record<string, unknown> | null;
 
+  /** Shared by every field change written in the same ORM mutation. */
   @Field({
     type: 'char',
     size: 20,
     notNull: true,
     index: true,
     string: _lt('Change Set', { scope: 'audit.model.RecordEvent.fields' }),
+    help: _lt('Field changes from the same write share this id.', { scope: 'audit.model.RecordEvent.fields' }),
   })
   ChangeSetId: string;
 
+  /** Session user that caused the event; empty when the write had no signed-in identity. */
   @Field({
     type: 'ManyToOneId',
     relation: { targetModel: 'auth.User' },
     size: 20,
     index: true,
     string: _lt('Actor', { scope: 'audit.model.RecordEvent.fields' }),
+    help: _lt('Empty when the write had no signed-in user.', { scope: 'audit.model.RecordEvent.fields' }),
   })
   ActorId: string | null;
 
+  /** Company of the audited record; empty when the write had no company context. */
   @Field({
     type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
     size: 20,
     index: true,
     string: _lt('Company', { scope: 'audit.model.RecordEvent.fields' }),
+    help: _lt('Company of the audited record. Empty when the write had no company context.', {
+      scope: 'audit.model.RecordEvent.fields',
+    }),
   })
   CompanyId: string | null;
 
+  /** Request correlation id recorded by the server. */
   @Field({
     type: 'varchar',
     size: 64,
     string: _lt('Request Id', { scope: 'audit.model.RecordEvent.fields' }),
+    help: _lt('Request correlation id recorded by the server.', { scope: 'audit.model.RecordEvent.fields' }),
   })
   RequestId: string | null;
 
+  /** Trace correlation id recorded by the server. */
   @Field({
     type: 'varchar',
     size: 64,
     string: _lt('Trace Id', { scope: 'audit.model.RecordEvent.fields' }),
+    help: _lt('Trace correlation id recorded by the server.', { scope: 'audit.model.RecordEvent.fields' }),
   })
   TraceId: string | null;
 
@@ -374,6 +415,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
     size: 255,
     copy: false,
     string: _lt('Display Name', { scope: 'audit.model.RecordEvent.fields' }),
+    help: _lt('Live label of the audited record in the current language.', { scope: 'audit.model.RecordEvent.fields' }),
   })
   override DisplayName!: string;
 
@@ -387,6 +429,16 @@ export default class RecordEvent extends PolymorphicRecordModel {
     return label || resId;
   }
 
+  /** Type must pair with Field Name or Action. */
+  @Constraint<RecordEvent>(['Type', 'FieldName', 'Action'])
+  validateTypePairingConstraint(): void {
+    assertRecordEventType({
+      Type: this.Type,
+      FieldName: this.FieldName,
+      Action: this.Action,
+    });
+  }
+
   /**
    * Appends one RecordEvent row (Unary). Delegates to AppendMany.
    */
@@ -395,7 +447,10 @@ export default class RecordEvent extends PolymorphicRecordModel {
     fields?: F
   ): Promise<RowOrProjected<RecordEvent, F>> {
     if (!req || typeof req !== 'object') {
-      throw newAuditError({ code: AuditErrCode.INVALID_ARGUMENT, message: 'Append requires a payload' });
+      throw newAuditError({
+        code: AuditErrCode.INVALID_ARGUMENT,
+        message: _t('Append requires a payload', { scope: ERROR_SCOPE }),
+      });
     }
     assertNoTrustedIdentityKeys(req);
     const rows = await this.AppendMany(
@@ -419,7 +474,10 @@ export default class RecordEvent extends PolymorphicRecordModel {
     );
     const first = rows[0];
     if (!first) {
-      throw newAuditError({ code: AuditErrCode.INVALID_ARGUMENT, message: 'Append created no row' });
+      throw newAuditError({
+        code: AuditErrCode.INVALID_ARGUMENT,
+        message: _t('Append created no row', { scope: ERROR_SCOPE }),
+      });
     }
     return first;
   }
@@ -432,17 +490,26 @@ export default class RecordEvent extends PolymorphicRecordModel {
     fields?: F
   ): Promise<Array<RowOrProjected<RecordEvent, F>>> {
     if (!req || typeof req !== 'object') {
-      throw newAuditError({ code: AuditErrCode.INVALID_ARGUMENT, message: 'AppendMany requires a payload' });
+      throw newAuditError({
+        code: AuditErrCode.INVALID_ARGUMENT,
+        message: _t('AppendMany requires a payload', { scope: ERROR_SCOPE }),
+      });
     }
     assertNoTrustedIdentityKeys(req);
     const model = String(req.Model || '').trim();
     const resId = String(req.ResId || '').trim();
     if (!model || !resId) {
-      throw newAuditError({ code: AuditErrCode.INVALID_ARGUMENT, message: 'Append requires Model and ResId' });
+      throw newAuditError({
+        code: AuditErrCode.INVALID_ARGUMENT,
+        message: _t('Append requires Model and ResId', { scope: ERROR_SCOPE }),
+      });
     }
     const events = Array.isArray(req.Events) ? req.Events : [];
     if (!events.length) {
-      throw newAuditError({ code: AuditErrCode.INVALID_ARGUMENT, message: 'AppendMany requires Events' });
+      throw newAuditError({
+        code: AuditErrCode.INVALID_ARGUMENT,
+        message: _t('AppendMany requires Events', { scope: ERROR_SCOPE }),
+      });
     }
     for (const item of events) {
       if (item && typeof item === 'object') assertNoTrustedIdentityKeys(item);
@@ -455,7 +522,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
       if (!isUnlinkAppendAfterDelete()) {
         throw newAuditError({
           code: AuditErrCode.INVALID_ARGUMENT,
-          message: 'unlink AppendMany is reserved for delete tracking',
+          message: _t('unlink AppendMany is reserved for delete tracking', { scope: ERROR_SCOPE }),
         });
       }
     } else if (!isCreateAppendAfterCreate() && !isInstallModeContext()) {
@@ -467,17 +534,17 @@ export default class RecordEvent extends PolymorphicRecordModel {
     const correlation = resolveCorrelation();
     const actor = stampActorId();
     const companyId = stampCompanyId(req.CompanyId);
-    const changeSetId = normalizeOptionalText(req.ChangeSetId) || newChangeSetId();
+    const changeSetId = optionalTextOrNull(req.ChangeSetId) || newChangeSetId();
     const requestId = correlation.requestId ?? null;
     const traceId = correlation.traceId ?? null;
-    const targetDisplayName = normalizeOptionalText(req.TargetDisplayName);
+    const targetDisplayName = optionalTextOrNull(req.TargetDisplayName);
 
     try {
       // Resolve the label outside sudo so deny-read strip sees the caller's field rules.
       // Create-after-create / install may only have TargetDisplayName (dial cannot see the row yet).
       let hint = targetDisplayName;
       if (!hint) {
-        hint = normalizeOptionalText(await resolveTargetDisplayName(model, resId));
+        hint = optionalTextOrNull(await resolveTargetDisplayName(model, resId));
       }
       if (hint) {
         stashTargetDisplayNameHint(model, resId, hint);
@@ -485,12 +552,12 @@ export default class RecordEvent extends PolymorphicRecordModel {
 
       const createValues = events.map(item => {
         const type = String(item.Type).trim();
-        return {
+        const payload: Record<string, unknown> = {
           Model: model,
           ResId: resId,
           Type: type,
-          FieldName: type === 'update' ? normalizeOptionalText(item.FieldName) : null,
-          Action: type === 'action' ? normalizeOptionalText(item.Action) : null,
+          FieldName: type === 'update' ? optionalTextOrNull(item.FieldName) : null,
+          Action: type === 'action' ? optionalTextOrNull(item.Action) : null,
           OldValue: asJsonObject(item.OldValue),
           NewValue: asJsonObject(item.NewValue),
           ActorId: actor,
@@ -499,6 +566,8 @@ export default class RecordEvent extends PolymorphicRecordModel {
           RequestId: requestId,
           TraceId: traceId,
         };
+        prepareCreatePayload(payload);
+        return payload;
       });
 
       const returnFields: FieldSelection<RecordEvent> = fields ?? [...DEFAULT_APPEND_FIELDS];
@@ -519,8 +588,9 @@ export default class RecordEvent extends PolymorphicRecordModel {
       // CompanyId is attributed from the tracked record (or session fallback), not the
       // writer's enabled company set — skip company layer so anonymous Register and
       // cross-company tracked writes can Append. sudo still bypasses record/field rules.
+      // Public CreateMany is rejected; AppendMany writes through the parent CreateMany.
       const created = await this.sudo(
-        () => withPermissionGraphBypass(() => this.CreateMany(createValues, createFields)),
+        () => withPermissionGraphBypass(() => super.CreateMany(createValues, createFields)),
         {
           hint: 'audit.RecordEvent.AppendMany',
         }
@@ -528,7 +598,10 @@ export default class RecordEvent extends PolymorphicRecordModel {
       const first = created[0] as { Id?: unknown; CreatedAt?: Date | string | number | null } | undefined;
       const firstId = String(first?.Id || '').trim();
       if (!firstId) {
-        throw newAuditError({ code: AuditErrCode.INVALID_ARGUMENT, message: 'Append created row without Id' });
+        throw newAuditError({
+          code: AuditErrCode.INVALID_ARGUMENT,
+          message: _t('Append created row without Id', { scope: ERROR_SCOPE }),
+        });
       }
       await publishRecordEventAppendedTip({
         Id: firstId,
@@ -545,33 +618,42 @@ export default class RecordEvent extends PolymorphicRecordModel {
     }
   }
 
-  /**
-   * Create validates Type pairing and stamps ActorId from request identity.
-   */
+  /** Interactive Create is closed; writes go through Append. */
   static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
-    value: Partial<Insertable<RowOf<C>>>,
-    returnFields?: F
+    _value: Partial<Insertable<RowOf<C>>>,
+    _returnFields?: F
   ): Promise<RowOrProjected<RowOf<C>, F>> {
-    const payload = { ...value };
-    prepareCreatePayload(payload as Record<string, unknown>);
-    return await super.Create<C, F>(payload, returnFields);
+    appendOnly('Create');
+  }
+
+  /** Interactive CreateMany is closed; writes go through AppendMany. */
+  static override async CreateMany<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    _values: Partial<Insertable<RowOf<C>>>[],
+    _returnFields?: F
+  ): Promise<Array<RowOrProjected<RowOf<C>, F>>> {
+    appendOnly('CreateMany');
   }
 
   /**
-   * CreateMany validates Type pairing and stamps ActorId on every row.
+   * Copy walks Create internally and would bypass the public Create reject.
    */
-  static override async CreateMany<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+  static override async Copy<C extends ModelCtor>(
     this: C,
-    values: Partial<Insertable<RowOf<C>>>[],
-    returnFields?: F
-  ): Promise<Array<RowOrProjected<RowOf<C>, F>>> {
-    const rows = (values || []).map(row => {
-      const payload = { ...row };
-      prepareCreatePayload(payload as Record<string, unknown>);
-      return payload;
-    });
-    return await super.CreateMany<C, F>(rows, returnFields);
+    _id: string,
+    _defaults?: Partial<Record<string, unknown>>,
+    _options?: unknown
+  ): Promise<RowOf<C>> {
+    appendOnly('Copy');
+  }
+
+  /** Instance copy uses the same Copy pipeline. */
+  override async copy(
+    _defaults?: Partial<Record<string, unknown>>,
+    _options?: unknown
+  ): Promise<this> {
+    appendOnly('Copy');
   }
 
   /** RecordEvent is append-only. */
@@ -582,7 +664,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
     _returnFields?: FieldSelection<RowOf<C>>,
     _options?: SoftDeleteOptions
   ): Promise<never> {
-    throw newAuditError({ code: AuditErrCode.APPEND_ONLY, message: 'RecordEvent does not support Update' });
+    appendOnly('Update');
   }
 
   /** RecordEvent is append-only. */
@@ -593,7 +675,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
     _returnFields?: FieldSelection<RowOf<C>>,
     _options?: SoftDeleteOptions
   ): Promise<never> {
-    throw newAuditError({ code: AuditErrCode.APPEND_ONLY, message: 'RecordEvent does not support UpdateById' });
+    appendOnly('UpdateById');
   }
 
   /** RecordEvent is append-only. */
@@ -602,7 +684,7 @@ export default class RecordEvent extends PolymorphicRecordModel {
     _condition: QueryCondition<RowOf<C>>,
     _options?: SoftDeleteOptions
   ): Promise<never> {
-    throw newAuditError({ code: AuditErrCode.APPEND_ONLY, message: 'RecordEvent does not support Delete' });
+    appendOnly('Delete');
   }
 
   /** RecordEvent is append-only. */
@@ -611,6 +693,6 @@ export default class RecordEvent extends PolymorphicRecordModel {
     _id: string,
     _options?: SoftDeleteOptions
   ): Promise<never> {
-    throw newAuditError({ code: AuditErrCode.APPEND_ONLY, message: 'RecordEvent does not support DeleteById' });
+    appendOnly('DeleteById');
   }
 }
