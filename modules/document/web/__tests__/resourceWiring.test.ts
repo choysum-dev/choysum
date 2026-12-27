@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { getResourceDeclarationFromMeta, getRouteActionsFromMeta } from '@/core/web/resource';
-import { documentSettingsAppMenu } from '../menu/menus';
+import { documentMenus, documentSettingsAppMenu } from '../menu/menus';
 import { documentRoutes } from '../route/routes';
 import { attachmentUploadSessionOpenDetailAction } from '../views/attachment_upload_session_actions';
 import { attachmentBindingOpenDetailAction } from '../views/attachment_binding_actions';
@@ -110,6 +110,37 @@ test('document resource wiring: Settings menu lists catalogs then storage browse
     getResourceDeclarationFromMeta(child.meta as any)?.sequence,
   );
   expect(sequences).toEqual([10, 20, 40, 50, 60, 70, 80, 90, 100]);
+});
+
+test('document resource wiring: library routes include user roles and restore actions', () => {
+  const byName = Object.fromEntries(documentRoutes.map(route => [String(route.name), route]));
+  const collections = [
+    { name: 'DocumentList', path: 'document/documents', model: 'document.Document', restore: 'document.action.document_restore' },
+    { name: 'FolderList', path: 'document/folders', model: 'document.Folder', restore: 'document.action.folder_restore' },
+    { name: 'DocumentTagList', path: 'document/tags', model: 'document.Tag', restore: 'document.action.tag_restore' },
+  ] as const;
+
+  for (const item of collections) {
+    expect(byName[item.name]?.path).toBe(item.path);
+    expect((byName[item.name]?.meta as any)?.pageKind).toBe('collection');
+    expect((byName[item.name]?.meta as any)?.model).toBe(item.model);
+    expect(getResourceDeclarationFromMeta(byName[item.name]?.meta as any)?.defaultRoles).toEqual([
+      'auth.user',
+      'auth.admin',
+    ]);
+    expect(getRouteActionsFromMeta(byName[item.name]?.meta as any)).toContain(item.restore);
+  }
+});
+
+test('document resource wiring: Documents menu is top-level for user and admin', () => {
+  expect(documentMenus).toHaveLength(1);
+  const root = documentMenus[0];
+  expect(getResourceDeclarationFromMeta(root.meta as any)?.defaultRoles).toEqual(['auth.user', 'auth.admin']);
+  expect((root.children || []).map(child => child.path)).toEqual([
+    '/document/documents',
+    '/document/folders',
+    '/document/tags',
+  ]);
 });
 
 test('document resource wiring: property definition and field default routes are auth.admin', () => {

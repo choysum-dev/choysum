@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ChoysumWebApp } from '@/core/web/application';
-import { documentSettingsAppMenu } from './menus';
+import { documentMenus, documentSettingsAppMenu } from './menus';
 
 export function setupAppMenu(app: ChoysumWebApp) {
+  for (const item of documentMenus) {
+    app.menu.addMenu(item);
+  }
   app.menu.addMenu('web.menu.settings', documentSettingsAppMenu);
 }
 

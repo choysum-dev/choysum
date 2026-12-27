@@ -106,6 +106,13 @@ func BuildPlan(ctx context.Context, op OpType, root *meta.Module, r Resolver, op
 			return Plan{}, err
 		}
 	}
+	// Document comments need message.Message. message already depends on document,
+	// so Ensure message after document is in the plan (no cycle).
+	if (op == OpInstall || op == OpUpgrade) && moduleOrderContains(plan.ModuleOrder, "document") {
+		if err := ensureExtraModuleRoots(ctx, op, &plan, r, addApp, []string{"message"}, "resolve_document_comments", "document comments"); err != nil {
+			return Plan{}, err
+		}
+	}
 
 	for app := range apps {
 		plan.AffectedApps = append(plan.AffectedApps, app)

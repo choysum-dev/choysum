@@ -4,6 +4,9 @@
 import type { RouteRecordRaw } from 'vue-router';
 import { defineRoute } from '@/core/web/resource';
 import '../views/settings_actions';
+import '../views/document_actions';
+import '../views/folder_actions';
+import '../views/tag_actions';
 import '../views/attachment_upload_session_actions';
 import '../views/attachment_binding_actions';
 import '../views/attachment_content_actions';
@@ -23,8 +26,176 @@ import {
 
 const { _lt } = createTranslate('document', { scope: 'web/route/routes' });
 
-/** Route table for auth.admin storage-plane browsers and settings catalogs. */
+/** Route table for Documents library pages, storage-plane browsers, and settings catalogs. */
 export const documentRoutes: RouteRecordRaw[] = [
+  defineRoute('document.route.document_list', {
+    sequence: 1,
+    title: _lt('Documents'),
+    path: 'document/documents',
+    name: 'DocumentList',
+    component: () => import('../pages/DocumentList.vue'),
+    actions: [
+      'document.action.document_create',
+      'document.action.document_edit',
+      'document.action.document_delete',
+      'document.action.document_restore',
+      'document.action.document_copy',
+      'document.action.document_open_detail',
+    ],
+    requires: [
+      { model: 'document.Document', method: 'Search' },
+      { model: 'document.Document', method: 'Count' },
+      { model: 'document.Document', method: 'ReadGroup' },
+      { model: 'document.Document', method: 'ReadGroupCount' },
+    ],
+    defaultRoles: ['auth.user', 'auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'document.Document', viewKind: 'list' },
+  }),
+  defineRoute('document.route.document_create', {
+    sequence: 2,
+    title: _lt('New Document'),
+    path: 'document/documents/new',
+    name: 'DocumentCreate',
+    component: () => import('../pages/DocumentRecord.vue'),
+    actions: [
+      'document.action.document_create',
+      'document.action.document_edit',
+      'document.action.document_delete',
+      'document.action.document_restore',
+      'document.action.document_copy',
+    ],
+    defaultRoles: ['auth.user', 'auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'create', model: 'document.Document' },
+  }),
+  defineRoute('document.route.document_detail', {
+    sequence: 3,
+    title: _lt('Document'),
+    path: 'document/documents/:id',
+    name: 'DocumentDetail',
+    component: () => import('../pages/DocumentRecord.vue'),
+    actions: [
+      'document.action.document_create',
+      'document.action.document_edit',
+      'document.action.document_delete',
+      'document.action.document_restore',
+      'document.action.document_copy',
+    ],
+    requires: [{ model: 'document.Document', method: 'Browse' }],
+    defaultRoles: ['auth.user', 'auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'record', model: 'document.Document' },
+  }),
+  defineRoute('document.route.folder_list', {
+    sequence: 4,
+    title: _lt('Folders'),
+    path: 'document/folders',
+    name: 'FolderList',
+    component: () => import('../pages/FolderList.vue'),
+    actions: [
+      'document.action.folder_create',
+      'document.action.folder_edit',
+      'document.action.folder_delete',
+      'document.action.folder_restore',
+      'document.action.folder_copy',
+      'document.action.folder_open_detail',
+    ],
+    requires: [
+      { model: 'document.Folder', method: 'Search' },
+      { model: 'document.Folder', method: 'Count' },
+      { model: 'document.Folder', method: 'ReadGroup' },
+      { model: 'document.Folder', method: 'ReadGroupCount' },
+    ],
+    defaultRoles: ['auth.user', 'auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'document.Folder', viewKind: 'list' },
+  }),
+  defineRoute('document.route.folder_create', {
+    sequence: 5,
+    title: _lt('New Folder'),
+    path: 'document/folders/new',
+    name: 'FolderCreate',
+    component: () => import('../pages/Folder.vue'),
+    actions: [
+      'document.action.folder_create',
+      'document.action.folder_edit',
+      'document.action.folder_delete',
+      'document.action.folder_restore',
+      'document.action.folder_copy',
+    ],
+    defaultRoles: ['auth.user', 'auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'create', model: 'document.Folder' },
+  }),
+  defineRoute('document.route.folder_detail', {
+    sequence: 6,
+    title: _lt('Folder'),
+    path: 'document/folders/:id',
+    name: 'FolderDetail',
+    component: () => import('../pages/Folder.vue'),
+    actions: [
+      'document.action.folder_create',
+      'document.action.folder_edit',
+      'document.action.folder_delete',
+      'document.action.folder_restore',
+      'document.action.folder_copy',
+    ],
+    requires: [{ model: 'document.Folder', method: 'Browse' }],
+    defaultRoles: ['auth.user', 'auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'record', model: 'document.Folder' },
+  }),
+  defineRoute('document.route.tag_list', {
+    sequence: 7,
+    title: _lt('Tags'),
+    path: 'document/tags',
+    name: 'DocumentTagList',
+    component: () => import('../pages/TagList.vue'),
+    actions: [
+      'document.action.tag_create',
+      'document.action.tag_edit',
+      'document.action.tag_delete',
+      'document.action.tag_restore',
+      'document.action.tag_copy',
+      'document.action.tag_open_detail',
+    ],
+    requires: [
+      { model: 'document.Tag', method: 'Search' },
+      { model: 'document.Tag', method: 'Count' },
+      { model: 'document.Tag', method: 'ReadGroup' },
+      { model: 'document.Tag', method: 'ReadGroupCount' },
+    ],
+    defaultRoles: ['auth.user', 'auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'collection', model: 'document.Tag', viewKind: 'list' },
+  }),
+  defineRoute('document.route.tag_create', {
+    sequence: 8,
+    title: _lt('New Tag'),
+    path: 'document/tags/new',
+    name: 'DocumentTagCreate',
+    component: () => import('../pages/DocumentTagRecord.vue'),
+    actions: [
+      'document.action.tag_create',
+      'document.action.tag_edit',
+      'document.action.tag_delete',
+      'document.action.tag_restore',
+      'document.action.tag_copy',
+    ],
+    defaultRoles: ['auth.user', 'auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'create', model: 'document.Tag' },
+  }),
+  defineRoute('document.route.tag_detail', {
+    sequence: 9,
+    title: _lt('Tag'),
+    path: 'document/tags/:id',
+    name: 'DocumentTagDetail',
+    component: () => import('../pages/DocumentTagRecord.vue'),
+    actions: [
+      'document.action.tag_create',
+      'document.action.tag_edit',
+      'document.action.tag_delete',
+      'document.action.tag_restore',
+      'document.action.tag_copy',
+    ],
+    requires: [{ model: 'document.Tag', method: 'Browse' }],
+    defaultRoles: ['auth.user', 'auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'record', model: 'document.Tag' },
+  }),
   defineRoute('document.route.upload_session_list', {
     sequence: 10,
     title: _lt('Upload Sessions'),

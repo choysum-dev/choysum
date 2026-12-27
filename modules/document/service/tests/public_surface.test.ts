@@ -6,8 +6,21 @@ import AttachmentBinding from '../models/attachment_binding';
 import AttachmentUploadSession from '../models/attachment_upload_session';
 import AttachmentMutationLedger from '../models/attachment_mutation_ledger';
 import StoredContent from '../models/stored_content';
+import Folder from '../models/folder';
+import Tag from '../models/tag';
+import Document from '../models/document';
+import DocumentTag from '../models/document_tag';
 
-const TRUSTED_CRUD_METHODS = new Set(['Create', 'CreateMany', 'Update', 'UpdateById', 'Delete', 'DeleteById']);
+const TRUSTED_CRUD_METHODS = new Set([
+  'Create',
+  'CreateMany',
+  'Update',
+  'UpdateById',
+  'Delete',
+  'DeleteById',
+  'Restore',
+  'RestoreById',
+]);
 
 function listDeclaredStaticAsyncPascalMethods(modelCtor: any): string[] {
   const source = Function.prototype.toString.call(modelCtor);
@@ -46,4 +59,8 @@ test('document model conventional public method whitelist', () => {
   expect(listInteractiveRpcMethods(AttachmentUploadSession)).toEqual([]);
   expect(listInteractiveRpcMethods(AttachmentMutationLedger)).toEqual([]);
   expect(listInteractiveRpcMethods(StoredContent)).toEqual([]);
+  expect(listInteractiveRpcMethods(Folder).filter(name => name !== 'assertNoCycle')).toEqual([]);
+  expect(listInteractiveRpcMethods(Tag)).toEqual([]);
+  expect(listInteractiveRpcMethods(Document)).toEqual([]);
+  expect(listInteractiveRpcMethods(DocumentTag)).toEqual([]);
 });

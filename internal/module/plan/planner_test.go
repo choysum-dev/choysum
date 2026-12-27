@@ -155,7 +155,7 @@ func TestBuildPlanInstallAutoIncludesWebShell(t *testing.T) {
 
 func TestBuildPlanInstallWebShellOmitsOptionalCollaboration(t *testing.T) {
 	// Default profile=standard Ensures document (+ audit when auth is present for
-	// field tracking) but not message.
+	// field tracking). Document comments also Ensure message.
 	root := &meta.Module{
 		Name:           "meta",
 		ApplicationStr: "meta",
@@ -187,8 +187,7 @@ func TestBuildPlanInstallWebShellOmitsOptionalCollaboration(t *testing.T) {
 					DependsStr:     []byte(`["core","auth","meta"]`),
 				}, nil
 			case "message":
-				t.Fatalf("unexpected peek of optional collaboration module %q", name)
-				return nil, nil
+				return &meta.Module{Name: "message", ApplicationStr: "message", DependsStr: []byte(`["core","auth","document"]`)}, nil
 			default:
 				return nil, nil
 			}
@@ -200,17 +199,7 @@ func TestBuildPlanInstallWebShellOmitsOptionalCollaboration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildPlan() error: %v", err)
 	}
-	for _, name := range plan.ModuleOrder {
-		if name == "message" {
-			t.Fatalf("ModuleOrder=%v must not include message", plan.ModuleOrder)
-		}
-	}
-	for _, name := range plan.EnsureOrder {
-		if name == "message" {
-			t.Fatalf("EnsureOrder=%v must not include message", plan.EnsureOrder)
-		}
-	}
-	wantContains := []string{"core", "auth", "meta", "document", "web", "audit"}
+	wantContains := []string{"core", "auth", "meta", "document", "web", "audit", "message"}
 	have := map[string]bool{}
 	for _, name := range plan.ModuleOrder {
 		have[name] = true
@@ -294,8 +283,8 @@ func TestBuildPlanWebShellProfileStandard(t *testing.T) {
 	if !moduleOrderContains(plan.ModuleOrder, "audit") {
 		t.Fatalf("standard ModuleOrder=%v missing audit (auth field tracking)", plan.ModuleOrder)
 	}
-	if moduleOrderContains(plan.ModuleOrder, "message") {
-		t.Fatalf("standard ModuleOrder=%v must not include message", plan.ModuleOrder)
+	if !moduleOrderContains(plan.ModuleOrder, "message") {
+		t.Fatalf("standard ModuleOrder=%v missing message (document comments)", plan.ModuleOrder)
 	}
 }
 
