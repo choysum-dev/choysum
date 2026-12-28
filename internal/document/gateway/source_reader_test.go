@@ -265,6 +265,13 @@ func TestReadSourceRefBytes_BoundAttachmentUsesResolve(t *testing.T) {
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
+	prevOpen := openAttachmentBody
+	openAttachmentBody = func(context.Context, scope.Scope, string, string) (io.ReadCloser, error) {
+		t.Fatal("bound attachment must not use direct payload open")
+		return nil, fmt.Errorf("direct open")
+	}
+	t.Cleanup(func() { openAttachmentBody = prevOpen })
+
 	prevPayloadOpen := payloadOpenFunc
 	payloadOpenFunc = func(ctx context.Context, runtimeScope scope.Scope, req payloadOpenRequest) (payloadOpenResult, error) {
 		return payloadOpenResult{body: io.NopCloser(bytes.NewReader(body)), sizeBytes: int64(len(body))}, nil
@@ -285,6 +292,13 @@ func TestReadSourceRefBytes_BoundAttachmentUsesResolve(t *testing.T) {
 	}
 	if string(got) != string(body) {
 		t.Fatalf("bytes = %q, want %q", string(got), string(body))
+	}
+	resolveReq := asRecord(docFixture.resolveReq["req"])
+	if resolveReq == nil {
+		t.Fatal("resolve download req should not be nil")
+	}
+	if gotID := normalizeOptionalText(resolveReq["AttachmentId"]); gotID != "att-bound-1" {
+		t.Fatalf("resolve attachmentId = %q, want att-bound-1", gotID)
 	}
 }
 
@@ -318,6 +332,13 @@ func TestReadSourceRefBytes_PreviouslyUnboundDoesNotDirectRead(t *testing.T) {
 	docFixture.resolveErr = status.Error(codes.FailedPrecondition, "unbound attachments cannot be downloaded")
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
+	prevOpen := openAttachmentBody
+	openAttachmentBody = func(context.Context, scope.Scope, string, string) (io.ReadCloser, error) {
+		t.Fatal("previously unbound attachment must not use direct payload open")
+		return nil, fmt.Errorf("direct open")
+	}
+	t.Cleanup(func() { openAttachmentBody = prevOpen })
+
 	ctx := auth.ContextWithIdentity(context.Background(), gatewayFakeIdentity{
 		userID:   "u1",
 		tokenID:  "tok-1",
@@ -328,5 +349,12 @@ func TestReadSourceRefBytes_PreviouslyUnboundDoesNotDirectRead(t *testing.T) {
 
 	if _, err := ReadSourceRefBytes(ctx, runtimeScope, "att-unbound-1", auth.IdentityFromContext(ctx)); err == nil {
 		t.Fatal("expected previously unbound attachment to require resolve")
+	}
+	resolveReq := asRecord(docFixture.resolveReq["req"])
+	if resolveReq == nil {
+		t.Fatal("resolve download req should not be nil")
+	}
+	if gotID := normalizeOptionalText(resolveReq["AttachmentId"]); gotID != "att-unbound-1" {
+		t.Fatalf("resolve attachmentId = %q, want att-unbound-1", gotID)
 	}
 }
