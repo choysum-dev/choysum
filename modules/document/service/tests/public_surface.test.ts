@@ -1,10 +1,8 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import AttachmentContent from '../models/attachment_content';
-import AttachmentBinding from '../models/attachment_binding';
-import AttachmentUploadSession from '../models/attachment_upload_session';
-import AttachmentMutationLedger from '../models/attachment_mutation_ledger';
+import Attachment from '../models/attachment';
+import UploadSession from '../models/upload_session';
 import StoredContent from '../models/stored_content';
 import Folder from '../models/folder';
 import Tag from '../models/tag';
@@ -41,23 +39,21 @@ function listInteractiveRpcMethods(modelCtor: any): string[] {
 }
 
 test('document model conventional public method whitelist', () => {
-  const attachmentContentMethods = listInteractiveRpcMethods(AttachmentContent);
-  expect(attachmentContentMethods.filter(name => name !== 'RunGarbageCollection')).toEqual([
+  const attachmentMethods = listInteractiveRpcMethods(Attachment);
+  expect(attachmentMethods.filter(name => name !== 'RunGarbageCollection' && name !== 'UnbindAllForOwnerDelete')).toEqual([
     'AuthorizeUploadPut',
+    'BatchDescribe',
+    'Bind',
     'CommitUploadPut',
     'FinalizeUpload',
     'PrepareUpload',
-  ]);
-  // Worker routing target: present on the class, not a public interactive RPC.
-  expect(typeof (AttachmentContent as { RunGarbageCollection?: unknown }).RunGarbageCollection).toBe('function');
-  expect(listInteractiveRpcMethods(AttachmentBinding)).toEqual([
-    'BatchDescribe',
-    'Bind',
     'ResolveDownloadContent',
     'Unbind',
   ]);
-  expect(listInteractiveRpcMethods(AttachmentUploadSession)).toEqual([]);
-  expect(listInteractiveRpcMethods(AttachmentMutationLedger)).toEqual([]);
+  // Worker routing target: present on the class, not a public interactive RPC.
+  expect(typeof (Attachment as { RunGarbageCollection?: unknown }).RunGarbageCollection).toBe('function');
+  expect(typeof (Attachment as { UnbindAllForOwnerDelete?: unknown }).UnbindAllForOwnerDelete).toBe('function');
+  expect(listInteractiveRpcMethods(UploadSession)).toEqual([]);
   expect(listInteractiveRpcMethods(StoredContent)).toEqual([]);
   expect(listInteractiveRpcMethods(Folder).filter(name => name !== 'assertNoCycle')).toEqual([]);
   expect(listInteractiveRpcMethods(Tag)).toEqual([]);

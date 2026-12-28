@@ -239,8 +239,8 @@ describe('ImportPanel review mapping', () => {
       UploadId: 'up-1',
       UploadTarget: { Method: 'PUT', Url: 'https://example.com/u', Headers: {} },
     }));
-    const finalize = fnRecorder(async () => ({ AttachmentContentId: 'src-1' }));
-    const restoreAttach = replaceStoreFactory('document.AttachmentContent', () => ({
+    const finalize = fnRecorder(async () => ({ AttachmentId: 'src-1' }));
+    const restoreAttach = replaceStoreFactory('document.Attachment', () => ({
       PrepareUpload: prepare,
       FinalizeUpload: finalize,
     }));

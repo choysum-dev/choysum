@@ -2,29 +2,29 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  ATTACHMENT_UPLOAD_SESSION_STATUS_VALUES,
-  ATTACHMENT_UPLOAD_SESSION_TRANSITIONS,
+  UPLOAD_SESSION_STATUS_VALUES,
+  UPLOAD_SESSION_TRANSITIONS,
   COMMIT_UPLOAD_IDEMPOTENCY_RULES,
   DOCUMENT_PERMISSION_DENIED_REASON_VALUES,
   DOCUMENT_PERMISSION_DENIED_STAGE_VALUES,
-  isAttachmentUploadSessionTransitionAllowed,
+  isUploadSessionTransitionAllowed,
   type AuthorizeUploadPutReq,
   type CommitUploadPutReq,
   type ResolveDownloadContentReq,
 } from '../contracts';
 
 test('document contracts: upload session status transition contract is frozen', () => {
-  expect(ATTACHMENT_UPLOAD_SESSION_STATUS_VALUES).toEqual(['prepared', 'uploaded', 'finalized', 'expired']);
+  expect(UPLOAD_SESSION_STATUS_VALUES).toEqual(['prepared', 'uploaded', 'finalized', 'expired']);
 
-  expect(ATTACHMENT_UPLOAD_SESSION_TRANSITIONS.prepared).toEqual(['uploaded', 'expired']);
-  expect(ATTACHMENT_UPLOAD_SESSION_TRANSITIONS.uploaded).toEqual(['finalized', 'expired']);
-  expect(ATTACHMENT_UPLOAD_SESSION_TRANSITIONS.finalized).toEqual([]);
-  expect(ATTACHMENT_UPLOAD_SESSION_TRANSITIONS.expired).toEqual([]);
+  expect(UPLOAD_SESSION_TRANSITIONS.prepared).toEqual(['uploaded', 'expired']);
+  expect(UPLOAD_SESSION_TRANSITIONS.uploaded).toEqual(['finalized', 'expired']);
+  expect(UPLOAD_SESSION_TRANSITIONS.finalized).toEqual([]);
+  expect(UPLOAD_SESSION_TRANSITIONS.expired).toEqual([]);
 
-  expect(isAttachmentUploadSessionTransitionAllowed('prepared', 'uploaded')).toBe(true);
-  expect(isAttachmentUploadSessionTransitionAllowed('prepared', 'finalized')).toBe(false);
-  expect(isAttachmentUploadSessionTransitionAllowed('uploaded', 'finalized')).toBe(true);
-  expect(isAttachmentUploadSessionTransitionAllowed('finalized', 'uploaded')).toBe(false);
+  expect(isUploadSessionTransitionAllowed('prepared', 'uploaded')).toBe(true);
+  expect(isUploadSessionTransitionAllowed('prepared', 'finalized')).toBe(false);
+  expect(isUploadSessionTransitionAllowed('uploaded', 'finalized')).toBe(true);
+  expect(isUploadSessionTransitionAllowed('finalized', 'uploaded')).toBe(false);
 
   expect(COMMIT_UPLOAD_IDEMPOTENCY_RULES.duplicateCommit).toBe('return_current_state');
   expect(COMMIT_UPLOAD_IDEMPOTENCY_RULES.concurrentCommit).toBe('first_writer_wins');
@@ -38,7 +38,6 @@ test('document contracts: permission denied stage/reason contract exports expect
   expect(DOCUMENT_PERMISSION_DENIED_STAGE_VALUES).toContain('commit_upload_put');
   expect(DOCUMENT_PERMISSION_DENIED_STAGE_VALUES).toContain('resolve_download_content');
 
-  expect(DOCUMENT_PERMISSION_DENIED_REASON_VALUES).toContain('binding_company_mismatch');
   expect(DOCUMENT_PERMISSION_DENIED_REASON_VALUES).toContain('attachment_company_mismatch');
   expect(DOCUMENT_PERMISSION_DENIED_REASON_VALUES).toContain('owner_record_rule_false');
   expect(DOCUMENT_PERMISSION_DENIED_REASON_VALUES).toContain('owner_field_read_deny');
@@ -66,10 +65,10 @@ test('document contracts: stage-1 request shape compile smoke', () => {
   };
 
   const resolveReq: ResolveDownloadContentReq = {
-    AttachmentBindingId: 'bnd_001',
+    AttachmentId: 'bnd_001',
   };
 
   expect(authorizeReq.UploadId).toBe('up_001');
   expect(commitReq.PayloadReceipt.PayloadId).toBe('pld_001');
-  expect(resolveReq.AttachmentBindingId).toBe('bnd_001');
+  expect(resolveReq.AttachmentId).toBe('bnd_001');
 });

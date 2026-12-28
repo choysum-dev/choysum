@@ -341,11 +341,11 @@ func validateIntRange(name string, value int, min int, max int) error {
 }
 
 var protectedAttachmentMethods = []string{
-	"document.AttachmentContent/PrepareUpload",
-	"document.AttachmentContent/FinalizeUpload",
-	"document.AttachmentBinding/Bind",
-	"document.AttachmentBinding/BatchDescribe",
-	"document.AttachmentBinding/Unbind",
+	"document.Attachment/PrepareUpload",
+	"document.Attachment/FinalizeUpload",
+	"document.Attachment/Bind",
+	"document.Attachment/BatchDescribe",
+	"document.Attachment/Unbind",
 }
 
 func lookupMethodSkipFlagsFromRaw(raw any, method string) (skipAuth bool, skipMethod bool, found bool) {

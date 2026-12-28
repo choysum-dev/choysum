@@ -18,8 +18,7 @@ import Document from '../models/document';
 import DocumentTag from '../models/document_tag';
 import { DocumentErrCode } from '../error';
 import { newLibraryMutationId, resolveLibraryCompanyId } from '../models/_library_company';
-import AttachmentBinding from '../models/attachment_binding';
-import AttachmentContent from '../models/attachment_content';
+import Attachment from '../models/attachment';
 import StoredContent from '../models/stored_content';
 import {
   ensureDocumentAuthUserStub,
@@ -196,7 +195,7 @@ async function withDocumentOwnerAuth<T>(fn: () => Promise<T>): Promise<T> {
 async function createLibraryFileContent(companyId: string): Promise<string> {
   const stored = await StoredContent.Create({ Provider: 'db', CompanyId: companyId } as any, ['Id'] as any);
   const storedId = String((stored as any)?.Id || '').trim();
-  const created = await AttachmentContent.Create(
+  const created = await Attachment.Create(
     {
       StoredContentId: storedId,
       SizeBytes: 0,
@@ -213,13 +212,26 @@ async function createLibraryFileContent(companyId: string): Promise<string> {
 
 async function bindDocumentFile(documentId: string, contentId: string): Promise<string> {
   const bound = await Document.AttachmentBind({
-    AttachmentContentId: contentId,
+    AttachmentId: contentId,
     OwnerModel: 'document.Document',
     OwnerRecordId: documentId,
     FieldName: 'File',
     MutationId: newLibraryMutationId(),
   });
-  return String(bound.AttachmentBindingId || '').trim();
+  return String(bound.AttachmentId || '').trim();
+}
+
+async function searchAttachedFile(documentId: string, extra: Record<string, unknown> = {}) {
+  return Attachment.Search(
+    {
+      And: [
+        ['OwnerModel', '=', 'document.Document'],
+        ['OwnerRecordId', '=', documentId],
+        ['FieldName', '=', 'File'],
+      ],
+    },
+    { fields: ['Id'], limit: 1, ...extra },
+  );
 }
 
 test('newLibraryMutationId falls back when xid is unavailable', async () => {
@@ -293,7 +305,7 @@ test('DocumentTag rejects a tag from another company', async () => {
   });
 });
 
-test('Document Delete snapshots file and tags then Restore rebinds them', async () => {
+test('Document Delete snapshots tags and keeps File attached through Restore', async () => {
   await withLibraryScope(async companyId => {
     await withDocumentOwnerAuth(async () => {
       const tag = await Tag.Create({ Name: uid('tag-file') } as any, ['Id'] as any);
@@ -302,41 +314,21 @@ test('Document Delete snapshots file and tags then Restore rebinds them', async 
       const contentId = await createLibraryFileContent(companyId);
       await bindDocumentFile(id, contentId);
       await Document.UpdateById(id, { Name: uid('doc-file-renamed') } as any);
-      const live = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'FileContentId'], limit: 1 });
-      expect(String(live[0]?.FileContentId || '')).toBe(contentId);
+      const liveFile = await searchAttachedFile(id);
+      expect(String(liveFile[0]?.Id || '')).toBe(contentId);
 
       expect(await Document.Delete({ And: [['Id', '=', id]] } as any)).toBe(1);
       const deleted = await Document.Search(
         { And: [['Id', '=', id]] },
-        { fields: ['Id', 'FileContentId', 'TagSnapshot'], limit: 1, onlyDeleted: true },
+        { fields: ['Id', 'TagSnapshot'], limit: 1, onlyDeleted: true },
       );
-      expect(String(deleted[0]?.FileContentId || '')).toBe(contentId);
-      const activeAfterDelete = await AttachmentBinding.Search(
-        {
-          And: [
-            ['OwnerModel', '=', 'document.Document'],
-            ['OwnerRecordId', '=', id],
-            ['FieldName', '=', 'File'],
-            ['Status', '=', 'active'],
-          ],
-        },
-        { fields: ['Id'], limit: 1 },
-      );
-      expect(activeAfterDelete).toEqual([]);
+      expect(String(deleted[0]?.Id || '')).toBe(id);
+      const attachedAfterDelete = await searchAttachedFile(id);
+      expect(String(attachedAfterDelete[0]?.Id || '')).toBe(contentId);
 
       expect(await Document.Restore({ And: [['Id', '=', id]] } as any)).toBe(1);
-      const restoredBinding = await AttachmentBinding.Search(
-        {
-          And: [
-            ['OwnerModel', '=', 'document.Document'],
-            ['OwnerRecordId', '=', id],
-            ['FieldName', '=', 'File'],
-            ['Status', '=', 'active'],
-          ],
-        },
-        { fields: ['Id', 'AttachmentContentId'], limit: 1 },
-      );
-      expect(normalizeRefId(restoredBinding[0]?.AttachmentContentId)).toBe(contentId);
+      const restoredFile = await searchAttachedFile(id);
+      expect(String(restoredFile[0]?.Id || '')).toBe(contentId);
       const joins = await DocumentTag.Search({ And: [['DocumentId', '=', id]] }, { fields: ['Id'] });
       expect(joins.length).toBeGreaterThan(0);
       const after = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'TagSnapshot'], limit: 1 });
@@ -345,7 +337,7 @@ test('Document Delete snapshots file and tags then Restore rebinds them', async 
   });
 });
 
-test('Document DeleteById snapshots a bound file then RestoreById rebinds it', async () => {
+test('Document DeleteById keeps File attached then RestoreById leaves it attached', async () => {
   await withLibraryScope(async companyId => {
     await withDocumentOwnerAuth(async () => {
       const created = await Document.Create({ Name: uid('doc-file-byid') } as any, ['Id'] as any);
@@ -354,24 +346,14 @@ test('Document DeleteById snapshots a bound file then RestoreById rebinds it', a
       await bindDocumentFile(id, contentId);
       expect(await Document.DeleteById(id)).toBe(1);
       expect(await Document.DeleteById(id)).toBe(0);
+      expect(String((await searchAttachedFile(id))[0]?.Id || '')).toBe(contentId);
       expect(await Document.RestoreById(id)).toBe(1);
-      const rebound = await AttachmentBinding.Search(
-        {
-          And: [
-            ['OwnerModel', '=', 'document.Document'],
-            ['OwnerRecordId', '=', id],
-            ['FieldName', '=', 'File'],
-            ['Status', '=', 'active'],
-          ],
-        },
-        { fields: ['Id', 'AttachmentContentId'], limit: 1 },
-      );
-      expect(normalizeRefId(rebound[0]?.AttachmentContentId)).toBe(contentId);
+      expect(String((await searchAttachedFile(id))[0]?.Id || '')).toBe(contentId);
     });
   });
 });
 
-test('clearing File drops FileContentId so Restore does not rebind the old file', async () => {
+test('clearing File unbinds the attachment so Restore does not restore the old file', async () => {
   await withLibraryScope(async companyId => {
     await withDocumentOwnerAuth(async () => {
       const created = await Document.Create({ Name: uid('doc-clear') } as any, ['Id'] as any);
@@ -379,28 +361,16 @@ test('clearing File drops FileContentId so Restore does not rebind the old file'
       const contentId = await createLibraryFileContent(companyId);
       const bindingId = await bindDocumentFile(id, contentId);
       await Document.AttachmentUnbind({
-        AttachmentBindingId: bindingId,
+        AttachmentId: bindingId,
         MutationId: newLibraryMutationId(),
         Reason: 'clear',
       });
       await Document.UpdateById(id, { Name: uid('doc-clear-renamed') } as any);
-      const cleared = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'FileContentId'], limit: 1 });
-      expect(String(cleared[0]?.FileContentId || '')).toBe('');
+      expect(await searchAttachedFile(id)).toEqual([]);
 
       expect(await Document.DeleteById(id)).toBe(1);
       expect(await Document.RestoreById(id)).toBe(1);
-      const rebound = await AttachmentBinding.Search(
-        {
-          And: [
-            ['OwnerModel', '=', 'document.Document'],
-            ['OwnerRecordId', '=', id],
-            ['FieldName', '=', 'File'],
-            ['Status', '=', 'active'],
-          ],
-        },
-        { fields: ['Id'], limit: 1 },
-      );
-      expect(rebound).toEqual([]);
+      expect(await searchAttachedFile(id)).toEqual([]);
     });
   });
 });
@@ -430,18 +400,8 @@ test('Delete by TagSnapshot still removes the selected document', async () => {
       expect(await Document.Delete({ And: [['TagSnapshot', '=', ''], ['Id', '=', id]] } as any)).toBe(1);
       const live = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id'], limit: 1 });
       expect(live).toEqual([]);
-      const active = await AttachmentBinding.Search(
-        {
-          And: [
-            ['OwnerModel', '=', 'document.Document'],
-            ['OwnerRecordId', '=', id],
-            ['FieldName', '=', 'File'],
-            ['Status', '=', 'active'],
-          ],
-        },
-        { fields: ['Id'], limit: 1 },
-      );
-      expect(active).toEqual([]);
+      const attached = await searchAttachedFile(id);
+      expect(String(attached[0]?.Id || '')).toBe(contentId);
     });
   });
 });
@@ -525,7 +485,7 @@ test('Restore does not rewrite tags after another restore already finished', asy
   });
 });
 
-test('bulk Update keeps company checks and file snapshots', async () => {
+test('bulk Update keeps company checks and the attached file', async () => {
   await withLibraryScope(async companyId => {
     await withDocumentOwnerAuth(async () => {
       const tag = await Tag.Create({ Name: uid('tag-bulk') } as any, ['Id'] as any);
@@ -536,8 +496,9 @@ test('bulk Update keeps company checks and file snapshots', async () => {
       const contentId = await createLibraryFileContent(companyId);
       await bindDocumentFile(id, contentId);
       await Document.Update({ And: [['Id', '=', id]] } as any, { Name: uid('doc-bulk-renamed') } as any);
-      const live = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'Name', 'FileContentId'], limit: 1 });
-      expect(String(live[0]?.FileContentId || '')).toBe(contentId);
+      const live = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'Name'], limit: 1 });
+      expect(String(live[0]?.Name || '')).toBeTruthy();
+      expect(String((await searchAttachedFile(id))[0]?.Id || '')).toBe(contentId);
     });
   });
 });
@@ -554,7 +515,7 @@ test('Restore tolerates an unreadable tag snapshot', async () => {
   });
 });
 
-test('bulk Update snapshots FileContentId after the condition field changes', async () => {
+test('bulk Update after a condition field change leaves a cleared file unbound', async () => {
   await withLibraryScope(async companyId => {
     await withDocumentOwnerAuth(async () => {
       const oldName = uid('doc-cond');
@@ -562,15 +523,13 @@ test('bulk Update snapshots FileContentId after the condition field changes', as
       const id = String((created as any).Id);
       const contentId = await createLibraryFileContent(companyId);
       const bindingId = await bindDocumentFile(id, contentId);
-      await Document.UpdateById(id, { FileContentId: contentId } as any);
       await Document.AttachmentUnbind({
-        AttachmentBindingId: bindingId,
+        AttachmentId: bindingId,
         MutationId: newLibraryMutationId(),
         Reason: 'clear',
       });
       await Document.Update({ And: [['Name', '=', oldName]] } as any, { Name: uid('doc-cond-renamed') } as any);
-      const live = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'FileContentId'], limit: 1 });
-      expect(String(live[0]?.FileContentId || '')).toBe('');
+      expect(await searchAttachedFile(id)).toEqual([]);
     });
   });
 });
@@ -619,45 +578,23 @@ test('Restore retry keeps a newer tag set and does not rebind a cleared file', a
       await bindDocumentFile(id, contentId);
       expect(await Document.DeleteById(id)).toBe(1);
       expect(await Document.RestoreById(id)).toBe(1);
-      const liveBinding = await AttachmentBinding.Search(
-        {
-          And: [
-            ['OwnerModel', '=', 'document.Document'],
-            ['OwnerRecordId', '=', id],
-            ['FieldName', '=', 'File'],
-            ['Status', '=', 'active'],
-          ],
-        },
-        { fields: ['Id'], limit: 1 },
-      );
+      const liveBinding = await searchAttachedFile(id);
       await Document.AttachmentUnbind({
-        AttachmentBindingId: String(liveBinding[0]?.Id || ''),
+        AttachmentId: String(liveBinding[0]?.Id || ''),
         MutationId: newLibraryMutationId(),
         Reason: 'clear',
       });
       await Document.UpdateById(id, {
         Tags: [{ Id: (second as any).Id }],
         TagSnapshot: JSON.stringify([String((first as any).Id)]),
-        FileContentId: contentId,
       } as any);
       expect(await Document.RestoreById(id)).toBe(0);
-      const rebound = await AttachmentBinding.Search(
-        {
-          And: [
-            ['OwnerModel', '=', 'document.Document'],
-            ['OwnerRecordId', '=', id],
-            ['FieldName', '=', 'File'],
-            ['Status', '=', 'active'],
-          ],
-        },
-        { fields: ['Id'], limit: 1 },
-      );
-      expect(rebound).toEqual([]);
+      expect(await searchAttachedFile(id)).toEqual([]);
     });
   });
 });
 
-test('Restore skips a file whose content company no longer matches', async () => {
+test('Restore keeps File attached after a deleted document changes company', async () => {
   await withLibraryScope(async companyId => {
     await withDocumentOwnerAuth(async () => {
       const Company = dial('base.Company') as any;
@@ -681,7 +618,6 @@ test('Restore skips a file whose content company no longer matches', async () =>
       const id = String((created as any).Id);
       const contentId = await createLibraryFileContent(companyId);
       await bindDocumentFile(id, contentId);
-      await Document.UpdateById(id, { FileContentId: contentId } as any);
       expect(await Document.DeleteById(id)).toBe(1);
       await withContext(
         { activeCompanyId: companyId, enabledCompanyIds: [companyId, otherId] } as any,
@@ -690,18 +626,7 @@ test('Restore skips a file whose content company no longer matches', async () =>
           expect(await Document.RestoreById(id)).toBe(1);
         },
       );
-      const rebound = await AttachmentBinding.Search(
-        {
-          And: [
-            ['OwnerModel', '=', 'document.Document'],
-            ['OwnerRecordId', '=', id],
-            ['FieldName', '=', 'File'],
-            ['Status', '=', 'active'],
-          ],
-        },
-        { fields: ['Id'], limit: 1 },
-      );
-      expect(rebound).toEqual([]);
+      expect(String((await searchAttachedFile(id))[0]?.Id || '')).toBe(contentId);
     });
   });
 });

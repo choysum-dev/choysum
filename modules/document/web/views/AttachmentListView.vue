@@ -15,6 +15,8 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyVarcharField prop="DisplayName" :store="store" />
     <ChoyVarcharField prop="MimeType" :store="store" />
     <ChoyBigintField prop="SizeBytes" :store="store" />
+    <ChoyVarcharField prop="OwnerModel" :store="store" />
+    <ChoyVarcharField prop="FieldName" :store="store" />
     <ChoyManyToOneField prop="StoredContentId" :store="store" />
     <ChoyManyToOneIdField prop="CompanyId" :store="store" />
   </ChoyListView>
@@ -22,7 +24,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import type AttachmentContent from '@/document/service/models/attachment_content';
+import type Attachment from '@/document/service/models/attachment';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
@@ -35,17 +37,17 @@ import {
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';
-import { attachmentContentOpenDetailAction } from './attachment_content_actions';
+import { attachmentOpenDetailAction } from './attachment_actions';
 
-defineOptions({ name: 'AttachmentContentListView', inheritAttrs: true });
+defineOptions({ name: 'AttachmentListView', inheritAttrs: true });
 
-const props = defineProps<{ store?: ModelStore<AttachmentContent> }>();
-const store = resolvePageStore(props.store, 'AttachmentContentListView');
-const { listRef, expose } = useListViewExpose<AttachmentContent>();
+const props = defineProps<{ store?: ModelStore<Attachment> }>();
+const store = resolvePageStore(props.store, 'AttachmentListView');
+const { listRef, expose } = useListViewExpose<Attachment>();
 defineExpose(expose);
 const { canAction } = usePermission();
 
 function canOpenDetail() {
-  return canAction(attachmentContentOpenDetailAction);
+  return canAction(attachmentOpenDetailAction);
 }
 </script>

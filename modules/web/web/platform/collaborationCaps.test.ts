@@ -67,7 +67,7 @@ test('resolveCollaborationCaps: full set → all true', () => {
       'message.Channel',
       'message.ChannelMember',
       'audit.RecordEvent',
-      'document.AttachmentBinding',
+      'document.Attachment',
     ])
   ).toEqual({
     message: true,

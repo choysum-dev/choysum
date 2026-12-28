@@ -27,7 +27,7 @@ test('document error contract: throwDocumentError stringifies metadata values so
   let caught: ChoysumError | undefined;
   try {
     throwDocumentError(DocumentErrCode.INVALID_ARGUMENT, 'test message', 3, {
-      field: 'attachmentBindingIds',
+      field: 'attachmentIds',
       count: 42,
       flag: true,
       nil: null,
@@ -42,7 +42,7 @@ test('document error contract: throwDocumentError stringifies metadata values so
   expect(caught!.message).toBe('test message');
   expect(caught!.grpcCode).toBe(3);
   expect(caught!.metadata).toEqual({
-    field: 'attachmentBindingIds',
+    field: 'attachmentIds',
     count: '42',
     flag: 'true',
     nil: '',

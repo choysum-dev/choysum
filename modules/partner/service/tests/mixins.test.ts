@@ -87,32 +87,32 @@ test('Partner: MessagePost / MessageFollow dial message services', async () => {
   );
 });
 
-test('Partner: AttachmentBind / AttachmentUnbind dial document.AttachmentBinding', async () => {
+test('Partner: AttachmentBind / AttachmentUnbind dial document.Attachment', async () => {
   let bindReq: unknown;
   let unbindReq: unknown;
   await withServiceFactory(
-    'document.AttachmentBinding',
+    'document.Attachment',
     () => ({
       Bind: async (req: any) => {
         bindReq = req;
-        return { AttachmentBindingId: 'b1', Status: 'active' };
+        return { AttachmentId: 'b1' };
       },
       Unbind: async (req: any) => {
         unbindReq = req;
-        return { AttachmentBindingId: req.AttachmentBindingId, Status: 'unbound' };
+        return { AttachmentId: req.AttachmentId };
       },
     }),
     async () => {
       const bound = await Partner.AttachmentBind({
-        AttachmentContentId: 'c1',
+        AttachmentId: 'c1',
         OwnerModel: 'partner.Partner',
         OwnerRecordId: 'p1',
         FieldName: 'Logo',
         MutationId: 'mut1',
       });
-      expect(bound).toEqual({ AttachmentBindingId: 'b1', Status: 'active' });
+      expect(bound).toEqual({ AttachmentId: 'b1' });
       expect(bindReq).toEqual({
-        AttachmentContentId: 'c1',
+        AttachmentId: 'c1',
         OwnerModel: 'partner.Partner',
         OwnerRecordId: 'p1',
         FieldName: 'Logo',
@@ -120,13 +120,13 @@ test('Partner: AttachmentBind / AttachmentUnbind dial document.AttachmentBinding
       });
 
       const unbound = await Partner.AttachmentUnbind({
-        AttachmentBindingId: 'b1',
+        AttachmentId: 'b1',
         MutationId: 'mut2',
         Reason: 'other',
       });
-      expect(unbound).toEqual({ AttachmentBindingId: 'b1', Status: 'unbound' });
+      expect(unbound).toEqual({ AttachmentId: 'b1' });
       expect(unbindReq).toEqual({
-        AttachmentBindingId: 'b1',
+        AttachmentId: 'b1',
         MutationId: 'mut2',
         Reason: 'other',
       });

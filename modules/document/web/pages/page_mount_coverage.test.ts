@@ -3,16 +3,12 @@
 
 import { mount, flushPromises } from '@choysum/test-utils';
 import { buildPageMountGlobal } from '@choysum/page-mount';
-import AttachmentUploadSession from './AttachmentUploadSession.vue';
-import AttachmentUploadSessionList from './AttachmentUploadSessionList.vue';
-import AttachmentBinding from './AttachmentBinding.vue';
-import AttachmentBindingList from './AttachmentBindingList.vue';
-import AttachmentContent from './AttachmentContentRecord.vue';
-import AttachmentContentList from './AttachmentContentList.vue';
+import UploadSession from './UploadSession.vue';
+import UploadSessionList from './UploadSessionList.vue';
+import AttachmentRecord from './AttachmentRecord.vue';
+import AttachmentList from './AttachmentList.vue';
 import StoredContent from './StoredContent.vue';
 import StoredContentList from './StoredContentList.vue';
-import AttachmentMutationLedger from './AttachmentMutationLedger.vue';
-import AttachmentMutationLedgerList from './AttachmentMutationLedgerList.vue';
 import DocumentList from './DocumentList.vue';
 import DocumentRecord from './DocumentRecord.vue';
 import FolderList from './FolderList.vue';
@@ -22,16 +18,12 @@ import DocumentTagRecord from './DocumentTagRecord.vue';
 import { documentSettingsAppMenu } from '../menu/menus';
 
 const pages: Array<[string, any, string]> = [
-  ['AttachmentUploadSessionList', AttachmentUploadSessionList, '/document/upload-sessions'],
-  ['AttachmentUploadSession', AttachmentUploadSession, '/document/upload-sessions/1'],
-  ['AttachmentBindingList', AttachmentBindingList, '/document/bindings'],
-  ['AttachmentBinding', AttachmentBinding, '/document/bindings/1'],
-  ['AttachmentContentList', AttachmentContentList, '/document/attachment-contents'],
-  ['AttachmentContentRecord', AttachmentContent, '/document/attachment-contents/1'],
+  ['UploadSessionList', UploadSessionList, '/document/upload-sessions'],
+  ['UploadSession', UploadSession, '/document/upload-sessions/1'],
+  ['AttachmentList', AttachmentList, '/document/attachments'],
+  ['AttachmentRecord', AttachmentRecord, '/document/attachments/1'],
   ['StoredContentList', StoredContentList, '/document/stored-contents'],
   ['StoredContent', StoredContent, '/document/stored-contents/1'],
-  ['AttachmentMutationLedgerList', AttachmentMutationLedgerList, '/document/mutation-ledgers'],
-  ['AttachmentMutationLedger', AttachmentMutationLedger, '/document/mutation-ledgers/1'],
   ['DocumentList', DocumentList, '/document/documents'],
   ['DocumentRecord', DocumentRecord, '/document/documents/1'],
   ['FolderList', FolderList, '/document/folders'],
@@ -40,7 +32,7 @@ const pages: Array<[string, any, string]> = [
   ['DocumentTagRecord', DocumentTagRecord, '/document/tags/1'],
 ];
 
-test('document page mount: storage browser list and detail pages mount under choysumMount', async () => {
+test('document page mount: library and storage browser pages mount under choysumMount', async () => {
   const failures: string[] = [];
   for (const [name, Comp, path] of pages) {
     let wrapper: ReturnType<typeof mount> | null = null;
@@ -63,14 +55,15 @@ test('document page mount: storage browser list and detail pages mount under cho
   expect(failures).toEqual([]);
 });
 
-test('document Settings menu storage browser paths', () => {
+test('document Settings menu includes storage browsers', () => {
   expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/upload-sessions')).toBe(true);
-  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/bindings')).toBe(true);
-  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/attachment-contents')).toBe(
-    true,
-  );
+  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/attachments')).toBe(true);
   expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/stored-contents')).toBe(true);
-  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/mutation-ledgers')).toBe(true);
+  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/bindings')).toBe(false);
+  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/attachment-contents')).toBe(
+    false,
+  );
+  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/mutation-ledgers')).toBe(false);
   expect(documentSettingsAppMenu.children?.some(child => child.path === '/web/property-definitions/document')).toBe(
     true,
   );

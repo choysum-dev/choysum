@@ -10,11 +10,100 @@ import { recordFieldTrackingEvents, resolveTrackingCompanyField } from './field_
 import type { ModelCtor } from './types';
 import type { ObjectRecord } from '../../../utils/types';
 import { purgePropertyDefinitionsAfterParentDelete } from './properties_definition_purge';
+import { createServiceByModel, getServiceFactory } from '../../rpc';
+import type { ModelConstructor } from '../../../rpc/types';
+import { getModelRuntimeMetadata } from './model_runtime_service_facade';
+import { getRuntimeEnvFlag } from '@/core/utils/env';
 
 type DeleteRepositoryLike = {
   search(condition: unknown, options?: { fields?: unknown }): Promise<Array<ObjectRecord>>;
   delete(condition: unknown): Promise<Array<unknown>>;
+  assertCompanyWriteAccessForIds?(targetIds: string[]): Promise<void>;
+  assertRecordRuleTargetsAllowed?(op: 'write' | 'delete', targetIds: string[]): Promise<void>;
+  resolveDeleteTargetIds?(condition: unknown): Promise<string[]>;
 };
+
+type AttachmentUnbindService = {
+  UnbindAllForOwnerDelete(req: { OwnerModel: string; OwnerRecordIds: string[]; FieldNames: string[] }): Promise<unknown>;
+};
+
+function isAttachmentFieldType(type: unknown): boolean {
+  const normalized = String(type ?? '')
+    .trim()
+    .toLowerCase();
+  return normalized === 'binary' || normalized === 'image';
+}
+
+function shouldUnbindAttachmentsOnDelete<T extends BaseModel>(ModelCtor: ModelCtor<T>): boolean {
+  const meta = MetadataStorage.instance.getModelMetadata(ModelCtor);
+  // repository.delete() stays a soft delete when the model and global flag allow it,
+  // including onlyDeleted() scopes. Unbind only when that delete removes the owner row.
+  const softDeleteEnabled = getRuntimeEnvFlag('CHOYSUM_SOFT_DELETE_ENABLED', true) && (meta?.softDelete ?? true);
+  return !softDeleteEnabled;
+}
+
+function ownerRecordIdsFromRows(rows: Array<ObjectRecord> | undefined): string[] {
+  return (Array.isArray(rows) ? rows : [])
+    .map(row => String((row as Record<string, unknown>)?.Id || '').trim())
+    .filter(Boolean);
+}
+
+async function resolveOwnerDeleteTargetIds(
+  repository: DeleteRepositoryLike,
+  condition: unknown,
+  rows: Array<ObjectRecord>
+): Promise<string[]> {
+  if (typeof repository.resolveDeleteTargetIds === 'function') {
+    const ids = await repository.resolveDeleteTargetIds(condition);
+    return (Array.isArray(ids) ? ids : []).map(id => String(id || '').trim()).filter(Boolean);
+  }
+  return ownerRecordIdsFromRows(rows);
+}
+
+async function authorizeOwnerDelete(repository: DeleteRepositoryLike, ownerRecordIds: string[]): Promise<void> {
+  if (!ownerRecordIds.length) return;
+  if (typeof repository.assertCompanyWriteAccessForIds === 'function') {
+    await repository.assertCompanyWriteAccessForIds(ownerRecordIds);
+  }
+  if (typeof repository.assertRecordRuleTargetsAllowed === 'function') {
+    await repository.assertRecordRuleTargetsAllowed('delete', ownerRecordIds);
+  }
+}
+
+async function unbindOwnerAttachmentsForIds<T extends BaseModel>(ModelCtor: ModelCtor<T>, ownerRecordIds: string[]): Promise<void> {
+  if (!shouldUnbindAttachmentsOnDelete(ModelCtor)) return;
+  if (!ownerRecordIds.length) return;
+
+  const runtimeMeta = getModelRuntimeMetadata(ModelCtor);
+  const ownerModel = String(runtimeMeta.fullModelName || runtimeMeta.modelName || runtimeMeta.name || '').trim();
+  if (!ownerModel || ownerModel === 'document.Attachment' || ownerModel === 'document.UploadSession' || ownerModel === 'document.StoredContent') {
+    return;
+  }
+
+  const attachmentFields: string[] = [];
+  for (const [fieldName, fieldMeta] of runtimeMeta.fields.entries()) {
+    if (isAttachmentFieldType((fieldMeta as { type?: string })?.type)) {
+      attachmentFields.push(fieldName);
+    }
+  }
+  if (!attachmentFields.length) return;
+
+  // Core-only installs have no document module and therefore no attachments to unbind.
+  if (!getServiceFactory('document.Attachment')) return;
+
+  const resolved = createServiceByModel<ModelConstructor>('document.Attachment') as unknown as Partial<AttachmentUnbindService>;
+  if (typeof resolved.UnbindAllForOwnerDelete !== 'function') {
+    throw new Error('[Delete] document.Attachment service is unavailable.');
+  }
+  const service: AttachmentUnbindService = {
+    UnbindAllForOwnerDelete: resolved.UnbindAllForOwnerDelete.bind(resolved),
+  };
+  await service.UnbindAllForOwnerDelete({
+    OwnerModel: ownerModel,
+    OwnerRecordIds: ownerRecordIds,
+    FieldNames: attachmentFields,
+  });
+}
 
 /**
  * DeleteOperations owns model delete flows and upstream recompute propagation.
@@ -40,6 +129,12 @@ export class DeleteOperations {
     const oldRows = await repository.search(condition as unknown, {
       fields: snapshotFields as unknown,
     });
+
+    if (shouldUnbindAttachmentsOnDelete(ModelCtor)) {
+      const ownerRecordIds = await resolveOwnerDeleteTargetIds(repository, condition, oldRows);
+      await authorizeOwnerDelete(repository, ownerRecordIds);
+      await unbindOwnerAttachmentsForIds(ModelCtor, ownerRecordIds);
+    }
 
     const result = await repository.delete(condition as unknown);
 

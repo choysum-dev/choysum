@@ -43,8 +43,8 @@ type AttachmentWriteAction =
   | { kind: 'clear'; mutationId: string }
   | { kind: 'noop' };
 
-type AttachmentBindingBindReq = {
-  AttachmentContentId: string;
+type AttachmentBindReq = {
+  AttachmentId: string;
   OwnerModel: string;
   OwnerRecordId: string;
   FieldName: string;
@@ -53,23 +53,23 @@ type AttachmentBindingBindReq = {
   DownloadDisposition?: AttachmentDownloadDisposition;
 };
 
-type AttachmentBindingUnbindReq = {
-  AttachmentBindingId: string;
+type AttachmentUnbindReq = {
+  AttachmentId: string;
   MutationId: string;
   Reason?: string;
 };
 
-type AttachmentBindingBindResp = {
-  AttachmentBindingId?: string;
+type AttachmentBindResp = {
+  AttachmentId?: string;
 };
 
 /** Typing stub for cross-app dial; core must not import the document model. */
-type AttachmentBindingModelStub = ModelConstructor & {
-  Bind(req: AttachmentBindingBindReq): Promise<AttachmentBindingBindResp>;
-  Unbind(req: AttachmentBindingUnbindReq): Promise<unknown>;
+type AttachmentModelStub = ModelConstructor & {
+  Bind(req: AttachmentBindReq): Promise<AttachmentBindResp>;
+  Unbind(req: AttachmentUnbindReq): Promise<unknown>;
 };
 
-type AttachmentBindingServiceLike = Pick<ModelService<AttachmentBindingModelStub>, 'Bind' | 'Unbind'> & {
+type AttachmentServiceLike = Pick<ModelService<AttachmentModelStub>, 'Bind' | 'Unbind'> & {
   Search(condition: unknown, options?: unknown): Promise<unknown>;
 };
 
@@ -92,8 +92,8 @@ function resolveOwnerModelName(meta: { fullModelName?: string; modelName?: strin
 }
 
 function isAttachmentWritePipelineEnabled(ownerModel: string): boolean {
-  if (ownerModel === 'document.AttachmentContent') return false;
-  if (ownerModel === 'document.AttachmentUploadSession') return false;
+  if (ownerModel === 'document.Attachment') return false;
+  if (ownerModel === 'document.UploadSession') return false;
   if (ownerModel === 'document.StoredContent') return false;
   return true;
 }
@@ -182,23 +182,23 @@ function rewriteUpdateInputForAttachments(input: UnknownRecord, actions: Map<str
   return rewritten;
 }
 
-function resolveAttachmentBindingService(): AttachmentBindingServiceLike {
-  const service = createServiceByModel<AttachmentBindingModelStub>(
-    'document.AttachmentBinding'
-  ) as AttachmentBindingServiceLike;
+function resolveAttachmentService(): AttachmentServiceLike {
+  const service = createServiceByModel<AttachmentModelStub>(
+    'document.Attachment'
+  ) as AttachmentServiceLike;
   if (typeof service.Bind !== 'function' || typeof service.Unbind !== 'function' || typeof service.Search !== 'function') {
-    throw new Error('[Update] document.AttachmentBinding service is unavailable.');
+    throw new Error('[Update] document.Attachment service is unavailable.');
   }
   return service;
 }
 
-function requireAttachmentBindingId(resp: unknown, fieldName: string): string {
+function requireAttachmentId(resp: unknown, fieldName: string): string {
   const record = asObjectRecord(resp);
-  const attachmentBindingId = normalizeText(record?.AttachmentBindingId);
-  if (!attachmentBindingId) {
-    throw new Error(`[Update] Attachment field '${fieldName}' bind response missing AttachmentBindingId.`);
+  const attachmentId = normalizeText(record?.AttachmentId);
+  if (!attachmentId) {
+    throw new Error(`[Update] Attachment field '${fieldName}' bind response missing AttachmentId.`);
   }
-  return attachmentBindingId;
+  return attachmentId;
 }
 
 function isNotFoundLikeError(err: unknown): boolean {
@@ -212,7 +212,7 @@ function isNotFoundLikeError(err: unknown): boolean {
 }
 
 async function findActiveBindingId(
-  service: AttachmentBindingServiceLike,
+  service: AttachmentServiceLike,
   ownerModel: string,
   ownerRecordId: string,
   fieldName: string
@@ -223,7 +223,6 @@ async function findActiveBindingId(
         ['OwnerModel', '=', ownerModel],
         ['OwnerRecordId', '=', ownerRecordId],
         ['FieldName', '=', fieldName],
-        ['Status', '=', 'active'],
       ],
     },
     {
@@ -237,8 +236,8 @@ async function findActiveBindingId(
   return normalizeText(record?.Id);
 }
 
-async function clearAttachmentBinding(
-  service: AttachmentBindingServiceLike,
+async function clearAttachment(
+  service: AttachmentServiceLike,
   ownerModel: string,
   ownerRecordId: string,
   fieldName: string,
@@ -249,7 +248,7 @@ async function clearAttachmentBinding(
   if (directBindingId) {
     try {
       await service.Unbind({
-        AttachmentBindingId: directBindingId,
+        AttachmentId: directBindingId,
         MutationId: mutationId,
         Reason: 'clear',
       });
@@ -265,7 +264,7 @@ async function clearAttachmentBinding(
   if (!activeBindingId || activeBindingId === directBindingId) return;
 
   await service.Unbind({
-    AttachmentBindingId: activeBindingId,
+    AttachmentId: activeBindingId,
     MutationId: mutationId,
     Reason: 'clear',
   });
@@ -287,7 +286,7 @@ export const __rewriteUpdateInputForAttachmentsForTest = rewriteUpdateInputForAt
 /**
  * Test seam for attachment binding cleanup during update.
  */
-export const __clearAttachmentBindingForTest = clearAttachmentBinding;
+export const __clearAttachmentForTest = clearAttachment;
 
 /**
  * Test seam for checking whether the attachment update pipeline is enabled.
@@ -295,9 +294,9 @@ export const __clearAttachmentBindingForTest = clearAttachmentBinding;
 export const __isUpdateAttachmentWritePipelineEnabledForTest = isAttachmentWritePipelineEnabled;
 
 /**
- * Test seam for bind-response AttachmentBindingId validation during update.
+ * Test seam for bind-response AttachmentId validation during update.
  */
-export const __requireUpdateAttachmentBindingIdForTest = requireAttachmentBindingId;
+export const __requireUpdateAttachmentIdForTest = requireAttachmentId;
 
 /**
  * UpdateOperations owns model update flows, including attachments, relation writes, and compute propagation.
@@ -441,7 +440,7 @@ export class UpdateOperations {
       forUpdate: true,
     });
     if (!locked.length) return [];
-    const attachmentBindingService = attachmentActions.size ? resolveAttachmentBindingService() : undefined;
+    const attachmentBindingService = attachmentActions.size ? resolveAttachmentService() : undefined;
 
     // 5) Update rows one by one.
     const updatedIds: string[] = [];
@@ -580,7 +579,7 @@ export class UpdateOperations {
         for (const [fieldName, action] of attachmentActions.entries()) {
           if (action.kind === 'set') {
             const bindResp = await bindingService.Bind({
-              AttachmentContentId: action.attachmentObjectId,
+              AttachmentId: action.attachmentObjectId,
               OwnerModel: ownerModel,
               OwnerRecordId: entityId,
               FieldName: fieldName,
@@ -588,14 +587,14 @@ export class UpdateOperations {
               DisplayFileName: action.displayFileName,
               DownloadDisposition: action.downloadDisposition,
             });
-            const attachmentBindingId = requireAttachmentBindingId(bindResp, fieldName);
-            entityObj[fieldName] = attachmentBindingId;
+            const attachmentId = requireAttachmentId(bindResp, fieldName);
+            entityObj[fieldName] = attachmentId;
             touchedAttachment = true;
             continue;
           }
 
           if (action.kind === 'clear') {
-            await clearAttachmentBinding(bindingService, ownerModel, entityId, fieldName, action.mutationId, (row as UnknownRecord)[fieldName]);
+            await clearAttachment(bindingService, ownerModel, entityId, fieldName, action.mutationId, (row as UnknownRecord)[fieldName]);
             entityObj[fieldName] = null;
             touchedAttachment = true;
           }

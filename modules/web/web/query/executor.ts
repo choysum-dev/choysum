@@ -277,7 +277,7 @@ function isInternalStorageBindingContentUrl(rawUrl: string): boolean {
   const url = normalizeIdText(rawUrl);
   if (!url) return false;
 
-  if (url.startsWith('/_document/bindings/')) {
+  if (url.startsWith('/_document/attachments/')) {
     return url.includes('/content');
   }
 
@@ -287,7 +287,7 @@ function isInternalStorageBindingContentUrl(rawUrl: string): boolean {
 
   try {
     const parsed = new URL(url, locationHref);
-    return parsed.origin === locationOrigin && parsed.pathname.startsWith('/_document/bindings/') && parsed.pathname.includes('/content');
+    return parsed.origin === locationOrigin && parsed.pathname.startsWith('/_document/attachments/') && parsed.pathname.includes('/content');
   } catch {
     return false;
   }
@@ -408,28 +408,28 @@ function decodeBinaryImageFields(store: ModelStore<any>, items: any[]) {
 
       const fieldType = String((meta as any)?.type || '').toLowerCase() === 'image' ? 'image' : 'binary';
 
-      let attachmentBindingId: string | undefined;
+      let attachmentId: string | undefined;
       let fileName: string | undefined;
       let displayName: string | undefined;
       let previewUrl: string | undefined;
 
       if (typeof raw === 'string') {
-        attachmentBindingId = normalizeIdText(raw);
+        attachmentId = normalizeIdText(raw);
       } else if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
         const r = raw as Record<string, unknown>;
-        attachmentBindingId = normalizeIdText(r.attachmentBindingId ?? r.bindingId ?? r.Id);
+        attachmentId = normalizeIdText(r.attachmentId ?? r.bindingId ?? r.Id);
         fileName = normalizeIdText(r.fileName ?? r.displayFileName ?? r.originalFileName);
         displayName = normalizeIdText(r.displayName ?? r.name ?? r.fileName ?? r.displayFileName);
         previewUrl = normalizeIdText(r.previewUrl ?? r.url ?? r.downloadUrl);
       }
 
-      if (!attachmentBindingId) continue;
+      if (!attachmentId) continue;
 
       const descriptor: AttachmentFieldDescriptor = {
         kind: 'attachment',
         fieldType,
         fieldName,
-        attachmentBindingId,
+        attachmentId,
       };
       if (ownerModel) descriptor.ownerModel = ownerModel;
       if (ownerRecordId) descriptor.ownerRecordId = ownerRecordId;
@@ -449,11 +449,11 @@ type AttachmentDescriptorEnrichDeps = {
 function isAttachmentDescriptor(value: unknown): value is AttachmentFieldDescriptor {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const candidate = value as AttachmentFieldDescriptor;
-  return candidate.kind === 'attachment' && !!normalizeIdText(candidate.attachmentBindingId);
+  return candidate.kind === 'attachment' && !!normalizeIdText(candidate.attachmentId);
 }
 
 type AttachmentBatchDescribeItem = {
-  AttachmentBindingId?: unknown;
+  AttachmentId?: unknown;
   Descriptor?: {
     FileName?: unknown;
     MimeType?: unknown;
@@ -489,7 +489,7 @@ async function enrichBinaryImageDescriptors(
       const value = (item as any)[fieldName];
       if (!isAttachmentDescriptor(value)) continue;
       descriptors.push(value);
-      bindingIds.add(value.attachmentBindingId);
+      bindingIds.add(value.attachmentId);
     }
   }
 
@@ -497,7 +497,7 @@ async function enrichBinaryImageDescriptors(
 
   let bindingStore: ModelStore<any>;
   try {
-    bindingStore = deps.createModelStore('document.AttachmentBinding');
+    bindingStore = deps.createModelStore('document.Attachment');
   } catch {
     return;
   }
@@ -510,11 +510,11 @@ async function enrichBinaryImageDescriptors(
   let describeItems: AttachmentBatchDescribeItem[] = [];
   try {
     const response = await batchDescribe({
-      AttachmentBindingIds: Array.from(bindingIds),
+      AttachmentIds: Array.from(bindingIds),
     });
     describeItems = Array.isArray((response as any)?.Items) ? ((response as any).Items as AttachmentBatchDescribeItem[]) : [];
   } catch (e) {
-    console.warn('[Executor] Failed to enrich binary/image descriptors via document.AttachmentBinding.BatchDescribe', e);
+    console.warn('[Executor] Failed to enrich binary/image descriptors via document.Attachment.BatchDescribe', e);
     return;
   }
 
@@ -533,7 +533,7 @@ async function enrichBinaryImageDescriptors(
   const queryToken = await resolveStorageQueryToken();
 
   for (const item of describeItems) {
-    const bindingId = normalizeIdText(item?.AttachmentBindingId);
+    const bindingId = normalizeIdText(item?.AttachmentId);
     if (!bindingId) continue;
 
     const descriptorRaw = item?.Descriptor as
@@ -564,7 +564,7 @@ async function enrichBinaryImageDescriptors(
   }
 
   for (const descriptor of descriptors) {
-    const described = describeByBindingId.get(descriptor.attachmentBindingId);
+    const described = describeByBindingId.get(descriptor.attachmentId);
 
     if (!descriptor.fileName) {
       descriptor.fileName = described?.fileName;
@@ -593,7 +593,7 @@ async function enrichBinaryImageDescriptors(
         .startsWith('image/');
     if (!descriptor.previewUrl && canPreview) {
       descriptor.previewUrl = appendStorageQueryToken(
-        described?.previewUrl || described?.downloadUrl || `/_document/bindings/${descriptor.attachmentBindingId}/content`,
+        described?.previewUrl || described?.downloadUrl || `/_document/attachments/${descriptor.attachmentId}/content`,
         queryToken
       );
     }

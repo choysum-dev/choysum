@@ -11,7 +11,7 @@ SPDX-License-Identifier: Apache-2.0
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="min-h-full">
-      <div data-testid="attachment-upload-session-form-identity">
+      <div data-testid="upload-session-form-identity">
         <ChoyFormSheetHeader>
           <template #title>
             <ChoyVarcharField
@@ -21,7 +21,7 @@ SPDX-License-Identifier: Apache-2.0
               hide-help
               :show-word-limit="false"
               readonly
-              data-testid="attachment-upload-session-form-display-name"
+              data-testid="upload-session-form-display-name"
             />
           </template>
         </ChoyFormSheetHeader>
@@ -80,7 +80,7 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyDatetimeField :store="store" prop="ExpiresAt" mode="datetime" />
           </ChoyCol>
           <ChoyCol>
-            <ChoyManyToOneField :store="store" prop="AttachmentContentId" />
+            <ChoyManyToOneField :store="store" prop="AttachmentId" />
           </ChoyCol>
           <ChoyCol>
             <ChoyManyToOneIdField :store="store" prop="CompanyId" />
@@ -99,7 +99,7 @@ SPDX-License-Identifier: Apache-2.0
               </ChoyCol>
             </ChoyGrid>
           </ChoyTab>
-          <ChoyFormAuditTab :store="store" data-testid="attachment-upload-session-form-audit-tab" />
+          <ChoyFormAuditTab :store="store" data-testid="upload-session-form-audit-tab" />
         </ChoyTabs>
       </ChoySection>
     </div>
@@ -109,7 +109,7 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import type AttachmentUploadSession from '@/document/service/models/attachment_upload_session';
+import type UploadSession from '@/document/service/models/upload_session';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import {
@@ -133,16 +133,16 @@ import {
   type ChoyViewMode as ViewMode,
 } from '@/web';
 
-defineOptions({ name: 'AttachmentUploadSessionFormView', inheritAttrs: true });
-const { _t } = createTranslate('document', { scope: 'web/views/AttachmentUploadSessionFormView' });
+defineOptions({ name: 'UploadSessionFormView', inheritAttrs: true });
+const { _t } = createTranslate('document', { scope: 'web/views/UploadSessionFormView' });
 
 const props = defineProps<{
-  store?: ModelStore<AttachmentUploadSession>;
+  store?: ModelStore<UploadSession>;
   recordId?: string;
   viewMode?: ViewMode;
   createTo?: string | RouteLocationRaw | false;
 }>();
 
-const store = resolvePageStore(props.store, 'AttachmentUploadSessionFormView');
+const store = resolvePageStore(props.store, 'UploadSessionFormView');
 const { recordId, viewMode } = props;
 </script>

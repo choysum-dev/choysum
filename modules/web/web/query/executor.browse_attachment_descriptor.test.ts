@@ -35,16 +35,16 @@ describe('query executor browse attachment descriptor regression', () => {
         } as any;
       }
 
-      if (modelName === 'document.AttachmentBinding') {
+      if (modelName === 'document.Attachment') {
         return {
           BatchDescribe: async () => ({
             Items: [
               {
-                AttachmentBindingId: 'bind-avatar',
+                AttachmentId: 'bind-avatar',
                 Descriptor: {
                   FileName: 'avatar.png',
                   MimeType: 'image/png',
-                  DownloadUrl: '/_document/bindings/bind-avatar/content',
+                  DownloadUrl: '/_document/attachments/bind-avatar/content',
                 },
                 DisplayName: 'avatar.png',
               },
@@ -99,27 +99,27 @@ describe('query executor browse attachment descriptor regression', () => {
       kind: 'attachment',
       fieldType: 'image',
       fieldName: 'Avatar',
-      attachmentBindingId: 'bind-avatar',
+      attachmentId: 'bind-avatar',
       ownerModel: 'auth.User',
       ownerRecordId: 'USR-1',
       fileName: 'avatar.png',
       displayName: 'avatar.png',
-      previewUrl: '/_document/bindings/bind-avatar/content',
+      previewUrl: '/_document/attachments/bind-avatar/content',
     });
   });
 
   test('browse path decodes and enriches binary descriptor without preview for non-image mime', async () => {
     const createModelStore = (modelName: string) => {
-      if (modelName === 'document.AttachmentBinding') {
+      if (modelName === 'document.Attachment') {
         return {
           BatchDescribe: async () => ({
             Items: [
               {
-                AttachmentBindingId: 'bind-doc',
+                AttachmentId: 'bind-doc',
                 Descriptor: {
                   FileName: 'manual.pdf',
                   MimeType: 'application/pdf',
-                  DownloadUrl: '/_document/bindings/bind-doc/content',
+                  DownloadUrl: '/_document/attachments/bind-doc/content',
                 },
                 DisplayName: 'manual.pdf',
               },
@@ -162,7 +162,7 @@ describe('query executor browse attachment descriptor regression', () => {
       kind: 'attachment',
       fieldType: 'binary',
       fieldName: 'IdentityDoc',
-      attachmentBindingId: 'bind-doc',
+      attachmentId: 'bind-doc',
       ownerModel: 'auth.User',
       ownerRecordId: 'USR-9',
       fileName: 'manual.pdf',

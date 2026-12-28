@@ -56,7 +56,18 @@ function writeCleanupState(metadata: Record<string, unknown> | undefined, state:
   return nextMetadata;
 }
 
-export async function garbageCollectUnboundObjects(
+function attachmentIsAttached(row: unknown): boolean {
+  return Boolean(normalizeOptionalString((row as { OwnerRecordId?: unknown })?.OwnerRecordId));
+}
+
+function gcEligibleAt(row: unknown): Date | undefined {
+  const unboundAt = toDate((row as { UnboundAt?: unknown })?.UnboundAt);
+  if (unboundAt) return unboundAt;
+  return toDate((row as { UpdatedAt?: unknown })?.UpdatedAt) ?? toDate((row as { CreatedAt?: unknown })?.CreatedAt);
+}
+
+/** Collects unattached attachments whose UnboundAt or UpdatedAt is past the grace window. */
+export async function garbageCollectUnboundAttachments(
   modelOps: GcModelOps,
   nowISO?: string
 ): Promise<{ scannedCount: number; deletedCount: number; retriedCount: number; failedCount: number; skippedCount: number }> {
@@ -71,9 +82,6 @@ export async function garbageCollectUnboundObjects(
   const retryBaseSeconds = getBackendEnvPositiveInt(['CHOYSUM_DOCUMENT_CLEANUP_RETRY_BASE_SECONDS'], DEFAULT_CLEANUP_RETRY_BASE_SECONDS);
   const graceCutoff = new Date(now.getTime() - unboundGraceSeconds * 1000);
 
-  const AttachmentBinding = (await import('./attachment_binding')).default;
-  const unbindLedgersByBindingId = await loadSucceededUnbindLedgersByBindingId(batch);
-
   let scannedCount = 0;
   let deletedCount = 0;
   let retriedCount = 0;
@@ -82,41 +90,39 @@ export async function garbageCollectUnboundObjects(
   let lastId: string | null = null;
 
   for (;;) {
-    const baseConditions: UntypedQueryCondition[] = [['UpdatedAt', '<', graceCutoff]];
+    const baseConditions: UntypedQueryCondition[] = [
+      ['UpdatedAt', '<', graceCutoff],
+      ['OwnerRecordId', '=', null],
+    ];
     if (lastId) {
       baseConditions.push(['Id', '>', lastId]);
     }
 
     const candidates = await modelOps.Search(
       { And: baseConditions },
-      { limit: batch, orderBy: { field: 'Id', order: 'asc' }, fields: ['Id', 'StoredContentId', 'MetadataJson', 'UpdatedAt', 'CompanyId'] }
+      {
+        limit: batch,
+        orderBy: { field: 'Id', order: 'asc' },
+        fields: ['Id', 'StoredContentId', 'MetadataJson', 'UpdatedAt', 'CreatedAt', 'UnboundAt', 'OwnerRecordId', 'CompanyId'],
+      }
     );
     if (!candidates.length) break;
 
-    const candidateIds = candidates.map(c => normalizeOptionalString((c as { Id?: unknown })?.Id)).filter((id): id is string => Boolean(id));
-    const activeBindings =
-      candidateIds.length > 0
-        ? await AttachmentBinding.Search(
-            {
-              And: [
-                ['AttachmentContentId', 'in', candidateIds],
-                ['Status', '=', 'active'],
-              ],
-            },
-            { fields: ['AttachmentContentId'] as const }
-          )
-        : [];
-    const activeContentIds = new Set(activeBindings.map(b => normalizeRefId(b.AttachmentContentId)).filter((id): id is string => Boolean(id)));
-
     for (const candidate of candidates) {
       scannedCount += 1;
-      const contentId = normalizeOptionalString((candidate as { Id?: unknown })?.Id);
-      if (!contentId) {
+      const attachmentId = normalizeOptionalString((candidate as { Id?: unknown })?.Id);
+      if (!attachmentId) {
         skippedCount += 1;
         continue;
       }
 
-      if (activeContentIds.has(contentId)) {
+      if (attachmentIsAttached(candidate)) {
+        skippedCount += 1;
+        continue;
+      }
+
+      const eligibleAt = gcEligibleAt(candidate);
+      if (!eligibleAt || eligibleAt.getTime() > graceCutoff.getTime()) {
         skippedCount += 1;
         continue;
       }
@@ -139,32 +145,15 @@ export async function garbageCollectUnboundObjects(
       const nextAttempt = attempts + 1;
       try {
         const storedContentId = normalizeRefId((candidate as { StoredContentId?: unknown })?.StoredContentId);
-        if (!storedContentId) throw new Error('attachment content missing storedContentId');
-        const companyId = normalizeOptionalString((candidate as { CompanyId?: unknown })?.CompanyId);
+        if (!storedContentId) throw new Error('attachment missing storedContentId');
 
-        const unboundConditions: UntypedQueryCondition[] = [
-          ['AttachmentContentId', '=', contentId],
-          ['Status', '=', 'unbound'],
-        ];
-        if (companyId) unboundConditions.push(['CompanyId', '=', companyId]);
-        const unboundBindings = await AttachmentBinding.Search(
-          { And: unboundConditions } as any,
-          { fields: ['Id', 'OwnerModel', 'OwnerRecordId', 'FieldName'] as const }
-        );
-        for (const binding of unboundBindings) {
-          const bindingId = normalizeOptionalString((binding as { Id?: unknown })?.Id);
-          if (!bindingId) continue;
-          await backfillUnbindLedgerOwnerFields(bindingId, binding as Record<string, unknown>, unbindLedgersByBindingId);
-          await AttachmentBinding.DeleteById(bindingId);
-        }
+        await modelOps.DeleteById(attachmentId);
 
-        await modelOps.DeleteById(contentId);
-
-        const remainingContent = await modelOps.Search(
+        const remainingAttachments = await modelOps.Search(
           { And: [['StoredContentId', '=', storedContentId]] },
           { limit: 1, fields: ['Id'] as const }
         );
-        if (!remainingContent.length) {
+        if (!remainingAttachments.length) {
           try {
             await deleteStoredContentPayload(storedContentId);
           } catch (payloadError) {
@@ -192,7 +181,7 @@ export async function garbageCollectUnboundObjects(
             errorStateValues.UpdatedAt = now;
             errorStateFields.push('UpdatedAt');
           }
-          await modelOps.UpdateById(contentId, errorStateValues, errorStateFields);
+          await modelOps.UpdateById(attachmentId, errorStateValues, errorStateFields);
         } catch {
           // Metadata update is best-effort; don't abort the entire GC run.
         }
@@ -210,94 +199,6 @@ export async function garbageCollectUnboundObjects(
   }
 
   return { scannedCount, deletedCount, retriedCount, failedCount, skippedCount };
-}
-
-type UnbindLedgerRef = { id: string; requestJson: Record<string, unknown> };
-
-function readUnbindRequestBindingId(requestJson: Record<string, unknown>): string | undefined {
-  return normalizeOptionalString(requestJson.AttachmentBindingId ?? requestJson.attachmentBindingId);
-}
-
-function ledgerHasUnbindOwnerFields(requestJson: Record<string, unknown>): boolean {
-  return Boolean(
-    normalizeOptionalString(requestJson.OwnerModel ?? requestJson.ownerModel) &&
-      normalizeOptionalString(requestJson.OwnerRecordId ?? requestJson.ownerRecordId) &&
-      normalizeOptionalString(requestJson.FieldName ?? requestJson.fieldName)
-  );
-}
-
-/** Indexes succeeded unbind ledger rows by the binding id stored on the request snapshot. */
-async function loadSucceededUnbindLedgersByBindingId(batch: number): Promise<Map<string, UnbindLedgerRef[]>> {
-  const AttachmentMutationLedger = (await import('./attachment_mutation_ledger')).default;
-  const index = new Map<string, UnbindLedgerRef[]>();
-  let lastId: string | null = null;
-
-  for (;;) {
-    const conditions: UntypedQueryCondition[] = [
-      ['Action', '=', 'unbind'],
-      ['Status', '=', 'succeeded'],
-    ];
-    if (lastId) {
-      conditions.push(['Id', '>', lastId]);
-    }
-    const rows = await AttachmentMutationLedger.Search(
-      { And: conditions } as any,
-      { limit: batch, orderBy: { field: 'Id', order: 'asc' }, fields: ['Id', 'RequestJson'] as const } as any
-    );
-    if (!rows.length) break;
-
-    for (const row of rows) {
-      const ledgerId = normalizeOptionalString((row as { Id?: unknown })?.Id);
-      const requestJson = asRecord((row as { RequestJson?: unknown })?.RequestJson);
-      const bindingId = requestJson ? readUnbindRequestBindingId(requestJson) : null;
-      if (!ledgerId || !requestJson || !bindingId) continue;
-      if (ledgerHasUnbindOwnerFields(requestJson)) continue;
-      const bucket = index.get(bindingId) ?? [];
-      bucket.push({ id: ledgerId, requestJson });
-      index.set(bindingId, bucket);
-    }
-
-    const lastRow = rows[rows.length - 1];
-    const nextLastId = normalizeOptionalString((lastRow as { Id?: unknown })?.Id);
-    if (!nextLastId) {
-      throw new Error('Unbind ledger scan aborted: ledger row is missing a valid Id');
-    }
-    lastId = nextLastId;
-    if (rows.length < batch) break;
-  }
-
-  return index;
-}
-
-/**
- * Copies owner fields from a still-present binding onto legacy unbind ledger rows
- * so a post-GC replay can re-check owner write authorization.
- */
-async function backfillUnbindLedgerOwnerFields(
-  bindingId: string,
-  binding: Record<string, unknown>,
-  ledgersByBindingId: Map<string, UnbindLedgerRef[]>
-): Promise<void> {
-  const ownerModel = normalizeOptionalString(binding.OwnerModel);
-  const ownerRecordId = normalizeOptionalString(binding.OwnerRecordId);
-  const fieldName = normalizeOptionalString(binding.FieldName);
-  if (!ownerModel || !ownerRecordId || !fieldName) return;
-
-  const ledgers = ledgersByBindingId.get(bindingId);
-  if (!ledgers?.length) return;
-
-  const AttachmentMutationLedger = (await import('./attachment_mutation_ledger')).default;
-  for (const ledger of ledgers) {
-    if (ledgerHasUnbindOwnerFields(ledger.requestJson)) continue;
-    const nextRequestJson = {
-      ...ledger.requestJson,
-      OwnerModel: ownerModel,
-      OwnerRecordId: ownerRecordId,
-      FieldName: fieldName,
-    };
-    await AttachmentMutationLedger.UpdateById(ledger.id, { RequestJson: nextRequestJson }, ['Id'] as const);
-    ledger.requestJson = nextRequestJson;
-  }
 }
 
 function cleanupRetryConfig(): { maxAttempts: number; retryBaseSeconds: number } {
@@ -318,7 +219,7 @@ function cleanupBlocksRetry(cleanup: CleanupState, maxAttempts: number, now: Dat
   return Boolean(nextRetryAt && nextRetryAt.getTime() > now.getTime());
 }
 
-/** Persists payload-delete retry state on the stored-content row after the content row is gone. */
+/** Persists payload-delete retry state on the stored-content row after the attachment row is gone. */
 async function recordStoredContentCleanupFailure(
   storedContentId: string,
   error: unknown,
@@ -382,7 +283,7 @@ async function deleteStoredContentPayload(storedContentId: string): Promise<void
 
 /** Collects stored payloads still referenced by prepared or uploaded sessions that have not expired. */
 async function collectUnexpiredUploadSessionStoredContentIds(now: Date, batch: number): Promise<Set<string>> {
-  const AttachmentUploadSession = (await import('./attachment_upload_session')).default;
+  const UploadSession = (await import('./upload_session')).default;
   const { parseUploadedPayloadRefFromUnknown } = await import('./_attachment_upload_codec');
   const ids = new Set<string>();
   let lastId: string | null = null;
@@ -395,7 +296,7 @@ async function collectUnexpiredUploadSessionStoredContentIds(now: Date, batch: n
     if (lastId) {
       conditions.push(['Id', '>', lastId]);
     }
-    const rows = await AttachmentUploadSession.Search(
+    const rows = await UploadSession.Search(
       { And: conditions } as any,
       { limit: batch, orderBy: { field: 'Id', order: 'asc' }, fields: ['Id', 'UploadedPayloadRef'] as const } as any
     );
@@ -420,7 +321,7 @@ async function collectUnexpiredUploadSessionStoredContentIds(now: Date, batch: n
   return ids;
 }
 
-/** Deletes stored payloads that no content row or unexpired upload session references after the unbound-content grace window. */
+/** Deletes stored payloads that no attachment row or unexpired upload session references after the unbound grace window. */
 export async function garbageCollectOrphanStoredContents(
   nowISO?: string
 ): Promise<{ scannedCount: number; deletedCount: number; skippedCount: number }> {
@@ -432,7 +333,7 @@ export async function garbageCollectOrphanStoredContents(
   );
   const graceCutoff = new Date(now.getTime() - unboundGraceSeconds * 1000);
   const StoredContent = (await import('./stored_content')).default;
-  const AttachmentContent = (await import('./attachment_content')).default;
+  const Attachment = (await import('./attachment')).default;
   const protectedStoredContentIds = await collectUnexpiredUploadSessionStoredContentIds(now, batch);
   const { maxAttempts } = cleanupRetryConfig();
   const nowAt = now.toISOString();
@@ -460,11 +361,11 @@ export async function garbageCollectOrphanStoredContents(
         skippedCount += 1;
         continue;
       }
-      const remainingContent = await AttachmentContent.Search(
+      const remainingAttachments = await Attachment.Search(
         { And: [['StoredContentId', '=', storedContentId]] } as any,
         { limit: 1, fields: ['Id'] as const } as any
       );
-      if (remainingContent.length || protectedStoredContentIds.has(storedContentId)) {
+      if (remainingAttachments.length || protectedStoredContentIds.has(storedContentId)) {
         skippedCount += 1;
         continue;
       }

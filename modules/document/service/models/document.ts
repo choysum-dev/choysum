@@ -9,27 +9,18 @@ import { normalizeRefId } from '@/core/service/utils/normalization';
 import type Company from '@/base/service/models/company';
 import DocumentCollaborationModel from '../mixins/document_collaboration_model';
 import { _lt } from '../i18n';
-import AttachmentBinding from './attachment_binding';
-import AttachmentContent from './attachment_content';
 import Folder from './folder';
 import Tag from './tag';
 import DocumentTag, { assertDocumentCompanyKeepsTags } from './document_tag';
-import { newLibraryMutationId, resolveLibraryCompanyId } from './_library_company';
-import { withDocumentStorageWorkflow } from './_trusted_write';
 import { loadStoredRefs, lockLibraryRows } from './_library_lock';
+import { resolveLibraryCompanyId } from './_library_company';
 import { DocumentErrCode, GrpcCode, throwDocumentError } from '../error';
 import { createTranslate } from '@/core/service/i18n';
 
 const { _t } = createTranslate('document');
 
-type FileBindingSnapshot = {
-  BindingId: string;
-  ContentId: string;
-};
-
 type RestoreTarget = {
   Id?: string;
-  FileContentId?: string;
   TagSnapshot?: string;
   FolderId?: unknown;
 };
@@ -73,20 +64,6 @@ export default class Document extends DocumentCollaborationModel {
   File?: string;
 
   /**
-   * Last bound attachment content id.
-   * Kept so Restore can rebind File after soft-delete Unbind.
-   */
-  @Field({
-    type: 'varchar',
-    size: 20,
-    string: _lt('File Content', { scope: 'document.model.Document.fields' }),
-    help: _lt('Internal content id used to restore the file after undelete.', {
-      scope: 'document.model.Document.fields',
-    }),
-  })
-  FileContentId?: string;
-
-  /**
    * Tag ids captured before soft-delete.
    * Parent delete hard-deletes DocumentTag joins, so Restore rewrites Tags from this snapshot.
    */
@@ -124,7 +101,7 @@ export default class Document extends DocumentCollaborationModel {
   })
   CompanyId: string;
 
-  /** Fill CompanyId, then snapshot the bound file content id. */
+  /** Fill CompanyId, then lock the target folder when one is provided. */
   static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
     value: Partial<Insertable<RowOf<C>>>,
@@ -137,10 +114,7 @@ export default class Document extends DocumentCollaborationModel {
       await lockLibraryRows(Folder as unknown as ModelCtor<any>, [folderId], { withDeleted: true });
       await assertLiveDocumentFolder(folderId, String(payload.CompanyId || '').trim());
     }
-    const created = await super.Create(payload as any, returnFields as any);
-    const id = String((created as { Id?: string })?.Id || '').trim();
-    if (id) await snapshotFileContentId(id);
-    return created;
+    return super.Create(payload as any, returnFields as any);
   }
 
   /** Reject a company change that would leave tags in another company. */
@@ -153,23 +127,10 @@ export default class Document extends DocumentCollaborationModel {
   ): Promise<any> {
     await lockDocumentUpdate(condition as QueryCondition<Document>, values as Record<string, unknown>, options);
     await assertDocumentCompanyUpdates(condition as QueryCondition<Document>, values as Record<string, unknown>);
-    const keys = Object.keys((values || {}) as Record<string, unknown>);
-    const snapshotOnly = keys.length > 0 && keys.every(key => key === 'FileContentId' || key === 'TagSnapshot');
-    const matchedIds = snapshotOnly
-      ? []
-      : (await Document.Search(condition as QueryCondition<Document>, { fields: ['Id'], ...(options || {}) }))
-          .map(row => String(row.Id || '').trim())
-          .filter(Boolean);
-    const updated = await super.Update(condition as any, values as any, returnFields as any, options);
-    if (!snapshotOnly) {
-      for (const id of matchedIds) {
-        await snapshotFileContentId(id);
-      }
-    }
-    return updated;
+    return super.Update(condition as any, values as any, returnFields as any, options);
   }
 
-  /** Snapshot the bound file content id after a successful update. */
+  /** Lock folder and tag rows before updating one document. */
   static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
     id: string,
@@ -179,16 +140,10 @@ export default class Document extends DocumentCollaborationModel {
   ): Promise<any> {
     await lockDocumentUpdate({ And: [['Id', '=', id]] }, values as Record<string, unknown>, options);
     await assertDocumentCompanyUpdates({ And: [['Id', '=', id]] }, values as Record<string, unknown>);
-    const updated = await super.UpdateById(id, values as any, returnFields as any, options);
-    const keys = Object.keys((values || {}) as Record<string, unknown>);
-    const snapshotOnly = keys.length > 0 && keys.every(key => key === 'FileContentId' || key === 'TagSnapshot');
-    if (!snapshotOnly) {
-      await snapshotFileContentId(String(id || '').trim());
-    }
-    return updated;
+    return super.UpdateById(id, values as any, returnFields as any, options);
   }
 
-  /** Soft-delete matching documents and unbind File so GC can collect unbound content. */
+  /** Soft-delete matching documents and snapshot tags. File stays attached. */
   static override async Delete<C extends ModelCtor>(
     this: C,
     condition: QueryCondition<RowOf<C>>,
@@ -203,14 +158,13 @@ export default class Document extends DocumentCollaborationModel {
     await lockLibraryRows(Document as unknown as ModelCtor<BaseModel>, previewIds, options);
     const rows = await Document.Search(
       { And: [['Id', 'in', previewIds]] },
-      { fields: ['Id', 'FileContentId'], ...(options || {}) },
+      { fields: ['Id'], ...(options || {}) },
     );
     const ids = rows.map(row => String(row.Id || '').trim()).filter(Boolean);
     if (!ids.length) return 0;
     const liveRows = await Document.Search({ And: [['Id', 'in', ids]] }, { fields: ['Id'] });
     const liveIds = new Set(liveRows.map(row => String(row.Id || '').trim()).filter(Boolean));
     const snapshotIds = ids.filter(id => liveIds.has(id));
-    const snapshots = await Promise.all(snapshotIds.map(id => loadActiveFileBinding(id)));
     const tagSnapshots = await Promise.all(snapshotIds.map(id => loadTagIds(id)));
     const count = await super.Delete<C>({ And: [['Id', 'in', ids]] } as QueryCondition<RowOf<C>>, options);
     const deletedIds = new Set<string>();
@@ -224,12 +178,11 @@ export default class Document extends DocumentCollaborationModel {
         if (id && liveIds.has(id)) deletedIds.add(id);
       }
     }
-    await persistDeletedSnapshots(snapshotIds, snapshots, tagSnapshots, deletedIds);
-    await unbindSnapshots(snapshotIds.map((id, index) => (deletedIds.has(id) ? snapshots[index] : null)));
+    await persistDeletedTagSnapshots(snapshotIds, tagSnapshots, deletedIds);
     return count;
   }
 
-  /** Soft-delete one document and unbind File. */
+  /** Soft-delete one document and snapshot tags. File stays attached. */
   static override async DeleteById<C extends ModelCtor>(
     this: C,
     id: string,
@@ -239,26 +192,15 @@ export default class Document extends DocumentCollaborationModel {
     if (documentId) {
       await lockLibraryRows(Document as unknown as ModelCtor<BaseModel>, [documentId], options);
     }
-    const snapshot = await loadActiveFileBinding(documentId);
     const tagIds = await loadTagIds(documentId);
     const count = await super.DeleteById<C>(id, options);
     if (count) {
-      await writeFileContentId(documentId, snapshot?.ContentId || null);
       await writeTagSnapshot(documentId, tagIds);
-      await unbindFile(snapshot);
-      return count;
-    }
-    const deleted = await Document.Search(
-      { And: [['Id', '=', documentId]] },
-      { fields: ['Id'], onlyDeleted: true, limit: 1 },
-    );
-    if (deleted[0]) {
-      await unbindFile(await loadActiveFileBinding(documentId));
     }
     return count;
   }
 
-  /** Restore matching documents and rebind File from FileContentId. */
+  /** Restore matching documents and rewrite tags from TagSnapshot. File stays attached. */
   static override async Restore<C extends ModelCtor>(
     this: C,
     condition: QueryCondition<RowOf<C>>,
@@ -272,11 +214,11 @@ export default class Document extends DocumentCollaborationModel {
       const lockedCondition = { And: [['Id', 'in', ids]] } as QueryCondition<RowOf<C>>;
       count = await super.Restore<C>(lockedCondition, options);
     }
-    await rebindRestoredRows(await collectRestoreTargets(documentCondition, rows));
+    await restoreTagsOnRows(await collectRestoreTargets(documentCondition, rows));
     return count;
   }
 
-  /** Restore one document and rebind File from FileContentId. */
+  /** Restore one document and rewrite tags from TagSnapshot. File stays attached. */
   static override async RestoreById<C extends ModelCtor>(
     this: C,
     id: string,
@@ -285,7 +227,7 @@ export default class Document extends DocumentCollaborationModel {
     const condition = { And: [['Id', '=', id]] } as QueryCondition<Document>;
     const rows = await lockAndLoadRestoreRows(condition);
     const count = await super.RestoreById<C>(id, options);
-    await rebindRestoredRows(await collectRestoreTargets(condition, rows));
+    await restoreTagsOnRows(await collectRestoreTargets(condition, rows));
     return count;
   }
 }
@@ -347,7 +289,7 @@ async function lockDocumentUpdate(
 
 async function lockAndLoadRestoreRows(searchCondition: QueryCondition<Document>): Promise<RestoreTarget[]> {
   const deletedPreview = await Document.Search(searchCondition, {
-    fields: ['Id', 'FolderId', 'FileContentId', 'TagSnapshot'],
+    fields: ['Id', 'FolderId', 'TagSnapshot'],
     onlyDeleted: true,
   });
   const livePreview = await Document.Search(searchCondition, { fields: ['Id', 'FolderId', 'TagSnapshot'] });
@@ -356,7 +298,7 @@ async function lockAndLoadRestoreRows(searchCondition: QueryCondition<Document>)
   await lockLibraryRows(Folder as unknown as ModelCtor<BaseModel>, [...storedFolders.values()], { withDeleted: true });
   await lockLibraryRows(Document as unknown as ModelCtor<BaseModel>, previewIds, { withDeleted: true });
   const rows = await Document.Search(searchCondition, {
-    fields: ['Id', 'FolderId', 'FileContentId', 'TagSnapshot', 'CompanyId'],
+    fields: ['Id', 'FolderId', 'TagSnapshot', 'CompanyId'],
     onlyDeleted: true,
   });
   const lockedFolders = await loadStoredRefs(
@@ -408,67 +350,14 @@ async function assertDocumentCompanyUpdates(
   }
 }
 
-async function loadActiveFileBinding(documentId: string): Promise<FileBindingSnapshot | null> {
-  if (!documentId) return null;
-  return withDocumentStorageWorkflow(async () => {
-    const rows = await AttachmentBinding.Search(
-      {
-        And: [
-          ['OwnerModel', '=', 'document.Document'],
-          ['OwnerRecordId', '=', documentId],
-          ['FieldName', '=', 'File'],
-          ['Status', '=', 'active'],
-        ],
-      },
-      { fields: ['Id', 'AttachmentContentId'], limit: 1 },
-    );
-    const bindingId = String(rows[0]?.Id || '').trim();
-    const contentId = normalizeRefId(rows[0]?.AttachmentContentId);
-    if (!bindingId || !contentId) return null;
-    return { BindingId: bindingId, ContentId: contentId };
-  });
-}
-
-async function snapshotFileContentId(documentId: string): Promise<void> {
-  if (!documentId) return;
-  const binding = await loadActiveFileBinding(documentId);
-  if (!binding) {
-    await writeFileContentId(documentId, null);
-    return;
-  }
-  await writeFileContentId(documentId, binding.ContentId);
-}
-
-async function writeFileContentId(documentId: string, contentId: string | null): Promise<void> {
-  if (!documentId) return;
-  await Document.UpdateById(documentId, { FileContentId: contentId } as any, undefined, { withDeleted: true });
-}
-
-async function unbindFile(binding: FileBindingSnapshot | null): Promise<void> {
-  if (!binding) return;
-  await Document.AttachmentUnbind({
-    AttachmentBindingId: binding.BindingId,
-    MutationId: newLibraryMutationId(),
-    Reason: 'owner_deleted',
-  });
-}
-
-async function unbindSnapshots(snapshots: Array<FileBindingSnapshot | null>): Promise<void> {
-  for (const snapshot of snapshots) {
-    await unbindFile(snapshot);
-  }
-}
-
-async function persistDeletedSnapshots(
+async function persistDeletedTagSnapshots(
   ids: string[],
-  snapshots: Array<FileBindingSnapshot | null>,
   tagSnapshots: string[][],
   deletedIds: Set<string>,
 ): Promise<void> {
   for (let i = 0; i < ids.length; i += 1) {
     const id = ids[i];
     if (!deletedIds.has(id)) continue;
-    await writeFileContentId(id, snapshots[i]?.ContentId || null);
     await writeTagSnapshot(id, tagSnapshots[i] || []);
   }
 }
@@ -493,7 +382,7 @@ async function collectRestoreTargets(
     const id = String(row.Id || '').trim();
     if (id) byId.set(id, row);
   }
-  const liveRows = await Document.Search(condition, { fields: ['Id', 'FileContentId', 'TagSnapshot'] });
+  const liveRows = await Document.Search(condition, { fields: ['Id', 'TagSnapshot'] });
   for (const row of liveRows) {
     const id = String(row.Id || '').trim();
     if (!id || byId.has(id)) continue;
@@ -503,7 +392,7 @@ async function collectRestoreTargets(
   return [...byId.values()];
 }
 
-async function rebindRestoredRows(rows: RestoreTarget[]): Promise<void> {
+async function restoreTagsOnRows(rows: RestoreTarget[]): Promise<void> {
   for (const row of rows) {
     const documentId = String(row.Id || '').trim();
     if (!documentId) continue;
@@ -519,7 +408,6 @@ async function rebindRestoredRows(rows: RestoreTarget[]): Promise<void> {
       await Document.UpdateById(documentId, { TagSnapshot: '' } as any, undefined, { withDeleted: true });
       continue;
     }
-    await rebindFile(documentId, String(row.FileContentId || '').trim());
     await rebindTags(documentId, snapshot, String(live[0].CompanyId || '').trim());
   }
 }
@@ -554,30 +442,4 @@ async function rebindTags(documentId: string, snapshot: string, companyId: strin
     }
   }
   await Document.UpdateById(documentId, { TagSnapshot: '' } as any, undefined, { withDeleted: true });
-}
-
-async function rebindFile(documentId: string, contentId: string): Promise<void> {
-  if (!documentId || !contentId) return;
-  const existing = await loadActiveFileBinding(documentId);
-  if (existing) return;
-  const documents = await Document.Search(
-    { And: [['Id', '=', documentId]] },
-    { fields: ['Id', 'CompanyId'], limit: 1 },
-  );
-  const documentCompanyId = String(documents[0]?.CompanyId || '').trim();
-  const contents = await withDocumentStorageWorkflow(() =>
-    AttachmentContent.Search(
-      { And: [['Id', '=', contentId]] },
-      { fields: ['Id', 'CompanyId'], limit: 1 },
-    ),
-  );
-  const contentCompanyId = String(contents[0]?.CompanyId || '').trim();
-  if (!documentCompanyId || !contentCompanyId || documentCompanyId !== contentCompanyId) return;
-  await Document.AttachmentBind({
-    AttachmentContentId: contentId,
-    OwnerModel: 'document.Document',
-    OwnerRecordId: documentId,
-    FieldName: 'File',
-    MutationId: newLibraryMutationId(),
-  });
 }

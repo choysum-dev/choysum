@@ -6,7 +6,7 @@ import { resolveModelConstructor } from '@/core/service/orm/model/model_registry
 import type { FieldMetadata } from '@/core/service/orm/metadata/field';
 import { createTranslate } from '@/core/service/i18n';
 import { DocumentErrCode, GrpcCode, throwDocumentError } from '../error';
-import type AttachmentContent from './attachment_content';
+import type Attachment from './attachment';
 import { DEFAULT_GLOBAL_MAX_UPLOAD_BYTES } from './_upload';
 
 const { _t } = createTranslate('document');
@@ -31,10 +31,10 @@ function resolveEffectiveMaxUploadBytes(maxUploadBytes: number): number {
  * Validates finalized attachment content against per-field upload and dimension limits.
  * Dimension probe is skipped when ImageWidth/ImageHeight are absent.
  */
-export function validateAttachmentContentFieldLimits(
+export function validateAttachmentFieldLimits(
   ownerModel: string,
   fieldName: string,
-  attachmentContent: AttachmentContent
+  attachment: Attachment
 ): void {
   const fieldMeta = resolveOwnerFieldMetadata(ownerModel, fieldName);
   if (!fieldMeta) {
@@ -50,7 +50,7 @@ export function validateAttachmentContentFieldLimits(
 
   if (hasByteLimit) {
     const effectiveMaxBytes = resolveEffectiveMaxUploadBytes(fieldMeta.maxUploadBytes as number);
-    const sizeBytes = Number(attachmentContent.SizeBytes ?? 0);
+    const sizeBytes = Number(attachment.SizeBytes ?? 0);
     if (Number.isFinite(sizeBytes) && sizeBytes > effectiveMaxBytes) {
       throwDocumentError(
         DocumentErrCode.INVALID_ARGUMENT,
@@ -67,8 +67,8 @@ export function validateAttachmentContentFieldLimits(
   }
 
   if (fieldMeta.type === 'image' && (hasWidthLimit || hasHeightLimit)) {
-    const imageWidth = attachmentContent.ImageWidth;
-    const imageHeight = attachmentContent.ImageHeight;
+    const imageWidth = attachment.ImageWidth;
+    const imageHeight = attachment.ImageHeight;
     const width = typeof imageWidth === 'number' && Number.isFinite(imageWidth) ? Math.trunc(imageWidth) : undefined;
     const height = typeof imageHeight === 'number' && Number.isFinite(imageHeight) ? Math.trunc(imageHeight) : undefined;
     if (width === undefined && height === undefined) {

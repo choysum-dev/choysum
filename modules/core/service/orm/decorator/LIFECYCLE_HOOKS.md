@@ -75,7 +75,7 @@ export class DocumentAttachmentHooks {
 ```
 
 Document attachment GC execution: Schedule `FullMethod` is a **TaskWorker
-routing key** (`document.AttachmentContent/RunGarbageCollection`). The model
+routing key** (`document.Attachment/RunGarbageCollection`). The model
 method is intentionally **not** `public` (not interactive gRPC); TaskWorker
 invokes it in-process via an allowlist after `TaskWorker/ExecuteJob`.
 

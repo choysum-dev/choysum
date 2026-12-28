@@ -11,7 +11,7 @@ SPDX-License-Identifier: Apache-2.0
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="min-h-full">
-      <div data-testid="attachment-content-form-identity">
+      <div data-testid="attachment-form-identity">
         <ChoyFormSheetHeader>
           <template #title>
             <ChoyVarcharField
@@ -21,7 +21,7 @@ SPDX-License-Identifier: Apache-2.0
               hide-help
               :show-word-limit="false"
               readonly
-              data-testid="attachment-content-form-display-name"
+              data-testid="attachment-form-display-name"
             />
           </template>
         </ChoyFormSheetHeader>
@@ -50,6 +50,30 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyVarcharField :store="store" prop="ImageFormat" />
           </ChoyCol>
           <ChoyCol>
+            <ChoyVarcharField :store="store" prop="OwnerModel" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyReferenceField :store="store" prop="OwnerRecordId" model-prop="OwnerModel" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyVarcharField :store="store" prop="FieldName" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyVarcharField :store="store" prop="DisplayFileName" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoySelectionField :store="store" prop="DownloadDisposition" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyDatetimeField :store="store" prop="UnboundAt" mode="datetime" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyVarcharField :store="store" prop="BindMutationId" />
+          </ChoyCol>
+          <ChoyCol>
+            <ChoyVarcharField :store="store" prop="UnbindMutationId" />
+          </ChoyCol>
+          <ChoyCol>
             <ChoyManyToOneIdField :store="store" prop="CompanyId" />
           </ChoyCol>
         </ChoyGrid>
@@ -59,7 +83,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyTab :label="_t('Metadata')" value="metadata">
             <ChoyJsonField :store="store" prop="MetadataJson" />
           </ChoyTab>
-          <ChoyFormAuditTab :store="store" data-testid="attachment-content-form-audit-tab" />
+          <ChoyFormAuditTab :store="store" data-testid="attachment-form-audit-tab" />
         </ChoyTabs>
       </ChoySection>
     </div>
@@ -69,13 +93,14 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import type AttachmentContent from '@/document/service/models/attachment_content';
+import type Attachment from '@/document/service/models/attachment';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import {
   ChoyBigintField,
   ChoyCharField,
   ChoyCol,
+  ChoyDatetimeField,
   ChoyFormAuditTab,
   ChoyFormSheetHeader,
   ChoyFormView,
@@ -84,23 +109,25 @@ import {
   ChoyJsonField,
   ChoyManyToOneField,
   ChoyManyToOneIdField,
+  ChoyReferenceField,
   ChoySection,
+  ChoySelectionField,
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
   type ChoyViewMode as ViewMode,
 } from '@/web';
 
-defineOptions({ name: 'AttachmentContentFormView', inheritAttrs: true });
-const { _t } = createTranslate('document', { scope: 'web/views/AttachmentContentFormView' });
+defineOptions({ name: 'AttachmentFormView', inheritAttrs: true });
+const { _t } = createTranslate('document', { scope: 'web/views/AttachmentFormView' });
 
 const props = defineProps<{
-  store?: ModelStore<AttachmentContent>;
+  store?: ModelStore<Attachment>;
   recordId?: string;
   viewMode?: ViewMode;
   createTo?: string | RouteLocationRaw | false;
 }>();
 
-const store = resolvePageStore(props.store, 'AttachmentContentFormView');
+const store = resolvePageStore(props.store, 'AttachmentFormView');
 const { recordId, viewMode } = props;
 </script>

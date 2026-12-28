@@ -204,19 +204,19 @@ func TestNewConfigRejectsAttachmentEntryPolicySkips(t *testing.T) {
 	}{
 		{
 			name:       "rejects skipAuthentication on prepare",
-			methodKey:  "document.AttachmentContent/PrepareUpload",
+			methodKey:  "document.Attachment/PrepareUpload",
 			policyKey:  "skipAuthentication",
 			wantErrSub: "skipAuthentication must be false",
 		},
 		{
 			name:       "rejects skipMethodAccess on bind",
-			methodKey:  "document.AttachmentBinding/Bind",
+			methodKey:  "document.Attachment/Bind",
 			policyKey:  "skipMethodAccess",
 			wantErrSub: "skipMethodAccess must be false",
 		},
 		{
 			name:       "rejects skipAuthentication on batch describe",
-			methodKey:  "document.AttachmentBinding/BatchDescribe",
+			methodKey:  "document.Attachment/BatchDescribe",
 			policyKey:  "skipAuthentication",
 			wantErrSub: "skipAuthentication must be false",
 		},

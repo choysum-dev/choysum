@@ -134,7 +134,7 @@ func TestGzipHandlerCompressesResponseWhenRequested(t *testing.T) {
 func TestGzipHandlerSkipsDocumentPayloadPaths(t *testing.T) {
 	handler := NewGzipHandler(testHandlerScope())
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodGet, "/_document/bindings/b1/content", nil)
+	request := httptest.NewRequest(http.MethodGet, "/_document/attachments/b1/content", nil)
 	request.Header.Set("Accept-Encoding", "gzip")
 
 	handler.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -1411,7 +1411,7 @@ func TestEnforceMethodAccessExecutorPaths(t *testing.T) {
 		runtimeScope.cfg.Auth.GrpcMethodAccess = true
 		runtimeScope.cfg.Auth.GrpcEntryPolicy = nil
 
-		const deniedMethod = "/document.AttachmentContent/RunGarbageCollection"
+		const deniedMethod = "/document.Attachment/RunGarbageCollection"
 
 		executor := newACLTestExecutor(t, runtimeScope, func(ctx context.Context, req *jsengine.JsRequest) (*jsengine.JsResponse, error) {
 			reqArg, ok := req.Args[0].(map[string]any)

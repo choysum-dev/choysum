@@ -76,28 +76,16 @@ export const documentSettingsAppMenu: MenuItem = defineMenu('document.menu.setti
       sequence: 60,
       defaultRoles: ['auth.admin'],
     }),
-    defineMenu('document.menu.binding_list', {
-      title: _lt('Bindings'),
-      path: '/document/bindings',
+    defineMenu('document.menu.attachment_list', {
+      title: _lt('Attachments'),
+      path: '/document/attachments',
       sequence: 70,
-      defaultRoles: ['auth.admin'],
-    }),
-    defineMenu('document.menu.attachment_content_list', {
-      title: _lt('Attachment Contents'),
-      path: '/document/attachment-contents',
-      sequence: 80,
       defaultRoles: ['auth.admin'],
     }),
     defineMenu('document.menu.stored_content_list', {
       title: _lt('Stored Contents'),
       path: '/document/stored-contents',
-      sequence: 90,
-      defaultRoles: ['auth.admin'],
-    }),
-    defineMenu('document.menu.mutation_ledger_list', {
-      title: _lt('Mutation Ledgers'),
-      path: '/document/mutation-ledgers',
-      sequence: 100,
+      sequence: 80,
       defaultRoles: ['auth.admin'],
     }),
   ],

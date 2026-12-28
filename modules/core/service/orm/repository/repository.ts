@@ -119,6 +119,7 @@ import {
   executeRepositoryDelete,
   executeRepositoryHardDelete,
   executeRepositoryUpdate,
+  resolveRepositoryDeleteTargetIds,
 } from './write';
 import { wrapRepositoryValidationError, throwRepositorySqlWriteError, validateRepositoryWrite } from './validation';
 import { ComputeEngine } from '../../runtime/compute/engine';
@@ -1074,6 +1075,14 @@ export class Repository {
    */
   public async delete(condition: UntypedQueryCondition): Promise<DeleteResult[]> {
     return await executeRepositoryDelete(this.createDeleteWriteDeps(), condition);
+  }
+
+  /**
+   * Resolves delete target ids with company write scope and delete record rules.
+   * Unlike search, this does not apply read record rules.
+   */
+  public async resolveDeleteTargetIds(condition: UntypedQueryCondition): Promise<string[]> {
+    return await resolveRepositoryDeleteTargetIds(this.createDeleteWriteTargetDeps(), condition);
   }
 
   /**

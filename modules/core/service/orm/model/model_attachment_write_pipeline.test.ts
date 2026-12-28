@@ -4,14 +4,14 @@
 import {
   __collectCreateAttachmentWriteActionsForTest,
   __isCreateAttachmentWritePipelineEnabledForTest,
-  __requireCreateAttachmentBindingIdForTest,
+  __requireCreateAttachmentIdForTest,
   __rewriteCreateInputForAttachmentsForTest,
 } from './model_create';
 import {
-  __clearAttachmentBindingForTest,
+  __clearAttachmentForTest,
   __collectUpdateAttachmentWriteActionsForTest,
   __isUpdateAttachmentWritePipelineEnabledForTest,
-  __requireUpdateAttachmentBindingIdForTest,
+  __requireUpdateAttachmentIdForTest,
   __rewriteUpdateInputForAttachmentsForTest,
 } from './model_update';
 
@@ -93,11 +93,11 @@ test('update clear pipeline falls back to active binding search when direct unbi
 
   const service = {
     async Bind() {
-      return { AttachmentBindingId: 'unused' };
+      return { AttachmentId: 'unused' };
     },
     async Unbind(req: any) {
       unbindCalls.push(req);
-      if (req.AttachmentBindingId === 'bind-old') {
+      if (req.AttachmentId === 'bind-old') {
         throw { code: 'not_found', message: 'not found' };
       }
       return { ok: true };
@@ -108,11 +108,11 @@ test('update clear pipeline falls back to active binding search when direct unbi
     },
   };
 
-  await __clearAttachmentBindingForTest(service as any, 'demo.Asset', 'RID-42', 'Avatar', 'mut-clear', 'bind-old');
+  await __clearAttachmentForTest(service as any, 'demo.Asset', 'RID-42', 'Avatar', 'mut-clear', 'bind-old');
 
   expect(unbindCalls).toEqual([
-    { AttachmentBindingId: 'bind-old', MutationId: 'mut-clear', Reason: 'clear' },
-    { AttachmentBindingId: 'bind-active', MutationId: 'mut-clear', Reason: 'clear' },
+    { AttachmentId: 'bind-old', MutationId: 'mut-clear', Reason: 'clear' },
+    { AttachmentId: 'bind-active', MutationId: 'mut-clear', Reason: 'clear' },
   ]);
   expect(searchCalls.length).toBe(1);
 });
@@ -125,7 +125,7 @@ test('update clear pipeline skips fallback search when direct unbind succeeds', 
 
   const service = {
     async Bind() {
-      return { AttachmentBindingId: 'unused' };
+      return { AttachmentId: 'unused' };
     },
     Unbind: async (_req: any) => {
       calls.unbind += 1;
@@ -137,19 +137,19 @@ test('update clear pipeline skips fallback search when direct unbind succeeds', 
     },
   };
 
-  await __clearAttachmentBindingForTest(service as any, 'demo.Asset', 'RID-43', 'Avatar', 'mut-clear', 'bind-direct');
+  await __clearAttachmentForTest(service as any, 'demo.Asset', 'RID-43', 'Avatar', 'mut-clear', 'bind-direct');
 
   expect(calls.unbind).toBe(1);
   expect(calls.search).toBe(0);
 });
 
 test('attachment write pipeline model exclusions remain explicit for storage internals', () => {
-  expect(__isCreateAttachmentWritePipelineEnabledForTest('document.AttachmentContent')).toBe(false);
-  expect(__isCreateAttachmentWritePipelineEnabledForTest('document.AttachmentUploadSession')).toBe(false);
+  expect(__isCreateAttachmentWritePipelineEnabledForTest('document.Attachment')).toBe(false);
+  expect(__isCreateAttachmentWritePipelineEnabledForTest('document.UploadSession')).toBe(false);
   expect(__isCreateAttachmentWritePipelineEnabledForTest('demo.Asset')).toBe(true);
 
-  expect(__isUpdateAttachmentWritePipelineEnabledForTest('document.AttachmentContent')).toBe(false);
-  expect(__isUpdateAttachmentWritePipelineEnabledForTest('document.AttachmentUploadSession')).toBe(false);
+  expect(__isUpdateAttachmentWritePipelineEnabledForTest('document.Attachment')).toBe(false);
+  expect(__isUpdateAttachmentWritePipelineEnabledForTest('document.UploadSession')).toBe(false);
   expect(__isUpdateAttachmentWritePipelineEnabledForTest('demo.Asset')).toBe(true);
 });
 
@@ -191,21 +191,21 @@ test('update attachment pipeline rejects invalid downloadDisposition', () => {
   }
 });
 
-test('create and update bind responses require PascalCase AttachmentBindingId', () => {
-  expect(__requireCreateAttachmentBindingIdForTest({ AttachmentBindingId: ' bind-create ' }, 'Avatar')).toBe('bind-create');
-  expect(__requireUpdateAttachmentBindingIdForTest({ AttachmentBindingId: 'bind-update' }, 'Icon')).toBe('bind-update');
+test('create and update bind responses require PascalCase AttachmentId', () => {
+  expect(__requireCreateAttachmentIdForTest({ AttachmentId: ' bind-create ' }, 'Avatar')).toBe('bind-create');
+  expect(__requireUpdateAttachmentIdForTest({ AttachmentId: 'bind-update' }, 'Icon')).toBe('bind-update');
 
   try {
-    __requireCreateAttachmentBindingIdForTest({ attachmentBindingId: 'legacy' }, 'Avatar');
+    __requireCreateAttachmentIdForTest({ attachmentId: 'legacy' }, 'Avatar');
     expect(false).toBe(true);
   } catch (err: any) {
-    expect(String(err?.message || err)).toMatch(/missing AttachmentBindingId/);
+    expect(String(err?.message || err)).toMatch(/missing AttachmentId/);
   }
 
   try {
-    __requireUpdateAttachmentBindingIdForTest({}, 'Icon');
+    __requireUpdateAttachmentIdForTest({}, 'Icon');
     expect(false).toBe(true);
   } catch (err: any) {
-    expect(String(err?.message || err)).toMatch(/missing AttachmentBindingId/);
+    expect(String(err?.message || err)).toMatch(/missing AttachmentId/);
   }
 });

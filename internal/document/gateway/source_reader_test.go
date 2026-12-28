@@ -21,18 +21,21 @@ import (
 	"gorm.io/gorm"
 )
 
-func TestIsAttachmentContentHardFailure(t *testing.T) {
-	if isAttachmentContentHardFailure(nil) {
+func TestIsAttachmentHardFailure(t *testing.T) {
+	if isAttachmentHardFailure(nil) {
 		t.Fatal("nil must not be a hard failure")
 	}
-	if !isAttachmentContentHardFailure(fmt.Errorf("attachment content company mismatch")) {
+	if !isAttachmentHardFailure(fmt.Errorf("attachment content company mismatch")) {
 		t.Fatal("expected company mismatch to be hard")
 	}
-	if isAttachmentContentHardFailure(fmt.Errorf("attachment content is not active")) {
+	if isAttachmentHardFailure(fmt.Errorf("attachment content is not active")) {
 		t.Fatal("not-active is not a hard failure after status was removed")
 	}
-	if isAttachmentContentHardFailure(fmt.Errorf("record not found")) {
+	if isAttachmentHardFailure(fmt.Errorf("record not found")) {
 		t.Fatal("not-found should fall through to binding resolve")
+	}
+	if isAttachmentHardFailure(fmt.Errorf("attachment content not found: attachment requires owner resolve")) {
+		t.Fatal("bound or previously unbound attachments must fall through to resolve")
 	}
 }
 
@@ -79,14 +82,14 @@ func TestReadSourceRefBytes_BindingPath(t *testing.T) {
 	runtimeScope := newGatewayTestScope(t)
 	bindingID := "bnd_source_reader"
 	body := []byte("name,code\nAcme,ACME\n")
-	ticket := fmt.Sprintf(`{"attachmentBindingId":"%s","attachmentContentId":"att-1","storedContentId":"stored-1"}`, bindingID)
+	ticket := fmt.Sprintf(`{"attachmentId":"%s","storedContentId":"stored-1"}`, bindingID)
 
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"AttachmentBindingId": bindingID,
-		"PayloadReadTicket":   ticket,
-		"MimeType":            "text/csv",
-		"SizeBytes":           int64(len(body)),
+		"AttachmentId":      bindingID,
+		"PayloadReadTicket": ticket,
+		"MimeType":          "text/csv",
+		"SizeBytes":         int64(len(body)),
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -115,16 +118,18 @@ func TestReadSourceRefBytes_BindingPath(t *testing.T) {
 	}
 }
 
-func TestReadSourceRefBytes_AttachmentContentFallback(t *testing.T) {
+func TestReadSourceRefBytes_AttachmentFallback(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
 	body := []byte("csv,data\n1,2\n")
-	if err := db.Exec(`CREATE TABLE document_attachment_content (
+	if err := db.Exec(`CREATE TABLE document_attachment (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
-		company_id TEXT NOT NULL
+		company_id TEXT NOT NULL,
+		owner_record_id TEXT,
+		unbound_at TEXT
 	)`).Error; err != nil {
 		t.Fatalf("create attachment table: %v", err)
 	}
@@ -138,7 +143,7 @@ func TestReadSourceRefBytes_AttachmentContentFallback(t *testing.T) {
 		t.Fatalf("create stored content table: %v", err)
 	}
 	contentID := "att-content-1"
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+	if err := db.Exec(`INSERT INTO document_attachment (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
 		contentID, "stored-content-1", "c1").Error; err != nil {
 		t.Fatalf("seed attachment row: %v", err)
 	}
@@ -176,23 +181,25 @@ func TestReadSourceRefBytes_AttachmentContentFallback(t *testing.T) {
 	}
 }
 
-func TestReadSourceRefBytes_AttachmentContentErrors(t *testing.T) {
+func TestReadSourceRefBytes_AttachmentErrors(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
-	if err := db.Exec(`CREATE TABLE document_attachment_content (
+	if err := db.Exec(`CREATE TABLE document_attachment (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
-		company_id TEXT NOT NULL
+		company_id TEXT NOT NULL,
+		owner_record_id TEXT,
+		unbound_at TEXT
 	)`).Error; err != nil {
 		t.Fatalf("create table: %v", err)
 	}
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+	if err := db.Exec(`INSERT INTO document_attachment (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
 		"att-missing-stored", "", "c1").Error; err != nil {
 		t.Fatalf("seed missing stored: %v", err)
 	}
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+	if err := db.Exec(`INSERT INTO document_attachment (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
 		"att-other-co", "stored-2", "c2").Error; err != nil {
 		t.Fatalf("seed other company: %v", err)
 	}
@@ -212,5 +219,142 @@ func TestReadSourceRefBytes_AttachmentContentErrors(t *testing.T) {
 	}
 	if _, err := ReadSourceRefBytes(ctx, runtimeScope, "att-missing", identity); err == nil {
 		t.Fatal("expected missing content error")
+	}
+}
+
+func TestReadSourceRefBytes_BoundAttachmentUsesResolve(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	body := []byte("bound-bytes")
+	if err := db.Exec(`CREATE TABLE document_attachment (
+		id TEXT PRIMARY KEY,
+		stored_content_id TEXT NOT NULL,
+		company_id TEXT NOT NULL,
+		owner_record_id TEXT,
+		unbound_at TEXT
+	)`).Error; err != nil {
+		t.Fatalf("create attachment table: %v", err)
+	}
+	if err := db.Exec(`CREATE TABLE document_stored_content (
+		id TEXT PRIMARY KEY,
+		provider TEXT,
+		locator_json TEXT,
+		blob_data BLOB,
+		company_id TEXT
+	)`).Error; err != nil {
+		t.Fatalf("create stored content table: %v", err)
+	}
+	if err := db.Exec(`INSERT INTO document_attachment (id, stored_content_id, company_id, owner_record_id) VALUES (?, ?, ?, ?)`,
+		"att-bound-1", "stored-bound-1", "c1", "owner-1").Error; err != nil {
+		t.Fatalf("seed bound attachment: %v", err)
+	}
+
+	runtimeScope := &gatewayTestScope{
+		ctx:     context.Background(),
+		session: &scope.Session{DB: db},
+		cfg:     &config.Config{Document: config.NewDefaultDocumentConfig()},
+	}
+	docFixture := newGatewayDocumentAttachmentFixture()
+	docFixture.resolveResult = map[string]any{
+		"AttachmentId":      "att-bound-1",
+		"PayloadReadTicket": `{"attachmentId":"att-bound-1","storedContentId":"stored-bound-1"}`,
+		"MimeType":          "text/plain",
+		"SizeBytes":         int64(len(body)),
+	}
+	dialer := newGatewayDocumentDialer(t, docFixture)
+
+	prevOpen := openAttachmentBody
+	openAttachmentBody = func(context.Context, scope.Scope, string, string) (io.ReadCloser, error) {
+		t.Fatal("bound attachment must not use direct payload open")
+		return nil, fmt.Errorf("direct open")
+	}
+	t.Cleanup(func() { openAttachmentBody = prevOpen })
+
+	prevPayloadOpen := payloadOpenFunc
+	payloadOpenFunc = func(ctx context.Context, runtimeScope scope.Scope, req payloadOpenRequest) (payloadOpenResult, error) {
+		return payloadOpenResult{body: io.NopCloser(bytes.NewReader(body)), sizeBytes: int64(len(body))}, nil
+	}
+	t.Cleanup(func() { payloadOpenFunc = prevPayloadOpen })
+
+	ctx := auth.ContextWithIdentity(context.Background(), gatewayFakeIdentity{
+		userID:   "u1",
+		tokenID:  "tok-1",
+		metadata: map[string]any{"activeCompanyId": "c1"},
+	})
+	ctx = auth.ContextWithAccessToken(ctx, "token")
+	ctx = grpcclient.ContextWithServiceDialer(ctx, dialer)
+
+	got, err := ReadSourceRefBytes(ctx, runtimeScope, "att-bound-1", auth.IdentityFromContext(ctx))
+	if err != nil {
+		t.Fatalf("ReadSourceRefBytes bound: %v", err)
+	}
+	if string(got) != string(body) {
+		t.Fatalf("bytes = %q, want %q", string(got), string(body))
+	}
+	resolveReq := asRecord(docFixture.resolveReq["req"])
+	if resolveReq == nil {
+		t.Fatal("resolve download req should not be nil")
+	}
+	if gotID := normalizeOptionalText(resolveReq["AttachmentId"]); gotID != "att-bound-1" {
+		t.Fatalf("resolve attachmentId = %q, want att-bound-1", gotID)
+	}
+}
+
+func TestReadSourceRefBytes_PreviouslyUnboundDoesNotDirectRead(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	if err := db.Exec(`CREATE TABLE document_attachment (
+		id TEXT PRIMARY KEY,
+		stored_content_id TEXT NOT NULL,
+		company_id TEXT NOT NULL,
+		owner_record_id TEXT,
+		unbound_at TEXT
+	)`).Error; err != nil {
+		t.Fatalf("create attachment table: %v", err)
+	}
+	if err := db.Exec(
+		`INSERT INTO document_attachment (id, stored_content_id, company_id, unbound_at) VALUES (?, ?, ?, ?)`,
+		"att-unbound-1", "stored-unbound-1", "c1", "2026-01-01T00:00:00Z",
+	).Error; err != nil {
+		t.Fatalf("seed previously unbound attachment: %v", err)
+	}
+
+	runtimeScope := &gatewayTestScope{
+		ctx:     context.Background(),
+		session: &scope.Session{DB: db},
+		cfg:     &config.Config{Document: config.NewDefaultDocumentConfig()},
+	}
+	docFixture := newGatewayDocumentAttachmentFixture()
+	docFixture.resolveErr = status.Error(codes.FailedPrecondition, "unbound attachments cannot be downloaded")
+	dialer := newGatewayDocumentDialer(t, docFixture)
+
+	prevOpen := openAttachmentBody
+	openAttachmentBody = func(context.Context, scope.Scope, string, string) (io.ReadCloser, error) {
+		t.Fatal("previously unbound attachment must not use direct payload open")
+		return nil, fmt.Errorf("direct open")
+	}
+	t.Cleanup(func() { openAttachmentBody = prevOpen })
+
+	ctx := auth.ContextWithIdentity(context.Background(), gatewayFakeIdentity{
+		userID:   "u1",
+		tokenID:  "tok-1",
+		metadata: map[string]any{"activeCompanyId": "c1"},
+	})
+	ctx = auth.ContextWithAccessToken(ctx, "token")
+	ctx = grpcclient.ContextWithServiceDialer(ctx, dialer)
+
+	if _, err := ReadSourceRefBytes(ctx, runtimeScope, "att-unbound-1", auth.IdentityFromContext(ctx)); err == nil {
+		t.Fatal("expected previously unbound attachment to require resolve")
+	}
+	resolveReq := asRecord(docFixture.resolveReq["req"])
+	if resolveReq == nil {
+		t.Fatal("resolve download req should not be nil")
+	}
+	if gotID := normalizeOptionalText(resolveReq["AttachmentId"]); gotID != "att-unbound-1" {
+		t.Fatalf("resolve attachmentId = %q, want att-unbound-1", gotID)
 	}
 }

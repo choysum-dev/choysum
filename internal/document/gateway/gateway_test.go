@@ -185,13 +185,10 @@ const gatewayDocumentAttachmentProto = `syntax = "proto3";
 
 package document;
 
-service AttachmentContent {
-	rpc AuthorizeUploadPut (AttachmentContent_AuthorizeUploadPut_Req) returns (AttachmentContent_AuthorizeUploadPut_Resp) {}
-	rpc CommitUploadPut (AttachmentContent_CommitUploadPut_Req) returns (AttachmentContent_CommitUploadPut_Resp) {}
-}
-
-service AttachmentBinding {
-	rpc ResolveDownloadContent (AttachmentBinding_ResolveDownloadContent_Req) returns (AttachmentBinding_ResolveDownloadContent_Resp) {}
+service Attachment {
+	rpc AuthorizeUploadPut (Attachment_AuthorizeUploadPut_Req) returns (Attachment_AuthorizeUploadPut_Resp) {}
+	rpc CommitUploadPut (Attachment_CommitUploadPut_Req) returns (Attachment_CommitUploadPut_Resp) {}
+	rpc ResolveDownloadContent (Attachment_ResolveDownloadContent_Req) returns (Attachment_ResolveDownloadContent_Resp) {}
 }
 
 message RequestMeta {
@@ -228,32 +225,32 @@ message CommitUploadPutReq {
 
 message CommitUploadPutResp {
 	string UploadId = 1;
-	string AttachmentUploadSessionStatus = 2;
-	string AttachmentContentId = 3;
+	string UploadSessionStatus = 2;
+	string AttachmentId = 3;
 }
 
-message AttachmentContent_AuthorizeUploadPut_Req {
+message Attachment_AuthorizeUploadPut_Req {
 	AuthorizeUploadPutReq req = 1;
 }
 
-message AttachmentContent_AuthorizeUploadPut_Resp {
+message Attachment_AuthorizeUploadPut_Resp {
 	AuthorizeUploadPutResp result = 1;
 }
 
-message AttachmentContent_CommitUploadPut_Req {
+message Attachment_CommitUploadPut_Req {
 	CommitUploadPutReq req = 1;
 }
 
-message AttachmentContent_CommitUploadPut_Resp {
+message Attachment_CommitUploadPut_Resp {
 	CommitUploadPutResp result = 1;
 }
 
 message ResolveDownloadContentReq {
-	string AttachmentBindingId = 1;
+	string AttachmentId = 1;
 }
 
 message ResolveDownloadContentResp {
-	string AttachmentBindingId = 1;
+	string AttachmentId = 1;
 	string PayloadReadTicket = 2;
 	string MimeType = 3;
 	int64 SizeBytes = 4;
@@ -263,11 +260,11 @@ message ResolveDownloadContentResp {
 	string Etag = 8;
 }
 
-message AttachmentBinding_ResolveDownloadContent_Req {
+message Attachment_ResolveDownloadContent_Req {
 	ResolveDownloadContentReq req = 1;
 }
 
-message AttachmentBinding_ResolveDownloadContent_Resp {
+message Attachment_ResolveDownloadContent_Resp {
 	ResolveDownloadContentResp result = 1;
 }
 `
@@ -275,9 +272,6 @@ message AttachmentBinding_ResolveDownloadContent_Resp {
 type gatewayDocumentAttachmentService interface {
 	AuthorizeUploadPut(context.Context, *dynamicpb.Message) (*dynamicpb.Message, error)
 	CommitUploadPut(context.Context, *dynamicpb.Message) (*dynamicpb.Message, error)
-}
-
-type gatewayDocumentBindingService interface {
 	ResolveDownloadContent(context.Context, *dynamicpb.Message) (*dynamicpb.Message, error)
 }
 
@@ -309,11 +303,11 @@ func newGatewayDocumentAttachmentFixture() *gatewayDocumentAttachmentFixture {
 			"PayloadWriteTicket": "ticket",
 		},
 		commitResult: map[string]any{
-			"AttachmentUploadSessionStatus": "uploaded",
+			"UploadSessionStatus": "uploaded",
 		},
 		resolveResult: map[string]any{
-			"AttachmentBindingId": "bnd-001",
-			"PayloadReadTicket":   `{"attachmentBindingId":"bnd-001","storedContentId":"stored-001"}`,
+			"AttachmentId":        "bnd-001",
+			"PayloadReadTicket":   `{"attachmentId":"bnd-001","storedContentId":"stored-001"}`,
 			"MimeType":            "application/octet-stream",
 			"SizeBytes":           int64(0),
 			"FileName":            "attachment.bin",
@@ -343,7 +337,7 @@ func (f *gatewayDocumentAttachmentFixture) AuthorizeUploadPut(ctx context.Contex
 		return nil, f.authorizeErr
 	}
 
-	methodDesc, err := loader.Global().GetMethodDescriptor("document.AttachmentContent.AuthorizeUploadPut")
+	methodDesc, err := loader.Global().GetMethodDescriptor("document.Attachment.AuthorizeUploadPut")
 	if err != nil {
 		return nil, err
 	}
@@ -374,7 +368,7 @@ func (f *gatewayDocumentAttachmentFixture) CommitUploadPut(ctx context.Context, 
 		return nil, f.commitErr
 	}
 
-	methodDesc, err := loader.Global().GetMethodDescriptor("document.AttachmentContent.CommitUploadPut")
+	methodDesc, err := loader.Global().GetMethodDescriptor("document.Attachment.CommitUploadPut")
 	if err != nil {
 		return nil, err
 	}
@@ -405,7 +399,7 @@ func (f *gatewayDocumentAttachmentFixture) ResolveDownloadContent(ctx context.Co
 		return nil, f.resolveErr
 	}
 
-	methodDesc, err := loader.Global().GetMethodDescriptor("document.AttachmentBinding.ResolveDownloadContent")
+	methodDesc, err := loader.Global().GetMethodDescriptor("document.Attachment.ResolveDownloadContent")
 	if err != nil {
 		return nil, err
 	}
@@ -420,25 +414,18 @@ func (f *gatewayDocumentAttachmentFixture) ResolveDownloadContent(ctx context.Co
 }
 
 var gatewayDocumentAttachmentServiceDesc = grpc.ServiceDesc{
-	ServiceName: documentAttachmentContentServiceName,
+	ServiceName: documentAttachmentServiceName,
 	HandlerType: (*gatewayDocumentAttachmentService)(nil),
 	Methods: []grpc.MethodDesc{
 		{MethodName: documentAuthorizeUploadPutMethod, Handler: gatewayDocumentAuthorizeUploadPutHandler},
 		{MethodName: documentCommitUploadPutMethod, Handler: gatewayDocumentCommitUploadPutHandler},
-	},
-}
-
-var gatewayDocumentBindingServiceDesc = grpc.ServiceDesc{
-	ServiceName: documentAttachmentBindingServiceName,
-	HandlerType: (*gatewayDocumentBindingService)(nil),
-	Methods: []grpc.MethodDesc{
 		{MethodName: documentResolveDownloadContentMethod, Handler: gatewayDocumentResolveDownloadContentHandler},
 	},
 }
 
 func gatewayDocumentAuthorizeUploadPutHandler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	registerGatewayDocumentProtoForTests()
-	methodDesc, err := loader.Global().GetMethodDescriptor("document.AttachmentContent.AuthorizeUploadPut")
+	methodDesc, err := loader.Global().GetMethodDescriptor("document.Attachment.AuthorizeUploadPut")
 	if err != nil {
 		return nil, err
 	}
@@ -450,7 +437,7 @@ func gatewayDocumentAuthorizeUploadPutHandler(srv interface{}, ctx context.Conte
 	if interceptor == nil {
 		return srv.(gatewayDocumentAttachmentService).AuthorizeUploadPut(ctx, in)
 	}
-	info := &grpc.UnaryServerInfo{Server: srv, FullMethod: "/document.AttachmentContent/AuthorizeUploadPut"}
+	info := &grpc.UnaryServerInfo{Server: srv, FullMethod: "/document.Attachment/AuthorizeUploadPut"}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(gatewayDocumentAttachmentService).AuthorizeUploadPut(ctx, req.(*dynamicpb.Message))
 	}
@@ -459,7 +446,7 @@ func gatewayDocumentAuthorizeUploadPutHandler(srv interface{}, ctx context.Conte
 
 func gatewayDocumentCommitUploadPutHandler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	registerGatewayDocumentProtoForTests()
-	methodDesc, err := loader.Global().GetMethodDescriptor("document.AttachmentContent.CommitUploadPut")
+	methodDesc, err := loader.Global().GetMethodDescriptor("document.Attachment.CommitUploadPut")
 	if err != nil {
 		return nil, err
 	}
@@ -471,7 +458,7 @@ func gatewayDocumentCommitUploadPutHandler(srv interface{}, ctx context.Context,
 	if interceptor == nil {
 		return srv.(gatewayDocumentAttachmentService).CommitUploadPut(ctx, in)
 	}
-	info := &grpc.UnaryServerInfo{Server: srv, FullMethod: "/document.AttachmentContent/CommitUploadPut"}
+	info := &grpc.UnaryServerInfo{Server: srv, FullMethod: "/document.Attachment/CommitUploadPut"}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(gatewayDocumentAttachmentService).CommitUploadPut(ctx, req.(*dynamicpb.Message))
 	}
@@ -480,7 +467,7 @@ func gatewayDocumentCommitUploadPutHandler(srv interface{}, ctx context.Context,
 
 func gatewayDocumentResolveDownloadContentHandler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	registerGatewayDocumentProtoForTests()
-	methodDesc, err := loader.Global().GetMethodDescriptor("document.AttachmentBinding.ResolveDownloadContent")
+	methodDesc, err := loader.Global().GetMethodDescriptor("document.Attachment.ResolveDownloadContent")
 	if err != nil {
 		return nil, err
 	}
@@ -490,11 +477,11 @@ func gatewayDocumentResolveDownloadContentHandler(srv interface{}, ctx context.C
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(gatewayDocumentBindingService).ResolveDownloadContent(ctx, in)
+		return srv.(gatewayDocumentAttachmentService).ResolveDownloadContent(ctx, in)
 	}
-	info := &grpc.UnaryServerInfo{Server: srv, FullMethod: "/document.AttachmentBinding/ResolveDownloadContent"}
+	info := &grpc.UnaryServerInfo{Server: srv, FullMethod: "/document.Attachment/ResolveDownloadContent"}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(gatewayDocumentBindingService).ResolveDownloadContent(ctx, req.(*dynamicpb.Message))
+		return srv.(gatewayDocumentAttachmentService).ResolveDownloadContent(ctx, req.(*dynamicpb.Message))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -506,9 +493,6 @@ func newGatewayDocumentDialer(t *testing.T, svc gatewayDocumentAttachmentService
 	lis := bufconn.Listen(1024 * 1024)
 	grpcServer := grpc.NewServer()
 	grpcServer.RegisterService(&gatewayDocumentAttachmentServiceDesc, svc)
-	if bindingSvc, ok := svc.(gatewayDocumentBindingService); ok {
-		grpcServer.RegisterService(&gatewayDocumentBindingServiceDesc, bindingSvc)
-	}
 	go func() { _ = grpcServer.Serve(lis) }()
 	t.Cleanup(grpcServer.Stop)
 
@@ -520,7 +504,7 @@ func newGatewayDocumentDialer(t *testing.T, svc gatewayDocumentAttachmentService
 	})
 
 	return func(ctx context.Context, serviceName string) (*grpc.ClientConn, error) {
-		if serviceName != documentAttachmentContentServiceName && serviceName != documentAttachmentBindingServiceName {
+		if serviceName != documentAttachmentServiceName {
 			return nil, errors.New("unexpected service")
 		}
 		if conn != nil {
@@ -608,7 +592,7 @@ func TestDocumentGatewaySkeletonBindingContentRoute(t *testing.T) {
 	RegisterSkeletonHandlers(mux)
 
 	t.Run("get binding content route returns not implemented", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/_document/bindings/bnd_001/content", nil)
+		req := httptest.NewRequest(http.MethodGet, "/_document/attachments/bnd_001/content", nil)
 		rr := httptest.NewRecorder()
 		mux.ServeHTTP(rr, req)
 
@@ -618,7 +602,7 @@ func TestDocumentGatewaySkeletonBindingContentRoute(t *testing.T) {
 	})
 
 	t.Run("method mismatch returns method not allowed", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodPut, "/_document/bindings/bnd_001/content", nil)
+		req := httptest.NewRequest(http.MethodPut, "/_document/attachments/bnd_001/content", nil)
 		rr := httptest.NewRecorder()
 		mux.ServeHTTP(rr, req)
 
@@ -631,7 +615,7 @@ func TestDocumentGatewaySkeletonBindingContentRoute(t *testing.T) {
 	})
 
 	t.Run("invalid content path returns not found", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/_document/bindings/bnd_001", nil)
+		req := httptest.NewRequest(http.MethodGet, "/_document/attachments/bnd_001", nil)
 		rr := httptest.NewRecorder()
 		mux.ServeHTTP(rr, req)
 
@@ -652,8 +636,8 @@ func TestDocumentGatewayUploadHandlerPersistsUploadedPayload(t *testing.T) {
 		"PayloadWriteTicket": "ticket-db-001",
 	}
 	docFixture.commitResult = map[string]any{
-		"UploadId":                      "up_db_001",
-		"AttachmentUploadSessionStatus": "uploaded",
+		"UploadId":            "up_db_001",
+		"UploadSessionStatus": "uploaded",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -765,8 +749,8 @@ func TestDocumentGatewayUploadHandlerPersistsS3StagingRefWhenBackendS3(t *testin
 		"PayloadWriteTicket": `{"uploadId":"up_s3_001","companyId":"c1","activeCompanyId":"c1","userId":"u1","status":"prepared"}`,
 	}
 	docFixture.commitResult = map[string]any{
-		"UploadId":                      "up_s3_001",
-		"AttachmentUploadSessionStatus": "uploaded",
+		"UploadId":            "up_s3_001",
+		"UploadSessionStatus": "uploaded",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -860,14 +844,14 @@ func TestDocumentGatewayDownloadHandlerReturnsBindingContent(t *testing.T) {
 
 			bindingID := "bnd_download_allow_" + backend
 			body := []byte("gateway-download-" + backend)
-			ticket := fmt.Sprintf(`{"attachmentBindingId":"%s","attachmentContentId":"att-download-db","storedContentId":"stored-download-db"}`, bindingID)
+			ticket := fmt.Sprintf(`{"attachmentId":"%s","storedContentId":"stored-download-db"}`, bindingID)
 			if backend == "s3" {
-				ticket = fmt.Sprintf(`{"attachmentBindingId":"%s","attachmentContentId":"att-download-s3","storedContentId":"stored-download-s3"}`, bindingID)
+				ticket = fmt.Sprintf(`{"attachmentId":"%s","storedContentId":"stored-download-s3"}`, bindingID)
 			}
 
 			docFixture := newGatewayDocumentAttachmentFixture()
 			docFixture.resolveResult = map[string]any{
-				"AttachmentBindingId": bindingID,
+				"AttachmentId":        bindingID,
 				"PayloadReadTicket":   ticket,
 				"MimeType":            "text/plain",
 				"SizeBytes":           int64(len(body)),
@@ -886,7 +870,7 @@ func TestDocumentGatewayDownloadHandlerReturnsBindingContent(t *testing.T) {
 			}
 			t.Cleanup(func() { payloadOpenFunc = prevPayloadOpen })
 
-			req := httptest.NewRequest(http.MethodGet, "/_document/bindings/"+bindingID+"/content", nil)
+			req := httptest.NewRequest(http.MethodGet, "/_document/attachments/"+bindingID+"/content", nil)
 			ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{
 				userID:  "u1",
 				tokenID: "tok-1",
@@ -919,6 +903,13 @@ func TestDocumentGatewayDownloadHandlerReturnsBindingContent(t *testing.T) {
 			if rr.Header().Get("Content-Length") != strconv.Itoa(len(body)) {
 				t.Fatalf("content-length = %q, want %d", rr.Header().Get("Content-Length"), len(body))
 			}
+			var ticketPayload map[string]any
+			if err := json.Unmarshal([]byte(openReq.payloadReadTicket), &ticketPayload); err != nil {
+				t.Fatalf("decode payload ticket: %v", err)
+			}
+			if got := fmt.Sprint(ticketPayload["attachmentId"]); got != bindingID {
+				t.Fatalf("ticket attachmentId = %q, want %q", got, bindingID)
+			}
 			if rr.Body.String() != string(body) {
 				t.Fatalf("body = %q, want %q", rr.Body.String(), string(body))
 			}
@@ -934,8 +925,8 @@ func TestDocumentGatewayDownloadHandlerReturnsBindingContent(t *testing.T) {
 			if resolveReq == nil {
 				t.Fatal("resolve download req should not be nil")
 			}
-			if got := normalizeOptionalText(resolveReq["AttachmentBindingId"]); got != bindingID {
-				t.Fatalf("resolve attachmentBindingId = %q, want %q", got, bindingID)
+			if got := normalizeOptionalText(resolveReq["AttachmentId"]); got != bindingID {
+				t.Fatalf("resolve attachmentId = %q, want %q", got, bindingID)
 			}
 			if _, hasPrincipal := resolveReq["principal"]; hasPrincipal {
 				t.Fatal("resolve req must not carry wire principal; identity comes from session")
@@ -955,11 +946,11 @@ func TestDocumentGatewayDownloadHandlerReturnsInlineDisposition(t *testing.T) {
 
 	const bindingID = "bnd_download_inline"
 	body := []byte("gateway-download-inline")
-	ticket := `{"attachmentBindingId":"bnd_download_inline","storedContentId":"stored-inline"}`
+	ticket := `{"attachmentId":"bnd_download_inline","storedContentId":"stored-inline"}`
 
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"AttachmentBindingId": bindingID,
+		"AttachmentId":        bindingID,
 		"PayloadReadTicket":   ticket,
 		"MimeType":            "text/plain",
 		"SizeBytes":           int64(len(body)),
@@ -975,7 +966,7 @@ func TestDocumentGatewayDownloadHandlerReturnsInlineDisposition(t *testing.T) {
 	}
 	t.Cleanup(func() { payloadOpenFunc = prevPayloadOpen })
 
-	req := httptest.NewRequest(http.MethodGet, "/_document/bindings/"+bindingID+"/content", nil)
+	req := httptest.NewRequest(http.MethodGet, "/_document/attachments/"+bindingID+"/content", nil)
 	ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{
 		userID:  "u1",
 		tokenID: "tok-1",
@@ -1006,11 +997,11 @@ func TestDocumentGatewayDownloadHandlerAcceptsContextSessionWhenRuntimeScopeSess
 
 	const bindingID = "bnd_download_ctx_session"
 	body := []byte("gateway-download-ctx-session")
-	ticket := `{"attachmentBindingId":"bnd_download_ctx_session","storedContentId":"stored-ctx-session"}`
+	ticket := `{"attachmentId":"bnd_download_ctx_session","storedContentId":"stored-ctx-session"}`
 
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"AttachmentBindingId": bindingID,
+		"AttachmentId":        bindingID,
 		"PayloadReadTicket":   ticket,
 		"MimeType":            "text/plain",
 		"SizeBytes":           int64(len(body)),
@@ -1026,7 +1017,7 @@ func TestDocumentGatewayDownloadHandlerAcceptsContextSessionWhenRuntimeScopeSess
 	}
 	t.Cleanup(func() { payloadOpenFunc = prevPayloadOpen })
 
-	req := httptest.NewRequest(http.MethodGet, "/_document/bindings/"+bindingID+"/content", nil)
+	req := httptest.NewRequest(http.MethodGet, "/_document/attachments/"+bindingID+"/content", nil)
 	ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{
 		userID:  "u1",
 		tokenID: "tok-1",
@@ -1058,8 +1049,8 @@ func TestDocumentGatewayDownloadHandlerReturnsInternalWhenPayloadOpenFails(t *te
 	const bindingID = "bnd_download_payload_open_err"
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"AttachmentBindingId": bindingID,
-		"PayloadReadTicket":   `{"attachmentBindingId":"bnd_download_payload_open_err","storedContentId":"stored-open-fail"}`,
+		"AttachmentId":        bindingID,
+		"PayloadReadTicket":   `{"attachmentId":"bnd_download_payload_open_err","storedContentId":"stored-open-fail"}`,
 		"MimeType":            "text/plain",
 		"SizeBytes":           int64(12),
 		"FileName":            "doc.txt",
@@ -1073,7 +1064,7 @@ func TestDocumentGatewayDownloadHandlerReturnsInternalWhenPayloadOpenFails(t *te
 	}
 	t.Cleanup(func() { payloadOpenFunc = prevPayloadOpen })
 
-	req := httptest.NewRequest(http.MethodGet, "/_document/bindings/"+bindingID+"/content", nil)
+	req := httptest.NewRequest(http.MethodGet, "/_document/attachments/"+bindingID+"/content", nil)
 	ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{
 		userID:  "u1",
 		tokenID: "tok-1",
@@ -1147,8 +1138,8 @@ func TestDocumentGatewayDownloadHandlerMapsPayloadNotFound(t *testing.T) {
 	const bindingID = "bnd_download_payload_not_found"
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"AttachmentBindingId": bindingID,
-		"PayloadReadTicket":   `{"attachmentBindingId":"bnd_download_payload_not_found","storedContentId":"stored-missing"}`,
+		"AttachmentId":        bindingID,
+		"PayloadReadTicket":   `{"attachmentId":"bnd_download_payload_not_found","storedContentId":"stored-missing"}`,
 		"MimeType":            "text/plain",
 		"SizeBytes":           int64(12),
 		"FileName":            "doc.txt",
@@ -1162,7 +1153,7 @@ func TestDocumentGatewayDownloadHandlerMapsPayloadNotFound(t *testing.T) {
 	}
 	t.Cleanup(func() { payloadOpenFunc = prevPayloadOpen })
 
-	req := httptest.NewRequest(http.MethodGet, "/_document/bindings/"+bindingID+"/content", nil)
+	req := httptest.NewRequest(http.MethodGet, "/_document/attachments/"+bindingID+"/content", nil)
 	ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{
 		userID:  "u1",
 		tokenID: "tok-1",
@@ -1360,7 +1351,7 @@ func TestDocumentGatewayDownloadHandlerRejectsCompanyMismatch(t *testing.T) {
 	)
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
-	req := httptest.NewRequest(http.MethodGet, "/_document/bindings/"+bindingID+"/content", nil)
+	req := httptest.NewRequest(http.MethodGet, "/_document/attachments/"+bindingID+"/content", nil)
 	ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{
 		userID:  "u1",
 		tokenID: "tok-1",
@@ -1410,7 +1401,7 @@ func TestDocumentGatewayDownloadHandlerRejectsOwnerRecordRuleFalse(t *testing.T)
 	)
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
-	req := httptest.NewRequest(http.MethodGet, "/_document/bindings/"+bindingID+"/content", nil)
+	req := httptest.NewRequest(http.MethodGet, "/_document/attachments/"+bindingID+"/content", nil)
 	ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{
 		userID:  "u1",
 		tokenID: "tok-1",
@@ -1466,7 +1457,7 @@ func TestDocumentGatewayDownloadHandlerRejectsOwnerFieldReadDeny(t *testing.T) {
 	)
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
-	req := httptest.NewRequest(http.MethodGet, "/_document/bindings/"+bindingID+"/content", nil)
+	req := httptest.NewRequest(http.MethodGet, "/_document/attachments/"+bindingID+"/content", nil)
 	ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{
 		userID:  "u1",
 		tokenID: "tok-1",
@@ -1517,7 +1508,7 @@ func TestDocumentGatewayDownloadHandlerPermissionDeniedDefaultsUnknownLabels(t *
 	)
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
-	req := httptest.NewRequest(http.MethodGet, "/_document/bindings/"+bindingID+"/content", nil)
+	req := httptest.NewRequest(http.MethodGet, "/_document/attachments/"+bindingID+"/content", nil)
 	ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{
 		userID:  "u1",
 		tokenID: "tok-1",
@@ -1554,7 +1545,7 @@ func TestDocumentGatewayDownloadHandlerRequiresAuthentication(t *testing.T) {
 
 	const bindingID = "bnd_db_download_auth"
 
-	req := httptest.NewRequest(http.MethodGet, "/_document/bindings/"+bindingID+"/content", nil)
+	req := httptest.NewRequest(http.MethodGet, "/_document/attachments/"+bindingID+"/content", nil)
 	rr := httptest.NewRecorder()
 	mux.ServeHTTP(rr, req)
 

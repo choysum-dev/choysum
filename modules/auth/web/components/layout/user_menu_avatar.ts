@@ -7,7 +7,7 @@
  *
  * `auth.User` Browse returns image fields as bare binding-id strings (no query
  * executor enrichment). Prefer attachment preview URLs when present; otherwise
- * synthesize `/_document/bindings/{id}/content`.
+ * synthesize `/_document/attachments/{id}/content`.
  */
 
 import {
@@ -16,11 +16,11 @@ import {
 } from '@/web/web/components/field/attachmentFieldHelpers';
 import {
   fetchAuthenticatedPreviewAsDataUrl,
-  isInternalDocumentBindingContentUrl,
+  isInternalDocumentAttachmentContentUrl,
 } from '@/web/web/components/field/attachmentPreviewAuth';
 
 function bindingContentUrl(bindingId: string): string {
-  return `/_document/bindings/${bindingId}/content`;
+  return `/_document/attachments/${bindingId}/content`;
 }
 
 /** True for values that are already usable as an <img> src (or relative path). */
@@ -55,7 +55,7 @@ export type FetchAuthenticatedPreview = (url: string) => Promise<string | undefi
 
 /**
  * Display src for ChoyAvatarImage: passthrough public/data URLs; auth-fetch
- * internal `/_document/bindings/.../content` URLs to a data URL.
+ * internal `/_document/attachments/.../content` URLs to a data URL.
  */
 export async function resolveUserMenuAvatarDisplaySrc(
   avatar: unknown,
@@ -64,6 +64,6 @@ export async function resolveUserMenuAvatarDisplaySrc(
   const preview = resolveUserMenuAvatarPreviewUrl(avatar);
   if (!preview) return undefined;
   if (preview.startsWith('data:') || preview.startsWith('blob:')) return preview;
-  if (!isInternalDocumentBindingContentUrl(preview)) return preview;
+  if (!isInternalDocumentAttachmentContentUrl(preview)) return preview;
   return (await fetchAuthed(preview)) || undefined;
 }

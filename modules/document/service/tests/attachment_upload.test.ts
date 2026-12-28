@@ -4,9 +4,8 @@
 import { withContext } from '@/core/service/api/context';
 import { ChoysumError } from '@/core/service/error';
 import { normalizeRefId } from '@/core/service/utils/normalization';
-import AttachmentObject from '../models/attachment_content';
-import AttachmentBinding from '../models/attachment_binding';
-import UploadSession from '../models/attachment_upload_session';
+import AttachmentObject from '../models/attachment';
+import UploadSession from '../models/upload_session';
 import StoredContent from '../models/stored_content';
 import {
   ensureDocumentAuthUserStub,
@@ -536,7 +535,7 @@ test('document.attachment_object: CommitUploadPut persists uploaded state and su
         ContentType: 'text/plain'}});
 
     expect(first.UploadId).toBe(prepared.UploadId);
-    expect(first.AttachmentUploadSessionStatus).toBe('uploaded');
+    expect(first.UploadSessionStatus).toBe('uploaded');
 
     const replay = await AttachmentObject.CommitUploadPut({
       UploadId: prepared.UploadId,
@@ -551,7 +550,7 @@ test('document.attachment_object: CommitUploadPut persists uploaded state and su
         ContentType: 'text/plain'}});
 
     expect(replay.UploadId).toBe(prepared.UploadId);
-    expect(replay.AttachmentUploadSessionStatus).toBe('uploaded');
+    expect(replay.UploadSessionStatus).toBe('uploaded');
 
     const rows = await UploadSession.Search(['Id', '=', prepared.UploadId] as any, { limit: 1 } as any);
     expect(rows.length).toBe(1);
@@ -683,13 +682,13 @@ test('document.attachment_object: FinalizeUpload creates active object and suppo
       UploadId: prepared.UploadId,
       BusinessRequestId: businessRequestId});
 
-    expect(finalized.AttachmentContentId).toBeTruthy();
+    expect(finalized.AttachmentId).toBeTruthy();
     expect(finalized.MimeType).toBe('text/plain');
 
     const replay = await AttachmentObject.FinalizeUpload({
       UploadId: prepared.UploadId,
       BusinessRequestId: businessRequestId});
-    expect(replay.AttachmentContentId).toBe(finalized.AttachmentContentId);
+    expect(replay.AttachmentId).toBe(finalized.AttachmentId);
   });
 });
 
@@ -734,7 +733,7 @@ test('document.attachment_object: FinalizeUpload accepts stored_content payload 
       UploadId: prepared.UploadId,
       BusinessRequestId: businessRequestId});
 
-    const reloaded = await loadAttachmentObjectById(finalized.AttachmentContentId);
+    const reloaded = await loadAttachmentObjectById(finalized.AttachmentId);
     expect(String(reloaded.StoredContentId || '')).toBe(storedContentId);
     expect(String(reloaded.BlobData || '')).toBe('hello');
   });
@@ -857,7 +856,7 @@ test('document.attachment_object: FinalizeUpload reuses stored_content payload r
         UploadId: prepared.UploadId,
         BusinessRequestId: businessRequestId});
 
-      const reloaded = await loadAttachmentObjectById(finalized.AttachmentContentId);
+      const reloaded = await loadAttachmentObjectById(finalized.AttachmentId);
       expect(String(reloaded.Backend || '')).toBe('s3');
       expect(reloaded.LocatorJson).toMatchObject({ bucket: stagingRef.bucket, key: stagingRef.key });
       expect(reloaded.BlobData === null || reloaded.BlobData === undefined || reloaded.BlobData === '').toBe(true);
@@ -1027,7 +1026,7 @@ test('document.attachment_object: RunGarbageCollection deletes unbound db object
     expect(objectId).toBeTruthy();
 
     const gcResult = await AttachmentObject.RunGarbageCollection(futureNowISO());
-    expect(Number((gcResult as any)?.objects?.deletedCount || 0)).toBeGreaterThanOrEqual(1);
+    expect(Number((gcResult as any)?.attachments?.deletedCount || 0)).toBeGreaterThanOrEqual(1);
 
     const remaining = await AttachmentObject.Search(['Id', '=', objectId] as any, { limit: 1 } as any);
     expect(remaining.length).toBe(0);
@@ -1075,7 +1074,7 @@ test('document.attachment_object: RunGarbageCollection deletes unbound s3 stored
       expect(storedContentId).toBeTruthy();
 
       const gcResult = await AttachmentObject.RunGarbageCollection(futureNowISO());
-      expect(Number((gcResult as any)?.objects?.deletedCount || 0)).toBeGreaterThanOrEqual(1);
+      expect(Number((gcResult as any)?.attachments?.deletedCount || 0)).toBeGreaterThanOrEqual(1);
 
       const remaining = await AttachmentObject.Search(['Id', '=', objectId] as any, { limit: 1 } as any);
       expect(remaining.length).toBe(0);
@@ -1093,7 +1092,7 @@ test('document.attachment_object: RunGarbageCollection deletes unbound s3 stored
   }
 });
 
-test('document.attachment_object: RunGarbageCollection deletes unbound bindings before content rows', async () => {
+test('document.attachment_object: RunGarbageCollection deletes unbound attachments', async () => {
   resetRequestContext();
   const companyId = uid('cmp_gc_unbound');
   const userId = uid('usr_gc_unbound');
@@ -1106,28 +1105,22 @@ test('document.attachment_object: RunGarbageCollection deletes unbound bindings 
       mimeType: 'text/plain',
       checksumSha256: EMPTY_SHA256,
       dbPayload: 'gone'});
-    const binding = await AttachmentBinding.Create(
+    await AttachmentObject.UpdateById(
+      objectId,
       {
-        OwnerModel: 'auth.User',
-        OwnerRecordId: userId,
-        FieldName: 'Avatar',
-        AttachmentContentId: objectId,
-        DownloadDisposition: 'attachment',
-        Status: 'unbound',
+        OwnerModel: null,
+        OwnerRecordId: null,
+        FieldName: null,
         UnboundAt: new Date(),
-        CompanyId: companyId} as any,
+      } as any,
       ['Id'] as any
     );
-    const bindingId = String((binding as any)?.Id || '');
-    expect(bindingId).toBeTruthy();
 
     const gcResult = await AttachmentObject.RunGarbageCollection(futureNowISO());
-    expect(Number((gcResult as any)?.objects?.deletedCount || 0)).toBeGreaterThanOrEqual(1);
+    expect(Number((gcResult as any)?.attachments?.deletedCount || 0)).toBeGreaterThanOrEqual(1);
 
     const remainingContent = await AttachmentObject.Search(['Id', '=', objectId] as any, { limit: 1 } as any);
     expect(remainingContent.length).toBe(0);
-    const remainingBinding = await AttachmentBinding.Search(['Id', '=', bindingId] as any, { limit: 1 } as any);
-    expect(remainingBinding.length).toBe(0);
   });
 });
 
@@ -1168,7 +1161,7 @@ test('document.attachment_object: FinalizeUpload does not reuse cleanup-deleted 
       UploadId: firstPrepared.UploadId,
       BusinessRequestId: firstBiz});
     await AttachmentObject.UpdateById(
-      first.AttachmentContentId,
+      first.AttachmentId,
       { MetadataJson: { cleanup: { state: 'deleted' } } } as any,
       ['Id'] as any
     );
@@ -1196,8 +1189,8 @@ test('document.attachment_object: FinalizeUpload does not reuse cleanup-deleted 
     const second = await AttachmentObject.FinalizeUpload({
       UploadId: secondPrepared.UploadId,
       BusinessRequestId: secondBiz});
-    expect(second.AttachmentContentId).toBeTruthy();
-    expect(second.AttachmentContentId).not.toBe(first.AttachmentContentId);
+    expect(second.AttachmentId).toBeTruthy();
+    expect(second.AttachmentId).not.toBe(first.AttachmentId);
   });
 });
 

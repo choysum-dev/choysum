@@ -4,24 +4,26 @@
 import { getCurrentReq, withContext } from '@/core/service/api/context';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { ChoysumError } from '@/core/service/error';
-import AttachmentObject from '../models/attachment_content';
-import AttachmentBinding from '../models/attachment_binding';
-import AttachmentMutationLedger from '../models/attachment_mutation_ledger';
-import UploadSession from '../models/attachment_upload_session';
+import AttachmentObject from '../models/attachment';
+import { garbageCollectUnboundAttachments } from '../models/_attachment_gc';
+import UploadSession from '../models/upload_session';
 import StoredContent from '../models/stored_content';
 import {
   assertTrustedDocumentWrite,
   isTrustedDocumentWrite,
-  withTrustedDocumentWrite} from '../models/_trusted_write';
+  withTrustedDocumentWrite,
+} from '../models/_trusted_write';
 import {
   assertOwnerReadAuthorization,
   assertOwnerWriteAuthorization,
-  documentProbeOwnerRecordForTest} from '../models/_owner_authorization';
+  documentProbeOwnerRecordForTest,
+} from '../models/_owner_authorization';
 import {
   ensureDocumentAuthUserStub,
   disableRepositoryFieldRuleForDocumentTests,
   disableRepositoryRecordRuleForDocumentTests,
-  withDocumentAuthUserStubOverride} from './_owner_auth_test_fixtures';
+  withDocumentAuthUserStubOverride,
+} from './_owner_auth_test_fixtures';
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -30,7 +32,7 @@ const TEST_COMPANY_ID = 'cmp_document_test';
 const TEST_USER_ID = 'usr_document_test';
 const EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 
-class AttachmentContentUploadProxy extends AttachmentObject {
+class AttachmentUploadProxy extends AttachmentObject {
   public static CreateUploadSession(req: Parameters<typeof AttachmentObject.PrepareUpload>[0]): Promise<string> {
     return (AttachmentObject as any).createUploadSessionInternal(req);
   }
@@ -129,7 +131,7 @@ test('inlined upload coverage: protected seams and finalize reuse partial conten
   resetRequestContext();
   await withDocumentScope(async () => {
     const ownerRecordId = uid('owner_cov_proxy');
-    const uploadId = await AttachmentContentUploadProxy.CreateUploadSession({
+    const uploadId = await AttachmentUploadProxy.CreateUploadSession({
       OwnerModel: 'auth.User',
       OwnerRecordId: ownerRecordId,
       FieldName: 'Avatar',
@@ -138,9 +140,9 @@ test('inlined upload coverage: protected seams and finalize reuse partial conten
     expect(uploadId).toBeTruthy();
 
     await markUploaded(uploadId);
-    const first = await AttachmentContentUploadProxy.FinalizeUploadInternal(uploadId);
-    const replay = await AttachmentContentUploadProxy.FinalizeUploadInternal(uploadId);
-    expect(replay.AttachmentContentId).toBe(first.AttachmentContentId);
+    const first = await AttachmentUploadProxy.FinalizeUploadInternal(uploadId);
+    const replay = await AttachmentUploadProxy.FinalizeUploadInternal(uploadId);
+    expect(replay.AttachmentId).toBe(first.AttachmentId);
   });
 });
 
@@ -401,7 +403,7 @@ test('inlined upload coverage: finalize rejects stored-content company drift and
       BusinessRequestId: commitBiz,
       ProposedContentType: 'text/plain'});
     await execute(
-      'update document_attachment_upload_session set status = ? where id = ?',
+      'update document_upload_session set status = ? where id = ?',
       JSON.stringify(['', commitPrepared.UploadId])
     );
     try {
@@ -472,7 +474,7 @@ test('inlined upload coverage: branch fallbacks for create op, defaults, and fin
       const root: any = (globalThis as any).$choysum ?? {};
       // DB forbids NULL on max_upload_bytes; negative values normalize to undefined → DEFAULT_MAX_UPLOAD_BYTES.
       await root.db.execute(
-        'update document_attachment_upload_session set max_upload_bytes = ? where id = ?',
+        'update document_upload_session set max_upload_bytes = ? where id = ?',
         JSON.stringify([-1, createPrepared.UploadId])
       );
       const withAllowList = await AttachmentObject.AuthorizeUploadPut({
@@ -504,7 +506,7 @@ test('inlined upload coverage: branch fallbacks for create op, defaults, and fin
         ProposedContentType: 'text/plain'});
       await UploadSession.UpdateById(commitPrepared.UploadId, { AllowedMimeTypes: ['text/plain'] } as any, ['Id'] as any);
       await root.db.execute(
-        'update document_attachment_upload_session set max_upload_bytes = ? where id = ?',
+        'update document_upload_session set max_upload_bytes = ? where id = ?',
         JSON.stringify([-1, commitPrepared.UploadId])
       );
       const storedForCommit = await createStoredContent(TEST_COMPANY_ID);
@@ -576,7 +578,7 @@ test('inlined upload coverage: branch fallbacks for create op, defaults, and fin
         Operation: 'update',
         BusinessRequestId: blankStatusBiz});
       await root.db.execute(
-        'update document_attachment_upload_session set status = ? where id = ?',
+        'update document_upload_session set status = ? where id = ?',
         JSON.stringify(['', blankStatusPrepared.UploadId])
       );
       try {
@@ -597,7 +599,7 @@ test('inlined upload coverage: branch fallbacks for create op, defaults, and fin
         BusinessRequestId: mismatchBiz});
       await markUploaded(mismatchPrepared.UploadId);
       await root.db.execute(
-        'update document_attachment_upload_session set business_request_id = ? where id = ?',
+        'update document_upload_session set business_request_id = ? where id = ?',
         JSON.stringify(['', mismatchPrepared.UploadId])
       );
       try {
@@ -638,7 +640,7 @@ test('inlined upload coverage: branch fallbacks for create op, defaults, and fin
 
       // Empty contentType fallback: clear proposed type so authorize/commit see falsy contentType.
       await root.db.execute(
-        'update document_attachment_upload_session set proposed_content_type = ? where id = ?',
+        'update document_upload_session set proposed_content_type = ? where id = ?',
         JSON.stringify(['', createPrepared.UploadId])
       );
       try {
@@ -801,37 +803,6 @@ test('inlined trusted-write coverage: rejects interactive CRUD and allows workfl
       await AttachmentObject.DeleteById(String((row as any).Id));
     }
 
-    const ledger = await AttachmentMutationLedger.Create(
-      {
-        Action: 'bind',
-        MutationId: uid('ledger_cov'),
-        Status: 'succeeded',
-        CompanyId: TEST_COMPANY_ID} as any,
-      ['Id'] as any
-    );
-    const ledgerId = String((ledger as any).Id);
-    await AttachmentMutationLedger.CreateMany(
-      [
-        {
-          Action: 'unbind',
-          MutationId: uid('ledger_cov_many'),
-          Status: 'succeeded',
-          CompanyId: TEST_COMPANY_ID},
-      ] as any,
-      ['Id'] as any
-    );
-    await AttachmentMutationLedger.Update(['Id', '=', ledgerId] as any, { Status: 'succeeded' } as any, ['Id'] as any);
-    await AttachmentMutationLedger.UpdateById(ledgerId, { ErrorCode: '' } as any, ['Id'] as any);
-    const ledgerRows = await AttachmentMutationLedger.Search(['Id', '=', ledgerId] as any, {
-      limit: 1,
-      fields: ['Id', 'DisplayName'] as any} as any);
-    expect(String((ledgerRows[0] as any)?.DisplayName || '')).toBeTruthy();
-    await AttachmentMutationLedger.Delete(['Id', '=', ledgerId] as any);
-    const leftoverLedgers = await AttachmentMutationLedger.Search(['CompanyId', '=', TEST_COMPANY_ID] as any, { limit: 20 } as any);
-    for (const row of leftoverLedgers) {
-      await AttachmentMutationLedger.DeleteById(String((row as any).Id));
-    }
-
     const session = await UploadSession.Create(
       {
         OwnerModel: 'auth.User',
@@ -885,36 +856,39 @@ test('inlined trusted-write coverage: rejects interactive CRUD and allows workfl
       );
       return String((created as any).Id);
     })();
-    const binding = await AttachmentBinding.Create(
+    await AttachmentObject.UpdateById(
+      bindingContentId,
       {
         OwnerModel: 'auth.User',
         OwnerRecordId: TEST_USER_ID,
         FieldName: 'Avatar',
-        AttachmentContentId: bindingContentId,
-        Status: 'active',
-        CompanyId: TEST_COMPANY_ID} as any,
+      } as any,
       ['Id'] as any
     );
-    const bindingId = String((binding as any).Id);
-    await AttachmentBinding.CreateMany(
+    await AttachmentObject.CreateMany(
       [
         {
+          StoredContentId: (
+            await AttachmentObject.Search(['Id', '=', bindingContentId] as any, {
+              limit: 1,
+              fields: ['Id', 'StoredContentId'] as any} as any)
+          )[0]?.StoredContentId,
+          SizeBytes: 1,
+          MimeType: 'text/plain',
+          ChecksumSha256: EMPTY_SHA256,
           OwnerModel: 'auth.User',
           OwnerRecordId: TEST_USER_ID,
           FieldName: 'Banner',
-          AttachmentContentId: bindingContentId,
-          Status: 'unbound',
           CompanyId: TEST_COMPANY_ID},
       ] as any,
       ['Id'] as any
     );
-    await AttachmentBinding.Update(['Id', '=', bindingId] as any, { Status: 'active' } as any, ['Id'] as any);
-    await AttachmentBinding.DeleteById(bindingId);
-    const leftoverBindings = await AttachmentBinding.Search(['AttachmentContentId', '=', bindingContentId] as any, { limit: 10 } as any);
-    for (const row of leftoverBindings) {
-      await AttachmentBinding.Delete(['Id', '=', String((row as any).Id)] as any);
-    }
+    await AttachmentObject.Update(['Id', '=', bindingContentId] as any, { DisplayFileName: 'avatar.txt' } as any, ['Id'] as any);
     await AttachmentObject.DeleteById(bindingContentId);
+    const leftoverBindings = await AttachmentObject.Search(['OwnerRecordId', '=', TEST_USER_ID] as any, { limit: 10 } as any);
+    for (const row of leftoverBindings) {
+      await AttachmentObject.Delete(['Id', '=', String((row as any).Id)] as any);
+    }
     await StoredContent.Delete(['CompanyId', '=', TEST_COMPANY_ID] as any);
     const leftoverStored = await StoredContent.Search(['CompanyId', '=', TEST_COMPANY_ID] as any, { limit: 20 } as any);
     for (const row of leftoverStored) {
@@ -960,7 +934,7 @@ test('inlined GC coverage: expire sessions, reuse content, and sweep orphan stor
     const finalized = await AttachmentObject.FinalizeUpload({
       UploadId: first.UploadId,
       BusinessRequestId: first.BusinessRequestId});
-    const contentRows = await AttachmentObject.Search(['Id', '=', finalized.AttachmentContentId] as any, {
+    const contentRows = await AttachmentObject.Search(['Id', '=', finalized.AttachmentId] as any, {
       limit: 1,
       fields: ['Id', 'StoredContentId', 'MimeType', 'SizeBytes', 'ChecksumSha256'] as any} as any);
     const storedContentId = normalizeRefId((contentRows[0] as any)?.StoredContentId) ?? '';
@@ -988,7 +962,11 @@ test('inlined GC coverage: expire sessions, reuse content, and sweep orphan stor
     const reused = await AttachmentObject.FinalizeUpload({
       UploadId: second.UploadId,
       BusinessRequestId: secondBiz});
-    expect(reused.AttachmentContentId).toBe(finalized.AttachmentContentId);
+    expect(reused.AttachmentId).not.toBe(finalized.AttachmentId);
+    const reusedRows = await AttachmentObject.Search(['Id', '=', reused.AttachmentId] as any, {
+      limit: 1,
+      fields: ['Id', 'StoredContentId'] as any} as any);
+    expect(normalizeRefId((reusedRows[0] as any)?.StoredContentId)).toBe(storedContentId);
 
     const orphanA = await createStoredContent(TEST_COMPANY_ID);
     const orphanB = await createStoredContent(TEST_COMPANY_ID);
@@ -1120,45 +1098,170 @@ test('inlined GC coverage: orphan sweep keeps payloads for unexpired upload sess
   });
 });
 
-test('inlined GC coverage: unbind ledger scan aborts on missing ledger id', async () => {
+test('inlined download coverage: missing stored content row is not found', async () => {
   resetRequestContext();
   await withDocumentScope(async () => {
-    const originalSearch = AttachmentMutationLedger.Search.bind(AttachmentMutationLedger);
-    (AttachmentMutationLedger as any).Search = async (condition: unknown, options?: { fields?: unknown }) => {
-      const fields = Array.isArray(options?.fields) ? options.fields : [];
-      if (fields.includes('RequestJson') && fields.includes('Id') && fields.length === 2) {
-        return [{}];
-      }
-      return originalSearch(condition as any, options as any);
-    };
+    const ownerRecordId = uid('owner_missing_stored');
+    const uploaded = await prepareUploadedSession(ownerRecordId, 'Avatar');
+    const finalized = await AttachmentObject.FinalizeUpload({
+      UploadId: uploaded.UploadId,
+      BusinessRequestId: uploaded.BusinessRequestId,
+    });
+    await AttachmentObject.Bind({
+      AttachmentId: finalized.AttachmentId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: 'Avatar',
+      MutationId: uid('mutation_missing_stored'),
+    });
+    const originalStoredSearch = StoredContent.Search.bind(StoredContent);
+    (StoredContent as any).Search = async () => [];
     try {
-      await AttachmentObject.RunGarbageCollection(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString());
-      throw new Error('expected missing unbind ledger id abort');
+      await AttachmentObject.ResolveDownloadContent({ AttachmentId: finalized.AttachmentId });
+      throw new Error('expected missing stored content');
     } catch (err) {
-      expect(String((err as Error).message || err)).toMatch(/missing a valid Id/);
+      expect((err as ChoysumError).code).toBe('NOT_FOUND');
     } finally {
-      (AttachmentMutationLedger as any).Search = originalSearch;
+      (StoredContent as any).Search = originalStoredSearch;
     }
   });
 });
 
-test('inlined unbind coverage: non-not-found binding load errors propagate', async () => {
+test('inlined GC coverage: unbound sweep skips candidates without Id', async () => {
+  let searches = 0;
+  const result = await garbageCollectUnboundAttachments({
+    Search: async () => {
+      searches += 1;
+      if (searches > 1) return [];
+      return [
+        { StoredContentId: 'stored-missing-id' },
+        {
+          Id: 'att-gc-skip-attached',
+          OwnerRecordId: 'owner-1',
+          UpdatedAt: '2000-01-01T00:00:00.000Z',
+        },
+      ];
+    },
+    UpdateById: async () => undefined,
+    DeleteById: async () => undefined,
+  });
+  expect(result.scannedCount).toBe(2);
+  expect(result.skippedCount).toBe(2);
+  expect(result.deletedCount).toBe(0);
+});
+
+test('inlined finalize coverage: lost claim returns in-progress or existing attachment', async () => {
   resetRequestContext();
   await withDocumentScope(async () => {
-    const originalSearch = AttachmentBinding.Search.bind(AttachmentBinding);
-    (AttachmentBinding as any).Search = async () => {
-      throw Object.assign(new Error('binding search failed'), { code: 'INTERNAL' });
+    const ownerRecordId = uid('owner_finalize_claim');
+    const uploaded = await prepareUploadedSession(ownerRecordId, 'Avatar');
+    const originalUpdate = UploadSession.Update.bind(UploadSession);
+    const originalSearch = UploadSession.Search.bind(UploadSession);
+
+    let searchCalls = 0;
+    (UploadSession as any).Update = async () => [];
+    (UploadSession as any).Search = async (condition: unknown, options?: unknown) => {
+      searchCalls += 1;
+      const rows = await originalSearch(condition as any, options as any);
+      if (searchCalls <= 2) return rows;
+      return rows.map((row: any) => ({ ...row, Status: 'finalized', AttachmentId: null }));
     };
     try {
-      await AttachmentBinding.Unbind({
-        AttachmentBindingId: 'bnd-missing',
+      await AttachmentObject.FinalizeUpload({
+        UploadId: uploaded.UploadId,
+        BusinessRequestId: uploaded.BusinessRequestId,
+      });
+      throw new Error('expected finalize in progress');
+    } catch (err) {
+      expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
+    } finally {
+      (UploadSession as any).Update = originalUpdate;
+      (UploadSession as any).Search = originalSearch;
+    }
+
+    const uploadedLost = await prepareUploadedSession(ownerRecordId, 'Doc');
+    searchCalls = 0;
+    (UploadSession as any).Update = async () => [];
+    (UploadSession as any).Search = async (condition: unknown, options?: unknown) => {
+      searchCalls += 1;
+      return originalSearch(condition as any, options as any);
+    };
+    try {
+      await AttachmentObject.FinalizeUpload({
+        UploadId: uploadedLost.UploadId,
+        BusinessRequestId: uploadedLost.BusinessRequestId,
+      });
+      throw new Error('expected finalize claim lost while still uploaded');
+    } catch (err) {
+      expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
+    } finally {
+      (UploadSession as any).Update = originalUpdate;
+      (UploadSession as any).Search = originalSearch;
+    }
+
+    const uploadedReady = await prepareUploadedSession(ownerRecordId, 'Doc2');
+    const finalized = await AttachmentObject.FinalizeUpload({
+      UploadId: uploadedReady.UploadId,
+      BusinessRequestId: uploadedReady.BusinessRequestId,
+    });
+    searchCalls = 0;
+    (UploadSession as any).Update = async () => [];
+    (UploadSession as any).Search = async (condition: unknown, options?: unknown) => {
+      searchCalls += 1;
+      const rows = await originalSearch(condition as any, options as any);
+      if (String((rows[0] as any)?.Id || '') !== uploadedReady.UploadId) return rows;
+      if (searchCalls <= 2) {
+        return rows.map((row: any) => ({ ...row, Status: 'uploaded', AttachmentId: null }));
+      }
+      return rows.map((row: any) => ({ ...row, Status: 'finalized', AttachmentId: finalized.AttachmentId }));
+    };
+    try {
+      const replay = await AttachmentObject.FinalizeUpload({
+        UploadId: uploadedReady.UploadId,
+        BusinessRequestId: uploadedReady.BusinessRequestId,
+      });
+      expect(replay.AttachmentId).toBe(finalized.AttachmentId);
+    } finally {
+      (UploadSession as any).Update = originalUpdate;
+      (UploadSession as any).Search = originalSearch;
+    }
+
+    const uploadedFail = await prepareUploadedSession(ownerRecordId, 'Doc3');
+    const originalCreate = AttachmentObject.Create.bind(AttachmentObject);
+    (AttachmentObject as any).Create = async () => {
+      throw new Error('finalize create boom');
+    };
+    try {
+      await AttachmentObject.FinalizeUpload({
+        UploadId: uploadedFail.UploadId,
+        BusinessRequestId: uploadedFail.BusinessRequestId,
+      });
+      throw new Error('expected finalize create failure');
+    } catch (err) {
+      expect(String((err as Error).message || err)).toMatch(/finalize create boom/);
+    } finally {
+      (AttachmentObject as any).Create = originalCreate;
+    }
+  });
+});
+
+test('inlined unbind coverage: non-not-found attachment load errors propagate', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const originalSearch = AttachmentObject.Search.bind(AttachmentObject);
+    (AttachmentObject as any).Search = async () => {
+      throw Object.assign(new Error('attachment search failed'), { code: 'INTERNAL' });
+    };
+    try {
+      await AttachmentObject.Unbind({
+        AttachmentId: 'bnd-missing',
         MutationId: uid('mutation_unbind_search_fail'),
         Reason: 'other'});
       throw new Error('expected unbind search failure');
     } catch (err) {
-      expect(String((err as Error).message || err)).toMatch(/binding search failed/);
+      expect(String((err as Error).message || err)).toMatch(/attachment search failed/);
     } finally {
-      (AttachmentBinding as any).Search = originalSearch;
+      (AttachmentObject as any).Search = originalSearch;
     }
   });
 });

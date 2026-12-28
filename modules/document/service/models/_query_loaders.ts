@@ -4,22 +4,8 @@
 import { GrpcCode } from '../error';
 import { DocumentErrCode, throwDocumentError } from '../error';
 
-/** Binding Search projection so ManyToOne AttachmentContentId is loaded. */
-export const ATTACHMENT_BINDING_LOAD_FIELDS = [
-  'Id',
-  'OwnerModel',
-  'OwnerRecordId',
-  'FieldName',
-  'AttachmentContentId',
-  'DisplayFileName',
-  'DownloadDisposition',
-  'Status',
-  'UnboundAt',
-  'CompanyId',
-] as const;
-
-/** Content Search projection so ManyToOne StoredContentId is loaded. */
-export const ATTACHMENT_CONTENT_LOAD_FIELDS = [
+/** Attachment Search projection so ManyToOne StoredContentId is loaded. */
+export const ATTACHMENT_LOAD_FIELDS = [
   'Id',
   'StoredContentId',
   'SizeBytes',
@@ -28,12 +14,22 @@ export const ATTACHMENT_CONTENT_LOAD_FIELDS = [
   'ImageWidth',
   'ImageHeight',
   'ImageFormat',
+  'OwnerModel',
+  'OwnerRecordId',
+  'FieldName',
+  'DisplayFileName',
+  'DownloadDisposition',
+  'UnboundAt',
+  'BindMutationId',
+  'UnbindMutationId',
   'MetadataJson',
   'CompanyId',
+  'CreatedAt',
+  'UpdatedAt',
 ] as const;
 
-/** Session Search projection so ManyToOne AttachmentContentId is loaded. */
-export const ATTACHMENT_UPLOAD_SESSION_LOAD_FIELDS = [
+/** Session Search projection so ManyToOne AttachmentId is loaded. */
+export const UPLOAD_SESSION_LOAD_FIELDS = [
   'Id',
   'OwnerModel',
   'OwnerRecordId',
@@ -54,23 +50,12 @@ export const ATTACHMENT_UPLOAD_SESSION_LOAD_FIELDS = [
   'AllowedMimeTypes',
   'ExpiresAt',
   'Status',
-  'AttachmentContentId',
+  'AttachmentId',
   'CompanyId',
 ] as const;
 
 /** Stored payload Search projection used by download and finalize. */
 export const STORED_CONTENT_LOAD_FIELDS = ['Id', 'Provider', 'LocatorJson', 'CompanyId'] as const;
-
-/** Ledger Search projection used by bind/unbind replay. */
-export const ATTACHMENT_MUTATION_LEDGER_LOAD_FIELDS = [
-  'Id',
-  'Action',
-  'MutationId',
-  'RequestJson',
-  'ResponseJson',
-  'Status',
-  'CompanyId',
-] as const;
 
 /**
  * Generic single-row loader: Search with limit=1, throw NOT_FOUND if absent.

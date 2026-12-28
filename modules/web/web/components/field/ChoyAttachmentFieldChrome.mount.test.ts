@@ -189,7 +189,7 @@ describe('ChoyAttachmentFieldChrome', () => {
         mode: 'edit',
         hasValue: true,
         presentation: 'image',
-        openHref: '/_document/bindings/b1/content',
+        openHref: '/_document/attachments/b1/content',
         downloadFileName: 'photo.png',
         width: 96,
         height: 96,
@@ -241,7 +241,7 @@ describe('ChoyAttachmentFieldChrome', () => {
         hasValue: true,
         presentation: 'file',
         compact: true,
-        openHref: '/_document/bindings/b1/content',
+        openHref: '/_document/attachments/b1/content',
         downloadFileName: 'doc.bin',
         disabled: true,
         tooltip: 'application/octet-stream · 1 KB',
@@ -274,7 +274,7 @@ describe('ChoyAttachmentFieldChrome', () => {
         mode: 'edit',
         hasValue: true,
         presentation: 'file',
-        openHref: '/_document/bindings/b1/content',
+        openHref: '/_document/attachments/b1/content',
         downloadFileName: 'doc.bin',
         title: 'doc.bin',
       },
@@ -295,7 +295,7 @@ describe('ChoyAttachmentFieldChrome', () => {
     }
   });
 
-  test('image presentation + table: dense thumb without AttachmentContent', async () => {
+  test('image presentation + table: dense thumb without Attachment', async () => {
     installButtonStub();
     const previews: number[] = [];
     const m = mountApp(ChoyAttachmentFieldChrome as any, {

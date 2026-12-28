@@ -27,7 +27,7 @@ function newAttachmentService() {
       UploadId: 'up_1',
       UploadTarget: { Method: 'PUT', Url: '/_document/uploads/up_1' },
     })),
-    FinalizeUpload: asyncFnRecorder(async () => ({ AttachmentContentId: 'ao_1' })),
+    FinalizeUpload: asyncFnRecorder(async () => ({ AttachmentId: 'ao_1' })),
   };
 }
 
@@ -57,8 +57,8 @@ describe('formController submit attachment refresh', () => {
       refreshSnapshot({
         Id: 'u1',
         Avatar: {
-          attachmentBindingId: 'bind-new',
-          previewUrl: '/_document/bindings/bind-new/content?token=t',
+          attachmentId: 'bind-new',
+          previewUrl: '/_document/attachments/bind-new/content?token=t',
           fileName: 'avatar.jpg',
         },
         Username: 'admin',
@@ -67,7 +67,7 @@ describe('formController submit attachment refresh', () => {
     handoffSetMock = syncFnRecorder();
     deps = {
       createModelStore: ((modelName: string) => {
-        if (modelName === 'document.AttachmentContent') return newAttachmentService();
+        if (modelName === 'document.Attachment') return newAttachmentService();
         throw new Error(`unexpected model: ${modelName}`);
       }) as unknown as FormControllerDeps['createModelStore'],
       execute: executeMock as any,
@@ -87,8 +87,8 @@ describe('formController submit attachment refresh', () => {
 
     expect(store.UpdateById.calls.length).toBe(1);
     expect(executeMock.calls.length).toBe(1);
-    expect((controller.vm.original as any)?.Avatar?.attachmentBindingId).toBe('bind-new');
-    expect((controller.vm.original as any)?.Avatar?.previewUrl).toContain('/_document/bindings/bind-new/content');
+    expect((controller.vm.original as any)?.Avatar?.attachmentId).toBe('bind-new');
+    expect((controller.vm.original as any)?.Avatar?.previewUrl).toContain('/_document/attachments/bind-new/content');
     expect(handoffSetMock.calls.length).toBe(1);
     expect(handoffSetMock.calls[0]?.[0]).toBe('u1');
     expect(handoffSetMock.calls[0]?.[1]).toMatchObject({ Id: 'u1' });
@@ -99,7 +99,7 @@ describe('formController submit attachment refresh', () => {
       refreshSnapshot({
         Id: 'u2',
         IdentityDoc: {
-          attachmentBindingId: 'bind-doc-new',
+          attachmentId: 'bind-doc-new',
           fileName: 'passport.pdf',
           displayName: 'passport.pdf',
         },
@@ -125,7 +125,7 @@ describe('formController submit attachment refresh', () => {
 
     expect(store.UpdateById.calls.length).toBe(1);
     expect(executeMock.calls.length).toBe(1);
-    expect((controller.vm.original as any)?.IdentityDoc?.attachmentBindingId).toBe('bind-doc-new');
+    expect((controller.vm.original as any)?.IdentityDoc?.attachmentId).toBe('bind-doc-new');
     expect((controller.vm.original as any)?.IdentityDoc?.fileName).toBe('passport.pdf');
     expect((controller.vm.original as any)?.IdentityDoc?.previewUrl).toBeUndefined();
     expect(handoffSetMock.calls[0]?.[0]).toBe('u2');
@@ -137,9 +137,9 @@ describe('formController submit attachment refresh', () => {
       refreshSnapshot({
         Id: 'u3',
         Avatar: {
-          attachmentBindingId: 'bind-new',
+          attachmentId: 'bind-new',
           fileName: 'avatar-original.jpg',
-          previewUrl: '/_document/bindings/bind-new/content?token=t',
+          previewUrl: '/_document/attachments/bind-new/content?token=t',
         },
         Username: 'admin',
       })

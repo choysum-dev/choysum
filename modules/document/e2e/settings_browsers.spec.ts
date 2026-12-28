@@ -11,25 +11,21 @@ const browsers = [
     listUrl: /\/web\/document\/upload-sessions\/?$/,
   },
   {
-    name: 'bindings',
-    listPath: '/web/document/bindings',
-    listUrl: /\/web\/document\/bindings\/?$/,
-  },
-  {
-    name: 'attachment contents',
-    listPath: '/web/document/attachment-contents',
-    listUrl: /\/web\/document\/attachment-contents\/?$/,
+    name: 'attachments',
+    listPath: '/web/document/attachments',
+    listUrl: /\/web\/document\/attachments\/?$/,
   },
   {
     name: 'stored contents',
     listPath: '/web/document/stored-contents',
     listUrl: /\/web\/document\/stored-contents\/?$/,
   },
-  {
-    name: 'mutation ledgers',
-    listPath: '/web/document/mutation-ledgers',
-    listUrl: /\/web\/document\/mutation-ledgers\/?$/,
-  },
+] as const;
+
+const removedStorageBrowsers = [
+  '/web/document/bindings',
+  '/web/document/attachment-contents',
+  '/web/document/mutation-ledgers',
 ] as const;
 
 /**
@@ -47,5 +43,10 @@ test('document settings browsers: admin opens storage-plane lists', async () => 
     await expect(page).toHaveURL(browser.listUrl, { timeout: 60_000 });
     await expect(page.locator('[data-anchor="choy.page"]')).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('.choy-list-view__page-title')).toBeVisible({ timeout: 60_000 });
+  }
+
+  for (const path of removedStorageBrowsers) {
+    await page.goto(`${baseURL}${path}`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.choy-list-view__page-title')).toHaveCount(0);
   }
 });

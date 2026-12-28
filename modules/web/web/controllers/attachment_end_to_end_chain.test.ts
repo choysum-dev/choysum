@@ -5,7 +5,7 @@ import { __normalizeAttachmentFieldsInPayloadForTest } from './formController';
 import { execute } from '@/web/web/query/executor';
 import { asyncFnRecorder, type AsyncFnRecorder } from '@/web/web/__tests__/mountApp';
 
-type AttachmentContentServiceStub = {
+type AttachmentServiceStub = {
   PrepareUpload: AsyncFnRecorder;
   FinalizeUpload: AsyncFnRecorder;
 };
@@ -41,7 +41,7 @@ describe('attachment end-to-end chain regression', () => {
 
   test('covers Create(Blob/File) -> Read(descriptor enrich) -> Update(clear/noop/set)', async () => {
     const finalizedQueue = ['ao-create-blob', 'ao-create-file', 'ao-update-file'];
-    const attachmentContentService: AttachmentContentServiceStub = {
+    const attachmentContentService: AttachmentServiceStub = {
       PrepareUpload: asyncFnRecorder(async () => ({
         UploadId: `upload-${Math.random().toString(16).slice(2)}`,
         UploadTarget: {
@@ -53,30 +53,28 @@ describe('attachment end-to-end chain regression', () => {
         },
       })),
       FinalizeUpload: asyncFnRecorder(async () => ({
-        AttachmentContentId: finalizedQueue.shift(),
+        AttachmentId: finalizedQueue.shift(),
       })),
     };
 
     const createModelStore = (modelName: string) => {
-      if (modelName === 'document.AttachmentBinding') {
+      if (modelName === 'document.Attachment') {
         return {
+          ...attachmentContentService,
           BatchDescribe: async () => ({
             Items: [
               {
-                AttachmentBindingId: 'bind-avatar',
+                AttachmentId: 'bind-avatar',
                 Descriptor: {
                   FileName: 'avatar.png',
                   MimeType: 'image/png',
-                  DownloadUrl: '/_document/bindings/bind-avatar/content',
+                  DownloadUrl: '/_document/attachments/bind-avatar/content',
                 },
                 DisplayName: 'Avatar Binding Display',
               },
             ],
           }),
         } as any;
-      }
-      if (modelName === 'document.AttachmentContent') {
-        return attachmentContentService;
       }
       throw new Error(`unexpected model: ${modelName}`);
     };
@@ -172,10 +170,10 @@ describe('attachment end-to-end chain regression', () => {
     expect(readRow?.Avatar).toMatchObject({
       kind: 'attachment',
       fieldType: 'image',
-      attachmentBindingId: 'bind-avatar',
+      attachmentId: 'bind-avatar',
       fileName: 'avatar.png',
       displayName: 'Avatar Binding Display',
-      previewUrl: '/_document/bindings/bind-avatar/content',
+      previewUrl: '/_document/attachments/bind-avatar/content',
       ownerModel: 'auth.User',
       ownerRecordId: 'USR-1',
     });

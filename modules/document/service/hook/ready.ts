@@ -10,7 +10,7 @@ import { condition } from '@/core/service/api/query';
 const ScheduleService = createServiceByModel<typeof Schedule>('task.Schedule');
 
 /** Worker routing key for attachment GC (not a public interactive RPC). */
-export const DOCUMENT_ATTACHMENT_GC_FULL_METHOD = 'document.AttachmentContent/RunGarbageCollection';
+export const DOCUMENT_ATTACHMENT_GC_FULL_METHOD = 'document.Attachment/RunGarbageCollection';
 
 const scheduleName = 'document.attachment.gc';
 const targetApp = 'document';

@@ -4,8 +4,8 @@ SPDX-License-Identifier: Apache-2.0
 -->
 
 <template>
-  <ChoyPage :store="bindingStore">
-    <AttachmentBindingFormView />
+  <ChoyPage :store="attachmentStore">
+    <AttachmentFormView />
   </ChoyPage>
 </template>
 
@@ -13,15 +13,15 @@ SPDX-License-Identifier: Apache-2.0
 import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import { ChoyPage } from '@/web';
-import AttachmentBindingFormView from '../views/AttachmentBindingFormView.vue';
+import AttachmentFormView from '../views/AttachmentFormView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
-import type AttachmentBinding from '@/document/service/models/attachment_binding';
+import type Attachment from '@/document/service/models/attachment';
 
-defineOptions({ name: 'AttachmentBindingPage' });
+defineOptions({ name: 'AttachmentRecordPage' });
 
 const route = useRoute();
-const bindingStore = createModelStore<typeof AttachmentBinding>('document.AttachmentBinding', {
-  storeId: `AttachmentBinding_${route.fullPath}`,
+const attachmentStore = createModelStore<typeof Attachment>('document.Attachment', {
+  storeId: `Attachment_${route.fullPath}`,
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

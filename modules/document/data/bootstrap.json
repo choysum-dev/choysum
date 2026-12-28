@@ -1,7 +1,7 @@
 {
   "records": [
     {
-      "name": "rma_user_document_attachment_content_prepare_upload",
+      "name": "rma_user_document_attachment_prepare_upload",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
@@ -9,7 +9,7 @@
           "ref": "auth.role_user"
         },
         "MetaServiceId": {
-          "serviceRef": "document.AttachmentContent/PrepareUpload"
+          "serviceRef": "document.Attachment/PrepareUpload"
         },
         "MetaModelId": null,
         "MetaApplicationId": null,
@@ -17,7 +17,7 @@
       }
     },
     {
-      "name": "rma_user_document_attachment_content_finalize_upload",
+      "name": "rma_user_document_attachment_finalize_upload",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
@@ -25,7 +25,7 @@
           "ref": "auth.role_user"
         },
         "MetaServiceId": {
-          "serviceRef": "document.AttachmentContent/FinalizeUpload"
+          "serviceRef": "document.Attachment/FinalizeUpload"
         },
         "MetaModelId": null,
         "MetaApplicationId": null,
@@ -33,7 +33,7 @@
       }
     },
     {
-      "name": "rma_user_document_attachment_content_authorize_upload_put",
+      "name": "rma_user_document_attachment_authorize_upload_put",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
@@ -41,7 +41,7 @@
           "ref": "auth.role_user"
         },
         "MetaServiceId": {
-          "serviceRef": "document.AttachmentContent/AuthorizeUploadPut"
+          "serviceRef": "document.Attachment/AuthorizeUploadPut"
         },
         "MetaModelId": null,
         "MetaApplicationId": null,
@@ -49,7 +49,7 @@
       }
     },
     {
-      "name": "rma_user_document_attachment_content_commit_upload_put",
+      "name": "rma_user_document_attachment_commit_upload_put",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
@@ -57,7 +57,7 @@
           "ref": "auth.role_user"
         },
         "MetaServiceId": {
-          "serviceRef": "document.AttachmentContent/CommitUploadPut"
+          "serviceRef": "document.Attachment/CommitUploadPut"
         },
         "MetaModelId": null,
         "MetaApplicationId": null,
@@ -65,7 +65,7 @@
       }
     },
     {
-      "name": "rma_user_document_attachment_binding_bind",
+      "name": "rma_user_document_attachment_bind",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
@@ -73,7 +73,7 @@
           "ref": "auth.role_user"
         },
         "MetaServiceId": {
-          "serviceRef": "document.AttachmentBinding/Bind"
+          "serviceRef": "document.Attachment/Bind"
         },
         "MetaModelId": null,
         "MetaApplicationId": null,
@@ -81,7 +81,7 @@
       }
     },
     {
-      "name": "rma_user_document_attachment_binding_unbind",
+      "name": "rma_user_document_attachment_unbind",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
@@ -89,7 +89,7 @@
           "ref": "auth.role_user"
         },
         "MetaServiceId": {
-          "serviceRef": "document.AttachmentBinding/Unbind"
+          "serviceRef": "document.Attachment/Unbind"
         },
         "MetaModelId": null,
         "MetaApplicationId": null,
@@ -97,7 +97,7 @@
       }
     },
     {
-      "name": "rma_user_document_attachment_binding_batch_describe",
+      "name": "rma_user_document_attachment_batch_describe",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
@@ -105,7 +105,7 @@
           "ref": "auth.role_user"
         },
         "MetaServiceId": {
-          "serviceRef": "document.AttachmentBinding/BatchDescribe"
+          "serviceRef": "document.Attachment/BatchDescribe"
         },
         "MetaModelId": null,
         "MetaApplicationId": null,
@@ -113,7 +113,7 @@
       }
     },
     {
-      "name": "rma_user_document_attachment_binding_resolve_download_content",
+      "name": "rma_user_document_attachment_resolve_download_content",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
@@ -121,7 +121,7 @@
           "ref": "auth.role_user"
         },
         "MetaServiceId": {
-          "serviceRef": "document.AttachmentBinding/ResolveDownloadContent"
+          "serviceRef": "document.Attachment/ResolveDownloadContent"
         },
         "MetaModelId": null,
         "MetaApplicationId": null,
@@ -145,7 +145,7 @@
       }
     },
     {
-      "name": "rma_user_document_attachment_content_model_deny",
+      "name": "rma_user_document_attachment_model_deny",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
@@ -154,14 +154,14 @@
         },
         "MetaServiceId": null,
         "MetaModelId": {
-          "modelRef": "document.AttachmentContent"
+          "modelRef": "document.Attachment"
         },
         "MetaApplicationId": null,
         "Allow": false
       }
     },
     {
-      "name": "rma_user_document_attachment_binding_model_deny",
+      "name": "rma_user_document_upload_session_model_deny",
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
@@ -170,46 +170,14 @@
         },
         "MetaServiceId": null,
         "MetaModelId": {
-          "modelRef": "document.AttachmentBinding"
+          "modelRef": "document.UploadSession"
         },
         "MetaApplicationId": null,
         "Allow": false
       }
     },
     {
-      "name": "rma_user_document_attachment_upload_session_model_deny",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_user"
-        },
-        "MetaServiceId": null,
-        "MetaModelId": {
-          "modelRef": "document.AttachmentUploadSession"
-        },
-        "MetaApplicationId": null,
-        "Allow": false
-      }
-    },
-    {
-      "name": "rma_user_document_attachment_mutation_ledger_model_deny",
-      "application": "auth",
-      "model": "RoleMethodAccess",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_user"
-        },
-        "MetaServiceId": null,
-        "MetaModelId": {
-          "modelRef": "document.AttachmentMutationLedger"
-        },
-        "MetaApplicationId": null,
-        "Allow": false
-      }
-    },
-    {
-      "name": "rrr_user_document_attachment_content_workflow",
+      "name": "rrr_user_document_attachment_workflow",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
@@ -219,7 +187,7 @@
         "Kind": "grant",
         "MetaApplicationId": null,
         "MetaModelId": {
-          "modelRef": "document.AttachmentContent"
+          "modelRef": "document.Attachment"
         },
         "Condition": {
           "And": []
@@ -231,7 +199,7 @@
       }
     },
     {
-      "name": "rrr_user_document_attachment_binding_workflow",
+      "name": "rrr_user_document_upload_session_workflow",
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
@@ -241,51 +209,7 @@
         "Kind": "grant",
         "MetaApplicationId": null,
         "MetaModelId": {
-          "modelRef": "document.AttachmentBinding"
-        },
-        "Condition": {
-          "And": []
-        },
-        "PermRead": true,
-        "PermWrite": true,
-        "PermCreate": true,
-        "PermDelete": true
-      }
-    },
-    {
-      "name": "rrr_user_document_attachment_upload_session_workflow",
-      "application": "auth",
-      "model": "RoleRecordRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_user"
-        },
-        "Kind": "grant",
-        "MetaApplicationId": null,
-        "MetaModelId": {
-          "modelRef": "document.AttachmentUploadSession"
-        },
-        "Condition": {
-          "And": []
-        },
-        "PermRead": true,
-        "PermWrite": true,
-        "PermCreate": true,
-        "PermDelete": true
-      }
-    },
-    {
-      "name": "rrr_user_document_attachment_mutation_ledger_workflow",
-      "application": "auth",
-      "model": "RoleRecordRule",
-      "values": {
-        "RoleId": {
-          "ref": "auth.role_user"
-        },
-        "Kind": "grant",
-        "MetaApplicationId": null,
-        "MetaModelId": {
-          "modelRef": "document.AttachmentMutationLedger"
+          "modelRef": "document.UploadSession"
         },
         "Condition": {
           "And": []

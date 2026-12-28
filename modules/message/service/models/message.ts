@@ -41,14 +41,14 @@ export type PostMessageReq = {
    * (`getActiveCompanyId`), same as Follower.Follow.
    */
   CompanyId?: string | null;
-  /** Optional document.AttachmentContent id to bind after create. */
-  AttachmentContentId?: string | null;
-  /** Idempotent bind mutation id; generated when AttachmentContentId is set and omitted. */
+  /** Optional document.Attachment id to bind after create. */
+  AttachmentId?: string | null;
+  /** Idempotent bind mutation id; generated when AttachmentId is set and omitted. */
   AttachmentMutationId?: string | null;
 };
 
 type BindAttachmentReq = {
-  AttachmentContentId: string;
+  AttachmentId: string;
   OwnerModel: string;
   OwnerRecordId: string;
   FieldName: string;
@@ -57,14 +57,14 @@ type BindAttachmentReq = {
 
 type BindAttachmentFn = (req: BindAttachmentReq) => Promise<unknown>;
 
-type AttachmentBindingServiceLike = { Bind?: BindAttachmentFn };
+type AttachmentServiceLike = { Bind?: BindAttachmentFn };
 
-/** Typing stub: message must not import document.AttachmentBinding. */
-type AttachmentBindingStub = ModelConstructor & {
+/** Typing stub: message must not import document.Attachment. */
+type AttachmentStub = ModelConstructor & {
   Bind: BindAttachmentFn;
 };
 
-type DialFn = (fullModelName: string) => AttachmentBindingServiceLike;
+type DialFn = (fullModelName: string) => AttachmentServiceLike;
 type XidNewFn = () => string | null | undefined;
 
 let bindAttachmentOverride: BindAttachmentFn | null | undefined;
@@ -75,11 +75,11 @@ let xidNewOverride: XidNewFn | undefined;
 export const MESSAGE_TYPES = ['comment', 'email', 'note'] as const;
 export type MessageTypeLiteral = (typeof MESSAGE_TYPES)[number];
 
-/** Owner field name used when Post binds an attachment via document.AttachmentBinding. */
+/** Owner field name used when Post binds an attachment via document.Attachment. */
 export const MESSAGE_ATTACHMENT_FIELD = 'Attachment';
 
 /**
- * Test-only override for document AttachmentBinding.Bind.
+ * Test-only override for document Attachment.Bind.
  * undefined = live dial; null = force missing Bind; function = stub.
  */
 export function __setMessageAttachmentBindForTest(fn: BindAttachmentFn | null | undefined): void {
@@ -129,7 +129,7 @@ function prepareCreatePayload(payload: Record<string, unknown>): void {
 }
 
 /**
- * Idempotency key for document.AttachmentBinding.Bind.
+ * Idempotency key for document.Attachment.Bind.
  * Prefer host xid as-is (already ≤20 chars); do not prefix+truncate, which drops sequence entropy.
  */
 function newMutationId(): string {
@@ -166,9 +166,9 @@ function ensureTipFields(fields: FieldSelection<Message>): FieldSelection<Messag
 function resolveBind(): BindAttachmentFn | null {
   if (bindAttachmentOverride !== undefined) return bindAttachmentOverride;
   try {
-    const svc: AttachmentBindingServiceLike = dialOverride
-      ? dialOverride('document.AttachmentBinding')
-      : dial<AttachmentBindingStub>('document.AttachmentBinding');
+    const svc: AttachmentServiceLike = dialOverride
+      ? dialOverride('document.Attachment')
+      : dial<AttachmentStub>('document.Attachment');
     if (typeof svc?.Bind !== 'function') return null;
     return svc.Bind.bind(svc);
   } catch {
@@ -276,8 +276,8 @@ export default class Message extends PolymorphicRecordModel {
   CompanyId: string | null;
 
   /**
-   * Binary placeholder so document.AttachmentBinding can own Attachment content.
-   * Values are not stored on this column; Bind links AttachmentContent after Post.
+   * Binary placeholder so document.Attachment can own Attachment content.
+   * Values are not stored on this column; Bind links Attachment after Post.
    */
   @Field({
     type: 'binary',
@@ -303,7 +303,7 @@ export default class Message extends PolymorphicRecordModel {
 
   /**
    * Creates one collaboration Message (Unary). Stamps AuthorUid from request identity.
-   * Optional AttachmentContentId dials document.AttachmentBinding.Bind after create.
+   * Optional AttachmentId dials document.Attachment.Bind after create.
    * On success, fans out follower Notifications and best-effort Publishes thread/inbox tips.
    */
   public static async Post<F extends FieldSelection<Message> = typeof DEFAULT_POST_FIELDS>(
@@ -334,7 +334,7 @@ export default class Message extends PolymorphicRecordModel {
     const type = assertMessageType(req.Type == null || req.Type === '' ? 'comment' : String(req.Type));
     const companyId = normalizeLooseOptionalText(getActiveCompanyId()) ?? null;
     const returnFields: FieldSelection<Message> = fields ?? [...DEFAULT_POST_FIELDS];
-    const attachmentObjectId = String(req.AttachmentContentId || '').trim();
+    const attachmentObjectId = String(req.AttachmentId || '').trim();
 
     // Resolve Bind before Create so a missing binder does not leave an unbound Message.
     let bind: BindAttachmentFn | null = null;
@@ -343,7 +343,7 @@ export default class Message extends PolymorphicRecordModel {
       if (!bind) {
         throw newMessageError({
           code: MessageErrCode.ATTACHMENT_BIND_FAILED,
-          message: 'document.AttachmentBinding.Bind is not available',
+          message: 'document.Attachment.Bind is not available',
         });
       }
     }
@@ -374,7 +374,7 @@ export default class Message extends PolymorphicRecordModel {
       const mutationId = String(req.AttachmentMutationId || '').trim() || newMutationId();
       try {
         await bind({
-          AttachmentContentId: attachmentObjectId,
+          AttachmentId: attachmentObjectId,
           OwnerModel: 'message.Message',
           OwnerRecordId: ownerRecordId,
           FieldName: MESSAGE_ATTACHMENT_FIELD,

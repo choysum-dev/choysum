@@ -138,7 +138,7 @@ describe('ChoyBinaryField', () => {
   test('renders attachment metadata and chrome', async () => {
     const binding = makeBinding({
       value: {
-        attachmentBindingId: '  bind-1  ',
+        attachmentId: '  bind-1  ',
         attachmentObjectId: '  obj-1  ',
         fileName: '  report.pdf  ',
         mimeType: '  application/pdf  ',

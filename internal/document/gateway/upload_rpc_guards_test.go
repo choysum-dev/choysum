@@ -58,7 +58,7 @@ func TestCommitUploadPut_UnexpectedStatus(t *testing.T) {
 
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.commitResult = map[string]any{
-		"AttachmentUploadSessionStatus": "finalized",
+		"UploadSessionStatus": "finalized",
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 	ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
@@ -155,20 +155,20 @@ func TestUploadHandler_NormalizeReceiptFailure(t *testing.T) {
 func TestCallDocumentRPCMethod_DescriptorAndDialErrors(t *testing.T) {
 	t.Parallel()
 
-	_, err := callDocumentRPCMethod(context.Background(), documentAttachmentContentServiceName, "DefinitelyMissingMethod", nil)
+	_, err := callDocumentRPCMethod(context.Background(), documentAttachmentServiceName, "DefinitelyMissingMethod", nil)
 	if err == nil || !strings.Contains(err.Error(), "load document rpc method descriptor") {
 		t.Fatalf("descriptor error = %v", err)
 	}
 
 	registerGatewayDocumentProtoForTests()
-	_, err = callDocumentRPCMethod(context.Background(), documentAttachmentContentServiceName, documentAuthorizeUploadPutMethod, map[string]any{
+	_, err = callDocumentRPCMethod(context.Background(), documentAttachmentServiceName, documentAuthorizeUploadPutMethod, map[string]any{
 		"req": 123,
 	})
 	if err == nil || !strings.Contains(err.Error(), "convert document rpc request") {
 		t.Fatalf("convert error = %v", err)
 	}
 
-	_, err = callDocumentRPCMethod(context.Background(), documentAttachmentContentServiceName, documentAuthorizeUploadPutMethod, map[string]any{
+	_, err = callDocumentRPCMethod(context.Background(), documentAttachmentServiceName, documentAuthorizeUploadPutMethod, map[string]any{
 		"req": map[string]any{"UploadId": "up1"},
 	})
 	if err == nil {
@@ -219,7 +219,7 @@ func TestDefaultPayloadPutAndOpen_SuccessRoundTrip(t *testing.T) {
 	storedID := strings.TrimPrefix(receipt.payloadID, "sc:")
 	opened, err := defaultPayloadOpen(context.Background(), runtimeScope, payloadOpenRequest{
 		bindingID:         "bnd-n1",
-		payloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-n1","storedContentId":"%s"}`, storedID),
+		payloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-n1","storedContentId":"%s"}`, storedID),
 	})
 	if err != nil {
 		t.Fatalf("defaultPayloadOpen: %v", err)

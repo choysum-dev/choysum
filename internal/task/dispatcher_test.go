@@ -349,7 +349,7 @@ func TestDocumentAttachmentGCScheduleDispatchFlow(t *testing.T) {
 		Active:            true,
 		Name:              "document.attachment.gc",
 		TargetApp:         "document",
-		FullMethod:        "document.AttachmentContent/RunGarbageCollection",
+		FullMethod:        "document.Attachment/RunGarbageCollection",
 		PayloadTemplate:   []byte(`{}`),
 		SchedulerUserId:   "admin",
 		TriggeredByUserId: "admin",
@@ -373,7 +373,7 @@ func TestDocumentAttachmentGCScheduleDispatchFlow(t *testing.T) {
 	if len(queued) != 1 {
 		t.Fatalf("expected one queued job, got %d", len(queued))
 	}
-	if queued[0].FullMethod != "document.AttachmentContent/RunGarbageCollection" {
+	if queued[0].FullMethod != "document.Attachment/RunGarbageCollection" {
 		t.Fatalf("queued job full method = %q", queued[0].FullMethod)
 	}
 
@@ -461,7 +461,7 @@ func TestDocumentAttachmentGCScheduleDispatchFlow(t *testing.T) {
 	if executeCalls.Load() != 1 {
 		t.Fatalf("execute calls = %d, want 1", executeCalls.Load())
 	}
-	if got := calledMethod.Load().(string); got != "document.AttachmentContent/RunGarbageCollection" {
+	if got := calledMethod.Load().(string); got != "document.Attachment/RunGarbageCollection" {
 		t.Fatalf("worker called full method = %q", got)
 	}
 }

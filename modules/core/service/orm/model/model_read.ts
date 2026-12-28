@@ -41,7 +41,7 @@ import { _t } from '@/core/service/i18n_binder';
 import { mergeCallerConditionWithRelationConditionSource } from './model_for_field_condition';
 import { isIanaTimezone, wallClockRangeToUtc } from '@/core/service/utils/datetime';
 
-type AttachmentBindingSearchService = {
+type AttachmentSearchService = {
   Search(condition: unknown, options?: unknown): Promise<ObjectRecord[]>;
 };
 
@@ -200,8 +200,7 @@ export class ReadOperations {
   private static isStorageBlobCarrierModel(meta: { fullModelName?: string; application?: string; modelName?: string; name?: string }): boolean {
     const full = String(meta.fullModelName || '').trim();
     if (
-      full === 'document.AttachmentContent' ||
-      full === 'document.AttachmentUploadSession' ||
+      full === 'document.UploadSession' ||
       full === 'document.StoredContent'
     ) {
       return true;
@@ -214,7 +213,7 @@ export class ReadOperations {
       .trim()
       .toLowerCase();
     return (
-      app === 'document' && (model === 'attachmentcontent' || model === 'attachmentuploadsession' || model === 'storedcontent')
+      app === 'document' && (model === 'uploadsession' || model === 'storedcontent')
     );
   }
 
@@ -284,11 +283,11 @@ export class ReadOperations {
     return allAttachmentFields.filter(fieldName => requested.names.has(fieldName));
   }
 
-  private static resolveAttachmentBindingService(): AttachmentBindingSearchService | undefined {
+  private static resolveAttachmentService(): AttachmentSearchService | undefined {
     try {
       const service = createServiceByModel<ModelConstructor>(
-        'document.AttachmentBinding'
-      ) as unknown as Partial<AttachmentBindingSearchService>;
+        'document.Attachment'
+      ) as unknown as Partial<AttachmentSearchService>;
       if (typeof service.Search !== 'function') {
         return undefined;
       }
@@ -300,7 +299,7 @@ export class ReadOperations {
     }
   }
 
-  private static async injectAttachmentBindingsForRead<T extends BaseModel>(
+  private static async injectAttachmentsForRead<T extends BaseModel>(
     ModelCtor: ModelCtor<T>,
     rows: ObjectRecord[],
     fields?: FieldSelection<BaseModel>
@@ -316,7 +315,7 @@ export class ReadOperations {
     const ownerRecordIds = Array.from(new Set(rows.map(row => String((row as Record<string, unknown>)?.Id || '').trim()).filter(Boolean)));
     if (!ownerRecordIds.length) return;
 
-    const bindingService = ReadOperations.resolveAttachmentBindingService();
+    const bindingService = ReadOperations.resolveAttachmentService();
     if (!bindingService) {
       return;
     }
@@ -330,7 +329,6 @@ export class ReadOperations {
               ['OwnerModel', '=', ownerModel],
               ['OwnerRecordId', 'in', ownerRecordIds],
               ['FieldName', 'in', attachmentFields],
-              ['Status', '=', 'active'],
             ],
           },
           {
@@ -407,7 +405,7 @@ export class ReadOperations {
       }).withGrpcCode(GrpcCode.NotFound);
     }
     const typedResults = results as ObjectRecord[];
-    await ReadOperations.injectAttachmentBindingsForRead(ModelCtor, typedResults, fields as FieldSelection<BaseModel> | undefined);
+    await ReadOperations.injectAttachmentsForRead(ModelCtor, typedResults, fields as FieldSelection<BaseModel> | undefined);
     await ReadOperations.injectVirtualComputeForRead(ModelCtor, typedResults, fields as FieldSelection<BaseModel> | undefined);
     ReadOperations.stripExpandedComputeDeps(typedResults, expanded.added);
     return typedResults[0]!;
@@ -429,7 +427,7 @@ export class ReadOperations {
     const searchOptions =
       expanded.added.length > 0 ? ({ ...(options || {}), fields: expanded.fields } as SearchOptions<T>) : options;
     const rows = (await repository.search(merged as QueryCondition<T>, searchOptions)) as ObjectRecord[];
-    await ReadOperations.injectAttachmentBindingsForRead(ModelCtor, rows, options?.fields as FieldSelection<BaseModel> | undefined);
+    await ReadOperations.injectAttachmentsForRead(ModelCtor, rows, options?.fields as FieldSelection<BaseModel> | undefined);
     await ReadOperations.injectVirtualComputeForRead(ModelCtor, rows, options?.fields as FieldSelection<BaseModel> | undefined);
     ReadOperations.stripExpandedComputeDeps(rows, expanded.added);
     return rows;

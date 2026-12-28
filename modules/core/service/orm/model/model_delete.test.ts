@@ -7,6 +7,7 @@ import { RepositoryFactory } from '../repository/repository_factory';
 import { ComputeCascadeEngine } from '../../runtime/compute/cascade';
 import { Field, Model } from '../decorator';
 import { __setFieldTrackingAppendForTest } from './field_tracking';
+import { registerServiceFactory, unregisterServiceFactory } from '../../rpc/service_factory';
 
 class DeleteOpsModel extends BaseModel {}
 
@@ -385,6 +386,211 @@ test('model delete continues unlink append for remaining rows after first tracki
     expect(appendedResIds).toEqual(['r1', 'r2']);
   } finally {
     __setFieldTrackingAppendForTest(undefined);
+    ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;
+    ComputeCascadeEngine.triggerUpstream = originalTrigger;
+  }
+});
+
+test('model delete unbinds owner attachments on hard delete and skips when document is absent', async () => {
+  @Model('DeleteAttachmentOwner', { application: 'core', softDelete: false })
+  class DeleteAttachmentOwner extends BaseModel {
+    @Field({ type: 'binary' })
+    Avatar!: string;
+  }
+
+  const originalCollect = ComputeCascadeEngine.collectUpstreamInverseFields;
+  const originalTrigger = ComputeCascadeEngine.triggerUpstream;
+  const unbindCalls: any[] = [];
+  const repository = {
+    async search() {
+      return [{ Id: 'owner-1' }, { Id: '' }, { Name: 'no-id' }];
+    },
+    async delete() {
+      return [{ Id: 'owner-1' }];
+    },
+  };
+
+  try {
+    ComputeCascadeEngine.collectUpstreamInverseFields = (() => []) as any;
+    ComputeCascadeEngine.triggerUpstream = (async () => undefined) as any;
+    RepositoryFactory.setRepository(DeleteAttachmentOwner as any, repository as any);
+
+    unregisterServiceFactory('document.Attachment');
+    const skipped = await DeleteOperations.Delete(DeleteAttachmentOwner as any, ['Id', '=', 'owner-1'] as any);
+    expect(skipped).toBe(1);
+
+    registerServiceFactory('document.Attachment', () => ({
+      UnbindAllForOwnerDelete: async (req: any) => {
+        unbindCalls.push(req);
+      },
+    }));
+    const deleted = await DeleteOperations.Delete(DeleteAttachmentOwner as any, ['Id', '=', 'owner-1'] as any);
+    expect(deleted).toBe(1);
+    expect(unbindCalls.length).toBe(1);
+    expect(unbindCalls[0]?.OwnerRecordIds).toEqual(['owner-1']);
+    expect(unbindCalls[0]?.FieldNames).toEqual(['Avatar']);
+
+    registerServiceFactory('document.Attachment', () => {
+      throw new Error('factory boom');
+    });
+    let factoryErr: unknown;
+    try {
+      await DeleteOperations.Delete(DeleteAttachmentOwner as any, ['Id', '=', 'owner-1'] as any);
+    } catch (err) {
+      factoryErr = err;
+    }
+    expect(String((factoryErr as Error)?.message || factoryErr)).toMatch(/factory boom/);
+
+    registerServiceFactory('document.Attachment', () => ({}));
+    let missingMethodErr: unknown;
+    try {
+      await DeleteOperations.Delete(DeleteAttachmentOwner as any, ['Id', '=', 'owner-1'] as any);
+    } catch (err) {
+      missingMethodErr = err;
+    }
+    expect(String((missingMethodErr as Error)?.message || missingMethodErr)).toMatch(/unavailable/);
+
+    const deniedUnbindCalls: any[] = [];
+    registerServiceFactory('document.Attachment', () => ({
+      UnbindAllForOwnerDelete: async (req: any) => {
+        deniedUnbindCalls.push(req);
+      },
+    }));
+    (repository as any).assertRecordRuleTargetsAllowed = async () => {
+      throw new Error('delete denied');
+    };
+    let denied: unknown;
+    try {
+      await DeleteOperations.Delete(DeleteAttachmentOwner as any, ['Id', '=', 'owner-1'] as any);
+    } catch (err) {
+      denied = err;
+    }
+    expect(String((denied as Error)?.message || denied)).toMatch(/delete denied/);
+    expect(deniedUnbindCalls.length).toBe(0);
+  } finally {
+    unregisterServiceFactory('document.Attachment');
+    ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;
+    ComputeCascadeEngine.triggerUpstream = originalTrigger;
+  }
+});
+
+test('model delete keeps attachments bound when onlyDeleted still soft-deletes the owner', async () => {
+  @Model('DeleteSoftAttachmentOwner', { application: 'core' })
+  class DeleteSoftAttachmentOwner extends BaseModel {
+    @Field({ type: 'binary' })
+    Avatar!: string;
+  }
+
+  const originalCollect = ComputeCascadeEngine.collectUpstreamInverseFields;
+  const originalTrigger = ComputeCascadeEngine.triggerUpstream;
+  const unbindCalls: any[] = [];
+  const scopedRepository = {
+    async search() {
+      return [{ Id: 'owner-1' }];
+    },
+    async delete() {
+      return [{ Id: 'owner-1' }];
+    },
+  };
+  const rootRepository = {
+    onlyDeleted() {
+      return scopedRepository;
+    },
+    withDeleted() {
+      return scopedRepository;
+    },
+  };
+
+  try {
+    ComputeCascadeEngine.collectUpstreamInverseFields = (() => []) as any;
+    ComputeCascadeEngine.triggerUpstream = (async () => undefined) as any;
+    RepositoryFactory.setRepository(DeleteSoftAttachmentOwner as any, rootRepository as any);
+    registerServiceFactory('document.Attachment', () => ({
+      UnbindAllForOwnerDelete: async (req: any) => {
+        unbindCalls.push(req);
+      },
+    }));
+
+    const deleted = await DeleteOperations.Delete(
+      DeleteSoftAttachmentOwner as any,
+      ['Id', '=', 'owner-1'] as any,
+      { onlyDeleted: true } as any
+    );
+    expect(deleted).toBe(1);
+    expect(unbindCalls.length).toBe(0);
+  } finally {
+    unregisterServiceFactory('document.Attachment');
+    ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;
+    ComputeCascadeEngine.triggerUpstream = originalTrigger;
+  }
+});
+
+test('model delete authorizes the full delete target set before unbind', async () => {
+  @Model('DeleteMixedAttachmentOwner', { application: 'core', softDelete: false })
+  class DeleteMixedAttachmentOwner extends BaseModel {
+    @Field({ type: 'binary' })
+    Avatar!: string;
+  }
+
+  const originalCollect = ComputeCascadeEngine.collectUpstreamInverseFields;
+  const originalTrigger = ComputeCascadeEngine.triggerUpstream;
+  const unbindCalls: any[] = [];
+  const authorizedIds: string[][] = [];
+  const repository = {
+    async search() {
+      return [{ Id: 'visible-1' }];
+    },
+    async delete() {
+      return [{ Id: 'visible-1' }, { Id: 'hidden-1' }];
+    },
+    async resolveDeleteTargetIds() {
+      return ['visible-1', 'hidden-1'];
+    },
+    async assertCompanyWriteAccessForIds(targetIds: string[]) {
+      authorizedIds.push(['company', ...targetIds]);
+    },
+    async assertRecordRuleTargetsAllowed(_op: string, targetIds: string[]) {
+      authorizedIds.push(targetIds);
+      if (targetIds.includes('hidden-1')) {
+        throw new Error('delete denied for hidden owner');
+      }
+    },
+  };
+
+  try {
+    ComputeCascadeEngine.collectUpstreamInverseFields = (() => []) as any;
+    ComputeCascadeEngine.triggerUpstream = (async () => undefined) as any;
+    RepositoryFactory.setRepository(DeleteMixedAttachmentOwner as any, repository as any);
+    registerServiceFactory('document.Attachment', () => ({
+      UnbindAllForOwnerDelete: async (req: any) => {
+        unbindCalls.push(req);
+      },
+    }));
+
+    let denied: unknown;
+    try {
+      await DeleteOperations.Delete(DeleteMixedAttachmentOwner as any, ['Status', '=', 'x'] as any);
+    } catch (err) {
+      denied = err;
+    }
+    expect(String((denied as Error)?.message || denied)).toMatch(/hidden owner/);
+    expect(authorizedIds).toEqual([['company', 'visible-1', 'hidden-1'], ['visible-1', 'hidden-1']]);
+    expect(unbindCalls.length).toBe(0);
+
+    (repository as any).assertRecordRuleTargetsAllowed = async (_op: string, targetIds: string[]) => {
+      authorizedIds.push(targetIds);
+    };
+    const deleted = await DeleteOperations.Delete(DeleteMixedAttachmentOwner as any, ['Status', '=', 'x'] as any);
+    expect(deleted).toBe(2);
+    expect(unbindCalls.length).toBe(1);
+    expect(unbindCalls[0]?.OwnerRecordIds).toEqual(['visible-1', 'hidden-1']);
+
+    (repository as any).resolveDeleteTargetIds = async () => null;
+    const skipped = await DeleteOperations.Delete(DeleteMixedAttachmentOwner as any, ['Status', '=', 'x'] as any);
+    expect(skipped).toBe(2);
+    expect(unbindCalls.length).toBe(1);
+  } finally {
+    unregisterServiceFactory('document.Attachment');
     ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;
     ComputeCascadeEngine.triggerUpstream = originalTrigger;
   }

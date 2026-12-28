@@ -16,37 +16,38 @@ SPDX-License-Identifier: Apache-2.0
     <ChoySelectionField prop="Status" :store="store" />
     <ChoyVarcharField prop="OwnerModel" :store="store" />
     <ChoyVarcharField prop="FieldName" :store="store" />
-    <ChoyManyToOneField prop="AttachmentContentId" :store="store" />
+    <ChoyManyToOneIdField prop="IssuerUserId" :store="store" />
+    <ChoyDatetimeField prop="ExpiresAt" mode="datetime" :store="store" />
     <ChoyManyToOneIdField prop="CompanyId" :store="store" />
   </ChoyListView>
 </template>
 
 <script setup lang="ts">
 import type { ModelStore } from '@/web/web/stores/modelStore';
-import type AttachmentBinding from '@/document/service/models/attachment_binding';
+import type UploadSession from '@/document/service/models/upload_session';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import {
+  ChoyDatetimeField,
   ChoyListView,
-  ChoyManyToOneField,
   ChoyManyToOneIdField,
   ChoySearchView,
   ChoySelectionField,
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';
-import { attachmentBindingOpenDetailAction } from './attachment_binding_actions';
+import { uploadSessionOpenDetailAction } from './upload_session_actions';
 
-defineOptions({ name: 'AttachmentBindingListView', inheritAttrs: true });
+defineOptions({ name: 'UploadSessionListView', inheritAttrs: true });
 
-const props = defineProps<{ store?: ModelStore<AttachmentBinding> }>();
-const store = resolvePageStore(props.store, 'AttachmentBindingListView');
-const { listRef, expose } = useListViewExpose<AttachmentBinding>();
+const props = defineProps<{ store?: ModelStore<UploadSession> }>();
+const store = resolvePageStore(props.store, 'UploadSessionListView');
+const { listRef, expose } = useListViewExpose<UploadSession>();
 defineExpose(expose);
 const { canAction } = usePermission();
 
 function canOpenDetail() {
-  return canAction(attachmentBindingOpenDetailAction);
+  return canAction(uploadSessionOpenDetailAction);
 }
 </script>

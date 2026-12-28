@@ -99,7 +99,7 @@ func defaultGrpcEntryPolicy() map[string]*EntryMethodConfig {
 				{Model: "base.Company", Ops: []string{"read"}},
 				// extractUserMetadata resolves User.LanguageId → terminology Code.
 				{Model: "base.Language", Ops: []string{"read"}},
-				{Model: "document.AttachmentBinding", Ops: []string{"read"}},
+				{Model: "document.Attachment", Ops: []string{"read"}},
 			},
 			SkipFieldRule: true,
 		},
@@ -115,7 +115,7 @@ func defaultGrpcEntryPolicy() map[string]*EntryMethodConfig {
 				{Model: "base.Company", Ops: []string{"read"}},
 				// Same LanguageId → Code enrichment as Login.
 				{Model: "base.Language", Ops: []string{"read"}},
-				{Model: "document.AttachmentBinding", Ops: []string{"read"}},
+				{Model: "document.Attachment", Ops: []string{"read"}},
 			},
 			SkipFieldRule: true,
 		},

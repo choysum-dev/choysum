@@ -26,7 +26,7 @@ func uploadHandler(w http.ResponseWriter, r *http.Request, runtimeScope scope.Sc
 	}
 
 	if runtimeScope == nil {
-		writeNotImplemented(w, "document.AttachmentContent/AuthorizeUploadPut")
+		writeNotImplemented(w, "document.Attachment/AuthorizeUploadPut")
 		return
 	}
 
@@ -99,7 +99,7 @@ func authorizeUploadPut(ctx context.Context, uploadID string, requestMeta map[st
 		req["RequestMeta"] = requestMeta
 	}
 
-	resp, err := callDocumentAttachmentContentMethod(ctx, documentAuthorizeUploadPutMethod, map[string]any{"req": req})
+	resp, err := callDocumentAttachmentMethod(ctx, documentAuthorizeUploadPutMethod, map[string]any{"req": req})
 	if err != nil {
 		return authorizeUploadPutResult{}, err
 	}
@@ -140,7 +140,7 @@ func commitUploadPut(ctx context.Context, uploadID string, receipt payloadPutRec
 		"PayloadReceipt": payloadReceipt,
 	}
 
-	resp, err := callDocumentAttachmentContentMethod(ctx, documentCommitUploadPutMethod, map[string]any{"req": req})
+	resp, err := callDocumentAttachmentMethod(ctx, documentCommitUploadPutMethod, map[string]any{"req": req})
 	if err != nil {
 		return err
 	}
@@ -150,7 +150,7 @@ func commitUploadPut(ctx context.Context, uploadID string, receipt payloadPutRec
 		return fmt.Errorf("commit upload response missing result payload")
 	}
 
-	status := normalizeOptionalText(result["AttachmentUploadSessionStatus"])
+	status := normalizeOptionalText(result["UploadSessionStatus"])
 	if status != "uploaded" {
 		return fmt.Errorf("commit upload response status = %q, want uploaded", status)
 	}

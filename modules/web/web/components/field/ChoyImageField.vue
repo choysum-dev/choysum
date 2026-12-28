@@ -181,7 +181,7 @@ import {
 } from './attachmentFieldHelpers';
 import {
   fetchAuthenticatedPreviewAsDataUrl,
-  isInternalDocumentBindingContentUrl,
+  isInternalDocumentAttachmentContentUrl,
 } from './attachmentPreviewAuth';
 import { resolveImagePreviewDialogSize } from './imagePreviewDialogSize';
 import { useReactiveCollaborationCaps } from '@/web/web/platform/collaborationCaps';
@@ -440,7 +440,7 @@ async function onPreviewError(raw: unknown): Promise<void> {
     markPreviewBroken(url);
     return;
   }
-  if (isInternalDocumentBindingContentUrl(url) && !authPreviewFailed.value.has(url)) {
+  if (isInternalDocumentAttachmentContentUrl(url) && !authPreviewFailed.value.has(url)) {
     const dataUrl = await fetchAuthenticatedPreviewAsDataUrl(url);
     if (dataUrl) {
       const next = new Map(authPreviewBySource.value);
@@ -460,7 +460,7 @@ async function openImagePreview(raw: unknown): Promise<void> {
   if (!url) return;
 
   let src = previewSrc(raw);
-  if (!src && isInternalDocumentBindingContentUrl(url) && !authPreviewFailed.value.has(url)) {
+  if (!src && isInternalDocumentAttachmentContentUrl(url) && !authPreviewFailed.value.has(url)) {
     const dataUrl = await fetchAuthenticatedPreviewAsDataUrl(url);
     if (dataUrl) {
       const next = new Map(authPreviewBySource.value);

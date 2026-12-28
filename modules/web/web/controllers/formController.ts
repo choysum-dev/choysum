@@ -157,10 +157,10 @@ type PrepareUploadResp = {
 };
 
 type FinalizeUploadResp = {
-  AttachmentContentId?: string;
+  AttachmentId?: string;
 };
 
-type AttachmentContentServiceLike = {
+type AttachmentServiceLike = {
   PrepareUpload(req: PrepareUploadReq): Promise<PrepareUploadResp>;
   FinalizeUpload(req: { UploadId: string; BusinessRequestId: string }): Promise<FinalizeUploadResp>;
   setContext?: (ctx: Record<string, string>) => void;
@@ -173,7 +173,7 @@ type AttachmentResolutionContext = {
   ownerRecordId?: string;
   fieldName: string;
   /** Required only when resolving Blob/File uploads. */
-  service?: AttachmentContentServiceLike;
+  service?: AttachmentServiceLike;
   store: ModelStore<any>;
 };
 
@@ -386,7 +386,7 @@ function looksLikeUploadEnvelope(value: unknown): boolean {
   return kind === 'set' || kind === 'clear' || kind === 'noop';
 }
 
-/** True when normalize must call document.AttachmentContent (Prepare/Finalize upload). */
+/** True when normalize must call document.Attachment (Prepare/Finalize upload). */
 function attachmentFieldNeedsContentService(value: unknown): boolean {
   if (isBlobLike(value)) return true;
   if (!isRecord(value) || Array.isArray(value)) return false;
@@ -452,14 +452,14 @@ async function sha256Hex(blob: Blob): Promise<string | undefined> {
 
 type CreateModelStore = typeof createModelStore;
 
-function resolveAttachmentContentService(
+function resolveAttachmentService(
   store: ModelStore<any>,
   createStore: CreateModelStore = createModelStore
-): AttachmentContentServiceLike {
-  const service = createStore('document.AttachmentContent') as unknown as AttachmentContentServiceLike;
+): AttachmentServiceLike {
+  const service = createStore('document.Attachment') as unknown as AttachmentServiceLike;
   if (!service || typeof service.PrepareUpload !== 'function' || typeof service.FinalizeUpload !== 'function') {
     throw new Error(
-      "[Attachment] document.AttachmentContent service is unavailable. Ensure module 'document' is installed and web dist artifacts are up to date."
+      "[Attachment] document.Attachment service is unavailable. Ensure module 'document' is installed and web dist artifacts are up to date."
     );
   }
 
@@ -470,7 +470,7 @@ function resolveAttachmentContentService(
   return service;
 }
 
-async function runWithStoreContext<T>(store: ModelStore<any>, service: AttachmentContentServiceLike, fn: () => Promise<T>): Promise<T> {
+async function runWithStoreContext<T>(store: ModelStore<any>, service: AttachmentServiceLike, fn: () => Promise<T>): Promise<T> {
   const context = typeof store.getContext === 'function' ? store.getContext() : {};
   if (context && Object.keys(context).length > 0 && typeof service.withContext === 'function') {
     return await service.withContext(context, fn);
@@ -597,9 +597,9 @@ async function resolveUploadInputToObjectId(
     });
   });
 
-  const attachmentObjectId = normalizeOptionalString(finalized?.AttachmentContentId);
+  const attachmentObjectId = normalizeOptionalString(finalized?.AttachmentId);
   if (!attachmentObjectId) {
-    throw new Error(`[Attachment] ${fieldName}: FinalizeUpload did not return AttachmentContentId.`);
+    throw new Error(`[Attachment] ${fieldName}: FinalizeUpload did not return AttachmentId.`);
   }
 
   return attachmentObjectId;
@@ -672,10 +672,10 @@ async function normalizeAttachmentFieldsInPayload(
     return attachmentFieldNeedsContentService(nextPayload[fieldName]);
   });
 
-  // Defer AttachmentContent dial until a field actually needs Prepare/Finalize.
+  // Defer Attachment dial until a field actually needs Prepare/Finalize.
   // Models with binary/image metadata must still save without document installed.
   const service = needsUpload
-    ? resolveAttachmentContentService(store, pickDep(deps.createModelStore, createModelStore))
+    ? resolveAttachmentService(store, pickDep(deps.createModelStore, createModelStore))
     : undefined;
 
   for (const fieldName of options.fields) {

@@ -500,16 +500,16 @@ func TestPathParsersAndJSONError(t *testing.T) {
 		t.Fatalf("upload id = %q ok=%v", id, ok)
 	}
 
-	if _, ok := parseBindingIDFromContentPath("/other/x"); ok {
+	if _, ok := parseAttachmentIDFromContentPath("/other/x"); ok {
 		t.Fatal("wrong binding prefix")
 	}
-	if _, ok := parseBindingIDFromContentPath(documentBindingContentPrefix + "b1"); ok {
+	if _, ok := parseAttachmentIDFromContentPath(documentAttachmentPrefix + "b1"); ok {
 		t.Fatal("missing content suffix")
 	}
-	if _, ok := parseBindingIDFromContentPath(documentBindingContentPrefix + "/content"); ok {
+	if _, ok := parseAttachmentIDFromContentPath(documentAttachmentPrefix + "/content"); ok {
 		t.Fatal("empty binding id")
 	}
-	if id, ok := parseBindingIDFromContentPath(documentBindingContentPrefix + "b1/content"); !ok || id != "b1" {
+	if id, ok := parseAttachmentIDFromContentPath(documentAttachmentPrefix + "b1/content"); !ok || id != "b1" {
 		t.Fatalf("binding id = %q ok=%v", id, ok)
 	}
 
@@ -572,7 +572,7 @@ func TestCallDocumentRPCMethodValidation(t *testing.T) {
 	if _, err := callDocumentRPCMethod(context.Background(), " ", "AuthorizeUploadPut", nil); err == nil {
 		t.Fatal("expected empty service error")
 	}
-	if _, err := callDocumentRPCMethod(context.Background(), documentAttachmentContentServiceName, "  ", nil); err == nil {
+	if _, err := callDocumentRPCMethod(context.Background(), documentAttachmentServiceName, "  ", nil); err == nil {
 		t.Fatal("expected empty method error")
 	}
 }
@@ -621,19 +621,19 @@ func TestUploadAndDownloadHandlerEdgePaths(t *testing.T) {
 	}
 
 	rr = httptest.NewRecorder()
-	bindingContentHandler(rr, httptest.NewRequest(http.MethodGet, "/_document/bindings/", nil), nil)
+	attachmentContentHandler(rr, httptest.NewRequest(http.MethodGet, "/_document/attachments/", nil), nil)
 	if rr.Code != http.StatusNotFound {
 		t.Fatalf("bad binding path = %d", rr.Code)
 	}
 
 	rr = httptest.NewRecorder()
-	bindingContentHandler(rr, httptest.NewRequest(http.MethodPost, documentBindingContentPrefix+"b1/content", nil), nil)
+	attachmentContentHandler(rr, httptest.NewRequest(http.MethodPost, documentAttachmentPrefix+"b1/content", nil), nil)
 	if rr.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("download method = %d", rr.Code)
 	}
 
 	rr = httptest.NewRecorder()
-	bindingContentHandler(rr, httptest.NewRequest(http.MethodGet, documentBindingContentPrefix+"b1/content", nil), nil)
+	attachmentContentHandler(rr, httptest.NewRequest(http.MethodGet, documentAttachmentPrefix+"b1/content", nil), nil)
 	if rr.Code != http.StatusNotImplemented {
 		t.Fatalf("nil scope download = %d", rr.Code)
 	}
@@ -641,7 +641,7 @@ func TestUploadAndDownloadHandlerEdgePaths(t *testing.T) {
 	runtimeScope := newGatewayTestScope(t)
 	runtimeScope.session = nil
 	rr = httptest.NewRecorder()
-	bindingContentHandler(rr, httptest.NewRequest(http.MethodGet, documentBindingContentPrefix+"b1/content", nil), runtimeScope)
+	attachmentContentHandler(rr, httptest.NewRequest(http.MethodGet, documentAttachmentPrefix+"b1/content", nil), runtimeScope)
 	if rr.Code != http.StatusNotImplemented {
 		t.Fatalf("no session download = %d", rr.Code)
 	}
@@ -829,13 +829,13 @@ func TestBindingContentHandlerNilOpenBody(t *testing.T) {
 	}
 	t.Cleanup(func() { payloadOpenFunc = prev })
 
-	req := httptest.NewRequest(http.MethodGet, documentBindingContentPrefix+"b1/content", nil)
+	req := httptest.NewRequest(http.MethodGet, documentAttachmentPrefix+"b1/content", nil)
 	ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{userID: "u1"})
 	ctx = grpcclient.ContextWithServiceDialer(ctx, dialer)
 	req = req.WithContext(ctx)
 
 	rr := httptest.NewRecorder()
-	bindingContentHandler(rr, req, runtimeScope)
+	attachmentContentHandler(rr, req, runtimeScope)
 	if rr.Code != http.StatusInternalServerError {
 		t.Fatalf("status = %d body=%s", rr.Code, rr.Body.String())
 	}
@@ -858,8 +858,8 @@ func TestCallDocumentRPCMethodResponseMapError(t *testing.T) {
 	dialer := newGatewayDocumentDialer(t, docFixture)
 	ctx := grpcclient.ContextWithServiceDialer(context.Background(), dialer)
 
-	_, err := callDocumentAttachmentBindingMethod(ctx, documentResolveDownloadContentMethod, map[string]any{
-		"req": map[string]any{"AttachmentBindingId": "b1"},
+	_, err := callDocumentAttachmentMethod(ctx, documentResolveDownloadContentMethod, map[string]any{
+		"req": map[string]any{"AttachmentId": "b1"},
 	})
 	if err == nil || !strings.Contains(err.Error(), "convert document rpc response") {
 		t.Fatalf("error = %v", err)
@@ -884,13 +884,13 @@ func TestBindingContentHandlerChinesePercentEncodedPath(t *testing.T) {
 	t.Cleanup(func() { payloadOpenFunc = prev })
 
 	bindingID := "绑定-%E7%99%BE"
-	req := httptest.NewRequest(http.MethodGet, documentBindingContentPrefix+bindingID+"/content", nil)
+	req := httptest.NewRequest(http.MethodGet, documentAttachmentPrefix+bindingID+"/content", nil)
 	ctx := auth.ContextWithIdentity(req.Context(), gatewayFakeIdentity{userID: "u1"})
 	ctx = grpcclient.ContextWithServiceDialer(ctx, dialer)
 	req = req.WithContext(ctx)
 
 	rr := httptest.NewRecorder()
-	bindingContentHandler(rr, req, runtimeScope)
+	attachmentContentHandler(rr, req, runtimeScope)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("status = %d body=%s", rr.Code, rr.Body.String())
 	}

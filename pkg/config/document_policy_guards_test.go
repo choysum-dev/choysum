@@ -21,15 +21,15 @@ func TestDocumentAttachmentRejectsTypedEntryPolicySkips(t *testing.T) {
 	}{
 		{
 			name:       "skip authentication",
-			method:     "document.AttachmentContent/PrepareUpload",
+			method:     "document.Attachment/PrepareUpload",
 			policy:     EntryMethodConfig{SkipAuthentication: true},
-			wantErrSub: `auth.grpcEntryPolicy["document.AttachmentContent/PrepareUpload"].skipAuthentication must be false`,
+			wantErrSub: `auth.grpcEntryPolicy["document.Attachment/PrepareUpload"].skipAuthentication must be false`,
 		},
 		{
 			name:       "skip method access",
-			method:     "document.AttachmentBinding/Bind",
+			method:     "document.Attachment/Bind",
 			policy:     EntryMethodConfig{SkipMethodAccess: true},
-			wantErrSub: `auth.grpcEntryPolicy["document.AttachmentBinding/Bind"].skipMethodAccess must be false`,
+			wantErrSub: `auth.grpcEntryPolicy["document.Attachment/Bind"].skipMethodAccess must be false`,
 		},
 	}
 

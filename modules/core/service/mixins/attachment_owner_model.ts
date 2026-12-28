@@ -13,22 +13,22 @@ import type {
   AttachmentOwnerUnbindResp,
 } from './attachment_owner_contracts';
 
-/** Typing stub: core must not import document.AttachmentBinding. */
-type DocumentAttachmentBindingStub = ModelConstructor & {
+/** Typing stub: core must not import document.Attachment. */
+type DocumentAttachmentStub = ModelConstructor & {
   Bind(req: AttachmentOwnerBindReq): Promise<AttachmentOwnerBindResp>;
   Unbind(req: AttachmentOwnerUnbindReq): Promise<AttachmentOwnerUnbindResp>;
 };
 
-const DOCUMENT_ATTACHMENT_BINDING = 'document.AttachmentBinding';
+const DOCUMENT_ATTACHMENT_BINDING = 'document.Attachment';
 
-/** Stable code when `document.AttachmentBinding` is not registered (module not installed). */
+/** Stable code when `document.Attachment` is not registered (module not installed). */
 export const ATTACHMENT_OWNER_SERVICE_FACTORY_NOT_FOUND = 'SERVICE_FACTORY_NOT_FOUND';
 
-function dialAttachmentBinding() {
+function dialAttachment() {
   // Remap only when the factory is absent after dial fails. A registered factory
   // that fails to construct must surface its own error (not "module not installed").
   try {
-    return dial<DocumentAttachmentBindingStub>(DOCUMENT_ATTACHMENT_BINDING);
+    return dial<DocumentAttachmentStub>(DOCUMENT_ATTACHMENT_BINDING);
   } catch (err) {
     if (!getServiceFactory(DOCUMENT_ATTACHMENT_BINDING)) {
       throw new ChoysumError({
@@ -46,9 +46,9 @@ function dialAttachmentBinding() {
  *
  * Lives in core so business apps may `extends` it under the hard rule that
  * cross-Application value imports are forbidden except from core. Runtime calls
- * dial `document.AttachmentBinding` — not BaseModel, not a document model import.
+ * dial `document.Attachment` — not BaseModel, not a document model import.
  *
- * Soft dependency on document: if `document.AttachmentBinding` is not
+ * Soft dependency on document: if `document.Attachment` is not
  * registered, bind/unbind throw {@link ChoysumError} with code
  * {@link ATTACHMENT_OWNER_SERVICE_FACTORY_NOT_FOUND} (FailedPrecondition).
  * Callers / UI must treat bind/unbind as unavailable until document is installed.
@@ -62,11 +62,11 @@ function dialAttachmentBinding() {
 export default abstract class AttachmentOwnerMixin extends BaseModel {
   /** Bind finalized attachment content to an owner record field. */
   public static async AttachmentBind(req: AttachmentOwnerBindReq): Promise<AttachmentOwnerBindResp> {
-    return dialAttachmentBinding().Bind(req);
+    return dialAttachment().Bind(req);
   }
 
   /** Unbind an attachment from an owner record field. */
   public static async AttachmentUnbind(req: AttachmentOwnerUnbindReq): Promise<AttachmentOwnerUnbindResp> {
-    return dialAttachmentBinding().Unbind(req);
+    return dialAttachment().Unbind(req);
   }
 }

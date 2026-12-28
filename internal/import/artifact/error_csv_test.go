@@ -42,8 +42,8 @@ func TestWriteErrorArtifact_RoundTrip(t *testing.T) {
 	err := runtimeScope.Session().DB.WithContext(context.Background()).
 		Table("document_stored_content").
 		Select("document_stored_content.blob_data").
-		Joins("JOIN document_attachment_content ON document_attachment_content.stored_content_id = document_stored_content.id").
-		Where("document_attachment_content.id = ?", report.ArtifactRef).
+		Joins("JOIN document_attachment ON document_attachment.stored_content_id = document_stored_content.id").
+		Where("document_attachment.id = ?", report.ArtifactRef).
 		Take(&row).Error
 	if err != nil {
 		t.Fatalf("load stored artifact bytes: %v", err)
@@ -105,13 +105,14 @@ func newArtifactTestScope(t *testing.T) scope.Scope {
 	)`).Error; err != nil {
 		t.Fatalf("create stored content table: %v", err)
 	}
-	if err := db.Exec(`CREATE TABLE document_attachment_content (
+	if err := db.Exec(`CREATE TABLE document_attachment (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
 		company_id TEXT NOT NULL,
 		mime_type TEXT,
 		size_bytes INTEGER,
 		checksum_sha256 TEXT,
+		download_disposition TEXT,
 		created_at DATETIME,
 		updated_at DATETIME
 	)`).Error; err != nil {

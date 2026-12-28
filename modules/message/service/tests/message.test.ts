@@ -252,12 +252,12 @@ test('message.Message: Post binds attachment via document Binding dial seam', as
       Model: 'partner.Partner',
       ResId: uid('res'),
       Body: 'with file',
-      AttachmentContentId: 'att_obj_fixture_____',
+      AttachmentId: 'att_obj_fixture_____',
       AttachmentMutationId: 'mut_fixture________',
     });
 
     expect(binds.length).toBe(1);
-    expect(binds[0].AttachmentContentId).toBe('att_obj_fixture_____');
+    expect(binds[0].AttachmentId).toBe('att_obj_fixture_____');
     expect(binds[0].OwnerModel).toBe('message.Message');
     expect(binds[0].OwnerRecordId).toBe(String((row as any).Id));
     expect(binds[0].FieldName).toBe(MESSAGE_ATTACHMENT_FIELD);
@@ -270,7 +270,7 @@ test('message.Message: Post binds attachment via document Binding dial seam', as
         Model: 'partner.Partner',
         ResId: uid('res'),
         Body: 'blank mutation',
-        AttachmentContentId: 'att_obj_blankmut______',
+        AttachmentId: 'att_obj_blankmut______',
         AttachmentMutationId: '   ',
       },
       ['Id', 'Body']
@@ -285,7 +285,7 @@ test('message.Message: Post binds attachment via document Binding dial seam', as
         Model: 'partner.Partner',
         ResId: uid('res'),
         Body: 'slim fields',
-        AttachmentContentId: 'att_obj_slim________',
+        AttachmentId: 'att_obj_slim________',
       },
       ['Body', 'Type']
     );
@@ -308,7 +308,7 @@ test('message.Message: Post fails closed when attachment Bind is unavailable or 
         Model: 'partner.Partner',
         ResId: resMissing,
         Body: 'x',
-        AttachmentContentId: 'att_missing_________',
+        AttachmentId: 'att_missing_________',
       });
     } catch (e) {
       missingErr = e;
@@ -328,7 +328,7 @@ test('message.Message: Post fails closed when attachment Bind is unavailable or 
         Model: 'partner.Partner',
         ResId: resBoom,
         Body: 'x',
-        AttachmentContentId: 'att_boom____________',
+        AttachmentId: 'att_boom____________',
       });
     } catch (e) {
       boomErr = e;
@@ -338,7 +338,7 @@ test('message.Message: Post fails closed when attachment Bind is unavailable or 
     // Bind failure compensates by deleting the created Message.
     expect((await Message.SearchByRecord('partner.Partner', resBoom, ['Id'])).length).toBe(0);
 
-    // Live dial path (no overrides): document.AttachmentBinding.Bind exists but fails
+    // Live dial path (no overrides): document.Attachment.Bind exists but fails
     // without company context — Post must still fail closed as ATTACHMENT_BIND_FAILED.
     const resLive = uid('res');
     __setMessageAttachmentBindForTest(undefined);
@@ -349,7 +349,7 @@ test('message.Message: Post fails closed when attachment Bind is unavailable or 
         Model: 'partner.Partner',
         ResId: resLive,
         Body: 'x',
-        AttachmentContentId: 'att_live_____________',
+        AttachmentId: 'att_live_____________',
       });
     } catch (e) {
       liveErr = e;
@@ -427,7 +427,7 @@ test('message.Message: Post via dialOverride Bind stamps session CompanyId and s
         Model: 'partner.Partner',
         ResId: uid('res'),
         Body: 'company+star',
-        AttachmentContentId: 'att_star_____________',
+        AttachmentId: 'att_star_____________',
       },
       ['*']
     );
@@ -481,7 +481,7 @@ test('message.Message: Post fails closed when dial Bind is missing or dial throw
         Model: 'partner.Partner',
         ResId: uid('res'),
         Body: 'x',
-        AttachmentContentId: 'att_nobind___________',
+        AttachmentId: 'att_nobind___________',
       });
     } catch (e) {
       noBindErr = e;
@@ -497,7 +497,7 @@ test('message.Message: Post fails closed when dial Bind is missing or dial throw
         Model: 'partner.Partner',
         ResId: uid('res'),
         Body: 'x',
-        AttachmentContentId: 'att_dialthrow________',
+        AttachmentId: 'att_dialthrow________',
       });
     } catch (e) {
       dialThrowErr = e;
@@ -521,7 +521,7 @@ test('message.Message: Post surfaces ATTACHMENT_BIND_FAILED when Bind throw is n
         Model: 'partner.Partner',
         ResId: uid('res'),
         Body: 'x',
-        AttachmentContentId: 'att_nonerr____________',
+        AttachmentId: 'att_nonerr____________',
       });
     } catch (e) {
       nonErrorBindErr = e;
@@ -549,7 +549,7 @@ test('message.Message: Post refuses Bind when Create returns without Id', async 
         Model: 'partner.Partner',
         ResId: uid('res'),
         Body: 'x',
-        AttachmentContentId: 'att_noid______________',
+        AttachmentId: 'att_noid______________',
       });
     } catch (e) {
       missingIdErr = e;
@@ -573,7 +573,7 @@ test('message.Message: Post generates mutationId when xid seam is unavailable or
       Model: 'partner.Partner',
       ResId: uid('res'),
       Body: 'no-xid',
-      AttachmentContentId: 'att_noxid_____________',
+      AttachmentId: 'att_noxid_____________',
     });
     expect(String(noXidBinds[0].MutationId || '').length).toBeGreaterThan(0);
     expect(String(noXidBinds[0].MutationId).length).toBeLessThanOrEqual(20);
@@ -588,7 +588,7 @@ test('message.Message: Post generates mutationId when xid seam is unavailable or
       Model: 'partner.Partner',
       ResId: uid('res'),
       Body: 'blank-xid',
-      AttachmentContentId: 'att_blankxid__________',
+      AttachmentId: 'att_blankxid__________',
     });
     expect(String(blankXidBinds[0].MutationId || '').length).toBeGreaterThan(0);
     expect(String(blankXidBinds[0].MutationId).length).toBeLessThanOrEqual(20);
@@ -699,7 +699,7 @@ test('message.Message: Post does not publish tip when attachment bind fails', as
         Model: 'partner.Partner',
         ResId: uid('res'),
         Body: 'with attach',
-        AttachmentContentId: 'att_fail________________',
+        AttachmentId: 'att_fail________________',
       });
     } catch (e) {
       err = e;

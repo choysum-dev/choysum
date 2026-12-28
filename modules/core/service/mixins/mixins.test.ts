@@ -32,55 +32,55 @@ function withServiceFactory<T>(modelName: string, factory: () => unknown, fn: ()
   }
 }
 
-test('AttachmentOwnerMixin: harness exposes bind/unbind and dials document.AttachmentBinding', async () => {
+test('AttachmentOwnerMixin: harness exposes bind/unbind and dials document.Attachment', async () => {
   expect(typeof AttachmentOwnerHarness.AttachmentBind).toBe('function');
   expect(typeof AttachmentOwnerHarness.AttachmentUnbind).toBe('function');
 
   let bindReq: unknown;
   let unbindReq: unknown;
   await withServiceFactory(
-    'document.AttachmentBinding',
+    'document.Attachment',
     () => ({
       Bind: async (req: any) => {
         bindReq = req;
-        return { AttachmentBindingId: 'b1', Status: 'active' };
+        return { AttachmentId: 'b1' };
       },
       Unbind: async (req: any) => {
         unbindReq = req;
-        return { AttachmentBindingId: req.AttachmentBindingId, Status: 'unbound' };
+        return { AttachmentId: req.AttachmentId };
       },
     }),
     async () => {
       const bound = await AttachmentOwnerHarness.AttachmentBind({
-        AttachmentContentId: 'c1',
+        AttachmentId: 'c1',
         OwnerModel: 'partner.Partner',
         OwnerRecordId: 'p1',
         FieldName: 'Logo',
         MutationId: 'mut1',
       });
-      expect(bound).toEqual({ AttachmentBindingId: 'b1', Status: 'active' });
-      expect(bindReq).toMatchObject({ AttachmentContentId: 'c1', FieldName: 'Logo' });
+      expect(bound).toEqual({ AttachmentId: 'b1' });
+      expect(bindReq).toMatchObject({ AttachmentId: 'c1', FieldName: 'Logo' });
 
       const unbound = await AttachmentOwnerHarness.AttachmentUnbind({
-        AttachmentBindingId: 'b1',
+        AttachmentId: 'b1',
         MutationId: 'mut2',
         Reason: 'other',
       });
-      expect(unbound.Status).toBe('unbound');
-      expect(unbindReq).toMatchObject({ AttachmentBindingId: 'b1', Reason: 'other' });
+      expect(unbound.AttachmentId).toBe('b1');
+      expect(unbindReq).toMatchObject({ AttachmentId: 'b1', Reason: 'other' });
     }
   );
 });
 
 test('AttachmentOwnerMixin: missing document factory yields SERVICE_FACTORY_NOT_FOUND', async () => {
-  const saved = getServiceFactory('document.AttachmentBinding');
-  unregisterServiceFactory('document.AttachmentBinding');
-  expect(getServiceFactory('document.AttachmentBinding')).toBeUndefined();
+  const saved = getServiceFactory('document.Attachment');
+  unregisterServiceFactory('document.Attachment');
+  expect(getServiceFactory('document.Attachment')).toBeUndefined();
 
   let caught: unknown;
   try {
     await AttachmentOwnerHarness.AttachmentBind({
-      AttachmentContentId: 'c1',
+      AttachmentId: 'c1',
       OwnerModel: 'partner.Partner',
       OwnerRecordId: 'p1',
       FieldName: 'Logo',
@@ -89,20 +89,20 @@ test('AttachmentOwnerMixin: missing document factory yields SERVICE_FACTORY_NOT_
   } catch (err) {
     caught = err;
   } finally {
-    if (saved) registerServiceFactory('document.AttachmentBinding', saved);
-    else unregisterServiceFactory('document.AttachmentBinding');
+    if (saved) registerServiceFactory('document.Attachment', saved);
+    else unregisterServiceFactory('document.Attachment');
   }
   expect(caught).toBeDefined();
   expect(caught instanceof ChoysumError).toBe(true);
   expect(String((caught as ChoysumError).code || '')).toBe('SERVICE_FACTORY_NOT_FOUND');
   expect((caught as ChoysumError).grpcCode).toBe(GrpcCode.FailedPrecondition);
   expect(String((caught as ChoysumError).domain || '')).toBe('core');
-  expect(String((caught as ChoysumError).message || '')).toContain('document.AttachmentBinding');
+  expect(String((caught as ChoysumError).message || '')).toContain('document.Attachment');
 });
 
 test('AttachmentOwnerMixin: registered factory construction errors are not remapped', async () => {
   await withServiceFactory(
-    'document.AttachmentBinding',
+    'document.Attachment',
     () => {
       throw new Error('factory boom');
     },
@@ -110,7 +110,7 @@ test('AttachmentOwnerMixin: registered factory construction errors are not remap
       let caught: unknown;
       try {
         await AttachmentOwnerHarness.AttachmentBind({
-          AttachmentContentId: 'c1',
+          AttachmentId: 'c1',
           OwnerModel: 'partner.Partner',
           OwnerRecordId: 'p1',
           FieldName: 'Logo',

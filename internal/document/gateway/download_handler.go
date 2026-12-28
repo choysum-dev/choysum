@@ -17,10 +17,10 @@ import (
 func resolveDownloadContent(ctx context.Context, bindingID string) (resolveDownloadContentResult, error) {
 	// Principal comes from the authenticated session (outgoing auth context), not the wire body.
 	req := map[string]any{
-		"AttachmentBindingId": strings.TrimSpace(bindingID),
+		"AttachmentId": strings.TrimSpace(bindingID),
 	}
 
-	resp, err := callDocumentAttachmentBindingMethod(ctx, documentResolveDownloadContentMethod, map[string]any{"req": req})
+	resp, err := callDocumentAttachmentMethod(ctx, documentResolveDownloadContentMethod, map[string]any{"req": req})
 	if err != nil {
 		return resolveDownloadContentResult{}, err
 	}
@@ -66,8 +66,8 @@ func resolveDownloadContent(ctx context.Context, bindingID string) (resolveDownl
 	}, nil
 }
 
-func bindingContentHandler(w http.ResponseWriter, r *http.Request, runtimeScope scope.Scope) {
-	if _, ok := parseBindingIDFromContentPath(r.URL.Path); !ok {
+func attachmentContentHandler(w http.ResponseWriter, r *http.Request, runtimeScope scope.Scope) {
+	if _, ok := parseAttachmentIDFromContentPath(r.URL.Path); !ok {
 		http.NotFound(w, r)
 		return
 	}
@@ -79,11 +79,11 @@ func bindingContentHandler(w http.ResponseWriter, r *http.Request, runtimeScope 
 	}
 
 	if runtimeScope == nil || !documentSessionAvailable(runtimeScope, r.Context()) {
-		writeNotImplemented(w, "document.AttachmentBinding/DownloadContent")
+		writeNotImplemented(w, "document.Attachment/ResolveDownloadContent")
 		return
 	}
 
-	bindingID, _ := parseBindingIDFromContentPath(r.URL.Path)
+	bindingID, _ := parseAttachmentIDFromContentPath(r.URL.Path)
 	identity := auth.IdentityFromContext(r.Context())
 	if identity == nil || !identity.IsValid() {
 		writeJSONError(w, http.StatusUnauthorized, "document.UNAUTHENTICATED", "authentication is required")

@@ -14,7 +14,7 @@ import { DocumentErrCode, throwDocumentError } from '../error';
 import type { PrincipalContext, PrepareUploadReq, AuthorizeUploadPutReq, CommitUploadPutReq } from '../contracts';
 import { requireText, requireUserId, requireCompanyId, rejectLegacyPrincipalField } from './_document_bridge';
 import { DEFAULT_GLOBAL_MAX_UPLOAD_BYTES } from '@/core/service/orm/upload_limits';
-import type AttachmentUploadSession from './attachment_upload_session';
+import type UploadSession from './upload_session';
 
 const { _t } = createTranslate('document');
 
@@ -186,7 +186,7 @@ export function assertCommitUploadPutReq(req: CommitUploadPutReq | undefined | n
 // Assert helpers
 // ---------------------------------------------------------------------------
 
-export function assertUploadSessionPrincipal(session: AttachmentUploadSession, principal: PrincipalContext, stage: string): void {
+export function assertUploadSessionPrincipal(session: UploadSession, principal: PrincipalContext, stage: string): void {
   const sessionCompanyId = requireText(session.CompanyId, 'companyId');
   const sessionUserId = requireText(session.IssuerUserId, 'issuerUserId');
   const sessionId = requireText(session.Id, 'uploadId');
@@ -217,7 +217,7 @@ export function assertUploadSessionPrincipal(session: AttachmentUploadSession, p
 }
 
 export function assertFinalizeIdentity(
-  session: AttachmentUploadSession,
+  session: UploadSession,
   runtimeUserId: unknown,
   runtimeCompanyId: unknown,
   runtimeCompanyIds: string[]
@@ -232,7 +232,7 @@ export function assertFinalizeIdentity(
 }
 
 export function assertPrepareReplayConsistency(
-  existing: AttachmentUploadSession,
+  existing: UploadSession,
   req: NormalizedPrepareUploadReq,
   companyId: string,
   issuerUserId: string

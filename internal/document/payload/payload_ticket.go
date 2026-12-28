@@ -18,9 +18,8 @@ type payloadWriteTicket struct {
 }
 
 type payloadReadTicket struct {
-	AttachmentBindingID string `json:"attachmentBindingId"`
-	AttachmentContentID string `json:"attachmentContentId"`
-	StoredContentID     string `json:"storedContentId"`
+	AttachmentID    string `json:"attachmentId"`
+	StoredContentID string `json:"storedContentId"`
 }
 
 func parsePayloadWriteTicket(raw string) (payloadWriteTicket, error) {
@@ -59,8 +58,7 @@ func parsePayloadReadTicket(raw string) (payloadReadTicket, error) {
 		return payloadReadTicket{}, InvalidArgumentWrap("parse payload read ticket", err)
 	}
 
-	ticket.AttachmentBindingID = strings.TrimSpace(ticket.AttachmentBindingID)
-	ticket.AttachmentContentID = strings.TrimSpace(ticket.AttachmentContentID)
+	ticket.AttachmentID = strings.TrimSpace(ticket.AttachmentID)
 	ticket.StoredContentID = strings.TrimSpace(ticket.StoredContentID)
 
 	if ticket.StoredContentID == "" {
