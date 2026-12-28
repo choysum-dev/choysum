@@ -1897,6 +1897,268 @@ func TestClearFingerprint(t *testing.T) {
 	hs.clearFingerprint(filepath.Join(root, "nonexistent.ts"))
 }
 
+func TestClearFingerprintsUnder(t *testing.T) {
+	root := t.TempDir()
+	inside := filepath.Join(root, "mod", "a.ts")
+	sibling := filepath.Join(root, "mod", "b.ts")
+	outside := filepath.Join(root, "other", "c.ts")
+	for _, path := range []string{inside, sibling, outside} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatalf("MkdirAll(%s) error = %v", path, err)
+		}
+		if err := os.WriteFile(path, []byte("export {}\n"), 0o644); err != nil {
+			t.Fatalf("WriteFile(%s) error = %v", path, err)
+		}
+	}
+
+	hs := &hotreloadState{}
+	for _, path := range []string{inside, sibling, outside} {
+		hash, ok := fileFingerprint(path)
+		if !ok {
+			t.Fatalf("fileFingerprint(%s) failed", path)
+		}
+		hs.setFingerprintIfAbsentResolved(canonicalWatchPath(path), hash)
+	}
+
+	hs.clearFingerprintsUnder(filepath.Join(root, "mod"))
+	if hs.hasFingerprintResolved(canonicalWatchPath(inside)) {
+		t.Fatal("expected module file fingerprint to be cleared")
+	}
+	if hs.hasFingerprintResolved(canonicalWatchPath(sibling)) {
+		t.Fatal("expected sibling fingerprint to be cleared")
+	}
+	if !hs.hasFingerprintResolved(canonicalWatchPath(outside)) {
+		t.Fatal("expected fingerprint outside the module root to remain")
+	}
+
+	hs.clearFingerprintsUnder("")
+	(*hotreloadState)(nil).clearFingerprintsUnder(root)
+
+	emptyMap := &hotreloadState{}
+	emptyMap.clearFingerprintsUnder(filepath.Join(root, "mod"))
+
+	spacedRoot := filepath.Join(root, "mod ")
+	spacedFile := filepath.Join(spacedRoot, "d.ts")
+	if err := os.MkdirAll(spacedRoot, 0o755); err != nil {
+		t.Fatalf("MkdirAll(spaced root) error = %v", err)
+	}
+	if err := os.WriteFile(spacedFile, []byte("export {}\n"), 0o644); err != nil {
+		t.Fatalf("WriteFile(spaced) error = %v", err)
+	}
+	spacedHash, ok := fileFingerprint(spacedFile)
+	if !ok {
+		t.Fatal("fileFingerprint(spaced) failed")
+	}
+	hs.setFingerprintIfAbsentResolved(canonicalWatchPath(spacedFile), spacedHash)
+	hs.clearFingerprintsUnder(spacedRoot)
+	if hs.hasFingerprintResolved(canonicalWatchPath(spacedFile)) {
+		t.Fatal("expected fingerprint under a whitespace-ending root to be cleared")
+	}
+}
+
+func TestClearWatchModuleFingerprintsUnmatchedFile(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "orphan.ts")
+	if err := os.WriteFile(path, []byte("export {}\n"), 0o644); err != nil {
+		t.Fatalf("WriteFile error = %v", err)
+	}
+	resolved, err := resolveWatchPath(path)
+	if err != nil {
+		t.Fatalf("resolveWatchPath error = %v", err)
+	}
+	hash, ok := fileFingerprint(path)
+	if !ok {
+		t.Fatal("fileFingerprint failed")
+	}
+
+	srv := &GRPCWebServer{}
+	srv.hotreload.setFingerprintIfAbsentResolved(resolved, hash)
+	srv.clearWatchModuleFingerprints(resolved)
+	if srv.hotreload.hasFingerprintResolved(resolved) {
+		t.Fatal("unmatched watch file fingerprint should be cleared")
+	}
+}
+
+func TestClearWatchModuleFingerprintsWaitsForPriming(t *testing.T) {
+	runtimeScope := newRichServerTestScope(t)
+	root := t.TempDir()
+	changedFile := filepath.Join(root, "handler.ts")
+	siblingFile := filepath.Join(root, "sibling.ts")
+	if err := os.WriteFile(changedFile, []byte("export const v = 1;\n"), 0o644); err != nil {
+		t.Fatalf("WriteFile(changed) error = %v", err)
+	}
+	if err := os.WriteFile(siblingFile, []byte("export const v = 1;\n"), 0o644); err != nil {
+		t.Fatalf("WriteFile(sibling) error = %v", err)
+	}
+
+	tracked := &fakeWatchedService{
+		name:      "demo",
+		watchDirs: []string{root},
+	}
+	srv := &GRPCWebServer{
+		runtimeScope: runtimeScope,
+		hotreload:    hotreloadState{watcher: mustNewWatcher(t), queue: make(chan string, 1)},
+	}
+	srv.hotreload.storeWatchTargets(srv.buildRegisteredWatchTargets(tracked.watchPlans(), tracked.watchCallback))
+
+	resolvedSibling, err := resolveWatchPath(siblingFile)
+	if err != nil {
+		t.Fatalf("resolveWatchPath(sibling) error = %v", err)
+	}
+	hash, ok := fileFingerprint(siblingFile)
+	if !ok {
+		t.Fatal("fileFingerprint(sibling) failed")
+	}
+
+	started := make(chan struct{})
+	releasePrime := make(chan struct{})
+	srv.hotreload.primeWg.Add(1)
+	go func() {
+		defer srv.hotreload.primeWg.Done()
+		close(started)
+		<-releasePrime
+		srv.hotreload.setFingerprintIfAbsentResolved(resolvedSibling, hash)
+	}()
+	<-started
+
+	resolvedChanged, err := resolveWatchPath(changedFile)
+	if err != nil {
+		t.Fatalf("resolveWatchPath(changed) error = %v", err)
+	}
+
+	cleared := make(chan struct{})
+	go func() {
+		srv.clearWatchModuleFingerprints(resolvedChanged)
+		close(cleared)
+	}()
+
+	select {
+	case <-cleared:
+		t.Fatal("clearWatchModuleFingerprints returned before priming finished")
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	close(releasePrime)
+	select {
+	case <-cleared:
+	case <-time.After(2 * time.Second):
+		t.Fatal("clearWatchModuleFingerprints did not return after priming finished")
+	}
+	srv.hotreload.primeWg.Wait()
+	if srv.hotreload.hasFingerprintResolved(resolvedSibling) {
+		t.Fatal("priming must not restore a sibling fingerprint after module eviction")
+	}
+}
+
+func TestClearWatchModuleFingerprintsLeavesOtherModules(t *testing.T) {
+	runtimeScope := newRichServerTestScope(t)
+	root := t.TempDir()
+	modA := filepath.Join(root, "moda")
+	modB := filepath.Join(root, "modb")
+	fileA := filepath.Join(modA, "a.ts")
+	fileB := filepath.Join(modB, "b.ts")
+	for _, path := range []string{fileA, fileB} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatalf("MkdirAll(%s) error = %v", path, err)
+		}
+		if err := os.WriteFile(path, []byte("export {}\n"), 0o644); err != nil {
+			t.Fatalf("WriteFile(%s) error = %v", path, err)
+		}
+	}
+
+	tracked := &fakeWatchedService{
+		name:      "demo",
+		watchDirs: []string{modA, modB},
+	}
+	srv := &GRPCWebServer{
+		runtimeScope: runtimeScope,
+		hotreload:    hotreloadState{watcher: mustNewWatcher(t), queue: make(chan string, 1)},
+	}
+	srv.hotreload.storeWatchTargets(srv.buildRegisteredWatchTargets(tracked.watchPlans(), tracked.watchCallback))
+
+	for _, path := range []string{fileA, fileB} {
+		hash, ok := fileFingerprint(path)
+		if !ok {
+			t.Fatalf("fileFingerprint(%s) failed", path)
+		}
+		srv.hotreload.setFingerprintIfAbsentResolved(canonicalWatchPath(path), hash)
+	}
+
+	resolvedA, err := resolveWatchPath(fileA)
+	if err != nil {
+		t.Fatalf("resolveWatchPath(a) error = %v", err)
+	}
+	srv.clearWatchModuleFingerprints(resolvedA)
+	if srv.hotreload.hasFingerprintResolved(canonicalWatchPath(fileA)) {
+		t.Fatal("expected owning module fingerprint to be cleared")
+	}
+	if !srv.hotreload.hasFingerprintResolved(canonicalWatchPath(fileB)) {
+		t.Fatal("expected other module fingerprint to remain")
+	}
+}
+
+func TestHandleWatchedFileChangeFailureClearsModuleFingerprints(t *testing.T) {
+	runtimeScope := newRichServerTestScope(t)
+	root := t.TempDir()
+	changedFile := filepath.Join(root, "handler.ts")
+	siblingFile := filepath.Join(root, "sibling.ts")
+	original := []byte("export const v = 1;\n")
+	if err := os.WriteFile(changedFile, original, 0o644); err != nil {
+		t.Fatalf("WriteFile(changed) error = %v", err)
+	}
+	if err := os.WriteFile(siblingFile, original, 0o644); err != nil {
+		t.Fatalf("WriteFile(sibling) error = %v", err)
+	}
+
+	tracked := &fakeWatchedService{
+		name:      "demo",
+		watchDirs: []string{root},
+		watchErr:  errors.New("watch boom"),
+	}
+	srv := &GRPCWebServer{
+		runtimeScope: runtimeScope,
+		hotreload:    hotreloadState{watcher: mustNewWatcher(t), queue: make(chan string, 1)},
+	}
+	srv.hotreload.storeWatchTargets(srv.buildRegisteredWatchTargets(tracked.watchPlans(), tracked.watchCallback))
+
+	// Prime both files as if the process started on this content.
+	if srv.hotreload.contentChanged(changedFile) != true {
+		t.Fatal("expected first fingerprint prime for changed file")
+	}
+	if srv.hotreload.contentChanged(siblingFile) != true {
+		t.Fatal("expected first fingerprint prime for sibling file")
+	}
+
+	if err := os.WriteFile(changedFile, []byte("export const v = 2;\n"), 0o644); err != nil {
+		t.Fatalf("WriteFile(changed v2) error = %v", err)
+	}
+	if err := srv.handleWatchedFileChange(changedFile); err == nil {
+		t.Fatal("expected handleWatchedFileChange to propagate watch handler error")
+	}
+	if tracked.callCount() != 1 {
+		t.Fatalf("watch handler calls = %d, want 1", tracked.callCount())
+	}
+
+	resolvedSibling, err := resolveWatchPath(siblingFile)
+	if err != nil {
+		t.Fatalf("resolveWatchPath(sibling) error = %v", err)
+	}
+	if srv.hotreload.hasFingerprintResolved(resolvedSibling) {
+		t.Fatal("failed upgrade must drop sibling fingerprints so a restored path still retriggers")
+	}
+
+	// Simulate git checkout restoring the sibling to the primed bytes.
+	if err := os.WriteFile(siblingFile, original, 0o644); err != nil {
+		t.Fatalf("WriteFile(sibling restore) error = %v", err)
+	}
+	if err := srv.handleWatchedFileChange(siblingFile); err == nil {
+		t.Fatal("expected restored sibling to retrigger module upgrade after failed reload")
+	}
+	if tracked.callCount() != 2 {
+		t.Fatalf("watch handler calls = %d, want 2 (sibling retry after failed upgrade)", tracked.callCount())
+	}
+}
+
 func TestRemoveWatchRoots(t *testing.T) {
 	srv := &GRPCWebServer{hotreload: hotreloadState{}}
 	// No watcher: should return nil immediately.

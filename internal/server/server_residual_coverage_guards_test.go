@@ -11,13 +11,14 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/choysum-dev/choysum/pkg/jsengine"
-	"github.com/choysum-dev/choysum/pkg/trace"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	taskcontract "github.com/choysum-dev/choysum/pkg/task"
+	"github.com/choysum-dev/choysum/pkg/trace"
 	"github.com/fsnotify/fsnotify"
 	"google.golang.org/grpc"
 )
@@ -179,6 +180,57 @@ func TestTaskRuntimeStartIsIdempotent(t *testing.T) {
 func TestFileFingerprintMissingFile(t *testing.T) {
 	if _, ok := fileFingerprint(filepath.Join(t.TempDir(), "missing.ts")); ok {
 		t.Fatal("missing file should not fingerprint")
+	}
+}
+
+func TestFileFingerprintSkipsFIFO(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "pipe")
+	if err := syscall.Mkfifo(path, 0o644); err != nil {
+		t.Fatalf("Mkfifo error = %v", err)
+	}
+
+	done := make(chan struct{})
+	var ok bool
+	go func() {
+		_, ok = fileFingerprint(path)
+		close(done)
+	}()
+
+	select {
+	case <-done:
+		if ok {
+			t.Fatal("FIFO should not fingerprint")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("fileFingerprint blocked on FIFO")
+	}
+}
+
+func TestFileFingerprintOpenedStatGuards(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "ok.ts")
+	if err := os.WriteFile(path, []byte("export {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	prev := statOpenedWatchFile
+	t.Cleanup(func() { statOpenedWatchFile = prev })
+
+	statOpenedWatchFile = func(*os.File) (os.FileInfo, error) {
+		return nil, os.ErrPermission
+	}
+	if _, ok := fileFingerprint(path); ok {
+		t.Fatal("opened-file stat error should not fingerprint")
+	}
+
+	dirInfo, err := os.Stat(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	statOpenedWatchFile = func(*os.File) (os.FileInfo, error) {
+		return dirInfo, nil
+	}
+	if _, ok := fileFingerprint(path); ok {
+		t.Fatal("non-regular opened file should not fingerprint")
 	}
 }
 

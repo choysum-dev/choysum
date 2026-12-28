@@ -654,14 +654,22 @@ var hashWatchFileContent = func(file *os.File) ([]byte, error) {
 	return hasher.Sum(nil), nil
 }
 
+var statOpenedWatchFile = func(file *os.File) (os.FileInfo, error) {
+	return file.Stat()
+}
+
 func fileFingerprint(path string) (string, bool) {
+	// os.Stat does not open the target, so a FIFO is rejected before os.Open can block.
+	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
+		return "", false
+	}
 	file, err := os.Open(path)
 	if err != nil {
 		return "", false
 	}
 	defer file.Close()
 
-	info, err := file.Stat()
+	info, err := statOpenedWatchFile(file)
 	if err != nil || !info.Mode().IsRegular() {
 		return "", false
 	}
@@ -739,4 +747,30 @@ func (h *hotreloadState) clearFingerprint(path string) {
 		delete(h.fingerprints, path)
 	}
 	h.fingerprintsMu.Unlock()
+}
+
+// clearFingerprintsUnder drops cached fingerprints for files under root.
+// Coalesced sibling paths keep their startup fingerprints; after a failed
+// module Upgrade those siblings must still retrigger even when a later
+// checkout restored the original file bytes.
+func (h *hotreloadState) clearFingerprintsUnder(root string) {
+	if h == nil {
+		return
+	}
+	if root == "" {
+		return
+	}
+	root = canonicalWatchPath(root)
+	h.fingerprintsMu.Lock()
+	defer h.fingerprintsMu.Unlock()
+	if h.fingerprints == nil {
+		return
+	}
+	for path := range h.fingerprints {
+		contained, err := isWatchedPath(root, path)
+		if err != nil || !contained {
+			continue
+		}
+		delete(h.fingerprints, path)
+	}
 }

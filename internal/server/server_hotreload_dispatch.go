@@ -233,7 +233,7 @@ func (s *GRPCWebServer) handleWatchedFileChangeResolved(resolvedFile string) err
 		// Module install/upgrade/uninstall holds module_management; a concurrent
 		// watch Upgrade must not kill the server — soft-defer and auto-retry.
 		if isModuleLeaseConflict(err) {
-			s.hotreload.clearFingerprint(resolvedFile)
+			s.clearWatchModuleFingerprints(resolvedFile)
 			s.hotreload.finishProgress("→", fmt.Sprintf("Deferred (module busy): %s", filepath.Base(resolvedFile)))
 			s.runtimeScope.Logger().Warn(
 				"watch reload deferred: module management lease busy",
@@ -244,8 +244,9 @@ func (s *GRPCWebServer) handleWatchedFileChangeResolved(resolvedFile string) err
 			// Surface the conflict so serve() can keep the process alive.
 			return err
 		}
-		// Evict fingerprint so the user can retry by saving again.
-		s.hotreload.clearFingerprint(resolvedFile)
+		// Evict module fingerprints so a coalesced sibling retry is not
+		// skipped when a later checkout restored the original file bytes.
+		s.clearWatchModuleFingerprints(resolvedFile)
 		s.hotreload.finishProgress("✗", fmt.Sprintf("Hotreload failed: %s", filepath.Base(resolvedFile)))
 		return xfmt.Errorf("Failed to dispatch watch handler: %w", err)
 	}
@@ -274,8 +275,9 @@ func (s *GRPCWebServer) handleWatchedFileChangeResolved(resolvedFile string) err
 
 	s.hotreload.setProgressMessage("Restarting runtime...")
 	if err := s.restart(); err != nil {
-		// Evict fingerprint so the user can retry by saving again.
-		s.hotreload.clearFingerprint(resolvedFile)
+		// Evict module fingerprints so a coalesced sibling retry is not
+		// skipped when a later checkout restored the original file bytes.
+		s.clearWatchModuleFingerprints(resolvedFile)
 		s.hotreload.finishProgress("✗", "Restart failed")
 		return xfmt.Errorf("Failed to restart server: %w", err)
 	}
