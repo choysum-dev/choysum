@@ -2011,11 +2011,12 @@ func TestClearWatchModuleFingerprintsWaitsForPriming(t *testing.T) {
 	}
 
 	started := make(chan struct{})
+	releasePrime := make(chan struct{})
 	srv.hotreload.primeWg.Add(1)
 	go func() {
 		defer srv.hotreload.primeWg.Done()
 		close(started)
-		time.Sleep(40 * time.Millisecond)
+		<-releasePrime
 		srv.hotreload.setFingerprintIfAbsentResolved(resolvedSibling, hash)
 	}()
 	<-started
@@ -2024,7 +2025,25 @@ func TestClearWatchModuleFingerprintsWaitsForPriming(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolveWatchPath(changed) error = %v", err)
 	}
-	srv.clearWatchModuleFingerprints(resolvedChanged)
+
+	cleared := make(chan struct{})
+	go func() {
+		srv.clearWatchModuleFingerprints(resolvedChanged)
+		close(cleared)
+	}()
+
+	select {
+	case <-cleared:
+		t.Fatal("clearWatchModuleFingerprints returned before priming finished")
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	close(releasePrime)
+	select {
+	case <-cleared:
+	case <-time.After(2 * time.Second):
+		t.Fatal("clearWatchModuleFingerprints did not return after priming finished")
+	}
 	if srv.hotreload.hasFingerprintResolved(resolvedSibling) {
 		t.Fatal("priming must not restore a sibling fingerprint after module eviction")
 	}

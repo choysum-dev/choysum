@@ -654,14 +654,22 @@ var hashWatchFileContent = func(file *os.File) ([]byte, error) {
 	return hasher.Sum(nil), nil
 }
 
+var statOpenedWatchFile = func(file *os.File) (os.FileInfo, error) {
+	return file.Stat()
+}
+
 func fileFingerprint(path string) (string, bool) {
+	// os.Stat does not open the target, so a FIFO is rejected before os.Open can block.
+	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
+		return "", false
+	}
 	file, err := os.Open(path)
 	if err != nil {
 		return "", false
 	}
 	defer file.Close()
 
-	info, err := file.Stat()
+	info, err := statOpenedWatchFile(file)
 	if err != nil || !info.Mode().IsRegular() {
 		return "", false
 	}
