@@ -2044,6 +2044,7 @@ func TestClearWatchModuleFingerprintsWaitsForPriming(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("clearWatchModuleFingerprints did not return after priming finished")
 	}
+	srv.hotreload.primeWg.Wait()
 	if srv.hotreload.hasFingerprintResolved(resolvedSibling) {
 		t.Fatal("priming must not restore a sibling fingerprint after module eviction")
 	}
