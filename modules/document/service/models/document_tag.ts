@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, type ModelCtor, type RowOf } from '@/core/service';
+import type { Insertable } from '@/core/service/api/input';
+import type { FieldSelection } from '@/core/service/api/selection';
 import { Constraint } from '@/core/service/api/constraint';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { createTranslate } from '@/core/service/i18n';
@@ -9,6 +11,8 @@ import { _lt } from '../i18n';
 import { DocumentErrCode, GrpcCode, throwDocumentError } from '../error';
 import Document from './document';
 import Tag from './tag';
+import { lockLibraryRows } from './_library_lock';
+import type BaseModelType from '@/core/service/orm/model/model';
 
 const { _t } = createTranslate('document');
 
@@ -39,6 +43,20 @@ export default class DocumentTag extends BaseModel {
     string: _lt('Tag', { scope: 'document.model.DocumentTag.fields' }),
   })
   TagId: Tag;
+
+  /** Lock the document and tag rows before checking they share a company. */
+  static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    value: Partial<Insertable<RowOf<C>>>,
+    returnFields?: F,
+  ): Promise<any> {
+    const payload = (value || {}) as Record<string, unknown>;
+    await lockLibraryRows(Document as unknown as ModelCtor<BaseModelType>, [normalizeRefId(payload.DocumentId)], {
+      withDeleted: true,
+    });
+    await lockLibraryRows(Tag as unknown as ModelCtor<BaseModelType>, [normalizeRefId(payload.TagId)]);
+    return super.Create(payload as any, returnFields as any);
+  }
 
   /** Reject a tag assignment whose document and tag belong to different companies. */
   @Constraint<DocumentTag>(['DocumentId', 'TagId'])

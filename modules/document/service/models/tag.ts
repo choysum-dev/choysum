@@ -10,6 +10,9 @@ import type Company from '@/base/service/models/company';
 import { _lt } from '../i18n';
 import { resolveLibraryCompanyId } from './_library_company';
 import { assertTagCompanyKeepsDocuments } from './document_tag';
+import { lockLibraryRows } from './_library_lock';
+import DocumentTag from './document_tag';
+import type BaseModelType from '@/core/service/orm/model/model';
 
 /** Company-scoped document tag. */
 @Model('Tag', { companyField: 'CompanyId' })
@@ -58,6 +61,7 @@ export default class Tag extends BaseModel {
     returnFields?: F,
     options?: SoftDeleteOptions,
   ): Promise<any> {
+    await lockTagCompanyUpdates(condition as QueryCondition<Tag>, values as Record<string, unknown>);
     await assertTagCompanyUpdates(condition as QueryCondition<Tag>, values as Record<string, unknown>);
     return super.Update(condition as any, values as any, returnFields as any, options);
   }
@@ -70,9 +74,29 @@ export default class Tag extends BaseModel {
     returnFields?: F,
     options?: SoftDeleteOptions,
   ): Promise<any> {
+    await lockTagCompanyUpdates({ And: [['Id', '=', id]] }, values as Record<string, unknown>);
     await assertTagCompanyUpdates({ And: [['Id', '=', id]] }, values as Record<string, unknown>);
     return super.UpdateById(id, values as any, returnFields as any, options);
   }
+}
+
+async function lockTagCompanyUpdates(
+  condition: QueryCondition<Tag>,
+  values: Record<string, unknown>,
+): Promise<void> {
+  if (!Object.prototype.hasOwnProperty.call(values, 'CompanyId')) return;
+  const rows = await Tag.Search(condition, { fields: ['Id'] });
+  const tagIds = rows.map(row => String(row.Id || '').trim()).filter(Boolean);
+  const documentIds: string[] = [];
+  if (tagIds.length) {
+    const joins = await DocumentTag.Search({ And: [['TagId', 'in', tagIds]] }, { fields: ['DocumentId'] });
+    for (const join of joins) {
+      documentIds.push(normalizeRefId(join.DocumentId) || '');
+    }
+  }
+  const Document = (await import('./document')).default;
+  await lockLibraryRows(Document as unknown as ModelCtor<BaseModelType>, documentIds, { withDeleted: true });
+  await lockLibraryRows(Tag as unknown as ModelCtor<BaseModelType>, tagIds);
 }
 
 async function assertTagCompanyUpdates(

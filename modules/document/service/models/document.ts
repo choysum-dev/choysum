@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Field, Model, type ModelCtor, type RowOf } from '@/core/service';
+import { BaseModel, Field, Model, type ModelCtor, type RowOf } from '@/core/service';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection } from '@/core/service/api/selection';
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
@@ -16,6 +16,11 @@ import Tag from './tag';
 import DocumentTag, { assertDocumentCompanyKeepsTags } from './document_tag';
 import { newLibraryMutationId, resolveLibraryCompanyId } from './_library_company';
 import { withDocumentStorageWorkflow } from './_trusted_write';
+import { loadStoredRefs, lockLibraryRows } from './_library_lock';
+import { DocumentErrCode, GrpcCode, throwDocumentError } from '../error';
+import { createTranslate } from '@/core/service/i18n';
+
+const { _t } = createTranslate('document');
 
 type FileBindingSnapshot = {
   BindingId: string;
@@ -26,6 +31,7 @@ type RestoreTarget = {
   Id?: string;
   FileContentId?: string;
   TagSnapshot?: string;
+  FolderId?: unknown;
 };
 
 /** Company-scoped library document with file, tags, and comments. */
@@ -126,6 +132,11 @@ export default class Document extends DocumentCollaborationModel {
   ): Promise<any> {
     const payload = { ...(value as Record<string, unknown>) };
     payload.CompanyId = resolveLibraryCompanyId(payload.CompanyId);
+    const folderId = normalizeRefId(payload.FolderId);
+    if (folderId) {
+      await lockLibraryRows(Folder as unknown as ModelCtor<any>, [folderId], { withDeleted: true });
+      await assertLiveDocumentFolder(folderId, String(payload.CompanyId || '').trim());
+    }
     const created = await super.Create(payload as any, returnFields as any);
     const id = String((created as { Id?: string })?.Id || '').trim();
     if (id) await snapshotFileContentId(id);
@@ -140,6 +151,7 @@ export default class Document extends DocumentCollaborationModel {
     returnFields?: F,
     options?: SoftDeleteOptions,
   ): Promise<any> {
+    await lockDocumentUpdate(condition as QueryCondition<Document>, values as Record<string, unknown>, options);
     await assertDocumentCompanyUpdates(condition as QueryCondition<Document>, values as Record<string, unknown>);
     const keys = Object.keys((values || {}) as Record<string, unknown>);
     const snapshotOnly = keys.length > 0 && keys.every(key => key === 'FileContentId' || key === 'TagSnapshot');
@@ -165,6 +177,7 @@ export default class Document extends DocumentCollaborationModel {
     returnFields?: F,
     options?: SoftDeleteOptions,
   ): Promise<any> {
+    await lockDocumentUpdate({ And: [['Id', '=', id]] }, values as Record<string, unknown>, options);
     await assertDocumentCompanyUpdates({ And: [['Id', '=', id]] }, values as Record<string, unknown>);
     const updated = await super.UpdateById(id, values as any, returnFields as any, options);
     const keys = Object.keys((values || {}) as Record<string, unknown>);
@@ -181,19 +194,38 @@ export default class Document extends DocumentCollaborationModel {
     condition: QueryCondition<RowOf<C>>,
     options?: SoftDeleteOptions,
   ): Promise<number> {
-    const rows = await Document.Search(condition as QueryCondition<Document>, { fields: ['Id', 'FileContentId'] });
+    const preview = await Document.Search(condition as QueryCondition<Document>, {
+      fields: ['Id'],
+      ...(options || {}),
+    });
+    const previewIds = preview.map(row => String(row.Id || '').trim()).filter(Boolean);
+    if (!previewIds.length) return 0;
+    await lockLibraryRows(Document as unknown as ModelCtor<BaseModel>, previewIds, options);
+    const rows = await Document.Search(
+      { And: [['Id', 'in', previewIds]] },
+      { fields: ['Id', 'FileContentId'], ...(options || {}) },
+    );
     const ids = rows.map(row => String(row.Id || '').trim()).filter(Boolean);
     if (!ids.length) return 0;
-    const snapshots = await Promise.all(ids.map(id => loadActiveFileBinding(id)));
-    const tagSnapshots = await Promise.all(ids.map(id => loadTagIds(id)));
+    const liveRows = await Document.Search({ And: [['Id', 'in', ids]] }, { fields: ['Id'] });
+    const liveIds = new Set(liveRows.map(row => String(row.Id || '').trim()).filter(Boolean));
+    const snapshotIds = ids.filter(id => liveIds.has(id));
+    const snapshots = await Promise.all(snapshotIds.map(id => loadActiveFileBinding(id)));
+    const tagSnapshots = await Promise.all(snapshotIds.map(id => loadTagIds(id)));
     const count = await super.Delete<C>({ And: [['Id', 'in', ids]] } as QueryCondition<RowOf<C>>, options);
-    const deleted = await Document.Search(
-      { And: [['Id', 'in', ids]] },
-      { fields: ['Id'], onlyDeleted: true },
-    );
-    const deletedIds = new Set(deleted.map(row => String(row.Id || '').trim()).filter(Boolean));
-    await persistDeletedSnapshots(ids, snapshots, tagSnapshots, deletedIds);
-    await unbindSnapshots(ids.map((id, index) => (deletedIds.has(id) ? snapshots[index] : null)));
+    const deletedIds = new Set<string>();
+    if (snapshotIds.length) {
+      const deleted = await Document.Search(
+        { And: [['Id', 'in', snapshotIds]] },
+        { fields: ['Id'], onlyDeleted: true },
+      );
+      for (const row of deleted) {
+        const id = String(row.Id || '').trim();
+        if (id && liveIds.has(id)) deletedIds.add(id);
+      }
+    }
+    await persistDeletedSnapshots(snapshotIds, snapshots, tagSnapshots, deletedIds);
+    await unbindSnapshots(snapshotIds.map((id, index) => (deletedIds.has(id) ? snapshots[index] : null)));
     return count;
   }
 
@@ -204,6 +236,9 @@ export default class Document extends DocumentCollaborationModel {
     options?: SoftDeleteOptions,
   ): Promise<number> {
     const documentId = String(id || '').trim();
+    if (documentId) {
+      await lockLibraryRows(Document as unknown as ModelCtor<BaseModel>, [documentId], options);
+    }
     const snapshot = await loadActiveFileBinding(documentId);
     const tagIds = await loadTagIds(documentId);
     const count = await super.DeleteById<C>(id, options);
@@ -229,12 +264,15 @@ export default class Document extends DocumentCollaborationModel {
     condition: QueryCondition<RowOf<C>>,
     options?: SoftDeleteOptions,
   ): Promise<number> {
-    const rows = await Document.Search(condition as QueryCondition<Document>, {
-      fields: ['Id', 'FileContentId', 'TagSnapshot'],
-      onlyDeleted: true,
-    });
-    const count = await super.Restore<C>(condition, options);
-    await rebindRestoredRows(await collectRestoreTargets(condition as QueryCondition<Document>, rows));
+    const documentCondition = condition as QueryCondition<Document>;
+    const rows = await lockAndLoadRestoreRows(documentCondition);
+    const ids = rows.map(row => String(row.Id || '').trim()).filter(Boolean);
+    let count = 0;
+    if (ids.length) {
+      const lockedCondition = { And: [['Id', 'in', ids]] } as QueryCondition<RowOf<C>>;
+      count = await super.Restore<C>(lockedCondition, options);
+    }
+    await rebindRestoredRows(await collectRestoreTargets(documentCondition, rows));
     return count;
   }
 
@@ -245,14 +283,113 @@ export default class Document extends DocumentCollaborationModel {
     options?: SoftDeleteOptions,
   ): Promise<number> {
     const condition = { And: [['Id', '=', id]] } as QueryCondition<Document>;
-    const rows = await Document.Search(condition, {
-      fields: ['Id', 'FileContentId', 'TagSnapshot'],
-      limit: 1,
-      onlyDeleted: true,
-    });
+    const rows = await lockAndLoadRestoreRows(condition);
     const count = await super.RestoreById<C>(id, options);
     await rebindRestoredRows(await collectRestoreTargets(condition, rows));
     return count;
+  }
+}
+
+async function lockDocumentUpdate(
+  searchCondition: QueryCondition<Document>,
+  values: Record<string, unknown>,
+  options?: SoftDeleteOptions,
+): Promise<void> {
+  const rows = await Document.Search(searchCondition, {
+    fields: ['Id', 'FolderId', 'CompanyId'],
+    ...(options || {}),
+  });
+  const folderIds: string[] = [];
+  if (Object.prototype.hasOwnProperty.call(values, 'FolderId')) {
+    const storedFolders = await loadStoredRefs(
+      'document_document',
+      'folder_id',
+      rows.map(row => String(row.Id || '').trim()),
+    );
+    for (const row of rows) {
+      folderIds.push(storedFolders.get(String(row.Id || '').trim()) || normalizeRefId(row.FolderId) || '');
+    }
+    folderIds.push(normalizeRefId(values.FolderId) || '');
+    await lockLibraryRows(Folder as unknown as ModelCtor<BaseModel>, folderIds, { withDeleted: true });
+    const nextFolderId = normalizeRefId(values.FolderId);
+    if (nextFolderId) {
+      const companyIds = Object.prototype.hasOwnProperty.call(values, 'CompanyId')
+        ? [normalizeRefId(values.CompanyId) || '']
+        : [...new Set(rows.map(row => String(row.CompanyId || '').trim()))];
+      for (const companyId of companyIds) {
+        await assertLiveDocumentFolder(nextFolderId, companyId);
+      }
+    }
+  }
+  await lockLibraryRows(
+    Document as unknown as ModelCtor<BaseModel>,
+    rows.map(row => String(row.Id || '').trim()),
+    options?.withDeleted || options?.onlyDeleted ? options : { withDeleted: true },
+  );
+  if (Object.prototype.hasOwnProperty.call(values, 'CompanyId') || Object.prototype.hasOwnProperty.call(values, 'Tags')) {
+    const tagIds: string[] = [];
+    for (const row of rows) {
+      const documentId = String(row.Id || '').trim();
+      if (!documentId) continue;
+      const joins = await DocumentTag.Search({ And: [['DocumentId', '=', documentId]] }, { fields: ['TagId'] });
+      for (const join of joins) {
+        tagIds.push(normalizeRefId(join.TagId) || '');
+      }
+    }
+    if (Array.isArray(values.Tags)) {
+      for (const tag of values.Tags as Array<{ Id?: string } | string>) {
+        tagIds.push(normalizeRefId(tag) || '');
+      }
+    }
+    await lockLibraryRows(Tag as unknown as ModelCtor<BaseModel>, tagIds);
+  }
+}
+
+async function lockAndLoadRestoreRows(searchCondition: QueryCondition<Document>): Promise<RestoreTarget[]> {
+  const deletedPreview = await Document.Search(searchCondition, {
+    fields: ['Id', 'FolderId', 'FileContentId', 'TagSnapshot'],
+    onlyDeleted: true,
+  });
+  const livePreview = await Document.Search(searchCondition, { fields: ['Id', 'FolderId', 'TagSnapshot'] });
+  const previewIds = [...deletedPreview, ...livePreview].map(row => String(row.Id || '').trim());
+  const storedFolders = await loadStoredRefs('document_document', 'folder_id', previewIds);
+  await lockLibraryRows(Folder as unknown as ModelCtor<BaseModel>, [...storedFolders.values()], { withDeleted: true });
+  await lockLibraryRows(Document as unknown as ModelCtor<BaseModel>, previewIds, { withDeleted: true });
+  const rows = await Document.Search(searchCondition, {
+    fields: ['Id', 'FolderId', 'FileContentId', 'TagSnapshot', 'CompanyId'],
+    onlyDeleted: true,
+  });
+  const lockedFolders = await loadStoredRefs(
+    'document_document',
+    'folder_id',
+    rows.map(row => String(row.Id || '').trim()),
+  );
+  await lockLibraryRows(Folder as unknown as ModelCtor<BaseModel>, [...lockedFolders.values()], { withDeleted: true });
+  for (const row of rows) {
+    const folderId = lockedFolders.get(String(row.Id || '').trim()) || '';
+    if (!folderId) continue;
+    await assertLiveDocumentFolder(folderId, String(row.CompanyId || '').trim());
+  }
+  return rows;
+}
+
+async function assertLiveDocumentFolder(folderId: string, companyId: string): Promise<void> {
+  const folders = await Folder.Search({ And: [['Id', '=', folderId]] }, { fields: ['Id', 'CompanyId'], limit: 1 });
+  if (!folders[0]) {
+    throw throwDocumentError(
+      DocumentErrCode.FAILED_PRECONDITION,
+      _t('The original folder is no longer available', { scope: 'service/models/document' }),
+      GrpcCode.FailedPrecondition,
+      { field: 'FolderId' },
+    );
+  }
+  if (companyId && String(folders[0].CompanyId || '').trim() !== companyId) {
+    throw throwDocumentError(
+      DocumentErrCode.INVALID_ARGUMENT,
+      _t('Document and folder must belong to the same company', { scope: 'service/models/document' }),
+      GrpcCode.InvalidArgument,
+      { field: 'FolderId' },
+    );
   }
 }
 

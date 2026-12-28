@@ -324,6 +324,51 @@ func scanModelDecoratorOptions(class *parser.Class) (parentFieldName string, com
 	return parentFieldName, companyFieldOpt, orderByJSON, softDeleteOpt
 }
 
+func fieldHasDecorator(field *meta.Field, name string) bool {
+	if field == nil {
+		return false
+	}
+	for _, decorator := range field.Decorators {
+		if decorator != nil && decorator.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// synthesizedParentPathField builds the stored ParentPath column implied by parentField.
+func (p *tsFileParser) synthesizedParentPathField() *meta.Field {
+	// Equivalent to runtime MetadataStorage ParentPath injection:
+	// @Field({ type:'varchar', size:1000, indexed:true, string: _lt('Parent Path', { scope: 'core.model.BaseModel.fields' }) })
+	argObj := map[string]any{
+		"type":    "varchar",
+		"size":    1000,
+		"indexed": true,
+		"string":  "Parent Path",
+	}
+	argBytes, _ := json.Marshal(argObj)
+
+	// Fill decorator module metadata so build plugins do not filter it out.
+	fieldDecoratorModuleSpec, fieldDecoratorIdent := meta.FieldDecoratorModuleSpec(p.runtimeScope)
+
+	return &meta.Field{
+		Name: "ParentPath",
+		Decorators: []*meta.Decorator{
+			{
+				Name:           "Field",
+				ModuleSpecPath: fieldDecoratorModuleSpec, // Key: module path.
+				ReferenceIdent: fieldDecoratorIdent,      // Key: exported identifier.
+				Arguments: []*meta.Argument{
+					{
+						Type:  "ObjectLiteral",
+						Value: string(argBytes),
+					},
+				},
+			},
+		},
+	}
+}
+
 func (p *tsFileParser) applyResolvedSpecsToModelFields(model *meta.Model, class *parser.Class) error {
 	if model == nil || class == nil {
 		return nil
@@ -479,46 +524,27 @@ func (p *tsFileParser) parseModel() (*meta.Model, *parser.Class, *parser.Propert
 		model.SoftDelete = softDeleteOpt
 	}
 
-	// Synthesize ParentPath when parentField is declared and ParentPath is absent.
+	// Synthesize ParentPath when parentField is declared and no @Field ParentPath exists.
+	// Runtime MetadataStorage injects from @Field metadata only, so a typing-only
+	// ParentPath member must not block the stored column.
 	if parentFieldName != "" {
-		exists := false
-		for _, f := range model.Fields {
-			if f.Name == "ParentPath" {
-				exists = true
-				break
+		existingIdx := -1
+		hasPersistedParentPath := false
+		for i, f := range model.Fields {
+			if f == nil || f.Name != "ParentPath" {
+				continue
 			}
+			existingIdx = i
+			hasPersistedParentPath = fieldHasDecorator(f, "Field")
+			break
 		}
-		if !exists {
-			// Equivalent to runtime MetadataStorage ParentPath injection:
-			// @Field({ type:'varchar', size:1000, indexed:true, string: _lt('Parent Path', { scope: 'core.model.BaseModel.fields' }) })
-			argObj := map[string]any{
-				"type":    "varchar",
-				"size":    1000,
-				"indexed": true,
-				"string":  "Parent Path",
+		if !hasPersistedParentPath {
+			field := p.synthesizedParentPathField()
+			if existingIdx >= 0 {
+				model.Fields[existingIdx] = field
+			} else {
+				model.Fields = append(model.Fields, field)
 			}
-			argBytes, _ := json.Marshal(argObj)
-
-			// Fill decorator module metadata so build plugins do not filter it out.
-			fieldDecoratorModuleSpec, fieldDecoratorIdent := meta.FieldDecoratorModuleSpec(p.runtimeScope)
-
-			field := &meta.Field{
-				Name: "ParentPath",
-				Decorators: []*meta.Decorator{
-					{
-						Name:           "Field",
-						ModuleSpecPath: fieldDecoratorModuleSpec, // Key: module path.
-						ReferenceIdent: fieldDecoratorIdent,      // Key: exported identifier.
-						Arguments: []*meta.Argument{
-							{
-								Type:  "ObjectLiteral",
-								Value: string(argBytes),
-							},
-						},
-					},
-				},
-			}
-			model.Fields = append(model.Fields, field)
 		}
 	}
 

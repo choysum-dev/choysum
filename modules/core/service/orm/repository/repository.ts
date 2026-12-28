@@ -1177,7 +1177,14 @@ export class Repository {
         meta: unknown
       ) => this.resolveEffectiveOrder(overrideOrder, metaOrder, meta as ModelMetadata),
       decodeRowWithTree: (meta: ModelMetadata, node: unknown, row: unknown) => this.decodeRowWithTree(meta, node as SelectionNode, row),
+      acquireSqliteWriteLock: () => this.acquireSqliteWriteLock(),
     });
+  }
+
+  /** Takes the SQLite write lock with a zero-row update. Callers must already be inside a transaction. */
+  private async acquireSqliteWriteLock(): Promise<void> {
+    const query = this.db.updateTable(this.table).set({ Id: sql.ref('Id') }).where(sql<boolean>`1 = 0`);
+    await this.execute(query as never);
   }
 
   private createReadAggregateDeps(): Parameters<typeof executeRepositoryReadGroup>[0] {

@@ -2758,13 +2758,67 @@ export default class ExistingParentModel extends BaseModel {
 	}
 	// Only one ParentPath field should exist (the explicit one, not synthesized).
 	count := 0
+	var parentPath *meta.Field
 	for _, f := range r.Model.Fields {
 		if f.Name == "ParentPath" {
 			count++
+			parentPath = f
 		}
 	}
 	if count != 1 {
 		t.Fatalf("expected exactly one ParentPath field, got %d", count)
+	}
+	spec, err := parentPath.GetResolvedSpec()
+	if err != nil {
+		t.Fatalf("parse ParentPath resolved spec failed: %v", err)
+	}
+	if spec == nil || spec.Structural.FieldType != "ManyToOne" {
+		t.Fatalf("expected explicit ParentPath field to be kept, got %+v", spec)
+	}
+}
+
+func TestTsParser_ParseModelSynthesizesParentPathForTypingOnlyMember(t *testing.T) {
+	runtimeScope := newBackendParserTestScope()
+	module := &meta.Module{Path: "/virtual/modules/test", ApplicationStr: "test"}
+	p := NewTsParser(runtimeScope, module)
+
+	path := "/virtual/modules/test/service/typing_parent.ts"
+	content := `import { Model, Field } from '../../core/service';
+import BaseModel from './base';
+
+@Model('TypingParentModel', { parentField: 'ParentId' })
+export default class TypingParentModel extends BaseModel {
+  @Field({ type: 'varchar' })
+  public Name: string
+
+  public ParentPath?: string
+}
+`
+
+	r, err := p.Parse(map[string]string{}, path, content)
+	if err != nil {
+		t.Fatalf("parse failed: %v", err)
+	}
+	count := 0
+	var parentPath *meta.Field
+	for _, f := range r.Model.Fields {
+		if f.Name == "ParentPath" {
+			count++
+			parentPath = f
+		}
+	}
+	if count != 1 {
+		t.Fatalf("expected exactly one ParentPath field, got %d", count)
+	}
+	if parentPath == nil || len(parentPath.Decorators) != 1 || parentPath.Decorators[0].Name != "Field" {
+		t.Fatalf("expected synthesized @Field ParentPath, got %+v", parentPath)
+	}
+	spec, err := parentPath.GetResolvedSpec()
+	if err != nil {
+		t.Fatalf("parse ParentPath resolved spec failed: %v", err)
+	}
+	if spec == nil || spec.Structural.FieldType != "varchar" || !spec.Migration.ShouldCreateColumn {
+		t.Fatalf("expected synthesized ParentPath column spec, got %+v", spec)
 	}
 }
 
