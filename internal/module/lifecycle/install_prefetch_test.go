@@ -97,6 +97,10 @@ func TestPrefetchInstallModulesThenResolveUsesCache(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal depends: %v", err)
 	}
+	messageDepends, err := json.Marshal([]string{"core", "document"})
+	if err != nil {
+		t.Fatalf("marshal message depends: %v", err)
+	}
 	core := &meta.Module{Name: "core", Version: "1.0.0", Path: filepath.Join(modulesPath, "core")}
 	doc := &meta.Module{
 		Name:       "document",
@@ -104,10 +108,17 @@ func TestPrefetchInstallModulesThenResolveUsesCache(t *testing.T) {
 		Path:       filepath.Join(modulesPath, "document"),
 		DependsStr: dependsRaw,
 	}
+	message := &meta.Module{
+		Name:       "message",
+		Version:    "1.0.0",
+		Path:       filepath.Join(modulesPath, "message"),
+		DependsStr: messageDepends,
+	}
 	origin := &countingPrefetchOriginCoordinator{
 		modules: map[string]*meta.Module{
 			"core":     core,
 			"document": doc,
+			"message":  message,
 		},
 	}
 
@@ -131,6 +142,9 @@ func TestPrefetchInstallModulesThenResolveUsesCache(t *testing.T) {
 	if lookupPrefetchedModule(prefetched.Modules, "core") == nil {
 		t.Fatal("expected core in prefetched modules")
 	}
+	if lookupPrefetchedModule(prefetched.Modules, "message") == nil {
+		t.Fatal("expected message in prefetched modules")
+	}
 	prefetchFetches := len(origin.fetches)
 	if prefetchFetches < 2 {
 		t.Fatalf("expected at least root+dep fetches during prefetch, got %v", origin.fetches)
@@ -150,6 +164,13 @@ func TestPrefetchInstallModulesThenResolveUsesCache(t *testing.T) {
 	}
 	if gotDep == nil || gotDep.Name != "core" {
 		t.Fatalf("cached dep = %#v", gotDep)
+	}
+	gotMessage, err := manager.resolveInstallModuleFromOrigin(ctx, "message")
+	if err != nil {
+		t.Fatalf("resolve message from cache: %v", err)
+	}
+	if gotMessage == nil || gotMessage.Name != "message" {
+		t.Fatalf("cached message = %#v", gotMessage)
 	}
 	if len(origin.fetches) != prefetchFetches {
 		t.Fatalf("expected no additional origin fetches after prefetch, before=%d after=%d fetches=%v",

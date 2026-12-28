@@ -341,6 +341,96 @@ msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Uploaded Size Bytes"
 msgstr "已上传字节大小"
 
+#: service/models/document.ts:117
+msgctxt "document.model.Document.fields"
+msgid "Company"
+msgstr "公司"
+
+#: service/models/document.ts:62
+msgctxt "document.model.Document.fields"
+msgid "File"
+msgstr "文件"
+
+#: service/models/document.ts:76
+msgctxt "document.model.Document.fields"
+msgid "File Content"
+msgstr "文件内容"
+
+#: service/models/document.ts:52
+msgctxt "document.model.Document.fields"
+msgid "Folder"
+msgstr "文件夹"
+
+#: service/models/document.ts:77
+msgctxt "document.model.Document.fields"
+msgid "Internal content id used to restore the file after undelete."
+msgstr "取消删除后用于恢复文件的内部内容 ID。"
+
+#: service/models/document.ts:90
+msgctxt "document.model.Document.fields"
+msgid "Internal tag ids used to restore tags after undelete."
+msgstr "取消删除后用于恢复标签的内部标签 ID。"
+
+#: service/models/document.ts:53
+msgctxt "document.model.Document.fields"
+msgid "Leave empty to keep the document at the library root."
+msgstr "留空则将文档放在库根目录。"
+
+#: service/models/document.ts:41
+msgctxt "document.model.Document.fields"
+msgid "Name"
+msgstr "名称"
+
+#: service/models/document.ts:89
+msgctxt "document.model.Document.fields"
+msgid "Tag Snapshot"
+msgstr "标签快照"
+
+#: service/models/document.ts:105
+msgctxt "document.model.Document.fields"
+msgid "Tags"
+msgstr "标签"
+
+#: service/models/document.ts:63
+msgctxt "document.model.Document.fields"
+msgid "Upload a file. Download uses the bound attachment."
+msgstr "上传文件。下载使用已绑定的附件。"
+
+#: service/models/document_tag.ts:28
+msgctxt "document.model.DocumentTag.fields"
+msgid "Document"
+msgstr "文档"
+
+#: service/models/document_tag.ts:39
+msgctxt "document.model.DocumentTag.fields"
+msgid "Tag"
+msgstr "标签"
+
+#: service/models/folder.ts:49
+msgctxt "document.model.Folder.fields"
+msgid "Children"
+msgstr "子文件夹"
+
+#: service/models/folder.ts:61
+msgctxt "document.model.Folder.fields"
+msgid "Company"
+msgstr "公司"
+
+#: service/models/folder.ts:39
+msgctxt "document.model.Folder.fields"
+msgid "Leave empty to place the folder at the library root."
+msgstr "留空则将文件夹放在库根目录。"
+
+#: service/models/folder.ts:28
+msgctxt "document.model.Folder.fields"
+msgid "Name"
+msgstr "名称"
+
+#: service/models/folder.ts:38
+msgctxt "document.model.Folder.fields"
+msgid "Parent"
+msgstr "上级文件夹"
+
 #: service/models/stored_content.ts:71
 msgctxt "document.model.StoredContent.fields"
 msgid "Blob Data"
@@ -395,6 +485,16 @@ msgstr "Provider 为 S3 时必填；数据库载荷应为空。"
 msgctxt "document.model.StoredContent.fields"
 msgid "S3"
 msgstr "S3"
+
+#: service/models/tag.ts:38
+msgctxt "document.model.Tag.fields"
+msgid "Company"
+msgstr "公司"
+
+#: service/models/tag.ts:25
+msgctxt "document.model.Tag.fields"
+msgid "Name"
+msgstr "名称"
 
 #: service/models/_attachment_binding_codec.ts:294
 msgctxt "service/models/_attachment_binding_codec"
@@ -475,6 +575,11 @@ msgstr "主体身份由会话派生"
 msgctxt "service/models/_document_bridge"
 msgid "principal.enabledCompanyIds must be an array"
 msgstr "principal.enabledCompanyIds 必须是数组"
+
+#: service/models/_library_company.ts:18
+msgctxt "service/models/_library_company"
+msgid "CompanyId is required"
+msgstr "CompanyId 为必填项"
 
 #: service/models/_owner_authorization.ts:299
 msgctxt "service/models/_owner_authorization"
@@ -691,52 +796,102 @@ msgctxt "service/models/attachment_content"
 msgid "upload body exceeds maxUploadBytes"
 msgstr "上传正文超过 maxUploadBytes"
 
+#: service/models/document_tag.ts:64
+msgctxt "service/models/document_tag"
+msgid "Document and tag must belong to the same company"
+msgstr "文档和标签必须属于同一公司"
+
+#: service/models/folder.ts:73
+msgctxt "service/models/folder"
+msgid "A folder cannot be its own parent"
+msgstr "文件夹不能作为自己的上级"
+
+#: service/models/folder.ts:204
+msgctxt "service/models/folder"
+msgid "Folder parent must belong to the same company"
+msgstr "上级文件夹必须属于同一公司"
+
+#: service/models/folder.ts:97
+msgctxt "service/models/folder"
+msgid "Folder parent was not found"
+msgstr "找不到上级文件夹"
+
+#: service/models/folder.ts:83
+msgctxt "service/models/folder"
+msgid "Folder parent would create a cycle"
+msgstr "文件夹上级会形成循环"
+
+#: service/models/folder.ts:186 service/models/folder.ts:219
+msgctxt "service/models/folder"
+msgid "Folder still contains child folders"
+msgstr "文件夹仍包含子文件夹"
+
+#: service/models/folder.ts:195 service/models/folder.ts:228
+msgctxt "service/models/folder"
+msgid "Folder still contains documents"
+msgstr "文件夹仍包含文档"
+
 #: service/models/stored_content.ts:110
 msgctxt "service/models/stored_content"
 msgid "Stored content not found"
 msgstr "未找到存储内容"
 
-#: web/menu/menus.ts:55
+#: web/menu/menus.ts:86
 msgctxt "web/menu/menus"
 msgid "Attachment Contents"
 msgstr "附件内容"
 
-#: web/menu/menus.ts:49
+#: web/menu/menus.ts:80
 msgctxt "web/menu/menus"
 msgid "Bindings"
 msgstr "绑定"
 
-#: web/menu/menus.ts:37
+#: web/menu/menus.ts:14 web/menu/menus.ts:20
+msgctxt "web/menu/menus"
+msgid "Documents"
+msgstr "文档"
+
+#: web/menu/menus.ts:68
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/menu/menus.ts:67
+#: web/menu/menus.ts:26
+msgctxt "web/menu/menus"
+msgid "Folders"
+msgstr "文件夹"
+
+#: web/menu/menus.ts:98
 msgctxt "web/menu/menus"
 msgid "Mutation Ledgers"
 msgstr "变更账本"
 
-#: web/menu/menus.ts:19
+#: web/menu/menus.ts:50
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:31
+#: web/menu/menus.ts:62
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/menu/menus.ts:61
+#: web/menu/menus.ts:92
 msgctxt "web/menu/menus"
 msgid "Stored Contents"
 msgstr "存储内容"
 
-#: web/menu/menus.ts:25
+#: web/menu/menus.ts:32
+msgctxt "web/menu/menus"
+msgid "Tags"
+msgstr "标签"
+
+#: web/menu/menus.ts:56
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/menu/menus.ts:43
+#: web/menu/menus.ts:74
 msgctxt "web/menu/menus"
 msgid "Upload Sessions"
 msgstr "上传会话"
@@ -761,112 +916,172 @@ msgctxt "web/pages/AttachmentUploadSessionList"
 msgid "Upload Sessions"
 msgstr "上传会话"
 
+#: web/pages/DocumentList.vue:12
+msgctxt "web/pages/DocumentList"
+msgid "Documents"
+msgstr "文档"
+
+#: web/pages/FolderList.vue:12
+msgctxt "web/pages/FolderList"
+msgid "Folders"
+msgstr "文件夹"
+
 #: web/pages/StoredContentList.vue:13
 msgctxt "web/pages/StoredContentList"
 msgid "Stored Contents"
 msgstr "存储内容"
 
-#: web/route/routes.ts:118
+#: web/pages/TagList.vue:12
+msgctxt "web/pages/TagList"
+msgid "Tags"
+msgstr "标签"
+
+#: web/route/routes.ts:289
 msgctxt "web/route/routes"
 msgid "Attachment Content"
 msgstr "附件内容"
 
-#: web/route/routes.ts:96
+#: web/route/routes.ts:267
 msgctxt "web/route/routes"
 msgid "Attachment Contents"
 msgstr "附件内容"
 
-#: web/route/routes.ts:85
+#: web/route/routes.ts:256
 msgctxt "web/route/routes"
 msgid "Binding"
 msgstr "绑定"
 
-#: web/route/routes.ts:63
+#: web/route/routes.ts:234
 msgctxt "web/route/routes"
 msgid "Bindings"
 msgstr "绑定"
 
-#: web/route/routes.ts:331
+#: web/route/routes.ts:72
+msgctxt "web/route/routes"
+msgid "Document"
+msgstr "文档"
+
+#: web/route/routes.ts:33
+msgctxt "web/route/routes"
+msgid "Documents"
+msgstr "文档"
+
+#: web/route/routes.ts:502
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:238
+#: web/route/routes.ts:409
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:184
+#: web/route/routes.ts:128
+msgctxt "web/route/routes"
+msgid "Folder"
+msgstr "文件夹"
+
+#: web/route/routes.ts:89
+msgctxt "web/route/routes"
+msgid "Folders"
+msgstr "文件夹"
+
+#: web/route/routes.ts:355
 msgctxt "web/route/routes"
 msgid "Mutation Ledger"
 msgstr "变更账本"
 
-#: web/route/routes.ts:162
+#: web/route/routes.ts:333
 msgctxt "web/route/routes"
 msgid "Mutation Ledgers"
 msgstr "变更账本"
 
-#: web/route/routes.ts:316
+#: web/route/routes.ts:56
+msgctxt "web/route/routes"
+msgid "New Document"
+msgstr "新建文档"
+
+#: web/route/routes.ts:487
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr "新建字段默认值"
 
-#: web/route/routes.ts:254
+#: web/route/routes.ts:112
+msgctxt "web/route/routes"
+msgid "New Folder"
+msgstr "新建文件夹"
+
+#: web/route/routes.ts:425
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr "新建参数"
 
-#: web/route/routes.ts:285
+#: web/route/routes.ts:456
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr "新建属性定义"
 
-#: web/route/routes.ts:269
+#: web/route/routes.ts:168
+msgctxt "web/route/routes"
+msgid "New Tag"
+msgstr "新建标签"
+
+#: web/route/routes.ts:440
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/route/routes.ts:195
+#: web/route/routes.ts:366
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:300
+#: web/route/routes.ts:471
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/route/routes.ts:222
+#: web/route/routes.ts:393
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:151
+#: web/route/routes.ts:322
 msgctxt "web/route/routes"
 msgid "Stored Content"
 msgstr "存储内容"
 
-#: web/route/routes.ts:129
+#: web/route/routes.ts:300
 msgctxt "web/route/routes"
 msgid "Stored Contents"
 msgstr "存储内容"
 
-#: web/route/routes.ts:347
+#: web/route/routes.ts:184
+msgctxt "web/route/routes"
+msgid "Tag"
+msgstr "标签"
+
+#: web/route/routes.ts:145
+msgctxt "web/route/routes"
+msgid "Tags"
+msgstr "标签"
+
+#: web/route/routes.ts:518
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr "翻译详情"
 
-#: web/route/routes.ts:211
+#: web/route/routes.ts:382
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/route/routes.ts:52
+#: web/route/routes.ts:223
 msgctxt "web/route/routes"
 msgid "Upload Session"
 msgstr "上传会话"
 
-#: web/route/routes.ts:30
+#: web/route/routes.ts:201
 msgctxt "web/route/routes"
 msgid "Upload Sessions"
 msgstr "上传会话"
@@ -891,6 +1106,91 @@ msgctxt "web/views/AttachmentUploadSessionFormView"
 msgid "Payload"
 msgstr "载荷"
 
+#: web/views/document_actions.ts:17
+msgctxt "web/views/DocumentFormView"
+msgid "Copy Document"
+msgstr "复制文档"
+
+#: web/views/document_actions.ts:17
+msgctxt "web/views/DocumentFormView"
+msgid "Create Document"
+msgstr "创建文档"
+
+#: web/views/document_actions.ts:17
+msgctxt "web/views/DocumentFormView"
+msgid "Delete Document"
+msgstr "删除文档"
+
+#: web/views/document_actions.ts:18
+msgctxt "web/views/DocumentFormView"
+msgid "Document"
+msgstr "文档"
+
+#: web/views/document_actions.ts:17
+msgctxt "web/views/DocumentFormView"
+msgid "Edit Document"
+msgstr "编辑文档"
+
+#: web/views/DocumentFormView.vue:28
+msgctxt "web/views/DocumentFormView"
+msgid "Select Tags"
+msgstr "选择标签"
+
+#: web/views/DocumentListView.vue:4
+msgctxt "web/views/DocumentListView"
+msgid "All folders"
+msgstr "全部文件夹"
+
+#: web/views/DocumentListView.vue:11
+msgctxt "web/views/DocumentListView"
+msgid "Folder"
+msgstr "文件夹"
+
+#: web/views/DocumentListView.vue:4
+msgctxt "web/views/DocumentListView"
+msgid "Folders"
+msgstr "文件夹"
+
+#: web/views/document_actions.ts:12
+msgctxt "web/views/DocumentListView"
+msgid "Open Document Detail"
+msgstr "打开文档详情"
+
+#: web/views/folder_actions.ts:17
+msgctxt "web/views/FolderFormView"
+msgid "Copy Folder"
+msgstr "复制文件夹"
+
+#: web/views/folder_actions.ts:17
+msgctxt "web/views/FolderFormView"
+msgid "Create Folder"
+msgstr "创建文件夹"
+
+#: web/views/folder_actions.ts:17
+msgctxt "web/views/FolderFormView"
+msgid "Delete Folder"
+msgstr "删除文件夹"
+
+#: web/views/folder_actions.ts:17
+msgctxt "web/views/FolderFormView"
+msgid "Edit Folder"
+msgstr "编辑文件夹"
+
+#: web/views/folder_actions.ts:18
+msgctxt "web/views/FolderFormView"
+msgid "Folder"
+msgstr "文件夹"
+
+#: web/views/folder_actions.ts:12
+msgctxt "web/views/FolderListView"
+msgid "Open Folder Detail"
+msgstr "打开文件夹详情"
+
+#: web/views/FolderListView.vue:7
+msgctxt "web/views/FolderListView"
+msgid "Parent"
+msgstr "上级文件夹"
+
 #: web/views/StoredContentFormView.vue:23
 msgctxt "web/views/StoredContentFormView"
 msgid "Locator"
@@ -900,6 +1200,36 @@ msgstr "定位信息"
 msgctxt "web/views/StoredContentFormView"
 msgid "Metadata"
 msgstr "元数据"
+
+#: web/views/tag_actions.ts:17
+msgctxt "web/views/TagFormView"
+msgid "Copy Tag"
+msgstr "复制标签"
+
+#: web/views/tag_actions.ts:17
+msgctxt "web/views/TagFormView"
+msgid "Create Tag"
+msgstr "创建标签"
+
+#: web/views/tag_actions.ts:17
+msgctxt "web/views/TagFormView"
+msgid "Delete Tag"
+msgstr "删除标签"
+
+#: web/views/tag_actions.ts:17
+msgctxt "web/views/TagFormView"
+msgid "Edit Tag"
+msgstr "编辑标签"
+
+#: web/views/tag_actions.ts:18
+msgctxt "web/views/TagFormView"
+msgid "Tag"
+msgstr "标签"
+
+#: web/views/tag_actions.ts:12
+msgctxt "web/views/TagListView"
+msgid "Open Tag Detail"
+msgstr "打开标签详情"
 
 #: web/views/attachment_binding_actions.ts:11
 msgctxt "web/views/attachment_binding_actions"

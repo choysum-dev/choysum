@@ -5,8 +5,12 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
-        "MetaServiceId": { "serviceRef": "document.AttachmentContent/PrepareUpload" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "document.AttachmentContent/PrepareUpload"
+        },
         "MetaModelId": null,
         "MetaApplicationId": null,
         "Allow": true
@@ -17,8 +21,12 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
-        "MetaServiceId": { "serviceRef": "document.AttachmentContent/FinalizeUpload" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "document.AttachmentContent/FinalizeUpload"
+        },
         "MetaModelId": null,
         "MetaApplicationId": null,
         "Allow": true
@@ -29,8 +37,12 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
-        "MetaServiceId": { "serviceRef": "document.AttachmentContent/AuthorizeUploadPut" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "document.AttachmentContent/AuthorizeUploadPut"
+        },
         "MetaModelId": null,
         "MetaApplicationId": null,
         "Allow": true
@@ -41,8 +53,12 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
-        "MetaServiceId": { "serviceRef": "document.AttachmentContent/CommitUploadPut" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "document.AttachmentContent/CommitUploadPut"
+        },
         "MetaModelId": null,
         "MetaApplicationId": null,
         "Allow": true
@@ -53,8 +69,12 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
-        "MetaServiceId": { "serviceRef": "document.AttachmentBinding/Bind" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "document.AttachmentBinding/Bind"
+        },
         "MetaModelId": null,
         "MetaApplicationId": null,
         "Allow": true
@@ -65,8 +85,12 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
-        "MetaServiceId": { "serviceRef": "document.AttachmentBinding/Unbind" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "document.AttachmentBinding/Unbind"
+        },
         "MetaModelId": null,
         "MetaApplicationId": null,
         "Allow": true
@@ -77,8 +101,12 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
-        "MetaServiceId": { "serviceRef": "document.AttachmentBinding/BatchDescribe" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "document.AttachmentBinding/BatchDescribe"
+        },
         "MetaModelId": null,
         "MetaApplicationId": null,
         "Allow": true
@@ -89,8 +117,12 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
-        "MetaServiceId": { "serviceRef": "document.AttachmentBinding/ResolveDownloadContent" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": {
+          "serviceRef": "document.AttachmentBinding/ResolveDownloadContent"
+        },
         "MetaModelId": null,
         "MetaApplicationId": null,
         "Allow": true
@@ -101,9 +133,13 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
         "MetaServiceId": null,
-        "MetaModelId": { "modelRef": "document.StoredContent" },
+        "MetaModelId": {
+          "modelRef": "document.StoredContent"
+        },
         "MetaApplicationId": null,
         "Allow": false
       }
@@ -113,9 +149,13 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
         "MetaServiceId": null,
-        "MetaModelId": { "modelRef": "document.AttachmentContent" },
+        "MetaModelId": {
+          "modelRef": "document.AttachmentContent"
+        },
         "MetaApplicationId": null,
         "Allow": false
       }
@@ -125,9 +165,13 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
         "MetaServiceId": null,
-        "MetaModelId": { "modelRef": "document.AttachmentBinding" },
+        "MetaModelId": {
+          "modelRef": "document.AttachmentBinding"
+        },
         "MetaApplicationId": null,
         "Allow": false
       }
@@ -137,9 +181,13 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
         "MetaServiceId": null,
-        "MetaModelId": { "modelRef": "document.AttachmentUploadSession" },
+        "MetaModelId": {
+          "modelRef": "document.AttachmentUploadSession"
+        },
         "MetaApplicationId": null,
         "Allow": false
       }
@@ -149,9 +197,13 @@
       "application": "auth",
       "model": "RoleMethodAccess",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
         "MetaServiceId": null,
-        "MetaModelId": { "modelRef": "document.AttachmentMutationLedger" },
+        "MetaModelId": {
+          "modelRef": "document.AttachmentMutationLedger"
+        },
         "MetaApplicationId": null,
         "Allow": false
       }
@@ -161,11 +213,17 @@
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
         "Kind": "grant",
         "MetaApplicationId": null,
-        "MetaModelId": { "modelRef": "document.AttachmentContent" },
-        "Condition": { "And": [] },
+        "MetaModelId": {
+          "modelRef": "document.AttachmentContent"
+        },
+        "Condition": {
+          "And": []
+        },
         "PermRead": true,
         "PermWrite": true,
         "PermCreate": true,
@@ -177,11 +235,17 @@
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
         "Kind": "grant",
         "MetaApplicationId": null,
-        "MetaModelId": { "modelRef": "document.AttachmentBinding" },
-        "Condition": { "And": [] },
+        "MetaModelId": {
+          "modelRef": "document.AttachmentBinding"
+        },
+        "Condition": {
+          "And": []
+        },
         "PermRead": true,
         "PermWrite": true,
         "PermCreate": true,
@@ -193,11 +257,17 @@
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
         "Kind": "grant",
         "MetaApplicationId": null,
-        "MetaModelId": { "modelRef": "document.AttachmentUploadSession" },
-        "Condition": { "And": [] },
+        "MetaModelId": {
+          "modelRef": "document.AttachmentUploadSession"
+        },
+        "Condition": {
+          "And": []
+        },
         "PermRead": true,
         "PermWrite": true,
         "PermCreate": true,
@@ -209,11 +279,311 @@
       "application": "auth",
       "model": "RoleRecordRule",
       "values": {
-        "RoleId": { "ref": "auth.role_user" },
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
         "Kind": "grant",
         "MetaApplicationId": null,
-        "MetaModelId": { "modelRef": "document.AttachmentMutationLedger" },
-        "Condition": { "And": [] },
+        "MetaModelId": {
+          "modelRef": "document.AttachmentMutationLedger"
+        },
+        "Condition": {
+          "And": []
+        },
+        "PermRead": true,
+        "PermWrite": true,
+        "PermCreate": true,
+        "PermDelete": true
+      }
+    },
+    {
+      "name": "rma_user_document_folder_model_allow",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": null,
+        "MetaModelId": {
+          "modelRef": "document.Folder"
+        },
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_document_folder_read",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.Folder"
+        },
+        "MetaFieldId": null,
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_document_folder_write",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.Folder"
+        },
+        "MetaFieldId": null,
+        "Op": "write",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rrr_user_document_folder_company",
+      "application": "auth",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.Folder"
+        },
+        "Condition": {
+          "And": []
+        },
+        "PermRead": true,
+        "PermWrite": true,
+        "PermCreate": true,
+        "PermDelete": true
+      }
+    },
+    {
+      "name": "rma_user_document_tag_model_allow",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": null,
+        "MetaModelId": {
+          "modelRef": "document.Tag"
+        },
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_document_tag_read",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.Tag"
+        },
+        "MetaFieldId": null,
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_document_tag_write",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.Tag"
+        },
+        "MetaFieldId": null,
+        "Op": "write",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rrr_user_document_tag_company",
+      "application": "auth",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.Tag"
+        },
+        "Condition": {
+          "And": []
+        },
+        "PermRead": true,
+        "PermWrite": true,
+        "PermCreate": true,
+        "PermDelete": true
+      }
+    },
+    {
+      "name": "rma_user_document_document_model_allow",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": null,
+        "MetaModelId": {
+          "modelRef": "document.Document"
+        },
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_document_document_read",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.Document"
+        },
+        "MetaFieldId": null,
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_document_document_write",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.Document"
+        },
+        "MetaFieldId": null,
+        "Op": "write",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rrr_user_document_document_company",
+      "application": "auth",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.Document"
+        },
+        "Condition": {
+          "And": []
+        },
+        "PermRead": true,
+        "PermWrite": true,
+        "PermCreate": true,
+        "PermDelete": true
+      }
+    },
+    {
+      "name": "rma_user_document_document_tag_model_allow",
+      "application": "auth",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaServiceId": null,
+        "MetaModelId": {
+          "modelRef": "document.DocumentTag"
+        },
+        "MetaApplicationId": null,
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_document_document_tag_read",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.DocumentTag"
+        },
+        "MetaFieldId": null,
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_document_document_tag_write",
+      "application": "auth",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.DocumentTag"
+        },
+        "MetaFieldId": null,
+        "Op": "write",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rrr_user_document_document_tag_company",
+      "application": "auth",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": {
+          "ref": "auth.role_user"
+        },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": {
+          "modelRef": "document.DocumentTag"
+        },
+        "Condition": {
+          "And": [
+            [
+              "DocumentId.CompanyId",
+              "in",
+              "$companyIds"
+            ]
+          ]
+        },
         "PermRead": true,
         "PermWrite": true,
         "PermCreate": true,

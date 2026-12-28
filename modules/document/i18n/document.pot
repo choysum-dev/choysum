@@ -347,6 +347,96 @@ msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Uploaded Size Bytes"
 msgstr ""
 
+#: service/models/document.ts:117
+msgctxt "document.model.Document.fields"
+msgid "Company"
+msgstr ""
+
+#: service/models/document.ts:62
+msgctxt "document.model.Document.fields"
+msgid "File"
+msgstr ""
+
+#: service/models/document.ts:76
+msgctxt "document.model.Document.fields"
+msgid "File Content"
+msgstr ""
+
+#: service/models/document.ts:52
+msgctxt "document.model.Document.fields"
+msgid "Folder"
+msgstr ""
+
+#: service/models/document.ts:77
+msgctxt "document.model.Document.fields"
+msgid "Internal content id used to restore the file after undelete."
+msgstr ""
+
+#: service/models/document.ts:90
+msgctxt "document.model.Document.fields"
+msgid "Internal tag ids used to restore tags after undelete."
+msgstr ""
+
+#: service/models/document.ts:53
+msgctxt "document.model.Document.fields"
+msgid "Leave empty to keep the document at the library root."
+msgstr ""
+
+#: service/models/document.ts:41
+msgctxt "document.model.Document.fields"
+msgid "Name"
+msgstr ""
+
+#: service/models/document.ts:89
+msgctxt "document.model.Document.fields"
+msgid "Tag Snapshot"
+msgstr ""
+
+#: service/models/document.ts:105
+msgctxt "document.model.Document.fields"
+msgid "Tags"
+msgstr ""
+
+#: service/models/document.ts:63
+msgctxt "document.model.Document.fields"
+msgid "Upload a file. Download uses the bound attachment."
+msgstr ""
+
+#: service/models/document_tag.ts:28
+msgctxt "document.model.DocumentTag.fields"
+msgid "Document"
+msgstr ""
+
+#: service/models/document_tag.ts:39
+msgctxt "document.model.DocumentTag.fields"
+msgid "Tag"
+msgstr ""
+
+#: service/models/folder.ts:49
+msgctxt "document.model.Folder.fields"
+msgid "Children"
+msgstr ""
+
+#: service/models/folder.ts:61
+msgctxt "document.model.Folder.fields"
+msgid "Company"
+msgstr ""
+
+#: service/models/folder.ts:39
+msgctxt "document.model.Folder.fields"
+msgid "Leave empty to place the folder at the library root."
+msgstr ""
+
+#: service/models/folder.ts:28
+msgctxt "document.model.Folder.fields"
+msgid "Name"
+msgstr ""
+
+#: service/models/folder.ts:38
+msgctxt "document.model.Folder.fields"
+msgid "Parent"
+msgstr ""
+
 #: service/models/stored_content.ts:71
 msgctxt "document.model.StoredContent.fields"
 msgid "Blob Data"
@@ -400,6 +490,16 @@ msgstr ""
 #: service/models/stored_content.ts:39
 msgctxt "document.model.StoredContent.fields"
 msgid "S3"
+msgstr ""
+
+#: service/models/tag.ts:38
+msgctxt "document.model.Tag.fields"
+msgid "Company"
+msgstr ""
+
+#: service/models/tag.ts:25
+msgctxt "document.model.Tag.fields"
+msgid "Name"
 msgstr ""
 
 #: service/models/_attachment_binding_codec.ts:294
@@ -480,6 +580,11 @@ msgstr ""
 #: service/models/_document_bridge.ts:88
 msgctxt "service/models/_document_bridge"
 msgid "principal.enabledCompanyIds must be an array"
+msgstr ""
+
+#: service/models/_library_company.ts:18
+msgctxt "service/models/_library_company"
+msgid "CompanyId is required"
 msgstr ""
 
 #: service/models/_owner_authorization.ts:299
@@ -704,52 +809,105 @@ msgctxt "service/models/attachment_content"
 msgid "upload body exceeds maxUploadBytes"
 msgstr ""
 
+#: service/models/document_tag.ts:64
+msgctxt "service/models/document_tag"
+msgid "Document and tag must belong to the same company"
+msgstr ""
+
+#: service/models/folder.ts:73
+msgctxt "service/models/folder"
+msgid "A folder cannot be its own parent"
+msgstr ""
+
+#: service/models/folder.ts:204
+msgctxt "service/models/folder"
+msgid "Folder parent must belong to the same company"
+msgstr ""
+
+#: service/models/folder.ts:97
+msgctxt "service/models/folder"
+msgid "Folder parent was not found"
+msgstr ""
+
+#: service/models/folder.ts:83
+msgctxt "service/models/folder"
+msgid "Folder parent would create a cycle"
+msgstr ""
+
+#: service/models/folder.ts:186
+#: service/models/folder.ts:219
+msgctxt "service/models/folder"
+msgid "Folder still contains child folders"
+msgstr ""
+
+#: service/models/folder.ts:195
+#: service/models/folder.ts:228
+msgctxt "service/models/folder"
+msgid "Folder still contains documents"
+msgstr ""
+
 #: service/models/stored_content.ts:110
 msgctxt "service/models/stored_content"
 msgid "Stored content not found"
 msgstr ""
 
-#: web/menu/menus.ts:55
+#: web/menu/menus.ts:86
 msgctxt "web/menu/menus"
 msgid "Attachment Contents"
 msgstr ""
 
-#: web/menu/menus.ts:49
+#: web/menu/menus.ts:80
 msgctxt "web/menu/menus"
 msgid "Bindings"
 msgstr ""
 
-#: web/menu/menus.ts:37
+#: web/menu/menus.ts:14
+#: web/menu/menus.ts:20
+msgctxt "web/menu/menus"
+msgid "Documents"
+msgstr ""
+
+#: web/menu/menus.ts:68
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/menu/menus.ts:67
+#: web/menu/menus.ts:26
+msgctxt "web/menu/menus"
+msgid "Folders"
+msgstr ""
+
+#: web/menu/menus.ts:98
 msgctxt "web/menu/menus"
 msgid "Mutation Ledgers"
 msgstr ""
 
-#: web/menu/menus.ts:19
+#: web/menu/menus.ts:50
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr ""
 
-#: web/menu/menus.ts:31
+#: web/menu/menus.ts:62
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/menu/menus.ts:61
+#: web/menu/menus.ts:92
 msgctxt "web/menu/menus"
 msgid "Stored Contents"
 msgstr ""
 
-#: web/menu/menus.ts:25
+#: web/menu/menus.ts:32
+msgctxt "web/menu/menus"
+msgid "Tags"
+msgstr ""
+
+#: web/menu/menus.ts:56
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
 
-#: web/menu/menus.ts:43
+#: web/menu/menus.ts:74
 msgctxt "web/menu/menus"
 msgid "Upload Sessions"
 msgstr ""
@@ -774,112 +932,172 @@ msgctxt "web/pages/AttachmentUploadSessionList"
 msgid "Upload Sessions"
 msgstr ""
 
+#: web/pages/DocumentList.vue:12
+msgctxt "web/pages/DocumentList"
+msgid "Documents"
+msgstr ""
+
+#: web/pages/FolderList.vue:12
+msgctxt "web/pages/FolderList"
+msgid "Folders"
+msgstr ""
+
 #: web/pages/StoredContentList.vue:13
 msgctxt "web/pages/StoredContentList"
 msgid "Stored Contents"
 msgstr ""
 
-#: web/route/routes.ts:118
+#: web/pages/TagList.vue:12
+msgctxt "web/pages/TagList"
+msgid "Tags"
+msgstr ""
+
+#: web/route/routes.ts:289
 msgctxt "web/route/routes"
 msgid "Attachment Content"
 msgstr ""
 
-#: web/route/routes.ts:96
+#: web/route/routes.ts:267
 msgctxt "web/route/routes"
 msgid "Attachment Contents"
 msgstr ""
 
-#: web/route/routes.ts:85
+#: web/route/routes.ts:256
 msgctxt "web/route/routes"
 msgid "Binding"
 msgstr ""
 
-#: web/route/routes.ts:63
+#: web/route/routes.ts:234
 msgctxt "web/route/routes"
 msgid "Bindings"
 msgstr ""
 
-#: web/route/routes.ts:331
+#: web/route/routes.ts:72
+msgctxt "web/route/routes"
+msgid "Document"
+msgstr ""
+
+#: web/route/routes.ts:33
+msgctxt "web/route/routes"
+msgid "Documents"
+msgstr ""
+
+#: web/route/routes.ts:502
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr ""
 
-#: web/route/routes.ts:238
+#: web/route/routes.ts:409
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/routes.ts:184
+#: web/route/routes.ts:128
+msgctxt "web/route/routes"
+msgid "Folder"
+msgstr ""
+
+#: web/route/routes.ts:89
+msgctxt "web/route/routes"
+msgid "Folders"
+msgstr ""
+
+#: web/route/routes.ts:355
 msgctxt "web/route/routes"
 msgid "Mutation Ledger"
 msgstr ""
 
-#: web/route/routes.ts:162
+#: web/route/routes.ts:333
 msgctxt "web/route/routes"
 msgid "Mutation Ledgers"
 msgstr ""
 
-#: web/route/routes.ts:316
+#: web/route/routes.ts:56
+msgctxt "web/route/routes"
+msgid "New Document"
+msgstr ""
+
+#: web/route/routes.ts:487
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr ""
 
-#: web/route/routes.ts:254
+#: web/route/routes.ts:112
+msgctxt "web/route/routes"
+msgid "New Folder"
+msgstr ""
+
+#: web/route/routes.ts:425
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr ""
 
-#: web/route/routes.ts:285
+#: web/route/routes.ts:456
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr ""
 
-#: web/route/routes.ts:269
+#: web/route/routes.ts:168
+msgctxt "web/route/routes"
+msgid "New Tag"
+msgstr ""
+
+#: web/route/routes.ts:440
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr ""
 
-#: web/route/routes.ts:195
+#: web/route/routes.ts:366
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:300
+#: web/route/routes.ts:471
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr ""
 
-#: web/route/routes.ts:222
+#: web/route/routes.ts:393
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/route/routes.ts:151
+#: web/route/routes.ts:322
 msgctxt "web/route/routes"
 msgid "Stored Content"
 msgstr ""
 
-#: web/route/routes.ts:129
+#: web/route/routes.ts:300
 msgctxt "web/route/routes"
 msgid "Stored Contents"
 msgstr ""
 
-#: web/route/routes.ts:347
+#: web/route/routes.ts:184
+msgctxt "web/route/routes"
+msgid "Tag"
+msgstr ""
+
+#: web/route/routes.ts:145
+msgctxt "web/route/routes"
+msgid "Tags"
+msgstr ""
+
+#: web/route/routes.ts:518
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr ""
 
-#: web/route/routes.ts:211
+#: web/route/routes.ts:382
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/route/routes.ts:52
+#: web/route/routes.ts:223
 msgctxt "web/route/routes"
 msgid "Upload Session"
 msgstr ""
 
-#: web/route/routes.ts:30
+#: web/route/routes.ts:201
 msgctxt "web/route/routes"
 msgid "Upload Sessions"
 msgstr ""
@@ -904,6 +1122,91 @@ msgctxt "web/views/AttachmentUploadSessionFormView"
 msgid "Payload"
 msgstr ""
 
+#: web/views/document_actions.ts:17
+msgctxt "web/views/DocumentFormView"
+msgid "Copy Document"
+msgstr ""
+
+#: web/views/document_actions.ts:17
+msgctxt "web/views/DocumentFormView"
+msgid "Create Document"
+msgstr ""
+
+#: web/views/document_actions.ts:17
+msgctxt "web/views/DocumentFormView"
+msgid "Delete Document"
+msgstr ""
+
+#: web/views/document_actions.ts:18
+msgctxt "web/views/DocumentFormView"
+msgid "Document"
+msgstr ""
+
+#: web/views/document_actions.ts:17
+msgctxt "web/views/DocumentFormView"
+msgid "Edit Document"
+msgstr ""
+
+#: web/views/DocumentFormView.vue:28
+msgctxt "web/views/DocumentFormView"
+msgid "Select Tags"
+msgstr ""
+
+#: web/views/DocumentListView.vue:4
+msgctxt "web/views/DocumentListView"
+msgid "All folders"
+msgstr ""
+
+#: web/views/DocumentListView.vue:11
+msgctxt "web/views/DocumentListView"
+msgid "Folder"
+msgstr ""
+
+#: web/views/DocumentListView.vue:4
+msgctxt "web/views/DocumentListView"
+msgid "Folders"
+msgstr ""
+
+#: web/views/document_actions.ts:12
+msgctxt "web/views/DocumentListView"
+msgid "Open Document Detail"
+msgstr ""
+
+#: web/views/folder_actions.ts:17
+msgctxt "web/views/FolderFormView"
+msgid "Copy Folder"
+msgstr ""
+
+#: web/views/folder_actions.ts:17
+msgctxt "web/views/FolderFormView"
+msgid "Create Folder"
+msgstr ""
+
+#: web/views/folder_actions.ts:17
+msgctxt "web/views/FolderFormView"
+msgid "Delete Folder"
+msgstr ""
+
+#: web/views/folder_actions.ts:17
+msgctxt "web/views/FolderFormView"
+msgid "Edit Folder"
+msgstr ""
+
+#: web/views/folder_actions.ts:18
+msgctxt "web/views/FolderFormView"
+msgid "Folder"
+msgstr ""
+
+#: web/views/folder_actions.ts:12
+msgctxt "web/views/FolderListView"
+msgid "Open Folder Detail"
+msgstr ""
+
+#: web/views/FolderListView.vue:7
+msgctxt "web/views/FolderListView"
+msgid "Parent"
+msgstr ""
+
 #: web/views/StoredContentFormView.vue:23
 msgctxt "web/views/StoredContentFormView"
 msgid "Locator"
@@ -912,6 +1215,36 @@ msgstr ""
 #: web/views/StoredContentFormView.vue:26
 msgctxt "web/views/StoredContentFormView"
 msgid "Metadata"
+msgstr ""
+
+#: web/views/tag_actions.ts:17
+msgctxt "web/views/TagFormView"
+msgid "Copy Tag"
+msgstr ""
+
+#: web/views/tag_actions.ts:17
+msgctxt "web/views/TagFormView"
+msgid "Create Tag"
+msgstr ""
+
+#: web/views/tag_actions.ts:17
+msgctxt "web/views/TagFormView"
+msgid "Delete Tag"
+msgstr ""
+
+#: web/views/tag_actions.ts:17
+msgctxt "web/views/TagFormView"
+msgid "Edit Tag"
+msgstr ""
+
+#: web/views/tag_actions.ts:18
+msgctxt "web/views/TagFormView"
+msgid "Tag"
+msgstr ""
+
+#: web/views/tag_actions.ts:12
+msgctxt "web/views/TagListView"
+msgid "Open Tag Detail"
 msgstr ""
 
 #: web/views/attachment_binding_actions.ts:11

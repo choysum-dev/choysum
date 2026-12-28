@@ -148,3 +148,58 @@ test('document bootstrap does not gift worker GC methods to user', () => {
   expect(byService.get('document.AttachmentUploadSession/garbageCollectExpired')).toBeUndefined();
   expect(byService.get('document.AttachmentMutationLedger/garbageCollectRetention')).toBeUndefined();
 });
+
+const LIBRARY_MODELS = [
+  'document.Folder',
+  'document.Tag',
+  'document.Document',
+  'document.DocumentTag',
+] as const;
+
+function modelAllow(modelRef: string): BootstrapRecord | undefined {
+  return baseUserRma().find(
+    row =>
+      row.values.Allow === true &&
+      String(row.values.MetaModelId?.modelRef || '').trim() === modelRef &&
+      !String(row.values.MetaServiceId?.serviceRef || '').trim(),
+  );
+}
+
+function fieldAllow(modelRef: string, op: 'read' | 'write'): BootstrapRecord | undefined {
+  return records.find(
+    row =>
+      row.model === 'RoleFieldRule' &&
+      isBaseUserRole(row) &&
+      String(row.values.MetaModelId?.modelRef || '').trim() === modelRef &&
+      (row.values as { Op?: string }).Op === op &&
+      row.values.Allow === true,
+  );
+}
+
+test('document bootstrap grants user model/field/record access on library models', () => {
+  for (const modelRef of LIBRARY_MODELS) {
+    expect(modelAllow(modelRef)).toBeTruthy();
+    expect(fieldAllow(modelRef, 'read')).toBeTruthy();
+    expect(fieldAllow(modelRef, 'write')).toBeTruthy();
+    const rule = workflowGrant(modelRef);
+    expect(rule).toBeTruthy();
+    expect(rule?.values.PermRead).toBe(true);
+    expect(rule?.values.PermWrite).toBe(true);
+    expect(rule?.values.PermCreate).toBe(true);
+    expect(rule?.values.PermDelete).toBe(true);
+  }
+});
+
+test('document bootstrap scopes DocumentTag grants to the document company', () => {
+  const rule = workflowGrant('document.DocumentTag');
+  expect(rule?.values.Condition).toEqual({
+    And: [['DocumentId.CompanyId', 'in', '$companyIds']],
+  });
+});
+
+test('document bootstrap still denies internal storage models for user', () => {
+  for (const modelRef of INTERNAL_MODELS) {
+    expect(modelAllow(modelRef)).toBeUndefined();
+    expect(modelDeny(modelRef)).toBeTruthy();
+  }
+});

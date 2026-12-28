@@ -1,0 +1,29 @@
+<!--
+SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+SPDX-License-Identifier: Apache-2.0
+-->
+
+<template>
+  <ChoyPage :title="pageTitle" :store="documentStore">
+    <DocumentListView selection-mode="multiple" />
+  </ChoyPage>
+</template>
+
+<script setup lang="ts">
+import { createModelStore } from '@/web/web/stores/registry';
+import DocumentListView from '../views/DocumentListView.vue';
+import { useScopeManager } from '@/web/web/stores/storeScopeManager';
+import { createTranslate } from '@/web/web/i18n';
+import type Document from '@/document/service/models/document';
+import { ChoyPage } from '@/web';
+
+defineOptions({ name: 'DocumentListPage' });
+
+const { _t } = createTranslate('document', { scope: 'web/pages/DocumentList' });
+const pageTitle = _t('Documents');
+
+const documentStore = createModelStore<typeof Document>('document.Document', {
+  storeId: 'Document_List',
+  scopeManager: useScopeManager().menuScopeManager,
+});
+</script>
