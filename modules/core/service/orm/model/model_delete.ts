@@ -20,6 +20,7 @@ type DeleteRepositoryLike = {
   delete(condition: unknown): Promise<Array<unknown>>;
   assertCompanyWriteAccessForIds?(targetIds: string[]): Promise<void>;
   assertRecordRuleTargetsAllowed?(op: 'write' | 'delete', targetIds: string[]): Promise<void>;
+  resolveDeleteTargetIds?(condition: unknown): Promise<string[]>;
 };
 
 type AttachmentUnbindService = {
@@ -41,13 +42,25 @@ function shouldUnbindAttachmentsOnDelete<T extends BaseModel>(ModelCtor: ModelCt
   return !softDeleteEnabled;
 }
 
-async function authorizeOwnerDelete<T extends BaseModel>(
-  repository: DeleteRepositoryLike,
-  rows: Array<ObjectRecord>
-): Promise<void> {
-  const ownerRecordIds = (Array.isArray(rows) ? rows : [])
+function ownerRecordIdsFromRows(rows: Array<ObjectRecord> | undefined): string[] {
+  return (Array.isArray(rows) ? rows : [])
     .map(row => String((row as Record<string, unknown>)?.Id || '').trim())
     .filter(Boolean);
+}
+
+async function resolveOwnerDeleteTargetIds(
+  repository: DeleteRepositoryLike,
+  condition: unknown,
+  rows: Array<ObjectRecord>
+): Promise<string[]> {
+  if (typeof repository.resolveDeleteTargetIds === 'function') {
+    const ids = await repository.resolveDeleteTargetIds(condition);
+    return (Array.isArray(ids) ? ids : []).map(id => String(id || '').trim()).filter(Boolean);
+  }
+  return ownerRecordIdsFromRows(rows);
+}
+
+async function authorizeOwnerDelete(repository: DeleteRepositoryLike, ownerRecordIds: string[]): Promise<void> {
   if (!ownerRecordIds.length) return;
   if (typeof repository.assertCompanyWriteAccessForIds === 'function') {
     await repository.assertCompanyWriteAccessForIds(ownerRecordIds);
@@ -57,12 +70,9 @@ async function authorizeOwnerDelete<T extends BaseModel>(
   }
 }
 
-async function unbindOwnerAttachmentsOnHardDelete<T extends BaseModel>(
-  ModelCtor: ModelCtor<T>,
-  rows: Array<ObjectRecord>
-): Promise<void> {
+async function unbindOwnerAttachmentsForIds<T extends BaseModel>(ModelCtor: ModelCtor<T>, ownerRecordIds: string[]): Promise<void> {
   if (!shouldUnbindAttachmentsOnDelete(ModelCtor)) return;
-  if (!rows?.length) return;
+  if (!ownerRecordIds.length) return;
 
   const runtimeMeta = getModelRuntimeMetadata(ModelCtor);
   const ownerModel = String(runtimeMeta.fullModelName || runtimeMeta.modelName || runtimeMeta.name || '').trim();
@@ -77,9 +87,6 @@ async function unbindOwnerAttachmentsOnHardDelete<T extends BaseModel>(
     }
   }
   if (!attachmentFields.length) return;
-
-  const ownerRecordIds = rows.map(row => String((row as Record<string, unknown>)?.Id || '').trim()).filter(Boolean);
-  if (!ownerRecordIds.length) return;
 
   // Core-only installs have no document module and therefore no attachments to unbind.
   if (!getServiceFactory('document.Attachment')) return;
@@ -124,9 +131,10 @@ export class DeleteOperations {
     });
 
     if (shouldUnbindAttachmentsOnDelete(ModelCtor)) {
-      await authorizeOwnerDelete(repository, oldRows);
+      const ownerRecordIds = await resolveOwnerDeleteTargetIds(repository, condition, oldRows);
+      await authorizeOwnerDelete(repository, ownerRecordIds);
+      await unbindOwnerAttachmentsForIds(ModelCtor, ownerRecordIds);
     }
-    await unbindOwnerAttachmentsOnHardDelete(ModelCtor, oldRows);
 
     const result = await repository.delete(condition as unknown);
 

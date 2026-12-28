@@ -3693,6 +3693,26 @@ test('repository assertCompanyWriteAccessForIds and assertRecordRuleTargetsAllow
   expect(calls.record).toEqual([{ op: 'write', ids: ['r1'] }]);
 });
 
+test('repository resolveDeleteTargetIds locates ids and asserts delete record rules', async () => {
+  const repository = createRepositoryHarness();
+  const calls = {
+    locate: [] as any[],
+    record: [] as any[],
+  };
+  repository.locateIdsForCondition = async (condition: any) => {
+    calls.locate.push(condition);
+    return ['r1', 'r2'];
+  };
+  repository.assertRecordRuleAllTargetsAllowed = async (op: any, ids: string[]) => {
+    calls.record.push({ op, ids });
+  };
+
+  const ids = await repository.resolveDeleteTargetIds(['Status', '=', 'x'] as any);
+  expect(ids).toEqual(['r1', 'r2']);
+  expect(calls.locate).toEqual([['Status', '=', 'x']]);
+  expect(calls.record).toEqual([{ op: 'delete', ids: ['r1', 'r2'] }]);
+});
+
 test('repository replaceMetadata refreshes table and factory leaves plain stubs alone', () => {
   const { RepositoryFactory } = require('./repository_factory') as typeof import('./repository_factory');
   const { MetadataStorage } = require('../metadata/storage') as typeof import('../metadata/storage');

@@ -7,6 +7,7 @@ import Attachment, { documentIndexAttachmentsByIdForTest } from '../models/attac
 import UploadSession from '../models/upload_session';
 import StoredContent from '../models/stored_content';
 import { assertBatchDescribeReq } from '../models/_attachment_codec';
+import { withTrustedDocumentWrite } from '../models/_trusted_write';
 import {
   ensureDocumentAuthUserStub,
   disableRepositoryRecordRuleForDocumentTests,
@@ -1138,6 +1139,98 @@ test('document.attachment: Unbind replay rejects a mutationId recorded for anoth
   });
 });
 
+test('document.attachment: bind replay uses history when BindMutationId was replaced', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_bind_history');
+    const fieldName = 'AttachmentField';
+    const attachmentObjectId = await createActiveObject(ownerRecordId, fieldName);
+    const firstMutation = uid('mutation_bind_history_1');
+    const firstBind = await Attachment.Bind({
+      AttachmentId: attachmentObjectId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: firstMutation,
+    });
+    await Attachment.Unbind({
+      AttachmentId: firstBind.AttachmentId,
+      MutationId: uid('mutation_unbind_history'),
+      Reason: 'clear',
+    });
+    await Attachment.Bind({
+      AttachmentId: firstBind.AttachmentId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_history_2'),
+    });
+    const replay = await Attachment.Bind({
+      AttachmentId: firstBind.AttachmentId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: firstMutation,
+    });
+    expect(replay.AttachmentId).toBe(firstBind.AttachmentId);
+  });
+});
+
+test('document.attachment: Unbind tryLoadAttachment rethrows unexpected errors', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const originalSearch = Attachment.Search.bind(Attachment);
+    (Attachment as any).Search = async (condition: any, options?: any) => {
+      if (JSON.stringify(condition).includes('UnbindMutationId')) {
+        return originalSearch(condition, options);
+      }
+      throw new Error('attachment load boom');
+    };
+    try {
+      await Attachment.Unbind({
+        AttachmentId: uid('unbind_load_boom'),
+        MutationId: uid('mutation_unbind_load_boom'),
+        Reason: 'other',
+      });
+      throw new Error('expected load boom');
+    } catch (err) {
+      expect(String((err as Error).message || err)).toMatch(/attachment load boom/);
+    } finally {
+      (Attachment as any).Search = originalSearch;
+    }
+  });
+});
+
+test('document.attachment: unbind replay without history still rejects another attachment id', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const fieldName = 'AttachmentField';
+    const firstOwner = uid('owner_unbind_no_history_a');
+    const secondOwner = uid('owner_unbind_no_history_b');
+    const firstBound = await bindToOwner(await createActiveObject(firstOwner, fieldName), firstOwner, fieldName);
+    const secondBound = await bindToOwner(await createActiveObject(secondOwner, fieldName), secondOwner, fieldName);
+    const mutationId = uid('mutation_unbind_no_history');
+    await Attachment.Unbind({
+      AttachmentId: firstBound.AttachmentId,
+      MutationId: mutationId,
+      Reason: 'other',
+    });
+    await withTrustedDocumentWrite(async () => {
+      await Attachment.UpdateById(firstBound.AttachmentId, { MetadataJson: {} } as any, ['Id', 'MetadataJson'] as any);
+    });
+    try {
+      await Attachment.Unbind({
+        AttachmentId: secondBound.AttachmentId,
+        MutationId: mutationId,
+        Reason: 'other',
+      });
+      throw new Error('expected unbind replay without history to reject');
+    } catch (err) {
+      expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
+    }
+  });
+});
+
 test('document.attachment: Bind replay rejects a reused mutationId on a different owner field', async () => {
   resetRequestContext();
   await withDocumentScope(async () => {
@@ -1366,6 +1459,36 @@ test('document.attachment: UnbindAllForOwnerDelete clears bound rows and ignores
     } as any);
     expect(String((rows[0] as any)?.OwnerRecordId || '')).toBe('');
     expect((rows[0] as any)?.UnboundAt).toBeTruthy();
+  });
+});
+
+test('document.attachment: UnbindAllForOwnerDelete succeeds when attachment field write is denied', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_delete_write_deny');
+    const attachmentObjectId = await createActiveObject(ownerRecordId, 'AttachmentField');
+    const bound = await bindToOwner(attachmentObjectId, ownerRecordId, 'AttachmentField');
+    await withDocumentAuthUserStubOverride(
+      {
+        GetFieldRuleSpec: async () => ({
+          denyReadFields: [],
+          denyWriteFields: ['AttachmentField'],
+          reason: 'document_test_field_write_deny',
+        }),
+      },
+      async () => {
+        await Attachment.UnbindAllForOwnerDelete({
+          OwnerModel: 'auth.User',
+          OwnerRecordIds: [ownerRecordId],
+          FieldNames: ['AttachmentField'],
+        });
+      }
+    );
+    const rows = await Attachment.Search(['Id', '=', bound.AttachmentId] as any, {
+      limit: 1,
+      fields: ['Id', 'OwnerRecordId'] as any,
+    } as any);
+    expect(String((rows[0] as any)?.OwnerRecordId || '')).toBe('');
   });
 });
 
