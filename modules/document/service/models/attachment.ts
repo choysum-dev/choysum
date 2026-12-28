@@ -18,7 +18,6 @@ import {
   BindResp,
   UnbindReq,
   UnbindResp,
-  AttachmentDescriptor,
   BatchDescribeReq,
   BatchDescribeResp,
   ResolveDownloadContentReq,
@@ -334,6 +333,18 @@ export default class Attachment extends BaseModel {
     return withDocumentStorageWorkflow(() => unbindAttachment(req));
   }
 
+  /**
+   * Unbinds attachments after the owner row delete is already authorized.
+   * Not a public interactive RPC.
+   */
+  static async UnbindAllForOwnerDelete(req: {
+    OwnerModel: string;
+    OwnerRecordIds: string[];
+    FieldNames: string[];
+  }): Promise<void> {
+    return withDocumentStorageWorkflow(() => unbindAllForOwnerDelete(req));
+  }
+
   /** Resolves descriptors for a batch of attached attachments. */
   public static async BatchDescribe(req: BatchDescribeReq): Promise<BatchDescribeResp> {
     return withDocumentStorageWorkflow(() => batchDescribeAttachments(req));
@@ -418,6 +429,68 @@ function isCleanupDeleted(record: Attachment): boolean {
 
 function attachedOwnerRecordId(record: Attachment): string | undefined {
   return normalizeOptionalString(record.OwnerRecordId);
+}
+
+const MUTATION_REPLAY_LIMIT = 32;
+
+type MutationReplayAction = 'bind' | 'unbind';
+
+type MutationReplayEntry = {
+  mutationId: string;
+  action: MutationReplayAction;
+  attachmentId: string;
+  ownerModel?: string;
+  ownerRecordId?: string;
+  fieldName?: string;
+  unboundAt?: string;
+};
+
+function readMutationReplay(metadata: unknown): MutationReplayEntry[] {
+  const record = asRecord(metadata);
+  const raw = record?.mutationReplay;
+  if (!Array.isArray(raw)) return [];
+  const entries: MutationReplayEntry[] = [];
+  for (const item of raw) {
+    const row = asRecord(item);
+    const mutationId = normalizeOptionalString(row?.mutationId);
+    const action = normalizeOptionalString(row?.action);
+    const attachmentId = normalizeOptionalString(row?.attachmentId);
+    if (!mutationId || (action !== 'bind' && action !== 'unbind') || !attachmentId) continue;
+    entries.push({
+      mutationId,
+      action,
+      attachmentId,
+      ownerModel: normalizeOptionalString(row?.ownerModel),
+      ownerRecordId: normalizeOptionalString(row?.ownerRecordId),
+      fieldName: normalizeOptionalString(row?.fieldName),
+      unboundAt: normalizeOptionalString(row?.unboundAt),
+    });
+  }
+  return entries;
+}
+
+function findMutationReplay(metadata: unknown, action: MutationReplayAction, mutationId: string): MutationReplayEntry | undefined {
+  return readMutationReplay(metadata).find(entry => entry.action === action && entry.mutationId === mutationId);
+}
+
+function writeMutationReplay(metadata: unknown, entry: MutationReplayEntry): Record<string, unknown> {
+  const current = asRecord(metadata) ?? {};
+  const next = readMutationReplay(current).filter(item => !(item.action === entry.action && item.mutationId === entry.mutationId));
+  next.push(entry);
+  return {
+    ...current,
+    mutationReplay: next.slice(-MUTATION_REPLAY_LIMIT),
+  };
+}
+
+async function persistMutationReplay(attachment: Attachment, entry: MutationReplayEntry): Promise<Attachment> {
+  const attachmentId = requireText(attachment.Id, 'attachmentId');
+  await Attachment.UpdateById(
+    attachmentId,
+    { MetadataJson: writeMutationReplay(attachment.MetadataJson, entry) },
+    ['Id', 'MetadataJson'] as const
+  );
+  return mustLoadAttachment(attachmentId);
 }
 
 async function findUploadSessionByBusinessRequestId(
@@ -551,26 +624,6 @@ async function mustLoadActiveAttachment(attachmentId: string, companyId: string)
   return record;
 }
 
-async function mustLoadActiveAttachmentById(attachmentId: string): Promise<Attachment> {
-  const rows = await Attachment.Search(
-    {
-      And: [['Id', '=', attachmentId]],
-    },
-    { limit: 1, fields: ATTACHMENT_LOAD_FIELDS }
-  );
-
-  const record = rows[0] as Attachment | undefined;
-  if (!record || isCleanupDeleted(record)) {
-    throwDocumentError(
-      DocumentErrCode.NOT_FOUND,
-      _t('Active attachment not found', { scope: 'service/models/attachment' }),
-      GrpcCode.NotFound,
-      { attachmentId }
-    );
-  }
-  return record;
-}
-
 async function mustLoadActiveStoredContentById(storedContentId: string): Promise<StoredContent> {
   const StoredContentModel = getStoredContentModel();
   const rows = await StoredContentModel.Search(
@@ -669,6 +722,7 @@ async function cloneAttachmentForBind(source: Attachment): Promise<Attachment> {
       ImageHeight: source.ImageHeight,
       ImageFormat: source.ImageFormat,
       DownloadDisposition: source.DownloadDisposition ?? 'attachment',
+      DisplayFileName: source.DisplayFileName,
       CompanyId: requireText(source.CompanyId, 'companyId'),
     },
     ['Id', 'StoredContentId', 'SizeBytes', 'MimeType', 'ChecksumSha256'] as const
@@ -1006,31 +1060,64 @@ async function finalizeUploadInternal(uploadId: string): Promise<FinalizeUploadR
   const companyId = requireText(session.CompanyId, 'companyId');
   const storedContentId = await resolveStoredContentIdForFinalize(uploadedPayloadRef, normalizedUploadId, companyId);
 
-  const created = (await Attachment.Create(
-    {
-      StoredContentId: storedContentId,
-      SizeBytes: sizeBytes,
-      MimeType: mimeType,
-      ChecksumSha256: checksumSha256,
-      DownloadDisposition: 'attachment',
-      DisplayFileName: normalizeOptionalString(session.ProposedFileName),
-      CompanyId: companyId,
-    },
-    ['Id', 'StoredContentId', 'SizeBytes', 'MimeType', 'ChecksumSha256', 'ImageWidth', 'ImageHeight', 'ImageFormat'] as const
-  )) as Attachment;
-
-  const attachmentId = requireText((created as { Id?: unknown } | null | undefined)?.Id, 'attachmentId');
   const UploadSessionModel = getUploadSessionModel();
-  await UploadSessionModel.UpdateById(
-    normalizedUploadId,
-    {
-      Status: 'finalized',
-      AttachmentId: attachmentId,
-    },
+  const claimed = await UploadSessionModel.Update(
+    { And: [['Id', '=', normalizedUploadId], ['Status', '=', 'uploaded']] },
+    { Status: 'finalized' },
     ['Id', 'Status', 'AttachmentId'] as const
   );
+  if (!Array.isArray(claimed) || claimed.length === 0) {
+    const current = await mustLoadUploadSession(normalizedUploadId);
+    if (current.Status === 'finalized') {
+      const finalizedAttachmentId = normalizeOptionalString(normalizeRefId(current.AttachmentId as any));
+      if (finalizedAttachmentId) {
+        return buildFinalizeResp(await mustLoadAttachment(finalizedAttachmentId));
+      }
+      throwDocumentError(
+        DocumentErrCode.FAILED_PRECONDITION,
+        _t('Upload session finalize is still in progress', { scope: 'service/models/attachment' }),
+        GrpcCode.FailedPrecondition,
+        { uploadId: normalizedUploadId, status: String(current.Status || '') }
+      );
+    }
+    throwDocumentError(
+      DocumentErrCode.FAILED_PRECONDITION,
+      _t('Upload session must be uploaded before finalize', { scope: 'service/models/attachment' }),
+      GrpcCode.FailedPrecondition,
+      { uploadId: normalizedUploadId, status: String(current.Status || '') }
+    );
+  }
 
-  return buildFinalizeResp(created as Attachment);
+  try {
+    const created = (await Attachment.Create(
+      {
+        StoredContentId: storedContentId,
+        SizeBytes: sizeBytes,
+        MimeType: mimeType,
+        ChecksumSha256: checksumSha256,
+        DownloadDisposition: 'attachment',
+        DisplayFileName: normalizeOptionalString(session.ProposedFileName),
+        CompanyId: companyId,
+      },
+      ['Id', 'StoredContentId', 'SizeBytes', 'MimeType', 'ChecksumSha256', 'ImageWidth', 'ImageHeight', 'ImageFormat'] as const
+    )) as Attachment;
+
+    const attachmentId = requireText((created as { Id?: unknown } | null | undefined)?.Id, 'attachmentId');
+    await UploadSessionModel.UpdateById(
+      normalizedUploadId,
+      { AttachmentId: attachmentId },
+      ['Id', 'AttachmentId'] as const
+    );
+
+    return buildFinalizeResp(created as Attachment);
+  } catch (err) {
+    await UploadSessionModel.UpdateById(
+      normalizedUploadId,
+      { Status: 'uploaded', AttachmentId: null },
+      ['Id', 'Status', 'AttachmentId'] as const
+    );
+    throw err;
+  }
 }
 
 async function bindAttachment(req: BindReq): Promise<BindResp> {
@@ -1049,21 +1136,15 @@ async function bindAttachment(req: BindReq): Promise<BindResp> {
     userId,
   });
 
-  const replay = await findByBindMutationId(normalized.mutationId);
+  const replay = await findBindReplay(normalized.mutationId, normalized.attachmentId, companyId);
   if (replay) {
-    if (requireText(replay.CompanyId, 'companyId') !== companyId) {
-      throwDocumentError(
-        DocumentErrCode.FAILED_PRECONDITION,
-        _t('bind mutationId belongs to a different company', { scope: 'service/models/attachment' }),
-        GrpcCode.FailedPrecondition,
-        { mutationId: normalized.mutationId }
-      );
-    }
-    return bindRespFromAttachment(replay);
+    assertBindReplayOwner(replay, normalized);
+    return bindRespFromAttachment(replay.attachment);
   }
 
   let attachment = await mustLoadActiveAttachment(normalized.attachmentId, companyId);
   validateAttachmentFieldLimits(normalized.ownerModel, normalized.fieldName, attachment);
+  const sourceAttachmentId = requireText(attachment.Id, 'attachmentId');
 
   const currentOwnerRecordId = attachedOwnerRecordId(attachment);
   if (
@@ -1078,13 +1159,45 @@ async function bindAttachment(req: BindReq): Promise<BindResp> {
   const existing = await findAttachedOnOwnerField(normalized.ownerModel, normalized.ownerRecordId, normalized.fieldName, companyId);
   if (existing && requireText(existing.Id, 'attachmentId') === requireText(attachment.Id, 'attachmentId')) {
     const patched = await patchAttachmentPresentation(existing, normalized.displayFileName, normalized.downloadDisposition);
+    const bound = await persistMutationReplay(
+      await mustLoadAttachment(requireText(patched.Id, 'attachmentId')),
+      {
+        mutationId: normalized.mutationId,
+        action: 'bind',
+        attachmentId: requireText(patched.Id, 'attachmentId'),
+        ownerModel: normalized.ownerModel,
+        ownerRecordId: normalized.ownerRecordId,
+        fieldName: normalized.fieldName,
+      }
+    );
     await Attachment.UpdateById(
-      requireText(patched.Id, 'attachmentId'),
+      requireText(bound.Id, 'attachmentId'),
       { BindMutationId: normalized.mutationId },
       ['Id', 'BindMutationId'] as const
     );
-    return bindRespFromAttachment(await mustLoadAttachment(requireText(patched.Id, 'attachmentId')));
+    if (sourceAttachmentId !== requireText(bound.Id, 'attachmentId')) {
+      await persistMutationReplay(await mustLoadAttachment(sourceAttachmentId), {
+        mutationId: normalized.mutationId,
+        action: 'bind',
+        attachmentId: requireText(bound.Id, 'attachmentId'),
+        ownerModel: normalized.ownerModel,
+        ownerRecordId: normalized.ownerRecordId,
+        fieldName: normalized.fieldName,
+      });
+    }
+    return bindRespFromAttachment(await mustLoadAttachment(requireText(bound.Id, 'attachmentId')));
   }
+
+  const previous = existing
+    ? {
+        id: requireText(existing.Id, 'attachmentId'),
+        ownerModel: normalizeOptionalString(existing.OwnerModel),
+        ownerRecordId: attachedOwnerRecordId(existing),
+        fieldName: normalizeOptionalString(existing.FieldName),
+        displayFileName: existing.DisplayFileName,
+        downloadDisposition: existing.DownloadDisposition,
+      }
+    : null;
 
   if (existing) {
     await Attachment.UpdateById(
@@ -1099,21 +1212,101 @@ async function bindAttachment(req: BindReq): Promise<BindResp> {
     );
   }
 
-  await Attachment.UpdateById(
-    requireText(attachment.Id, 'attachmentId'),
-    {
-      OwnerModel: normalized.ownerModel,
-      OwnerRecordId: normalized.ownerRecordId,
-      FieldName: normalized.fieldName,
-      DisplayFileName: normalized.displayFileName ?? attachment.DisplayFileName,
-      DownloadDisposition: normalized.downloadDisposition,
-      UnboundAt: null,
-      BindMutationId: normalized.mutationId,
-    },
-    ['Id', 'OwnerModel', 'OwnerRecordId', 'FieldName', 'DisplayFileName', 'DownloadDisposition', 'UnboundAt', 'BindMutationId'] as const
-  );
+  try {
+    await Attachment.UpdateById(
+      requireText(attachment.Id, 'attachmentId'),
+      {
+        OwnerModel: normalized.ownerModel,
+        OwnerRecordId: normalized.ownerRecordId,
+        FieldName: normalized.fieldName,
+        DisplayFileName: normalized.displayFileName ?? attachment.DisplayFileName,
+        DownloadDisposition: normalized.downloadDisposition,
+        UnboundAt: null,
+        BindMutationId: normalized.mutationId,
+      },
+      ['Id', 'OwnerModel', 'OwnerRecordId', 'FieldName', 'DisplayFileName', 'DownloadDisposition', 'UnboundAt', 'BindMutationId'] as const
+    );
+  } catch (err) {
+    if (previous?.ownerModel && previous.ownerRecordId && previous.fieldName) {
+      await Attachment.UpdateById(
+        previous.id,
+        {
+          OwnerModel: previous.ownerModel,
+          OwnerRecordId: previous.ownerRecordId,
+          FieldName: previous.fieldName,
+          DisplayFileName: previous.displayFileName,
+          DownloadDisposition: previous.downloadDisposition,
+          UnboundAt: null,
+        },
+        ['Id', 'OwnerModel', 'OwnerRecordId', 'FieldName', 'DisplayFileName', 'DownloadDisposition', 'UnboundAt'] as const
+      );
+    }
+    throw err;
+  }
 
-  return bindRespFromAttachment(await mustLoadAttachment(requireText(attachment.Id, 'attachmentId')));
+  const boundId = requireText(attachment.Id, 'attachmentId');
+  await persistMutationReplay(await mustLoadAttachment(boundId), {
+    mutationId: normalized.mutationId,
+    action: 'bind',
+    attachmentId: boundId,
+    ownerModel: normalized.ownerModel,
+    ownerRecordId: normalized.ownerRecordId,
+    fieldName: normalized.fieldName,
+  });
+  if (sourceAttachmentId !== boundId) {
+    await persistMutationReplay(await mustLoadAttachment(sourceAttachmentId), {
+      mutationId: normalized.mutationId,
+      action: 'bind',
+      attachmentId: boundId,
+      ownerModel: normalized.ownerModel,
+      ownerRecordId: normalized.ownerRecordId,
+      fieldName: normalized.fieldName,
+    });
+  }
+
+  return bindRespFromAttachment(await mustLoadAttachment(boundId));
+}
+
+async function findBindReplay(
+  mutationId: string,
+  requestAttachmentId: string,
+  companyId: string
+): Promise<{ attachment: Attachment } | null> {
+  const replay = await findByBindMutationId(mutationId);
+  if (replay) {
+    if (requireText(replay.CompanyId, 'companyId') !== companyId) {
+      throwDocumentError(
+        DocumentErrCode.FAILED_PRECONDITION,
+        _t('bind mutationId belongs to a different company', { scope: 'service/models/attachment' }),
+        GrpcCode.FailedPrecondition,
+        { mutationId }
+      );
+    }
+    return { attachment: replay };
+  }
+
+  const requested = await tryLoadAttachment(requestAttachmentId, companyId);
+  const history = requested ? findMutationReplay(requested.MetadataJson, 'bind', mutationId) : undefined;
+  if (!history) return null;
+  return { attachment: await mustLoadAttachment(history.attachmentId) };
+}
+
+function assertBindReplayOwner(
+  replay: { attachment: Attachment },
+  normalized: { ownerModel: string; ownerRecordId: string; fieldName: string; mutationId: string }
+): void {
+  const history = findMutationReplay(replay.attachment.MetadataJson, 'bind', normalized.mutationId);
+  const ownerModel = history?.ownerModel ?? normalizeOptionalString(replay.attachment.OwnerModel);
+  const ownerRecordId = history?.ownerRecordId ?? attachedOwnerRecordId(replay.attachment);
+  const fieldName = history?.fieldName ?? normalizeOptionalString(replay.attachment.FieldName);
+  if (ownerModel !== normalized.ownerModel || ownerRecordId !== normalized.ownerRecordId || fieldName !== normalized.fieldName) {
+    throwDocumentError(
+      DocumentErrCode.FAILED_PRECONDITION,
+      _t('bind mutationId belongs to a different owner field', { scope: 'service/models/attachment' }),
+      GrpcCode.FailedPrecondition,
+      { mutationId: normalized.mutationId }
+    );
+  }
 }
 
 function isDocumentNotFound(err: unknown): boolean {
@@ -1129,14 +1322,15 @@ async function tryLoadAttachment(attachmentId: string, companyId: string): Promi
   }
 }
 
-async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
+async function unbindAttachment(req: UnbindReq, options?: { skipOwnerWrite?: boolean }): Promise<UnbindResp> {
   const normalized = assertUnbindReq(req);
   const companyId = requireCompanyId(Attachment.companyId, 'unbind');
   const userId = requireUserId(Attachment.userId);
+  const skipOwnerWrite = Boolean(options?.skipOwnerWrite);
 
-  const replay = await findByUnbindMutationId(normalized.mutationId);
+  const replay = await findUnbindReplay(normalized.mutationId, normalized.attachmentId, companyId);
   if (replay) {
-    if (requireText(replay.Id, 'attachmentId') !== normalized.attachmentId) {
+    if (requireText(replay.attachment.Id, 'attachmentId') !== normalized.attachmentId) {
       throwDocumentError(
         DocumentErrCode.FAILED_PRECONDITION,
         _t('unbind mutationId belongs to a different attachment', { scope: 'service/models/attachment' }),
@@ -1144,14 +1338,22 @@ async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
         {
           mutationId: normalized.mutationId,
           attachmentId: normalized.attachmentId,
-          replayAttachmentId: replay.Id,
+          replayAttachmentId: replay.attachment.Id,
         }
       );
     }
-    const ownerModel = normalizeOptionalString(replay.OwnerModel);
-    const ownerRecordId = normalizeOptionalString(replay.OwnerRecordId);
-    const fieldName = normalizeOptionalString(replay.FieldName);
-    if (ownerModel && ownerRecordId && fieldName) {
+    if (!skipOwnerWrite) {
+      const ownerModel = replay.ownerModel;
+      const ownerRecordId = replay.ownerRecordId;
+      const fieldName = replay.fieldName;
+      if (!ownerModel || !ownerRecordId || !fieldName) {
+        throwDocumentError(
+          DocumentErrCode.FAILED_PRECONDITION,
+          _t('unbind replay is missing original owner fields', { scope: 'service/models/attachment' }),
+          GrpcCode.FailedPrecondition,
+          { mutationId: normalized.mutationId, attachmentId: normalized.attachmentId }
+        );
+      }
       await assertOwnerWriteAuthorization({
         stage: 'unbind',
         ownerModel,
@@ -1163,7 +1365,7 @@ async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
         userId,
       });
     }
-    return unbindRespFromAttachment(replay);
+    return unbindRespFromAttachment(replay.attachment);
   }
 
   const attachment = await tryLoadAttachment(normalized.attachmentId, companyId);
@@ -1179,7 +1381,7 @@ async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
   const ownerModel = normalizeOptionalString(attachment.OwnerModel);
   const ownerRecordId = attachedOwnerRecordId(attachment);
   const fieldName = normalizeOptionalString(attachment.FieldName);
-  if (ownerModel && ownerRecordId && fieldName) {
+  if (!skipOwnerWrite && ownerModel && ownerRecordId && fieldName) {
     await assertOwnerWriteAuthorization({
       stage: 'unbind',
       ownerModel,
@@ -1204,8 +1406,82 @@ async function unbindAttachment(req: UnbindReq): Promise<UnbindResp> {
     },
     ['Id', 'OwnerModel', 'OwnerRecordId', 'FieldName', 'UnboundAt', 'UnbindMutationId'] as const
   );
+  await persistMutationReplay(await mustLoadAttachment(normalized.attachmentId), {
+    mutationId: normalized.mutationId,
+    action: 'unbind',
+    attachmentId: normalized.attachmentId,
+    ownerModel,
+    ownerRecordId,
+    fieldName,
+    unboundAt: unboundAt.toISOString(),
+  });
 
   return unbindRespFromAttachment(await mustLoadAttachment(normalized.attachmentId));
+}
+
+async function findUnbindReplay(
+  mutationId: string,
+  requestAttachmentId: string,
+  companyId: string
+): Promise<{ attachment: Attachment; ownerModel?: string; ownerRecordId?: string; fieldName?: string } | null> {
+  const replay = await findByUnbindMutationId(mutationId);
+  const attachment = replay ?? (await tryLoadAttachment(requestAttachmentId, companyId));
+  if (!attachment) return null;
+  if (requireText(attachment.CompanyId, 'companyId') !== companyId) return null;
+
+  const history = findMutationReplay(attachment.MetadataJson, 'unbind', mutationId);
+  if (!replay && !history) return null;
+  if (replay && requireText(replay.Id, 'attachmentId') !== requestAttachmentId && !history) {
+    return {
+      attachment: replay,
+      ownerModel: normalizeOptionalString(replay.OwnerModel),
+      ownerRecordId: attachedOwnerRecordId(replay),
+      fieldName: normalizeOptionalString(replay.FieldName),
+    };
+  }
+  return {
+    attachment: replay ?? attachment,
+    ownerModel: history?.ownerModel,
+    ownerRecordId: history?.ownerRecordId,
+    fieldName: history?.fieldName,
+  };
+}
+
+async function unbindAllForOwnerDelete(req: {
+  OwnerModel: string;
+  OwnerRecordIds: string[];
+  FieldNames: string[];
+}): Promise<void> {
+  const ownerModel = requireText(req?.OwnerModel, 'OwnerModel');
+  const ownerRecordIds = (req?.OwnerRecordIds || []).map(id => String(id || '').trim()).filter(Boolean);
+  const fieldNames = (req?.FieldNames || []).map(name => String(name || '').trim()).filter(Boolean);
+  if (!ownerRecordIds.length || !fieldNames.length) return;
+
+  const companyId = requireCompanyId(Attachment.companyId, 'unbind');
+  const rows = await Attachment.Search(
+    {
+      And: [
+        ['OwnerModel', '=', ownerModel],
+        ['OwnerRecordId', 'in', ownerRecordIds],
+        ['FieldName', 'in', fieldNames],
+        ['CompanyId', '=', companyId],
+      ],
+    },
+    { fields: ['Id'], limit: Math.max(1, ownerRecordIds.length * fieldNames.length) }
+  );
+
+  for (const row of rows) {
+    const attachmentId = normalizeOptionalString((row as { Id?: unknown })?.Id);
+    if (!attachmentId) continue;
+    await unbindAttachment(
+      {
+        AttachmentId: attachmentId,
+        MutationId: String((globalThis as any).$choysum?.xid?.New?.() || `owner-deleted.${attachmentId}`),
+        Reason: 'owner_deleted',
+      },
+      { skipOwnerWrite: true }
+    );
+  }
 }
 
 function collectAttachmentsForDescribe(rows: unknown[]): Map<string, Attachment> {
@@ -1287,7 +1563,7 @@ async function resolveDownloadContent(req: ResolveDownloadContentReq): Promise<R
     'resolve_download_content'
   );
 
-  const attachment = await mustLoadActiveAttachmentById(normalized.attachmentId);
+  const attachment = await mustLoadActiveAttachment(normalized.attachmentId, principal.activeCompanyId);
   const attachmentCompanyId = requireText(attachment.CompanyId, 'companyId');
   assertCompanyMatch(attachmentCompanyId, principal.activeCompanyId, 'resolve_download_content', {
     resource: 'attachment',

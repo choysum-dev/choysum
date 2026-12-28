@@ -3,7 +3,7 @@
 
 import { ChoysumError } from '@/core/service/error';
 import { DocumentErrCode } from '../error';
-import { assertDownloadDisposition } from '../models/_attachment_codec';
+import { assertBatchDescribeReq, assertDownloadDisposition } from '../models/_attachment_codec';
 
 test('document.binding_codec: assertDownloadDisposition defaults blank and accepts whitelist', () => {
   expect(assertDownloadDisposition(undefined)).toBe('attachment');
@@ -24,4 +24,18 @@ test('document.binding_codec: assertDownloadDisposition maps invalid values to d
   expect(caught!.code).toBe(DocumentErrCode.INVALID_ARGUMENT);
   expect(String(caught!.message)).toMatch(/inline or attachment/i);
   expect(caught!.metadata).toMatchObject({ downloadDisposition: 'stream' });
+});
+
+test('document.binding_codec: assertBatchDescribeReq treats missing ids as empty and rejects non-arrays', () => {
+  expect(assertBatchDescribeReq(undefined)).toEqual({ attachmentIds: [] });
+  expect(assertBatchDescribeReq({} as any)).toEqual({ attachmentIds: [] });
+
+  let caught: ChoysumError | undefined;
+  try {
+    assertBatchDescribeReq({ AttachmentIds: 'nope' } as any);
+  } catch (err) {
+    caught = err as ChoysumError;
+  }
+  expect(caught).toBeDefined();
+  expect(caught!.code).toBe(DocumentErrCode.INVALID_ARGUMENT);
 });

@@ -3235,3 +3235,171 @@ test('UpdateOperations.Update attachment-only clear touches row via empty reposi
     unregisterServiceFactory('document.Attachment');
   }
 });
+
+test('CreateOperations.Create binds attachment fields after insert', async () => {
+  const originalPrepareForCreate = RelationFactory.prepareForCreate;
+  const originalGetRepository = RepositoryFactory.getRepository;
+  const originalBrowse = ReadOperations.Browse;
+  const originalTriggerUpstream = ComputeCascadeEngine.triggerUpstream;
+  const meta = MetadataStorage.instance.getModelMetadata(ModelInternalPublicBridge as any) as any;
+  const snapshotFields = new Map(meta.fields);
+  const bindCalls: any[] = [];
+
+  try {
+    meta.fields.set('Avatar', { type: 'binary' });
+    RelationFactory.prepareForCreate = (async (_ModelCtor: any, value: any) => ({
+      processedValue: { ...value, Avatar: null },
+      relations: emptyToManyRelations(),
+    })) as any;
+    RepositoryFactory.getRepository = (() => ({
+      withValidationBypass: async (fn: () => Promise<any>) => await fn(),
+      create: async (rows: any[]) => rows.map(row => row.Id),
+    })) as any;
+    ReadOperations.Browse = (async (_ModelCtor: any, id: string) => ({ Id: id })) as any;
+    ComputeCascadeEngine.triggerUpstream = (async () => {}) as any;
+
+    registerServiceFactory('document.Attachment', () => ({
+      Bind: async (req: any) => {
+        bindCalls.push(req);
+        return { AttachmentId: req.AttachmentId };
+      },
+    }));
+
+    await CreateOperations.Create(
+      ModelInternalPublicBridge as any,
+      {
+        Id: 'NEW-ATT',
+        Avatar: { kind: 'set', attachmentObjectId: 'att-create', mutationId: 'mut-create' },
+      } as any,
+      ['Id'] as any
+    );
+    expect(bindCalls).toHaveLength(1);
+    expect(bindCalls[0]?.AttachmentId).toBe('att-create');
+
+    registerServiceFactory('document.Attachment', () => ({}));
+    let unavailable: unknown;
+    try {
+      await CreateOperations.Create(
+        ModelInternalPublicBridge as any,
+        {
+          Id: 'NEW-ATT-2',
+          Avatar: { kind: 'set', attachmentObjectId: 'att-create-2', mutationId: 'mut-create-2' },
+        } as any,
+        ['Id'] as any
+      );
+    } catch (err) {
+      unavailable = err;
+    }
+    expect(String((unavailable as Error)?.message || unavailable)).toMatch(/unavailable/);
+
+    registerServiceFactory('document.Attachment', () => ({
+      Bind: async () => ({}),
+    }));
+    let missingId: unknown;
+    try {
+      await CreateOperations.Create(
+        ModelInternalPublicBridge as any,
+        {
+          Id: 'NEW-ATT-3',
+          Avatar: { kind: 'set', attachmentObjectId: 'att-create-3', mutationId: 'mut-create-3' },
+        } as any,
+        ['Id'] as any
+      );
+    } catch (err) {
+      missingId = err;
+    }
+    expect(String((missingId as Error)?.message || missingId)).toMatch(/missing AttachmentId/);
+  } finally {
+    meta.fields = snapshotFields;
+    RelationFactory.prepareForCreate = originalPrepareForCreate;
+    RepositoryFactory.getRepository = originalGetRepository;
+    ReadOperations.Browse = originalBrowse;
+    ComputeCascadeEngine.triggerUpstream = originalTriggerUpstream;
+    unregisterServiceFactory('document.Attachment');
+  }
+});
+
+test('UpdateOperations.Update binds attachment fields and rejects incomplete Attachment service', async () => {
+  const originalPrepareForUpdate = RelationFactory.prepareForUpdate;
+  const originalResolveRepository = (UpdateOperations as any).resolveRepository;
+  const originalTriggerUpstream = ComputeCascadeEngine.triggerUpstream;
+  const originalTriggerDownstream = ComputeCascadeEngine.triggerDownstream;
+  const meta = MetadataStorage.instance.getModelMetadata(ModelInternalPublicBridge as any) as any;
+  const snapshotFields = new Map(meta.fields);
+  const bindCalls: any[] = [];
+
+  try {
+    meta.fields.set('Avatar', { type: 'binary' });
+    RelationFactory.prepareForUpdate = (async () => ({
+      processedValue: {},
+      relations: emptyToManyRelations(),
+    })) as any;
+    (UpdateOperations as any).resolveRepository = (() => ({
+      search: async () => [{ Id: 'ROW-SET', UpdatedAt: new Date('2024-01-01T00:00:00.000Z'), Avatar: null }],
+      update: async () => undefined,
+      withValidationBypass: async (fn: () => Promise<any>) => await fn(),
+    })) as any;
+    ComputeCascadeEngine.triggerUpstream = (async () => {}) as any;
+    ComputeCascadeEngine.triggerDownstream = (async () => {}) as any;
+
+    registerServiceFactory('document.Attachment', () => ({
+      Bind: async (req: any) => {
+        bindCalls.push(req);
+        return { AttachmentId: 'att-bound' };
+      },
+      Unbind: async () => undefined,
+      Search: async () => [],
+    }));
+
+    const ReadOperationsSearch = (await import('./model_read')).ReadOperations;
+    const originalSearch = ReadOperationsSearch.Search;
+    ReadOperationsSearch.Search = (async () => [{ Id: 'ROW-SET', Avatar: 'att-bound' }]) as any;
+    try {
+      await UpdateOperations.Update(
+        ModelInternalPublicBridge as any,
+        ['Id', '=', 'ROW-SET'] as any,
+        { Avatar: { kind: 'set', attachmentObjectId: 'att-set', mutationId: 'mut-set' } } as any
+      );
+    } finally {
+      ReadOperationsSearch.Search = originalSearch;
+    }
+    expect(bindCalls).toHaveLength(1);
+
+    registerServiceFactory('document.Attachment', () => ({ Bind: async () => ({ AttachmentId: 'x' }) }));
+    let unavailable: unknown;
+    try {
+      await UpdateOperations.Update(
+        ModelInternalPublicBridge as any,
+        ['Id', '=', 'ROW-SET'] as any,
+        { Avatar: { kind: 'set', attachmentObjectId: 'att-set', mutationId: 'mut-set-2' } } as any
+      );
+    } catch (err) {
+      unavailable = err;
+    }
+    expect(String((unavailable as Error)?.message || unavailable)).toMatch(/unavailable/);
+
+    registerServiceFactory('document.Attachment', () => ({
+      Bind: async () => ({}),
+      Unbind: async () => undefined,
+      Search: async () => [],
+    }));
+    let missingId: unknown;
+    try {
+      await UpdateOperations.Update(
+        ModelInternalPublicBridge as any,
+        ['Id', '=', 'ROW-SET'] as any,
+        { Avatar: { kind: 'set', attachmentObjectId: 'att-set', mutationId: 'mut-set-3' } } as any
+      );
+    } catch (err) {
+      missingId = err;
+    }
+    expect(String((missingId as Error)?.message || missingId)).toMatch(/missing AttachmentId/);
+  } finally {
+    meta.fields = snapshotFields;
+    RelationFactory.prepareForUpdate = originalPrepareForUpdate;
+    (UpdateOperations as any).resolveRepository = originalResolveRepository;
+    ComputeCascadeEngine.triggerUpstream = originalTriggerUpstream;
+    ComputeCascadeEngine.triggerDownstream = originalTriggerDownstream;
+    unregisterServiceFactory('document.Attachment');
+  }
+});

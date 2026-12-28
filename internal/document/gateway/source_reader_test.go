@@ -79,7 +79,7 @@ func TestReadSourceRefBytes_BindingPath(t *testing.T) {
 	runtimeScope := newGatewayTestScope(t)
 	bindingID := "bnd_source_reader"
 	body := []byte("name,code\nAcme,ACME\n")
-	ticket := fmt.Sprintf(`{"attachmentId":"%s","attachmentId":"att-1","storedContentId":"stored-1"}`, bindingID)
+	ticket := fmt.Sprintf(`{"attachmentId":"%s","storedContentId":"stored-1"}`, bindingID)
 
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
@@ -124,7 +124,8 @@ func TestReadSourceRefBytes_AttachmentFallback(t *testing.T) {
 	if err := db.Exec(`CREATE TABLE document_attachment (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
-		company_id TEXT NOT NULL
+		company_id TEXT NOT NULL,
+		owner_record_id TEXT
 	)`).Error; err != nil {
 		t.Fatalf("create attachment table: %v", err)
 	}
@@ -184,7 +185,8 @@ func TestReadSourceRefBytes_AttachmentErrors(t *testing.T) {
 	if err := db.Exec(`CREATE TABLE document_attachment (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
-		company_id TEXT NOT NULL
+		company_id TEXT NOT NULL,
+		owner_record_id TEXT
 	)`).Error; err != nil {
 		t.Fatalf("create table: %v", err)
 	}
@@ -212,5 +214,70 @@ func TestReadSourceRefBytes_AttachmentErrors(t *testing.T) {
 	}
 	if _, err := ReadSourceRefBytes(ctx, runtimeScope, "att-missing", identity); err == nil {
 		t.Fatal("expected missing content error")
+	}
+}
+
+func TestReadSourceRefBytes_BoundAttachmentUsesResolve(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	body := []byte("bound-bytes")
+	if err := db.Exec(`CREATE TABLE document_attachment (
+		id TEXT PRIMARY KEY,
+		stored_content_id TEXT NOT NULL,
+		company_id TEXT NOT NULL,
+		owner_record_id TEXT
+	)`).Error; err != nil {
+		t.Fatalf("create attachment table: %v", err)
+	}
+	if err := db.Exec(`CREATE TABLE document_stored_content (
+		id TEXT PRIMARY KEY,
+		provider TEXT,
+		locator_json TEXT,
+		blob_data BLOB,
+		company_id TEXT
+	)`).Error; err != nil {
+		t.Fatalf("create stored content table: %v", err)
+	}
+	if err := db.Exec(`INSERT INTO document_attachment (id, stored_content_id, company_id, owner_record_id) VALUES (?, ?, ?, ?)`,
+		"att-bound-1", "stored-bound-1", "c1", "owner-1").Error; err != nil {
+		t.Fatalf("seed bound attachment: %v", err)
+	}
+
+	runtimeScope := &gatewayTestScope{
+		ctx:     context.Background(),
+		session: &scope.Session{DB: db},
+		cfg:     &config.Config{Document: config.NewDefaultDocumentConfig()},
+	}
+	docFixture := newGatewayDocumentAttachmentFixture()
+	docFixture.resolveResult = map[string]any{
+		"AttachmentId":      "att-bound-1",
+		"PayloadReadTicket": `{"attachmentId":"att-bound-1","storedContentId":"stored-bound-1"}`,
+		"MimeType":          "text/plain",
+		"SizeBytes":         int64(len(body)),
+	}
+	dialer := newGatewayDocumentDialer(t, docFixture)
+
+	prevPayloadOpen := payloadOpenFunc
+	payloadOpenFunc = func(ctx context.Context, runtimeScope scope.Scope, req payloadOpenRequest) (payloadOpenResult, error) {
+		return payloadOpenResult{body: io.NopCloser(bytes.NewReader(body)), sizeBytes: int64(len(body))}, nil
+	}
+	t.Cleanup(func() { payloadOpenFunc = prevPayloadOpen })
+
+	ctx := auth.ContextWithIdentity(context.Background(), gatewayFakeIdentity{
+		userID:   "u1",
+		tokenID:  "tok-1",
+		metadata: map[string]any{"activeCompanyId": "c1"},
+	})
+	ctx = auth.ContextWithAccessToken(ctx, "token")
+	ctx = grpcclient.ContextWithServiceDialer(ctx, dialer)
+
+	got, err := ReadSourceRefBytes(ctx, runtimeScope, "att-bound-1", auth.IdentityFromContext(ctx))
+	if err != nil {
+		t.Fatalf("ReadSourceRefBytes bound: %v", err)
+	}
+	if string(got) != string(body) {
+		t.Fatalf("bytes = %q, want %q", string(got), string(body))
 	}
 }

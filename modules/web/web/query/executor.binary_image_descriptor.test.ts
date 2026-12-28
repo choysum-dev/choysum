@@ -217,6 +217,91 @@ test('query executor binary/image descriptor decode > appends query token for in
   });
 });
 
+test('query executor binary/image descriptor decode > appends tokens for same-origin absolute content urls', async () => {
+  const previousLocation = globalThis.location;
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    value: { origin: 'https://app.example', href: 'https://app.example/web/' },
+  });
+  setTokenProvider({
+    getToken: async () => 'preview-token',
+    refreshToken: async () => true,
+    shouldRefreshToken: async () => true,
+  });
+
+  const store = {
+    fullModelName: 'demo.Asset',
+    metadata: { fields: {
+      Cover: { type: 'image' },
+    } },
+  } as any;
+  const rows = [{ Id: 'RID-ABS', Cover: 'bind-cover' }];
+  __decodeBinaryImageFieldsForTest(store, rows);
+
+  try {
+    await __enrichBinaryImageDescriptorsForTest(store, rows, {
+      createModelStore: (modelName: string) => {
+        if (modelName === 'document.Attachment') {
+          return {
+            BatchDescribe: async () => ({
+              Items: [
+                {
+                  AttachmentId: 'bind-cover',
+                  Descriptor: {
+                    FileName: 'cover.jpg',
+                    MimeType: 'image/jpeg',
+                    DownloadUrl: 'https://app.example/_document/attachments/bind-cover/content',
+                  },
+                  DisplayName: 'Cover Binding',
+                },
+              ],
+            }),
+          } as any;
+        }
+        throw new Error(`unexpected model: ${modelName}`);
+      },
+    } as any);
+    expect(String((rows[0] as any)?.Cover?.previewUrl || '')).toContain('token=preview-token');
+  } finally {
+    Object.defineProperty(globalThis, 'location', { configurable: true, value: previousLocation });
+    resetTokenProvider();
+  }
+});
+
+test('query executor binary/image descriptor decode > keeps decoded descriptors when BatchDescribe fails', async () => {
+  const warnCalls: unknown[][] = [];
+  const originalWarn = console.warn;
+  (console as any).warn = (...args: unknown[]) => warnCalls.push(args);
+
+  const store = {
+    fullModelName: 'demo.Asset',
+    metadata: { fields: {
+      Avatar: { type: 'binary' },
+    } },
+  } as any;
+  const rows = [{ Id: 'RID-WARN', Avatar: 'bind-avatar' }];
+  __decodeBinaryImageFieldsForTest(store, rows);
+
+  try {
+    await __enrichBinaryImageDescriptorsForTest(store, rows, {
+      createModelStore: (modelName: string) => {
+        if (modelName === 'document.Attachment') {
+          return {
+            BatchDescribe: async () => {
+              throw new Error('describe failed');
+            },
+          } as any;
+        }
+        throw new Error(`unexpected model: ${modelName}`);
+      },
+    } as any);
+    expect(warnCalls.some(args => String(args[0] || '').includes('document.Attachment.BatchDescribe'))).toBe(true);
+    expect(rows[0]?.Avatar).toMatchObject({ attachmentId: 'bind-avatar' });
+  } finally {
+    console.warn = originalWarn;
+  }
+});
+
 test('query executor binary/image descriptor decode > skips enrichment when Attachment store is unavailable', async () => {
   const store = {
     fullModelName: 'demo.Asset',

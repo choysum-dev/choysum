@@ -1,107 +1,107 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/attachment.ts:239
+#: service/models/attachment.ts:238
 msgctxt "document.model.Attachment.fields"
 msgid "Attachment"
 msgstr "附件"
 
-#: service/models/attachment.ts:265
+#: service/models/attachment.ts:264
 msgctxt "document.model.Attachment.fields"
 msgid "Bind Mutation Id"
 msgstr "绑定变更编号"
 
-#: service/models/attachment.ts:150
+#: service/models/attachment.ts:149
 msgctxt "document.model.Attachment.fields"
 msgid "Checksum SHA-256"
 msgstr "SHA-256 校验和"
 
-#: service/models/attachment.ts:299
+#: service/models/attachment.ts:298
 msgctxt "document.model.Attachment.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/attachment.ts:228
+#: service/models/attachment.ts:227
 msgctxt "document.model.Attachment.fields"
 msgid "Display File Name"
 msgstr "显示文件名"
 
-#: service/models/attachment.ts:89
+#: service/models/attachment.ts:88
 msgctxt "document.model.Attachment.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/attachment.ts:244
+#: service/models/attachment.ts:243
 msgctxt "document.model.Attachment.fields"
 msgid "Download Disposition"
 msgstr "下载处置"
 
-#: service/models/attachment.ts:218
+#: service/models/attachment.ts:217
 msgctxt "document.model.Attachment.fields"
 msgid "Field Name"
 msgstr "字段名"
 
-#: service/models/attachment.ts:181
+#: service/models/attachment.ts:180
 msgctxt "document.model.Attachment.fields"
 msgid "Image Format"
 msgstr "图片格式"
 
-#: service/models/attachment.ts:170
+#: service/models/attachment.ts:169
 msgctxt "document.model.Attachment.fields"
 msgid "Image Height"
 msgstr "图片高度"
 
-#: service/models/attachment.ts:160
+#: service/models/attachment.ts:159
 msgctxt "document.model.Attachment.fields"
 msgid "Image Width"
 msgstr "图片宽度"
 
-#: service/models/attachment.ts:238
+#: service/models/attachment.ts:237
 msgctxt "document.model.Attachment.fields"
 msgid "Inline"
 msgstr "内联"
 
-#: service/models/attachment.ts:138
+#: service/models/attachment.ts:137
 msgctxt "document.model.Attachment.fields"
 msgid "MIME Type"
 msgstr "MIME 类型"
 
-#: service/models/attachment.ts:285
+#: service/models/attachment.ts:284
 msgctxt "document.model.Attachment.fields"
 msgid "Metadata"
 msgstr "元数据"
 
-#: service/models/attachment.ts:193
+#: service/models/attachment.ts:192
 msgctxt "document.model.Attachment.fields"
 msgid "Owner Model"
 msgstr "所属模型"
 
-#: service/models/attachment.ts:206
+#: service/models/attachment.ts:205
 msgctxt "document.model.Attachment.fields"
 msgid "Owner Record"
 msgstr "所属记录"
 
-#: service/models/attachment.ts:113
+#: service/models/attachment.ts:112
 msgctxt "document.model.Attachment.fields"
 msgid "Several attachments may share one payload. Deleting the payload is blocked while an attachment still points at it."
 msgstr "多个附件可以共享同一载荷。仍有附件指向该载荷时，删除会被阻止。"
 
-#: service/models/attachment.ts:126
+#: service/models/attachment.ts:125
 msgctxt "document.model.Attachment.fields"
 msgid "Size Bytes"
 msgstr "字节大小"
 
-#: service/models/attachment.ts:112
+#: service/models/attachment.ts:111
 msgctxt "document.model.Attachment.fields"
 msgid "Stored Content"
 msgstr "存储内容"
 
-#: service/models/attachment.ts:276
+#: service/models/attachment.ts:275
 msgctxt "document.model.Attachment.fields"
 msgid "Unbind Mutation Id"
 msgstr "解绑变更编号"
 
-#: service/models/attachment.ts:254
+#: service/models/attachment.ts:253
 msgctxt "document.model.Attachment.fields"
 msgid "Unbound At"
 msgstr "解绑时间"
@@ -401,22 +401,22 @@ msgctxt "document.model.UploadSession.fields"
 msgid "Uploaded Size Bytes"
 msgstr "已上传字节大小"
 
-#: service/models/_attachment_codec.ts:212
+#: service/models/_attachment_codec.ts:214
 msgctxt "service/models/_attachment_codec"
 msgid "Attachment resource company scope mismatch"
 msgstr "附件资源的公司范围不匹配"
 
-#: service/models/_attachment_codec.ts:96
+#: service/models/_attachment_codec.ts:98
 msgctxt "service/models/_attachment_codec"
 msgid "AttachmentIds exceeds maximum batch size of %s"
 msgstr "AttachmentIds 超出最大批量大小 %s"
 
-#: service/models/_attachment_codec.ts:84
+#: service/models/_attachment_codec.ts:86
 msgctxt "service/models/_attachment_codec"
 msgid "AttachmentIds must be an array"
 msgstr "AttachmentIds 必须是数组"
 
-#: service/models/_attachment_codec.ts:133
+#: service/models/_attachment_codec.ts:135
 msgctxt "service/models/_attachment_codec"
 msgid "downloadDisposition must be inline or attachment"
 msgstr "downloadDisposition 必须是 inline 或 attachment"
@@ -596,82 +596,92 @@ msgctxt "service/models/_upload"
 msgid "userId does not match upload session issuer"
 msgstr "userId 与上传会话签发者不匹配"
 
-#: service/models/attachment.ts:565
-msgctxt "service/models/attachment"
-msgid "Active attachment not found"
-msgstr "未找到有效附件"
-
-#: service/models/attachment.ts:541
+#: service/models/attachment.ts:614
 msgctxt "service/models/attachment"
 msgid "Active attachment not found in company scope"
 msgstr "在公司范围内未找到有效附件"
 
-#: service/models/attachment.ts:1320 service/models/attachment.ts:586 service/models/attachment.ts:658
+#: service/models/attachment.ts:1596 service/models/attachment.ts:639 service/models/attachment.ts:711
 msgctxt "service/models/attachment"
 msgid "Active stored content not found"
 msgstr "未找到有效的存储内容"
 
-#: service/models/attachment.ts:1172 service/models/attachment.ts:520
+#: service/models/attachment.ts:1374 service/models/attachment.ts:593
 msgctxt "service/models/attachment"
 msgid "Attachment not found"
 msgstr "未找到附件"
 
-#: service/models/attachment.ts:730
+#: service/models/attachment.ts:784
 msgctxt "service/models/attachment"
 msgid "FinalizeUpload businessRequestId does not match the existing upload session"
 msgstr "FinalizeUpload 的 businessRequestId 与现有上传会话不匹配"
 
-#: service/models/attachment.ts:499
+#: service/models/attachment.ts:572
 msgctxt "service/models/attachment"
 msgid "Stored content company does not match upload session company"
 msgstr "存储内容的公司与上传会话的公司不匹配"
 
-#: service/models/attachment.ts:1302
+#: service/models/attachment.ts:1578
 msgctxt "service/models/attachment"
 msgid "Unbound attachments cannot be downloaded"
 msgstr "未绑定的附件不能下载"
 
-#: service/models/attachment.ts:483
+#: service/models/attachment.ts:1077
+msgctxt "service/models/attachment"
+msgid "Upload session finalize is still in progress"
+msgstr "上传会话完成仍在进行中"
+
+#: service/models/attachment.ts:556
 msgctxt "service/models/attachment"
 msgid "Upload session is missing uploaded payload reference"
 msgstr "上传会话缺少已上传载荷引用"
 
-#: service/models/attachment.ts:857
+#: service/models/attachment.ts:911
 msgctxt "service/models/attachment"
 msgid "Upload session must be prepared before commit"
 msgstr "提交前上传会话必须处于 prepared 状态"
 
-#: service/models/attachment.ts:991
+#: service/models/attachment.ts:1045 service/models/attachment.ts:1084
 msgctxt "service/models/attachment"
 msgid "Upload session must be uploaded before finalize"
 msgstr "完成前上传会话必须处于 uploaded 状态"
 
-#: service/models/attachment.ts:450
+#: service/models/attachment.ts:523
 msgctxt "service/models/attachment"
 msgid "Upload session not found"
 msgstr "未找到上传会话"
 
-#: service/models/attachment.ts:1056
+#: service/models/attachment.ts:1279
 msgctxt "service/models/attachment"
 msgid "bind mutationId belongs to a different company"
 msgstr "bind mutationId 属于另一个公司"
 
-#: service/models/attachment.ts:807 service/models/attachment.ts:897
+#: service/models/attachment.ts:1304
+msgctxt "service/models/attachment"
+msgid "bind mutationId belongs to a different owner field"
+msgstr "bind mutationId 属于另一个所属字段"
+
+#: service/models/attachment.ts:861 service/models/attachment.ts:951
 msgctxt "service/models/attachment"
 msgid "checksum mismatch"
 msgstr "校验和不匹配"
 
-#: service/models/attachment.ts:794 service/models/attachment.ts:884
+#: service/models/attachment.ts:848 service/models/attachment.ts:938
 msgctxt "service/models/attachment"
 msgid "content type is not allowed"
 msgstr "不允许该内容类型"
 
-#: service/models/attachment.ts:1141
+#: service/models/attachment.ts:1335
 msgctxt "service/models/attachment"
 msgid "unbind mutationId belongs to a different attachment"
 msgstr "unbind mutationId 属于另一个附件"
 
-#: service/models/attachment.ts:780 service/models/attachment.ts:870
+#: service/models/attachment.ts:1351
+msgctxt "service/models/attachment"
+msgid "unbind replay is missing original owner fields"
+msgstr "unbind 重放缺少原始所属字段"
+
+#: service/models/attachment.ts:834 service/models/attachment.ts:924
 msgctxt "service/models/attachment"
 msgid "upload body exceeds maxUploadBytes"
 msgstr "上传正文超过 maxUploadBytes"
@@ -1165,3 +1175,7 @@ msgstr "打开存储内容"
 msgctxt "web/views/upload_session_actions"
 msgid "Open Upload Session"
 msgstr "打开上传会话"
+
+#~ msgctxt "service/models/attachment"
+#~ msgid "Active attachment not found"
+#~ msgstr "未找到有效附件"

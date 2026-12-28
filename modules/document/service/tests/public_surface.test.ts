@@ -40,7 +40,7 @@ function listInteractiveRpcMethods(modelCtor: any): string[] {
 
 test('document model conventional public method whitelist', () => {
   const attachmentMethods = listInteractiveRpcMethods(Attachment);
-  expect(attachmentMethods.filter(name => name !== 'RunGarbageCollection')).toEqual([
+  expect(attachmentMethods.filter(name => name !== 'RunGarbageCollection' && name !== 'UnbindAllForOwnerDelete')).toEqual([
     'AuthorizeUploadPut',
     'BatchDescribe',
     'Bind',
@@ -52,6 +52,7 @@ test('document model conventional public method whitelist', () => {
   ]);
   // Worker routing target: present on the class, not a public interactive RPC.
   expect(typeof (Attachment as { RunGarbageCollection?: unknown }).RunGarbageCollection).toBe('function');
+  expect(typeof (Attachment as { UnbindAllForOwnerDelete?: unknown }).UnbindAllForOwnerDelete).toBe('function');
   expect(listInteractiveRpcMethods(UploadSession)).toEqual([]);
   expect(listInteractiveRpcMethods(StoredContent)).toEqual([]);
   expect(listInteractiveRpcMethods(Folder).filter(name => name !== 'assertNoCycle')).toEqual([]);

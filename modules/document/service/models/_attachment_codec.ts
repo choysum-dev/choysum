@@ -36,6 +36,7 @@ type NormalizedBindReq = {
 type NormalizedUnbindReq = {
   attachmentId: string;
   mutationId: string;
+  reason?: string;
 };
 
 type NormalizedBatchDescribeReq = {
@@ -71,6 +72,7 @@ export function assertUnbindReq(req: UnbindReq | undefined | null): NormalizedUn
   return {
     attachmentId: requireText(req?.AttachmentId, 'AttachmentId'),
     mutationId: requireText(req?.MutationId, 'MutationId'),
+    reason: normalizeOptionalString(req?.Reason),
   };
 }
 

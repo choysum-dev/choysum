@@ -79,7 +79,7 @@ func attachmentContentHandler(w http.ResponseWriter, r *http.Request, runtimeSco
 	}
 
 	if runtimeScope == nil || !documentSessionAvailable(runtimeScope, r.Context()) {
-		writeNotImplemented(w, "document.Attachment/DownloadContent")
+		writeNotImplemented(w, "document.Attachment/ResolveDownloadContent")
 		return
 	}
 

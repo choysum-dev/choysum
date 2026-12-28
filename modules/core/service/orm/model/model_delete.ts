@@ -10,7 +10,7 @@ import { recordFieldTrackingEvents, resolveTrackingCompanyField } from './field_
 import type { ModelCtor } from './types';
 import type { ObjectRecord } from '../../../utils/types';
 import { purgePropertyDefinitionsAfterParentDelete } from './properties_definition_purge';
-import { createServiceByModel } from '../../rpc';
+import { createServiceByModel, getServiceFactory } from '../../rpc';
 import type { ModelConstructor } from '../../../rpc/types';
 import { getModelRuntimeMetadata } from './model_runtime_service_facade';
 
@@ -20,8 +20,7 @@ type DeleteRepositoryLike = {
 };
 
 type AttachmentUnbindService = {
-  Search(condition: unknown, options?: unknown): Promise<unknown>;
-  Unbind(req: { AttachmentId: string; MutationId: string; Reason?: string }): Promise<unknown>;
+  UnbindAllForOwnerDelete(req: { OwnerModel: string; OwnerRecordIds: string[]; FieldNames: string[] }): Promise<unknown>;
 };
 
 function isAttachmentFieldType(type: unknown): boolean {
@@ -63,39 +62,21 @@ async function unbindOwnerAttachmentsOnHardDelete<T extends BaseModel>(
   const ownerRecordIds = rows.map(row => String((row as Record<string, unknown>)?.Id || '').trim()).filter(Boolean);
   if (!ownerRecordIds.length) return;
 
-  let service: AttachmentUnbindService;
-  try {
-    const resolved = createServiceByModel<ModelConstructor>('document.Attachment') as unknown as Partial<AttachmentUnbindService>;
-    if (typeof resolved.Search !== 'function' || typeof resolved.Unbind !== 'function') return;
-    service = {
-      Search: resolved.Search.bind(resolved),
-      Unbind: resolved.Unbind.bind(resolved),
-    };
-  } catch {
-    return;
-  }
+  // Core-only installs have no document module and therefore no attachments to unbind.
+  if (!getServiceFactory('document.Attachment')) return;
 
-  const searched = await service.Search(
-    {
-      And: [
-        ['OwnerModel', '=', ownerModel],
-        ['OwnerRecordId', 'in', ownerRecordIds],
-        ['FieldName', 'in', attachmentFields],
-      ],
-    },
-    { fields: ['Id'], limit: Math.max(1, ownerRecordIds.length * attachmentFields.length) }
-  );
-  const attachments = Array.isArray(searched) ? (searched as Array<{ Id?: unknown }>) : [];
-
-  for (const attachment of attachments) {
-    const attachmentId = String(attachment?.Id || '').trim();
-    if (!attachmentId) continue;
-    await service.Unbind({
-      AttachmentId: attachmentId,
-      MutationId: String((globalThis as any).$choysum?.xid?.New?.() || `owner-deleted.${attachmentId}`),
-      Reason: 'owner_deleted',
-    });
+  const resolved = createServiceByModel<ModelConstructor>('document.Attachment') as unknown as Partial<AttachmentUnbindService>;
+  if (typeof resolved.UnbindAllForOwnerDelete !== 'function') {
+    throw new Error('[Delete] document.Attachment service is unavailable.');
   }
+  const service: AttachmentUnbindService = {
+    UnbindAllForOwnerDelete: resolved.UnbindAllForOwnerDelete.bind(resolved),
+  };
+  await service.UnbindAllForOwnerDelete({
+    OwnerModel: ownerModel,
+    OwnerRecordIds: ownerRecordIds,
+    FieldNames: attachmentFields,
+  });
 }
 
 /**

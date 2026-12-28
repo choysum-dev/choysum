@@ -7,6 +7,7 @@ import { RepositoryFactory } from '../repository/repository_factory';
 import { ComputeCascadeEngine } from '../../runtime/compute/cascade';
 import { Field, Model } from '../decorator';
 import { __setFieldTrackingAppendForTest } from './field_tracking';
+import { registerServiceFactory, unregisterServiceFactory } from '../../rpc/service_factory';
 
 class DeleteOpsModel extends BaseModel {}
 
@@ -385,6 +386,71 @@ test('model delete continues unlink append for remaining rows after first tracki
     expect(appendedResIds).toEqual(['r1', 'r2']);
   } finally {
     __setFieldTrackingAppendForTest(undefined);
+    ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;
+    ComputeCascadeEngine.triggerUpstream = originalTrigger;
+  }
+});
+
+test('model delete unbinds owner attachments on hard delete and skips when document is absent', async () => {
+  @Model('DeleteAttachmentOwner', { application: 'core', softDelete: false })
+  class DeleteAttachmentOwner extends BaseModel {
+    @Field({ type: 'binary' })
+    Avatar!: string;
+  }
+
+  const originalCollect = ComputeCascadeEngine.collectUpstreamInverseFields;
+  const originalTrigger = ComputeCascadeEngine.triggerUpstream;
+  const unbindCalls: any[] = [];
+  const repository = {
+    async search() {
+      return [{ Id: 'owner-1' }, { Id: '' }, { Name: 'no-id' }];
+    },
+    async delete() {
+      return [{ Id: 'owner-1' }];
+    },
+  };
+
+  try {
+    ComputeCascadeEngine.collectUpstreamInverseFields = (() => []) as any;
+    ComputeCascadeEngine.triggerUpstream = (async () => undefined) as any;
+    RepositoryFactory.setRepository(DeleteAttachmentOwner as any, repository as any);
+
+    unregisterServiceFactory('document.Attachment');
+    const skipped = await DeleteOperations.Delete(DeleteAttachmentOwner as any, ['Id', '=', 'owner-1'] as any);
+    expect(skipped).toBe(1);
+
+    registerServiceFactory('document.Attachment', () => ({
+      UnbindAllForOwnerDelete: async (req: any) => {
+        unbindCalls.push(req);
+      },
+    }));
+    const deleted = await DeleteOperations.Delete(DeleteAttachmentOwner as any, ['Id', '=', 'owner-1'] as any);
+    expect(deleted).toBe(1);
+    expect(unbindCalls.length).toBe(1);
+    expect(unbindCalls[0]?.OwnerRecordIds).toEqual(['owner-1']);
+    expect(unbindCalls[0]?.FieldNames).toEqual(['Avatar']);
+
+    registerServiceFactory('document.Attachment', () => {
+      throw new Error('factory boom');
+    });
+    let factoryErr: unknown;
+    try {
+      await DeleteOperations.Delete(DeleteAttachmentOwner as any, ['Id', '=', 'owner-1'] as any);
+    } catch (err) {
+      factoryErr = err;
+    }
+    expect(String((factoryErr as Error)?.message || factoryErr)).toMatch(/factory boom/);
+
+    registerServiceFactory('document.Attachment', () => ({}));
+    let missingMethodErr: unknown;
+    try {
+      await DeleteOperations.Delete(DeleteAttachmentOwner as any, ['Id', '=', 'owner-1'] as any);
+    } catch (err) {
+      missingMethodErr = err;
+    }
+    expect(String((missingMethodErr as Error)?.message || missingMethodErr)).toMatch(/unavailable/);
+  } finally {
+    unregisterServiceFactory('document.Attachment');
     ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;
     ComputeCascadeEngine.triggerUpstream = originalTrigger;
   }

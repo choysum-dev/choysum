@@ -36,10 +36,16 @@ test('isInternalDocumentAttachmentContentUrl: accepts binding content paths', ()
   expect(isInternalDocumentAttachmentContentUrl('/_document/uploads/u1')).toBe(false);
   expect(isInternalDocumentAttachmentContentUrl('/_document/attachments/b1/meta')).toBe(false);
 
-  const origin = globalThis.location?.origin;
-  const href = globalThis.location?.href;
-  if (origin && href) {
-    expect(isInternalDocumentAttachmentContentUrl(`${origin}/_document/attachments/b1/content`)).toBe(true);
+  const previousLocation = globalThis.location;
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    value: { origin: 'https://app.example', href: 'https://app.example/web/' },
+  });
+  try {
+    expect(isInternalDocumentAttachmentContentUrl('https://app.example/_document/attachments/b1/content')).toBe(true);
+    expect(isInternalDocumentAttachmentContentUrl('https://other.example/_document/attachments/b1/content')).toBe(false);
+  } finally {
+    Object.defineProperty(globalThis, 'location', { configurable: true, value: previousLocation });
   }
   expect(isInternalDocumentAttachmentContentUrl('https://evil.example/_document/attachments/b1/content')).toBe(false);
   expect(isInternalDocumentAttachmentContentUrl('not a url ::')).toBe(false);

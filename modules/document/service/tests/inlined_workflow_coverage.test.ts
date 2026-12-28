@@ -5,6 +5,7 @@ import { getCurrentReq, withContext } from '@/core/service/api/context';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { ChoysumError } from '@/core/service/error';
 import AttachmentObject from '../models/attachment';
+import { garbageCollectUnboundAttachments } from '../models/_attachment_gc';
 import UploadSession from '../models/upload_session';
 import StoredContent from '../models/stored_content';
 import {
@@ -1095,6 +1096,29 @@ test('inlined GC coverage: orphan sweep keeps payloads for unexpired upload sess
       else delete envRoot[envKey];
     }
   });
+});
+
+test('inlined GC coverage: unbound sweep skips candidates without Id', async () => {
+  let searches = 0;
+  const result = await garbageCollectUnboundAttachments({
+    Search: async () => {
+      searches += 1;
+      if (searches > 1) return [];
+      return [
+        { StoredContentId: 'stored-missing-id' },
+        {
+          Id: 'att-gc-skip-attached',
+          OwnerRecordId: 'owner-1',
+          UpdatedAt: '2000-01-01T00:00:00.000Z',
+        },
+      ];
+    },
+    UpdateById: async () => undefined,
+    DeleteById: async () => undefined,
+  });
+  expect(result.scannedCount).toBe(2);
+  expect(result.skippedCount).toBe(2);
+  expect(result.deletedCount).toBe(0);
 });
 
 test('inlined unbind coverage: non-not-found attachment load errors propagate', async () => {

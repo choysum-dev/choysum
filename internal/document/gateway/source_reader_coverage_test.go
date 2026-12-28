@@ -116,7 +116,8 @@ func newAttachmentTestDB(t *testing.T) *gorm.DB {
 	if err := db.Exec(`CREATE TABLE document_attachment (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
-		company_id TEXT NOT NULL
+		company_id TEXT NOT NULL,
+		owner_record_id TEXT
 	)`).Error; err != nil {
 		t.Fatalf("create table: %v", err)
 	}

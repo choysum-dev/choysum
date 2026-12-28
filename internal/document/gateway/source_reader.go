@@ -78,10 +78,11 @@ func readAttachmentSourceBytes(ctx context.Context, runtimeScope scope.Scope, at
 	var row struct {
 		StoredContentID string `gorm:"column:stored_content_id"`
 		CompanyID       string `gorm:"column:company_id"`
+		OwnerRecordID   string `gorm:"column:owner_record_id"`
 	}
 	err := session.DB.WithContext(ctx).
 		Table("document_attachment").
-		Select("stored_content_id", "company_id").
+		Select("stored_content_id", "company_id", "owner_record_id").
 		Where("id = ?", attachmentContentID).
 		First(&row).Error
 	if err != nil {
@@ -89,6 +90,10 @@ func readAttachmentSourceBytes(ctx context.Context, runtimeScope scope.Scope, at
 	}
 	if strings.TrimSpace(row.CompanyID) != activeCompanyID {
 		return nil, fmt.Errorf("attachment content company mismatch")
+	}
+	// Bound attachments must go through ResolveDownloadContent so owner-read rules apply.
+	if strings.TrimSpace(row.OwnerRecordID) != "" {
+		return nil, fmt.Errorf("attachment content not found: bound attachment requires owner resolve")
 	}
 
 	storedContentID := strings.TrimSpace(row.StoredContentID)

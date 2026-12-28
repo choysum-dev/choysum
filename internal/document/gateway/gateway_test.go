@@ -844,9 +844,9 @@ func TestDocumentGatewayDownloadHandlerReturnsBindingContent(t *testing.T) {
 
 			bindingID := "bnd_download_allow_" + backend
 			body := []byte("gateway-download-" + backend)
-			ticket := fmt.Sprintf(`{"attachmentId":"%s","attachmentId":"att-download-db","storedContentId":"stored-download-db"}`, bindingID)
+			ticket := fmt.Sprintf(`{"attachmentId":"%s","storedContentId":"stored-download-db"}`, bindingID)
 			if backend == "s3" {
-				ticket = fmt.Sprintf(`{"attachmentId":"%s","attachmentId":"att-download-s3","storedContentId":"stored-download-s3"}`, bindingID)
+				ticket = fmt.Sprintf(`{"attachmentId":"%s","storedContentId":"stored-download-s3"}`, bindingID)
 			}
 
 			docFixture := newGatewayDocumentAttachmentFixture()
@@ -902,6 +902,13 @@ func TestDocumentGatewayDownloadHandlerReturnsBindingContent(t *testing.T) {
 			}
 			if rr.Header().Get("Content-Length") != strconv.Itoa(len(body)) {
 				t.Fatalf("content-length = %q, want %d", rr.Header().Get("Content-Length"), len(body))
+			}
+			var ticketPayload map[string]any
+			if err := json.Unmarshal([]byte(openReq.payloadReadTicket), &ticketPayload); err != nil {
+				t.Fatalf("decode payload ticket: %v", err)
+			}
+			if got := fmt.Sprint(ticketPayload["attachmentId"]); got != bindingID {
+				t.Fatalf("ticket attachmentId = %q, want %q", got, bindingID)
 			}
 			if rr.Body.String() != string(body) {
 				t.Fatalf("body = %q, want %q", rr.Body.String(), string(body))
