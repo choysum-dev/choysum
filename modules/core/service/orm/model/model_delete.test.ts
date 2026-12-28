@@ -473,3 +473,54 @@ test('model delete unbinds owner attachments on hard delete and skips when docum
     ComputeCascadeEngine.triggerUpstream = originalTrigger;
   }
 });
+
+test('model delete keeps attachments bound when onlyDeleted still soft-deletes the owner', async () => {
+  @Model('DeleteSoftAttachmentOwner', { application: 'core' })
+  class DeleteSoftAttachmentOwner extends BaseModel {
+    @Field({ type: 'binary' })
+    Avatar!: string;
+  }
+
+  const originalCollect = ComputeCascadeEngine.collectUpstreamInverseFields;
+  const originalTrigger = ComputeCascadeEngine.triggerUpstream;
+  const unbindCalls: any[] = [];
+  const scopedRepository = {
+    async search() {
+      return [{ Id: 'owner-1' }];
+    },
+    async delete() {
+      return [{ Id: 'owner-1' }];
+    },
+  };
+  const rootRepository = {
+    onlyDeleted() {
+      return scopedRepository;
+    },
+    withDeleted() {
+      return scopedRepository;
+    },
+  };
+
+  try {
+    ComputeCascadeEngine.collectUpstreamInverseFields = (() => []) as any;
+    ComputeCascadeEngine.triggerUpstream = (async () => undefined) as any;
+    RepositoryFactory.setRepository(DeleteSoftAttachmentOwner as any, rootRepository as any);
+    registerServiceFactory('document.Attachment', () => ({
+      UnbindAllForOwnerDelete: async (req: any) => {
+        unbindCalls.push(req);
+      },
+    }));
+
+    const deleted = await DeleteOperations.Delete(
+      DeleteSoftAttachmentOwner as any,
+      ['Id', '=', 'owner-1'] as any,
+      { onlyDeleted: true } as any
+    );
+    expect(deleted).toBe(1);
+    expect(unbindCalls.length).toBe(0);
+  } finally {
+    unregisterServiceFactory('document.Attachment');
+    ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;
+    ComputeCascadeEngine.triggerUpstream = originalTrigger;
+  }
+});

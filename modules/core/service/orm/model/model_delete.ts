@@ -13,6 +13,7 @@ import { purgePropertyDefinitionsAfterParentDelete } from './properties_definiti
 import { createServiceByModel, getServiceFactory } from '../../rpc';
 import type { ModelConstructor } from '../../../rpc/types';
 import { getModelRuntimeMetadata } from './model_runtime_service_facade';
+import { getRuntimeEnvFlag } from '@/core/utils/env';
 
 type DeleteRepositoryLike = {
   search(condition: unknown, options?: { fields?: unknown }): Promise<Array<ObjectRecord>>;
@@ -32,11 +33,12 @@ function isAttachmentFieldType(type: unknown): boolean {
   return normalized === 'binary' || normalized === 'image';
 }
 
-function shouldUnbindAttachmentsOnDelete<T extends BaseModel>(ModelCtor: ModelCtor<T>, options?: SoftDeleteOptions): boolean {
+function shouldUnbindAttachmentsOnDelete<T extends BaseModel>(ModelCtor: ModelCtor<T>): boolean {
   const meta = MetadataStorage.instance.getModelMetadata(ModelCtor);
-  const softDelete = meta?.softDelete !== false;
-  if (softDelete && !options?.onlyDeleted) return false;
-  return true;
+  // repository.delete() stays a soft delete when the model and global flag allow it,
+  // including onlyDeleted() scopes. Unbind only when that delete removes the owner row.
+  const softDeleteEnabled = getRuntimeEnvFlag('CHOYSUM_SOFT_DELETE_ENABLED', true) && (meta?.softDelete ?? true);
+  return !softDeleteEnabled;
 }
 
 async function authorizeOwnerDelete<T extends BaseModel>(
@@ -57,10 +59,9 @@ async function authorizeOwnerDelete<T extends BaseModel>(
 
 async function unbindOwnerAttachmentsOnHardDelete<T extends BaseModel>(
   ModelCtor: ModelCtor<T>,
-  rows: Array<ObjectRecord>,
-  options?: SoftDeleteOptions
+  rows: Array<ObjectRecord>
 ): Promise<void> {
-  if (!shouldUnbindAttachmentsOnDelete(ModelCtor, options)) return;
+  if (!shouldUnbindAttachmentsOnDelete(ModelCtor)) return;
   if (!rows?.length) return;
 
   const runtimeMeta = getModelRuntimeMetadata(ModelCtor);
@@ -122,10 +123,10 @@ export class DeleteOperations {
       fields: snapshotFields as unknown,
     });
 
-    if (shouldUnbindAttachmentsOnDelete(ModelCtor, options)) {
+    if (shouldUnbindAttachmentsOnDelete(ModelCtor)) {
       await authorizeOwnerDelete(repository, oldRows);
     }
-    await unbindOwnerAttachmentsOnHardDelete(ModelCtor, oldRows, options);
+    await unbindOwnerAttachmentsOnHardDelete(ModelCtor, oldRows);
 
     const result = await repository.delete(condition as unknown);
 
