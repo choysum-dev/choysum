@@ -13,24 +13,24 @@ import { normalizeRefId } from '@/core/service/utils/normalization';
 import { DEFAULT_UPLOAD_SESSION_TTL_SECONDS } from './_upload';
 import { assertTrustedDocumentWrite, withDocumentGcWorkflow } from './_trusted_write';
 import type Company from '@/base/service/models/company';
-import AttachmentContent from './attachment_content';
+import Attachment from './attachment';
 
 /**
- * AttachmentUploadSession tracks staged uploads before payloads become active content.
+ * UploadSession tracks staged uploads before payloads become attachments.
  */
-@Model('AttachmentUploadSession', { companyField: 'CompanyId', softDelete: false })
-export default class AttachmentUploadSession extends BaseModel {
+@Model('UploadSession', { companyField: 'CompanyId', softDelete: false })
+export default class UploadSession extends BaseModel {
   /**
    * Chrome title: BusinessRequestId · Status.
    */
   @Field({
     type: 'varchar',
     size: 255,
-    string: _lt('Display Name', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Display Name', { scope: 'document.model.UploadSession.fields' }),
   })
   public readonly DisplayName!: string;
 
-  @SqlCompute<AttachmentUploadSession>('DisplayName')
+  @SqlCompute<UploadSession>('DisplayName')
   sqlDisplayName() {
     return this.$sql.str.concatWs!(' · ', this.$sql.field('BusinessRequestId'), this.$sql.field('Status'));
   }
@@ -43,7 +43,7 @@ export default class AttachmentUploadSession extends BaseModel {
     size: 120,
     notNull: true,
     index: true,
-    string: _lt('Owner Model', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Owner Model', { scope: 'document.model.UploadSession.fields' }),
   })
   OwnerModel: string;
 
@@ -55,7 +55,7 @@ export default class AttachmentUploadSession extends BaseModel {
     modelField: 'OwnerModel',
     size: 20,
     index: true,
-    string: _lt('Owner Record', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Owner Record', { scope: 'document.model.UploadSession.fields' }),
   })
   OwnerRecordId?: string;
 
@@ -67,7 +67,7 @@ export default class AttachmentUploadSession extends BaseModel {
     size: 120,
     notNull: true,
     index: true,
-    string: _lt('Field Name', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Field Name', { scope: 'document.model.UploadSession.fields' }),
   })
   FieldName: string;
 
@@ -77,13 +77,13 @@ export default class AttachmentUploadSession extends BaseModel {
   @Field({
     type: 'selection',
     selection: [
-      { value: 'create', label: _lt('Create', { scope: 'document.model.AttachmentUploadSession.fields' }) },
-      { value: 'update', label: _lt('Update', { scope: 'document.model.AttachmentUploadSession.fields' }) },
+      { value: 'create', label: _lt('Create', { scope: 'document.model.UploadSession.fields' }) },
+      { value: 'update', label: _lt('Update', { scope: 'document.model.UploadSession.fields' }) },
     ],
     size: 16,
     notNull: true,
     index: true,
-    string: _lt('Operation', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Operation', { scope: 'document.model.UploadSession.fields' }),
   })
   Operation: UploadOperation;
 
@@ -97,7 +97,7 @@ export default class AttachmentUploadSession extends BaseModel {
     notNull: true,
     index: true,
     uniqueIndex: 'uidx_document_upload_business_request',
-    string: _lt('Issuer User', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Issuer User', { scope: 'document.model.UploadSession.fields' }),
   })
   IssuerUserId: string;
 
@@ -111,7 +111,7 @@ export default class AttachmentUploadSession extends BaseModel {
     index: true,
     uniqueIndex: 'uidx_document_upload_business_request',
     copy: false,
-    string: _lt('Business Request', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Business Request', { scope: 'document.model.UploadSession.fields' }),
   })
   BusinessRequestId: string;
 
@@ -121,7 +121,7 @@ export default class AttachmentUploadSession extends BaseModel {
   @Field({
     type: 'varchar',
     size: 255,
-    string: _lt('Proposed File Name', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Proposed File Name', { scope: 'document.model.UploadSession.fields' }),
   })
   ProposedFileName?: string;
 
@@ -131,7 +131,7 @@ export default class AttachmentUploadSession extends BaseModel {
   @Field({
     type: 'varchar',
     size: 255,
-    string: _lt('Proposed Content Type', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Proposed Content Type', { scope: 'document.model.UploadSession.fields' }),
   })
   ProposedContentType?: string;
 
@@ -140,7 +140,7 @@ export default class AttachmentUploadSession extends BaseModel {
    */
   @Field({
     type: 'bigint',
-    string: _lt('Proposed Size Bytes', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Proposed Size Bytes', { scope: 'document.model.UploadSession.fields' }),
   })
   ProposedSizeBytes?: number;
 
@@ -151,7 +151,7 @@ export default class AttachmentUploadSession extends BaseModel {
     type: 'char',
     size: 64,
     index: true,
-    string: _lt('Checksum SHA-256', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Checksum SHA-256', { scope: 'document.model.UploadSession.fields' }),
   })
   ChecksumSha256?: string;
 
@@ -160,7 +160,7 @@ export default class AttachmentUploadSession extends BaseModel {
    */
   @Field({
     type: 'bigint',
-    string: _lt('Uploaded Size Bytes', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Uploaded Size Bytes', { scope: 'document.model.UploadSession.fields' }),
   })
   UploadedSizeBytes?: number;
 
@@ -171,7 +171,7 @@ export default class AttachmentUploadSession extends BaseModel {
     type: 'char',
     size: 64,
     index: true,
-    string: _lt('Uploaded Checksum SHA-256', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Uploaded Checksum SHA-256', { scope: 'document.model.UploadSession.fields' }),
   })
   UploadedChecksumSha256?: string;
 
@@ -181,7 +181,7 @@ export default class AttachmentUploadSession extends BaseModel {
   @Field({
     type: 'varchar',
     size: 255,
-    string: _lt('Uploaded Content Type', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Uploaded Content Type', { scope: 'document.model.UploadSession.fields' }),
   })
   UploadedContentType?: string;
 
@@ -192,7 +192,7 @@ export default class AttachmentUploadSession extends BaseModel {
     type: 'jsonobject',
     notNull: false,
     copy: false,
-    string: _lt('Uploaded Payload Ref', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Uploaded Payload Ref', { scope: 'document.model.UploadSession.fields' }),
   })
   UploadedPayloadRef?: UploadedPayloadRef;
 
@@ -202,7 +202,7 @@ export default class AttachmentUploadSession extends BaseModel {
   @Field({
     type: 'bigint',
     notNull: true,
-    string: _lt('Max Upload Bytes', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Max Upload Bytes', { scope: 'document.model.UploadSession.fields' }),
   })
   MaxUploadBytes: number;
 
@@ -211,11 +211,11 @@ export default class AttachmentUploadSession extends BaseModel {
    */
   @Field({
     type: 'selection',
-    selection: [{ value: 'sha256', label: _lt('SHA-256', { scope: 'document.model.AttachmentUploadSession.fields' }) }],
+    selection: [{ value: 'sha256', label: _lt('SHA-256', { scope: 'document.model.UploadSession.fields' }) }],
     size: 16,
     notNull: true,
     default: () => 'sha256',
-    string: _lt('Required Checksum Algorithm', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Required Checksum Algorithm', { scope: 'document.model.UploadSession.fields' }),
   })
   RequiredChecksumAlgorithm: 'sha256';
 
@@ -224,7 +224,7 @@ export default class AttachmentUploadSession extends BaseModel {
    */
   @Field({
     type: 'jsonobject',
-    string: _lt('Allowed MIME Types', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Allowed MIME Types', { scope: 'document.model.UploadSession.fields' }),
   })
   AllowedMimeTypes?: string[];
 
@@ -236,7 +236,7 @@ export default class AttachmentUploadSession extends BaseModel {
     notNull: true,
     index: true,
     copy: false,
-    string: _lt('Expires At', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Expires At', { scope: 'document.model.UploadSession.fields' }),
   })
   ExpiresAt: Date;
 
@@ -246,34 +246,34 @@ export default class AttachmentUploadSession extends BaseModel {
   @Field({
     type: 'selection',
     selection: [
-      { value: 'prepared', label: _lt('Prepared', { scope: 'document.model.AttachmentUploadSession.fields' }) },
-      { value: 'uploaded', label: _lt('Uploaded', { scope: 'document.model.AttachmentUploadSession.fields' }) },
-      { value: 'finalized', label: _lt('Finalized', { scope: 'document.model.AttachmentUploadSession.fields' }) },
-      { value: 'expired', label: _lt('Expired', { scope: 'document.model.AttachmentUploadSession.fields' }) },
+      { value: 'prepared', label: _lt('Prepared', { scope: 'document.model.UploadSession.fields' }) },
+      { value: 'uploaded', label: _lt('Uploaded', { scope: 'document.model.UploadSession.fields' }) },
+      { value: 'finalized', label: _lt('Finalized', { scope: 'document.model.UploadSession.fields' }) },
+      { value: 'expired', label: _lt('Expired', { scope: 'document.model.UploadSession.fields' }) },
     ],
     size: 16,
     notNull: true,
     default: () => 'prepared',
     index: true,
-    string: _lt('Status', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Status', { scope: 'document.model.UploadSession.fields' }),
   })
   Status: UploadSessionStatus;
 
   /**
-   * Attachment content record created when the upload is finalized.
+   * Attachment record created when the upload is finalized.
    */
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => AttachmentContent, onDelete: 'SET NULL' },
+    relation: { targetModel: () => Attachment, onDelete: 'SET NULL' },
     checkCompany: true,
     index: true,
     copy: false,
-    string: _lt('Attachment Content', { scope: 'document.model.AttachmentUploadSession.fields' }),
-    help: _lt('Set when the upload is finalized. Cleared if that content row is removed.', {
-      scope: 'document.model.AttachmentUploadSession.fields',
+    string: _lt('Attachment', { scope: 'document.model.UploadSession.fields' }),
+    help: _lt('Set when the upload is finalized. Cleared if that attachment row is removed.', {
+      scope: 'document.model.UploadSession.fields',
     }),
   })
-  AttachmentContentId?: AttachmentContent;
+  AttachmentId?: Attachment;
 
   /**
    * Company that owns the upload session.
@@ -285,7 +285,7 @@ export default class AttachmentUploadSession extends BaseModel {
     notNull: true,
     index: true,
     uniqueIndex: 'uidx_document_upload_business_request',
-    string: _lt('Company', { scope: 'document.model.AttachmentUploadSession.fields' }),
+    string: _lt('Company', { scope: 'document.model.UploadSession.fields' }),
   })
   CompanyId: string;
 
@@ -308,8 +308,8 @@ export default class AttachmentUploadSession extends BaseModel {
     const expiredCount = await paginateBatch(
       (cond, opts) =>
         self.Search(
-          cond as QueryCondition<AttachmentUploadSession>,
-          opts as SearchOptions<AttachmentUploadSession>
+          cond as QueryCondition<UploadSession>,
+          opts as SearchOptions<UploadSession>
         ) as Promise<Array<{ Id?: unknown }>>,
       {
         And: [
@@ -329,8 +329,8 @@ export default class AttachmentUploadSession extends BaseModel {
     const purgedCount = await paginateBatch(
       (cond, opts) =>
         self.Search(
-          cond as QueryCondition<AttachmentUploadSession>,
-          opts as SearchOptions<AttachmentUploadSession>
+          cond as QueryCondition<UploadSession>,
+          opts as SearchOptions<UploadSession>
         ) as Promise<Array<{ Id?: unknown }>>,
       {
         And: [

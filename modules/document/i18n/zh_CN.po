@@ -1,397 +1,152 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/attachment_binding.ts:149
-msgctxt "document.model.AttachmentBinding.fields"
-msgid "Active"
-msgstr "有效"
-
-#: service/models/attachment_binding.ts:134
-msgctxt "document.model.AttachmentBinding.fields"
+#: service/models/attachment.ts:239
+msgctxt "document.model.Attachment.fields"
 msgid "Attachment"
 msgstr "附件"
 
-#: service/models/attachment_binding.ts:113
-msgctxt "document.model.AttachmentBinding.fields"
-msgid "Attachment Content"
-msgstr "附件内容"
+#: service/models/attachment.ts:265
+msgctxt "document.model.Attachment.fields"
+msgid "Bind Mutation Id"
+msgstr "绑定变更编号"
 
-#: service/models/attachment_binding.ts:183
-msgctxt "document.model.AttachmentBinding.fields"
+#: service/models/attachment.ts:150
+msgctxt "document.model.Attachment.fields"
+msgid "Checksum SHA-256"
+msgstr "SHA-256 校验和"
+
+#: service/models/attachment.ts:299
+msgctxt "document.model.Attachment.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/attachment_binding.ts:123
-msgctxt "document.model.AttachmentBinding.fields"
+#: service/models/attachment.ts:228
+msgctxt "document.model.Attachment.fields"
 msgid "Display File Name"
 msgstr "显示文件名"
 
-#: service/models/attachment_binding.ts:50
-msgctxt "document.model.AttachmentBinding.fields"
+#: service/models/attachment.ts:89
+msgctxt "document.model.Attachment.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/attachment_binding.ts:139
-msgctxt "document.model.AttachmentBinding.fields"
+#: service/models/attachment.ts:244
+msgctxt "document.model.Attachment.fields"
 msgid "Download Disposition"
 msgstr "下载处置"
 
-#: service/models/attachment_binding.ts:100
-msgctxt "document.model.AttachmentBinding.fields"
+#: service/models/attachment.ts:218
+msgctxt "document.model.Attachment.fields"
 msgid "Field Name"
 msgstr "字段名"
 
-#: service/models/attachment_binding.ts:133
-msgctxt "document.model.AttachmentBinding.fields"
-msgid "Inline"
-msgstr "内联"
-
-#: service/models/attachment_binding.ts:73
-msgctxt "document.model.AttachmentBinding.fields"
-msgid "Owner Model"
-msgstr "所属模型"
-
-#: service/models/attachment_binding.ts:87
-msgctxt "document.model.AttachmentBinding.fields"
-msgid "Owner Record"
-msgstr "所属记录"
-
-#: service/models/attachment_binding.ts:160
-msgctxt "document.model.AttachmentBinding.fields"
-msgid "Status"
-msgstr "状态"
-
-#: service/models/attachment_binding.ts:150
-msgctxt "document.model.AttachmentBinding.fields"
-msgid "Unbound"
-msgstr "已解绑"
-
-#: service/models/attachment_binding.ts:170
-msgctxt "document.model.AttachmentBinding.fields"
-msgid "Unbound At"
-msgstr "解绑时间"
-
-#: service/models/attachment_binding.ts:152
-msgctxt "document.model.AttachmentBinding.fields"
-msgid "Unbound bindings stay until a later bind on the same owner field replaces them or content is collected."
-msgstr "已解绑的绑定会保留，直到同一所属字段再次绑定替换它们，或内容被回收。"
-
-#: service/models/attachment_content.ts:107
-msgctxt "document.model.AttachmentContent.fields"
-msgid "Checksum SHA-256"
-msgstr "SHA-256 校验和"
-
-#: service/models/attachment_content.ts:160
-msgctxt "document.model.AttachmentContent.fields"
-msgid "Company"
-msgstr "公司"
-
-#: service/models/attachment_content.ts:51
-msgctxt "document.model.AttachmentContent.fields"
-msgid "Display Name"
-msgstr "显示名称"
-
-#: service/models/attachment_content.ts:138
-msgctxt "document.model.AttachmentContent.fields"
+#: service/models/attachment.ts:181
+msgctxt "document.model.Attachment.fields"
 msgid "Image Format"
 msgstr "图片格式"
 
-#: service/models/attachment_content.ts:127
-msgctxt "document.model.AttachmentContent.fields"
+#: service/models/attachment.ts:170
+msgctxt "document.model.Attachment.fields"
 msgid "Image Height"
 msgstr "图片高度"
 
-#: service/models/attachment_content.ts:117
-msgctxt "document.model.AttachmentContent.fields"
+#: service/models/attachment.ts:160
+msgctxt "document.model.Attachment.fields"
 msgid "Image Width"
 msgstr "图片宽度"
 
-#: service/models/attachment_content.ts:95
-msgctxt "document.model.AttachmentContent.fields"
+#: service/models/attachment.ts:238
+msgctxt "document.model.Attachment.fields"
+msgid "Inline"
+msgstr "内联"
+
+#: service/models/attachment.ts:138
+msgctxt "document.model.Attachment.fields"
 msgid "MIME Type"
 msgstr "MIME 类型"
 
-#: service/models/attachment_content.ts:147
-msgctxt "document.model.AttachmentContent.fields"
+#: service/models/attachment.ts:285
+msgctxt "document.model.Attachment.fields"
 msgid "Metadata"
 msgstr "元数据"
 
-#: service/models/attachment_content.ts:70
-msgctxt "document.model.AttachmentContent.fields"
-msgid "Several content rows may share one payload. Deleting the payload is blocked while a content row still points at it."
-msgstr "多条内容记录可以共享同一载荷。仍有内容记录指向该载荷时，删除会被阻止。"
-
-#: service/models/attachment_content.ts:83
-msgctxt "document.model.AttachmentContent.fields"
-msgid "Size Bytes"
-msgstr "字节大小"
-
-#: service/models/attachment_content.ts:69
-msgctxt "document.model.AttachmentContent.fields"
-msgid "Stored Content"
-msgstr "存储内容"
-
-#: service/models/attachment_mutation_ledger.ts:51
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Action"
-msgstr "动作"
-
-#: service/models/attachment_mutation_ledger.ts:44
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Bind"
-msgstr "绑定"
-
-#: service/models/attachment_mutation_ledger.ts:123
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Company"
-msgstr "公司"
-
-#: service/models/attachment_mutation_ledger.ts:29
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Display Name"
-msgstr "显示名称"
-
-#: service/models/attachment_mutation_ledger.ts:110
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Error Code"
-msgstr "错误码"
-
-#: service/models/attachment_mutation_ledger.ts:93
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Failed"
-msgstr "失败"
-
-#: service/models/attachment_mutation_ledger.ts:64
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Mutation"
-msgstr "变更"
-
-#: service/models/attachment_mutation_ledger.ts:73
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Request"
-msgstr "请求"
-
-#: service/models/attachment_mutation_ledger.ts:82
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Response"
-msgstr "响应"
-
-#: service/models/attachment_mutation_ledger.ts:99
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Status"
-msgstr "状态"
-
-#: service/models/attachment_mutation_ledger.ts:92
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Succeeded"
-msgstr "成功"
-
-#: service/models/attachment_mutation_ledger.ts:45
-msgctxt "document.model.AttachmentMutationLedger.fields"
-msgid "Unbind"
-msgstr "解绑"
-
-#: service/models/attachment_upload_session.ts:227
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Allowed MIME Types"
-msgstr "允许的 MIME 类型"
-
-#: service/models/attachment_upload_session.ts:271
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Attachment Content"
-msgstr "附件内容"
-
-#: service/models/attachment_upload_session.ts:114
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Business Request"
-msgstr "业务请求"
-
-#: service/models/attachment_upload_session.ts:154
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Checksum SHA-256"
-msgstr "SHA-256 校验和"
-
-#: service/models/attachment_upload_session.ts:288
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Company"
-msgstr "公司"
-
-#: service/models/attachment_upload_session.ts:80
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Create"
-msgstr "创建"
-
-#: service/models/attachment_upload_session.ts:29
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Display Name"
-msgstr "显示名称"
-
-#: service/models/attachment_upload_session.ts:252
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Expired"
-msgstr "已过期"
-
-#: service/models/attachment_upload_session.ts:239
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Expires At"
-msgstr "过期时间"
-
-#: service/models/attachment_upload_session.ts:70
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Field Name"
-msgstr "字段名"
-
-#: service/models/attachment_upload_session.ts:251
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Finalized"
-msgstr "已完成"
-
-#: service/models/attachment_upload_session.ts:100
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Issuer User"
-msgstr "签发用户"
-
-#: service/models/attachment_upload_session.ts:205
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Max Upload Bytes"
-msgstr "最大上传字节"
-
-#: service/models/attachment_upload_session.ts:86
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Operation"
-msgstr "操作"
-
-#: service/models/attachment_upload_session.ts:46
-msgctxt "document.model.AttachmentUploadSession.fields"
+#: service/models/attachment.ts:193
+msgctxt "document.model.Attachment.fields"
 msgid "Owner Model"
 msgstr "所属模型"
 
-#: service/models/attachment_upload_session.ts:58
-msgctxt "document.model.AttachmentUploadSession.fields"
+#: service/models/attachment.ts:206
+msgctxt "document.model.Attachment.fields"
 msgid "Owner Record"
 msgstr "所属记录"
 
-#: service/models/attachment_upload_session.ts:249
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Prepared"
-msgstr "已准备"
+#: service/models/attachment.ts:113
+msgctxt "document.model.Attachment.fields"
+msgid "Several attachments may share one payload. Deleting the payload is blocked while an attachment still points at it."
+msgstr "多个附件可以共享同一载荷。仍有附件指向该载荷时，删除会被阻止。"
 
-#: service/models/attachment_upload_session.ts:134
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Proposed Content Type"
-msgstr "拟议内容类型"
+#: service/models/attachment.ts:126
+msgctxt "document.model.Attachment.fields"
+msgid "Size Bytes"
+msgstr "字节大小"
 
-#: service/models/attachment_upload_session.ts:124
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Proposed File Name"
-msgstr "拟议文件名"
+#: service/models/attachment.ts:112
+msgctxt "document.model.Attachment.fields"
+msgid "Stored Content"
+msgstr "存储内容"
 
-#: service/models/attachment_upload_session.ts:143
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Proposed Size Bytes"
-msgstr "拟议字节大小"
+#: service/models/attachment.ts:276
+msgctxt "document.model.Attachment.fields"
+msgid "Unbind Mutation Id"
+msgstr "解绑变更编号"
 
-#: service/models/attachment_upload_session.ts:218
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Required Checksum Algorithm"
-msgstr "要求的校验算法"
+#: service/models/attachment.ts:254
+msgctxt "document.model.Attachment.fields"
+msgid "Unbound At"
+msgstr "解绑时间"
 
-#: service/models/attachment_upload_session.ts:214
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "SHA-256"
-msgstr "SHA-256"
-
-#: service/models/attachment_upload_session.ts:272
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Set when the upload is finalized. Cleared if that content row is removed."
-msgstr "上传完成时写入。若对应内容记录被删除则清空。"
-
-#: service/models/attachment_upload_session.ts:258
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Status"
-msgstr "状态"
-
-#: service/models/attachment_upload_session.ts:81
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Update"
-msgstr "更新"
-
-#: service/models/attachment_upload_session.ts:250
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Uploaded"
-msgstr "已上传"
-
-#: service/models/attachment_upload_session.ts:174
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Uploaded Checksum SHA-256"
-msgstr "已上传 SHA-256 校验和"
-
-#: service/models/attachment_upload_session.ts:184
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Uploaded Content Type"
-msgstr "已上传内容类型"
-
-#: service/models/attachment_upload_session.ts:195
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Uploaded Payload Ref"
-msgstr "已上传载荷引用"
-
-#: service/models/attachment_upload_session.ts:163
-msgctxt "document.model.AttachmentUploadSession.fields"
-msgid "Uploaded Size Bytes"
-msgstr "已上传字节大小"
-
-#: service/models/document.ts:123
+#: service/models/document.ts:100
 msgctxt "document.model.Document.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/document.ts:68
+#: service/models/document.ts:59
 msgctxt "document.model.Document.fields"
 msgid "File"
 msgstr "文件"
 
-#: service/models/document.ts:82
-msgctxt "document.model.Document.fields"
-msgid "File Content"
-msgstr "文件内容"
-
-#: service/models/document.ts:58
+#: service/models/document.ts:49
 msgctxt "document.model.Document.fields"
 msgid "Folder"
 msgstr "文件夹"
 
-#: service/models/document.ts:83
-msgctxt "document.model.Document.fields"
-msgid "Internal content id used to restore the file after undelete."
-msgstr "取消删除后用于恢复文件的内部内容 ID。"
-
-#: service/models/document.ts:96
+#: service/models/document.ts:73
 msgctxt "document.model.Document.fields"
 msgid "Internal tag ids used to restore tags after undelete."
 msgstr "取消删除后用于恢复标签的内部标签 ID。"
 
-#: service/models/document.ts:59
+#: service/models/document.ts:50
 msgctxt "document.model.Document.fields"
 msgid "Leave empty to keep the document at the library root."
 msgstr "留空则将文档放在库根目录。"
 
-#: service/models/document.ts:47
+#: service/models/document.ts:38
 msgctxt "document.model.Document.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/document.ts:95
+#: service/models/document.ts:72
 msgctxt "document.model.Document.fields"
 msgid "Tag Snapshot"
 msgstr "标签快照"
 
-#: service/models/document.ts:111
+#: service/models/document.ts:88
 msgctxt "document.model.Document.fields"
 msgid "Tags"
 msgstr "标签"
 
-#: service/models/document.ts:69
+#: service/models/document.ts:60
 msgctxt "document.model.Document.fields"
 msgid "Upload a file. Download uses the bound attachment."
 msgstr "上传文件。下载使用已绑定的附件。"
@@ -406,27 +161,27 @@ msgctxt "document.model.DocumentTag.fields"
 msgid "Tag"
 msgstr "标签"
 
-#: service/models/folder.ts:61
+#: service/models/folder.ts:59
 msgctxt "document.model.Folder.fields"
 msgid "Children"
 msgstr "子文件夹"
 
-#: service/models/folder.ts:73
+#: service/models/folder.ts:71
 msgctxt "document.model.Folder.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/folder.ts:51
+#: service/models/folder.ts:46
 msgctxt "document.model.Folder.fields"
 msgid "Leave empty to place the folder at the library root."
 msgstr "留空则将文件夹放在库根目录。"
 
-#: service/models/folder.ts:40
+#: service/models/folder.ts:35
 msgctxt "document.model.Folder.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/folder.ts:50
+#: service/models/folder.ts:45
 msgctxt "document.model.Folder.fields"
 msgid "Parent"
 msgstr "上级文件夹"
@@ -496,23 +251,173 @@ msgctxt "document.model.Tag.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/_attachment_binding_codec.ts:294
-msgctxt "service/models/_attachment_binding_codec"
+#: service/models/upload_session.ts:227
+msgctxt "document.model.UploadSession.fields"
+msgid "Allowed MIME Types"
+msgstr "允许的 MIME 类型"
+
+#: service/models/upload_session.ts:271
+msgctxt "document.model.UploadSession.fields"
+msgid "Attachment"
+msgstr "附件"
+
+#: service/models/upload_session.ts:114
+msgctxt "document.model.UploadSession.fields"
+msgid "Business Request"
+msgstr "业务请求"
+
+#: service/models/upload_session.ts:154
+msgctxt "document.model.UploadSession.fields"
+msgid "Checksum SHA-256"
+msgstr "SHA-256 校验和"
+
+#: service/models/upload_session.ts:288
+msgctxt "document.model.UploadSession.fields"
+msgid "Company"
+msgstr "公司"
+
+#: service/models/upload_session.ts:80
+msgctxt "document.model.UploadSession.fields"
+msgid "Create"
+msgstr "创建"
+
+#: service/models/upload_session.ts:29
+msgctxt "document.model.UploadSession.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/models/upload_session.ts:252
+msgctxt "document.model.UploadSession.fields"
+msgid "Expired"
+msgstr "已过期"
+
+#: service/models/upload_session.ts:239
+msgctxt "document.model.UploadSession.fields"
+msgid "Expires At"
+msgstr "过期时间"
+
+#: service/models/upload_session.ts:70
+msgctxt "document.model.UploadSession.fields"
+msgid "Field Name"
+msgstr "字段名"
+
+#: service/models/upload_session.ts:251
+msgctxt "document.model.UploadSession.fields"
+msgid "Finalized"
+msgstr "已完成"
+
+#: service/models/upload_session.ts:100
+msgctxt "document.model.UploadSession.fields"
+msgid "Issuer User"
+msgstr "签发用户"
+
+#: service/models/upload_session.ts:205
+msgctxt "document.model.UploadSession.fields"
+msgid "Max Upload Bytes"
+msgstr "最大上传字节"
+
+#: service/models/upload_session.ts:86
+msgctxt "document.model.UploadSession.fields"
+msgid "Operation"
+msgstr "操作"
+
+#: service/models/upload_session.ts:46
+msgctxt "document.model.UploadSession.fields"
+msgid "Owner Model"
+msgstr "所属模型"
+
+#: service/models/upload_session.ts:58
+msgctxt "document.model.UploadSession.fields"
+msgid "Owner Record"
+msgstr "所属记录"
+
+#: service/models/upload_session.ts:249
+msgctxt "document.model.UploadSession.fields"
+msgid "Prepared"
+msgstr "已准备"
+
+#: service/models/upload_session.ts:134
+msgctxt "document.model.UploadSession.fields"
+msgid "Proposed Content Type"
+msgstr "拟议内容类型"
+
+#: service/models/upload_session.ts:124
+msgctxt "document.model.UploadSession.fields"
+msgid "Proposed File Name"
+msgstr "拟议文件名"
+
+#: service/models/upload_session.ts:143
+msgctxt "document.model.UploadSession.fields"
+msgid "Proposed Size Bytes"
+msgstr "拟议字节大小"
+
+#: service/models/upload_session.ts:218
+msgctxt "document.model.UploadSession.fields"
+msgid "Required Checksum Algorithm"
+msgstr "要求的校验算法"
+
+#: service/models/upload_session.ts:214
+msgctxt "document.model.UploadSession.fields"
+msgid "SHA-256"
+msgstr "SHA-256"
+
+#: service/models/upload_session.ts:272
+msgctxt "document.model.UploadSession.fields"
+msgid "Set when the upload is finalized. Cleared if that attachment row is removed."
+msgstr "上传完成后写入。若对应附件记录被删除则清空。"
+
+#: service/models/upload_session.ts:258
+msgctxt "document.model.UploadSession.fields"
+msgid "Status"
+msgstr "状态"
+
+#: service/models/upload_session.ts:81
+msgctxt "document.model.UploadSession.fields"
+msgid "Update"
+msgstr "更新"
+
+#: service/models/upload_session.ts:250
+msgctxt "document.model.UploadSession.fields"
+msgid "Uploaded"
+msgstr "已上传"
+
+#: service/models/upload_session.ts:174
+msgctxt "document.model.UploadSession.fields"
+msgid "Uploaded Checksum SHA-256"
+msgstr "已上传 SHA-256 校验和"
+
+#: service/models/upload_session.ts:184
+msgctxt "document.model.UploadSession.fields"
+msgid "Uploaded Content Type"
+msgstr "已上传内容类型"
+
+#: service/models/upload_session.ts:195
+msgctxt "document.model.UploadSession.fields"
+msgid "Uploaded Payload Ref"
+msgstr "已上传载荷引用"
+
+#: service/models/upload_session.ts:163
+msgctxt "document.model.UploadSession.fields"
+msgid "Uploaded Size Bytes"
+msgstr "已上传字节大小"
+
+#: service/models/_attachment_codec.ts:212
+msgctxt "service/models/_attachment_codec"
 msgid "Attachment resource company scope mismatch"
 msgstr "附件资源的公司范围不匹配"
 
-#: service/models/_attachment_binding_codec.ts:109
-msgctxt "service/models/_attachment_binding_codec"
-msgid "AttachmentBindingIds exceeds maximum batch size of %s"
-msgstr "AttachmentBindingIds 超出最大批量大小 %s"
+#: service/models/_attachment_codec.ts:96
+msgctxt "service/models/_attachment_codec"
+msgid "AttachmentIds exceeds maximum batch size of %s"
+msgstr "AttachmentIds 超出最大批量大小 %s"
 
-#: service/models/_attachment_binding_codec.ts:97
-msgctxt "service/models/_attachment_binding_codec"
-msgid "AttachmentBindingIds must be an array"
-msgstr "AttachmentBindingIds 必须是数组"
+#: service/models/_attachment_codec.ts:84
+msgctxt "service/models/_attachment_codec"
+msgid "AttachmentIds must be an array"
+msgstr "AttachmentIds 必须是数组"
 
-#: service/models/_attachment_binding_codec.ts:150
-msgctxt "service/models/_attachment_binding_codec"
+#: service/models/_attachment_codec.ts:133
+msgctxt "service/models/_attachment_codec"
 msgid "downloadDisposition must be inline or attachment"
 msgstr "downloadDisposition 必须是 inline 或 attachment"
 
@@ -691,117 +596,92 @@ msgctxt "service/models/_upload"
 msgid "userId does not match upload session issuer"
 msgstr "userId 与上传会话签发者不匹配"
 
-#: service/models/attachment_binding.ts:453
-msgctxt "service/models/attachment_binding"
-msgid "Active attachment binding not found"
-msgstr "未找到有效的附件绑定"
+#: service/models/attachment.ts:565
+msgctxt "service/models/attachment"
+msgid "Active attachment not found"
+msgstr "未找到有效附件"
 
-#: service/models/attachment_binding.ts:1001 service/models/attachment_binding.ts:326 service/models/attachment_binding.ts:944
-msgctxt "service/models/attachment_binding"
-msgid "Active attachment content not found"
-msgstr "未找到有效的附件内容"
+#: service/models/attachment.ts:541
+msgctxt "service/models/attachment"
+msgid "Active attachment not found in company scope"
+msgstr "在公司范围内未找到有效附件"
 
-#: service/models/attachment_binding.ts:293
-msgctxt "service/models/attachment_binding"
-msgid "Active attachment content not found in company scope"
-msgstr "在公司范围内未找到有效的附件内容"
-
-#: service/models/attachment_binding.ts:347 service/models/attachment_binding.ts:965
-msgctxt "service/models/attachment_binding"
+#: service/models/attachment.ts:1320 service/models/attachment.ts:586 service/models/attachment.ts:658
+msgctxt "service/models/attachment"
 msgid "Active stored content not found"
 msgstr "未找到有效的存储内容"
 
-#: service/models/attachment_binding.ts:429 service/models/attachment_binding.ts:766
-msgctxt "service/models/attachment_binding"
-msgid "Attachment binding not found"
-msgstr "未找到附件绑定"
+#: service/models/attachment.ts:1172 service/models/attachment.ts:520
+msgctxt "service/models/attachment"
+msgid "Attachment not found"
+msgstr "未找到附件"
 
-#: service/models/attachment_binding.ts:511
-msgctxt "service/models/attachment_binding"
-msgid "bind mutationId exists but previous attempt did not succeed"
-msgstr "bind 的 mutationId 已存在，但先前尝试未成功"
-
-#: service/models/attachment_binding.ts:525
-msgctxt "service/models/attachment_binding"
-msgid "bind replay snapshot is invalid"
-msgstr "bind 回放快照无效"
-
-#: service/models/attachment_binding.ts:730
-msgctxt "service/models/attachment_binding"
-msgid "unbind mutationId belongs to a different attachment binding"
-msgstr "unbind 的 mutationId 属于另一个附件绑定"
-
-#: service/models/attachment_binding.ts:548
-msgctxt "service/models/attachment_binding"
-msgid "unbind mutationId exists but previous attempt did not succeed"
-msgstr "unbind 的 mutationId 已存在，但先前尝试未成功"
-
-#: service/models/attachment_binding.ts:744
-msgctxt "service/models/attachment_binding"
-msgid "unbind replay is missing owner authorization fields"
-msgstr "unbind 回放缺少所有者授权字段"
-
-#: service/models/attachment_binding.ts:562
-msgctxt "service/models/attachment_binding"
-msgid "unbind replay snapshot is invalid"
-msgstr "unbind 回放快照无效"
-
-#: service/models/attachment_content.ts:369
-msgctxt "service/models/attachment_content"
-msgid "Attachment content not found"
-msgstr "未找到附件内容"
-
-#: service/models/attachment_content.ts:416
-msgctxt "service/models/attachment_content"
+#: service/models/attachment.ts:730
+msgctxt "service/models/attachment"
 msgid "FinalizeUpload businessRequestId does not match the existing upload session"
 msgstr "FinalizeUpload 的 businessRequestId 与现有上传会话不匹配"
 
-#: service/models/attachment_content.ts:342
-msgctxt "service/models/attachment_content"
+#: service/models/attachment.ts:499
+msgctxt "service/models/attachment"
 msgid "Stored content company does not match upload session company"
 msgstr "存储内容的公司与上传会话的公司不匹配"
 
-#: service/models/attachment_content.ts:326
-msgctxt "service/models/attachment_content"
+#: service/models/attachment.ts:1302
+msgctxt "service/models/attachment"
+msgid "Unbound attachments cannot be downloaded"
+msgstr "未绑定的附件不能下载"
+
+#: service/models/attachment.ts:483
+msgctxt "service/models/attachment"
 msgid "Upload session is missing uploaded payload reference"
 msgstr "上传会话缺少已上传载荷引用"
 
-#: service/models/attachment_content.ts:543
-msgctxt "service/models/attachment_content"
+#: service/models/attachment.ts:857
+msgctxt "service/models/attachment"
 msgid "Upload session must be prepared before commit"
 msgstr "提交前上传会话必须处于 prepared 状态"
 
-#: service/models/attachment_content.ts:680
-msgctxt "service/models/attachment_content"
+#: service/models/attachment.ts:991
+msgctxt "service/models/attachment"
 msgid "Upload session must be uploaded before finalize"
 msgstr "完成前上传会话必须处于 uploaded 状态"
 
-#: service/models/attachment_content.ts:293
-msgctxt "service/models/attachment_content"
+#: service/models/attachment.ts:450
+msgctxt "service/models/attachment"
 msgid "Upload session not found"
 msgstr "未找到上传会话"
 
-#: service/models/attachment_content.ts:493 service/models/attachment_content.ts:583
-msgctxt "service/models/attachment_content"
+#: service/models/attachment.ts:1056
+msgctxt "service/models/attachment"
+msgid "bind mutationId belongs to a different company"
+msgstr "bind mutationId 属于另一个公司"
+
+#: service/models/attachment.ts:807 service/models/attachment.ts:897
+msgctxt "service/models/attachment"
 msgid "checksum mismatch"
 msgstr "校验和不匹配"
 
-#: service/models/attachment_content.ts:480 service/models/attachment_content.ts:570
-msgctxt "service/models/attachment_content"
+#: service/models/attachment.ts:794 service/models/attachment.ts:884
+msgctxt "service/models/attachment"
 msgid "content type is not allowed"
 msgstr "不允许该内容类型"
 
-#: service/models/attachment_content.ts:466 service/models/attachment_content.ts:556
-msgctxt "service/models/attachment_content"
+#: service/models/attachment.ts:1141
+msgctxt "service/models/attachment"
+msgid "unbind mutationId belongs to a different attachment"
+msgstr "unbind mutationId 属于另一个附件"
+
+#: service/models/attachment.ts:780 service/models/attachment.ts:870
+msgctxt "service/models/attachment"
 msgid "upload body exceeds maxUploadBytes"
 msgstr "上传正文超过 maxUploadBytes"
 
-#: service/models/document.ts:364
+#: service/models/document.ts:330
 msgctxt "service/models/document"
 msgid "Document and folder must belong to the same company"
 msgstr "文档和文件夹必须属于同一公司"
 
-#: service/models/document.ts:356
+#: service/models/document.ts:322
 msgctxt "service/models/document"
 msgid "The original folder is no longer available"
 msgstr "原来的文件夹已不可用"
@@ -811,32 +691,32 @@ msgctxt "service/models/document_tag"
 msgid "Document and tag must belong to the same company"
 msgstr "文档和标签必须属于同一公司"
 
-#: service/models/folder.ts:85
+#: service/models/folder.ts:83
 msgctxt "service/models/folder"
 msgid "A folder cannot be its own parent"
 msgstr "文件夹不能作为自己的上级"
 
-#: service/models/folder.ts:291 service/models/folder.ts:352
+#: service/models/folder.ts:303 service/models/folder.ts:354 service/models/folder.ts:415
 msgctxt "service/models/folder"
 msgid "Folder parent must belong to the same company"
 msgstr "上级文件夹必须属于同一公司"
 
-#: service/models/folder.ts:283 service/models/folder.ts:98
+#: service/models/folder.ts:346 service/models/folder.ts:96
 msgctxt "service/models/folder"
 msgid "Folder parent was not found"
 msgstr "找不到上级文件夹"
 
-#: service/models/folder.ts:116
+#: service/models/folder.ts:283 service/models/folder.ts:291
 msgctxt "service/models/folder"
 msgid "Folder parent would create a cycle"
 msgstr "文件夹上级会形成循环"
 
-#: service/models/folder.ts:328 service/models/folder.ts:370
+#: service/models/folder.ts:391 service/models/folder.ts:433
 msgctxt "service/models/folder"
 msgid "Folder still contains child folders"
 msgstr "文件夹仍包含子文件夹"
 
-#: service/models/folder.ts:340 service/models/folder.ts:382
+#: service/models/folder.ts:403 service/models/folder.ts:445
 msgctxt "service/models/folder"
 msgid "Folder still contains documents"
 msgstr "文件夹仍包含文档"
@@ -845,16 +725,6 @@ msgstr "文件夹仍包含文档"
 msgctxt "service/models/stored_content"
 msgid "Stored content not found"
 msgstr "未找到存储内容"
-
-#: web/menu/menus.ts:86
-msgctxt "web/menu/menus"
-msgid "Attachment Contents"
-msgstr "附件内容"
-
-#: web/menu/menus.ts:80
-msgctxt "web/menu/menus"
-msgid "Bindings"
-msgstr "绑定"
 
 #: web/menu/menus.ts:14 web/menu/menus.ts:20
 msgctxt "web/menu/menus"
@@ -871,11 +741,6 @@ msgctxt "web/menu/menus"
 msgid "Folders"
 msgstr "文件夹"
 
-#: web/menu/menus.ts:98
-msgctxt "web/menu/menus"
-msgid "Mutation Ledgers"
-msgstr "变更账本"
-
 #: web/menu/menus.ts:50
 msgctxt "web/menu/menus"
 msgid "Parameters"
@@ -885,11 +750,6 @@ msgstr "参数"
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
-
-#: web/menu/menus.ts:92
-msgctxt "web/menu/menus"
-msgid "Stored Contents"
-msgstr "存储内容"
 
 #: web/menu/menus.ts:32
 msgctxt "web/menu/menus"
@@ -901,31 +761,6 @@ msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/menu/menus.ts:74
-msgctxt "web/menu/menus"
-msgid "Upload Sessions"
-msgstr "上传会话"
-
-#: web/pages/AttachmentBindingList.vue:13
-msgctxt "web/pages/AttachmentBindingList"
-msgid "Bindings"
-msgstr "绑定"
-
-#: web/pages/AttachmentContentList.vue:13
-msgctxt "web/pages/AttachmentContentList"
-msgid "Attachment Contents"
-msgstr "附件内容"
-
-#: web/pages/AttachmentMutationLedgerList.vue:13
-msgctxt "web/pages/AttachmentMutationLedgerList"
-msgid "Mutation Ledgers"
-msgstr "变更账本"
-
-#: web/pages/AttachmentUploadSessionList.vue:13
-msgctxt "web/pages/AttachmentUploadSessionList"
-msgid "Upload Sessions"
-msgstr "上传会话"
-
 #: web/pages/DocumentList.vue:12
 msgctxt "web/pages/DocumentList"
 msgid "Documents"
@@ -936,185 +771,110 @@ msgctxt "web/pages/FolderList"
 msgid "Folders"
 msgstr "文件夹"
 
-#: web/pages/StoredContentList.vue:13
-msgctxt "web/pages/StoredContentList"
-msgid "Stored Contents"
-msgstr "存储内容"
-
 #: web/pages/TagList.vue:12
 msgctxt "web/pages/TagList"
 msgid "Tags"
 msgstr "标签"
 
-#: web/route/routes.ts:289
-msgctxt "web/route/routes"
-msgid "Attachment Content"
-msgstr "附件内容"
-
-#: web/route/routes.ts:267
-msgctxt "web/route/routes"
-msgid "Attachment Contents"
-msgstr "附件内容"
-
-#: web/route/routes.ts:256
-msgctxt "web/route/routes"
-msgid "Binding"
-msgstr "绑定"
-
-#: web/route/routes.ts:234
-msgctxt "web/route/routes"
-msgid "Bindings"
-msgstr "绑定"
-
-#: web/route/routes.ts:72
+#: web/route/routes.ts:67
 msgctxt "web/route/routes"
 msgid "Document"
 msgstr "文档"
 
-#: web/route/routes.ts:33
+#: web/route/routes.ts:28
 msgctxt "web/route/routes"
 msgid "Documents"
 msgstr "文档"
 
-#: web/route/routes.ts:502
+#: web/route/routes.ts:332
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:409
+#: web/route/routes.ts:239
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:128
+#: web/route/routes.ts:123
 msgctxt "web/route/routes"
 msgid "Folder"
 msgstr "文件夹"
 
-#: web/route/routes.ts:89
+#: web/route/routes.ts:84
 msgctxt "web/route/routes"
 msgid "Folders"
 msgstr "文件夹"
 
-#: web/route/routes.ts:355
-msgctxt "web/route/routes"
-msgid "Mutation Ledger"
-msgstr "变更账本"
-
-#: web/route/routes.ts:333
-msgctxt "web/route/routes"
-msgid "Mutation Ledgers"
-msgstr "变更账本"
-
-#: web/route/routes.ts:56
+#: web/route/routes.ts:51
 msgctxt "web/route/routes"
 msgid "New Document"
 msgstr "新建文档"
 
-#: web/route/routes.ts:487
+#: web/route/routes.ts:317
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr "新建字段默认值"
 
-#: web/route/routes.ts:112
+#: web/route/routes.ts:107
 msgctxt "web/route/routes"
 msgid "New Folder"
 msgstr "新建文件夹"
 
-#: web/route/routes.ts:425
+#: web/route/routes.ts:255
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr "新建参数"
 
-#: web/route/routes.ts:456
+#: web/route/routes.ts:286
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr "新建属性定义"
 
-#: web/route/routes.ts:168
+#: web/route/routes.ts:163
 msgctxt "web/route/routes"
 msgid "New Tag"
 msgstr "新建标签"
 
-#: web/route/routes.ts:440
+#: web/route/routes.ts:270
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/route/routes.ts:366
+#: web/route/routes.ts:196
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:471
+#: web/route/routes.ts:301
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/route/routes.ts:393
+#: web/route/routes.ts:223
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:322
-msgctxt "web/route/routes"
-msgid "Stored Content"
-msgstr "存储内容"
-
-#: web/route/routes.ts:300
-msgctxt "web/route/routes"
-msgid "Stored Contents"
-msgstr "存储内容"
-
-#: web/route/routes.ts:184
+#: web/route/routes.ts:179
 msgctxt "web/route/routes"
 msgid "Tag"
 msgstr "标签"
 
-#: web/route/routes.ts:145
+#: web/route/routes.ts:140
 msgctxt "web/route/routes"
 msgid "Tags"
 msgstr "标签"
 
-#: web/route/routes.ts:518
+#: web/route/routes.ts:348
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr "翻译详情"
 
-#: web/route/routes.ts:382
+#: web/route/routes.ts:212
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
-
-#: web/route/routes.ts:223
-msgctxt "web/route/routes"
-msgid "Upload Session"
-msgstr "上传会话"
-
-#: web/route/routes.ts:201
-msgctxt "web/route/routes"
-msgid "Upload Sessions"
-msgstr "上传会话"
-
-#: web/views/AttachmentContentFormView.vue:41
-msgctxt "web/views/AttachmentContentFormView"
-msgid "Metadata"
-msgstr "元数据"
-
-#: web/views/AttachmentMutationLedgerFormView.vue:32
-msgctxt "web/views/AttachmentMutationLedgerFormView"
-msgid "Request"
-msgstr "请求"
-
-#: web/views/AttachmentMutationLedgerFormView.vue:35
-msgctxt "web/views/AttachmentMutationLedgerFormView"
-msgid "Response"
-msgstr "响应"
-
-#: web/views/AttachmentUploadSessionFormView.vue:74
-msgctxt "web/views/AttachmentUploadSessionFormView"
-msgid "Payload"
-msgstr "载荷"
 
 #: web/views/document_actions.ts:17
 msgctxt "web/views/DocumentFormView"
@@ -1201,16 +961,6 @@ msgctxt "web/views/FolderListView"
 msgid "Parent"
 msgstr "上级文件夹"
 
-#: web/views/StoredContentFormView.vue:23
-msgctxt "web/views/StoredContentFormView"
-msgid "Locator"
-msgstr "定位信息"
-
-#: web/views/StoredContentFormView.vue:26
-msgctxt "web/views/StoredContentFormView"
-msgid "Metadata"
-msgstr "元数据"
-
 #: web/views/tag_actions.ts:17
 msgctxt "web/views/TagFormView"
 msgid "Copy Tag"
@@ -1240,26 +990,6 @@ msgstr "标签"
 msgctxt "web/views/TagListView"
 msgid "Open Tag Detail"
 msgstr "打开标签详情"
-
-#: web/views/attachment_binding_actions.ts:11
-msgctxt "web/views/attachment_binding_actions"
-msgid "Open Binding"
-msgstr "打开绑定"
-
-#: web/views/attachment_content_actions.ts:11
-msgctxt "web/views/attachment_content_actions"
-msgid "Open Attachment Content"
-msgstr "打开附件内容"
-
-#: web/views/attachment_mutation_ledger_actions.ts:13
-msgctxt "web/views/attachment_mutation_ledger_actions"
-msgid "Open Mutation Ledger"
-msgstr "打开变更账本"
-
-#: web/views/attachment_upload_session_actions.ts:13
-msgctxt "web/views/attachment_upload_session_actions"
-msgid "Open Upload Session"
-msgstr "打开上传会话"
 
 #: web/views/settings_actions.ts:13
 msgctxt "web/views/settings_actions"
@@ -1340,76 +1070,3 @@ msgstr "参数"
 msgctxt "web/views/settings_actions"
 msgid "Property Definition"
 msgstr "属性定义"
-
-#: web/views/stored_content_actions.ts:11
-msgctxt "web/views/stored_content_actions"
-msgid "Open Stored Content"
-msgstr "打开存储内容"
-
-#~ msgctxt "document.model.AttachmentContent.fields"
-#~ msgid "Status"
-#~ msgstr "状态"
-
-#~ msgctxt "document.model.StoredContent.fields"
-#~ msgid "Status"
-#~ msgstr "状态"
-
-#~ msgctxt "service/models/_attachment_binding_codec"
-#~ msgid "attachmentBindingIds exceeds maximum batch size of %s"
-#~ msgstr "attachmentBindingIds 超出最大批量大小 %s"
-
-#~ msgctxt "service/models/_attachment_binding_codec"
-#~ msgid "attachmentBindingIds must be an array"
-#~ msgstr "attachmentBindingIds 必须是数组"
-
-#~ msgctxt "service/models/_upload"
-#~ msgid "ownerRecordId is required when operation=update"
-#~ msgstr "当 operation=update 时 ownerRecordId 为必填项"
-
-#~ msgctxt "service/models/attachment_binding"
-#~ msgid "database execute bridge is unavailable"
-#~ msgstr "数据库 execute 桥接不可用"
-
-#~ msgctxt "service/models/attachment_object"
-#~ msgid "Attachment content not found"
-#~ msgstr "未找到附件内容"
-
-#~ msgctxt "service/models/attachment_object"
-#~ msgid "FinalizeUpload businessRequestId does not match the existing upload session"
-#~ msgstr "FinalizeUpload 的 businessRequestId 与现有上传会话不匹配"
-
-#~ msgctxt "service/models/attachment_object"
-#~ msgid "Stored content company does not match upload session company"
-#~ msgstr "存储内容的公司与上传会话的公司不匹配"
-
-#~ msgctxt "service/models/attachment_object"
-#~ msgid "Stored content must be active before finalize"
-#~ msgstr "完成前存储内容必须处于 active 状态"
-
-#~ msgctxt "service/models/attachment_object"
-#~ msgid "Upload session is missing uploaded payload reference"
-#~ msgstr "上传会话缺少已上传载荷引用"
-
-#~ msgctxt "service/models/attachment_object"
-#~ msgid "Upload session must be prepared before commit"
-#~ msgstr "提交前上传会话必须处于 prepared 状态"
-
-#~ msgctxt "service/models/attachment_object"
-#~ msgid "Upload session must be uploaded before finalize"
-#~ msgstr "完成前上传会话必须处于 uploaded 状态"
-
-#~ msgctxt "service/models/attachment_object"
-#~ msgid "Upload session not found"
-#~ msgstr "未找到上传会话"
-
-#~ msgctxt "service/models/attachment_object"
-#~ msgid "checksum mismatch"
-#~ msgstr "校验和不匹配"
-
-#~ msgctxt "service/models/attachment_object"
-#~ msgid "content type is not allowed"
-#~ msgstr "不允许该内容类型"
-
-#~ msgctxt "service/models/attachment_object"
-#~ msgid "upload body exceeds maxUploadBytes"
-#~ msgstr "上传正文超过 maxUploadBytes"

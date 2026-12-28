@@ -13,8 +13,8 @@ import { toDate } from '@/core/service/utils/datetime';
 import { GrpcCode } from '../error';
 import { PrepareUploadResp, FinalizeUploadResp, UploadedPayloadRef, PrincipalContext } from '../contracts';
 import { DocumentErrCode, throwDocumentError } from '../error';
-import type AttachmentContent from './attachment_content';
-import type AttachmentUploadSession from './attachment_upload_session';
+import type Attachment from './attachment';
+import type UploadSession from './upload_session';
 import { requireText } from './_document_bridge';
 import { isDisallowedInlinePayloadID, DEFAULT_MAX_UPLOAD_BYTES, EMPTY_SHA256 } from './_upload';
 
@@ -82,7 +82,7 @@ export function normalizeAllowedMimeTypes(raw: unknown): string[] {
 // Ticket builders
 // ---------------------------------------------------------------------------
 
-export function buildPayloadWriteTicket(session: AttachmentUploadSession, principal: PrincipalContext): string {
+export function buildPayloadWriteTicket(session: UploadSession, principal: PrincipalContext): string {
   const payload = {
     uploadId: requireText(session.Id, 'uploadId'),
     companyId: requireText(session.CompanyId, 'companyId'),
@@ -184,7 +184,7 @@ export function parseUploadedPayloadRefFromUnknown(raw: unknown): UploadedPayloa
 // Session helpers
 // ---------------------------------------------------------------------------
 
-export function isSessionExpired(session: AttachmentUploadSession): boolean {
+export function isSessionExpired(session: UploadSession): boolean {
   const expiresAt = toDate(session.ExpiresAt);
   if (!expiresAt) return false;
   return expiresAt.getTime() <= Date.now();
@@ -194,7 +194,7 @@ export function isSessionExpired(session: AttachmentUploadSession): boolean {
 // Response builders
 // ---------------------------------------------------------------------------
 
-export function buildPrepareUploadResp(uploadId: string, session: AttachmentUploadSession): PrepareUploadResp {
+export function buildPrepareUploadResp(uploadId: string, session: UploadSession): PrepareUploadResp {
   const expiresAt = toDate(session.ExpiresAt);
   const maxUploadBytes = normalizeOptionalNonNegativeInt(session.MaxUploadBytes) ?? DEFAULT_MAX_UPLOAD_BYTES;
   return {
@@ -209,13 +209,13 @@ export function buildPrepareUploadResp(uploadId: string, session: AttachmentUplo
   };
 }
 
-export function buildFinalizeResp(obj: AttachmentContent): FinalizeUploadResp {
+export function buildFinalizeResp(obj: Attachment): FinalizeUploadResp {
   const imageWidth = normalizeOptionalNonNegativeInt(obj.ImageWidth);
   const imageHeight = normalizeOptionalNonNegativeInt(obj.ImageHeight);
   const imageFormat = normalizeOptionalString(obj.ImageFormat);
 
   return {
-    AttachmentContentId: requireText(obj.Id, 'AttachmentContentId'),
+    AttachmentId: requireText(obj.Id, 'AttachmentId'),
     MimeType: normalizeOptionalString(obj.MimeType) ?? 'application/octet-stream',
     SizeBytes: normalizeOptionalNonNegativeInt(obj.SizeBytes) ?? 0,
     ChecksumSha256: normalizeChecksumSha256(obj.ChecksumSha256) ?? EMPTY_SHA256,

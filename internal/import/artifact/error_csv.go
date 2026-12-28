@@ -132,15 +132,16 @@ func defaultStoreArtifact(ctx context.Context, runtimeScope scope.Scope, company
 	}
 
 	contentID := xid.New().String()
-	if err := session.DB.WithContext(ctx).Table("document_attachment_content").Create(map[string]any{
-		"id":                contentID,
-		"stored_content_id": storedContentID,
-		"company_id":        companyID,
-		"mime_type":         contentType,
-		"size_bytes":        len(body),
-		"checksum_sha256":   sha256Hex(body),
-		"created_at":        now,
-		"updated_at":        now,
+	if err := session.DB.WithContext(ctx).Table("document_attachment").Create(map[string]any{
+		"id":                   contentID,
+		"stored_content_id":    storedContentID,
+		"company_id":           companyID,
+		"mime_type":            contentType,
+		"size_bytes":           len(body),
+		"checksum_sha256":      sha256Hex(body),
+		"download_disposition": "attachment",
+		"created_at":           now,
+		"updated_at":           now,
 	}).Error; err != nil {
 		return "", fmt.Errorf("create attachment content: %w", err)
 	}

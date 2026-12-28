@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Avatar image upload needs document.AttachmentBinding (ChoyImageField dial).
+ * Avatar image upload needs document.Attachment (ChoyImageField dial).
  * `caps.document === true` means the document module (and that factory) is loaded;
  * hide the field otherwise so UI stays aligned with AttachmentOwnerMixin soft-dial.
  */

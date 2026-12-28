@@ -5,7 +5,7 @@ import { setTokenProvider } from '@/core/web/rpc';
 import {
   downloadAttachmentFromUrl,
   fetchAuthenticatedPreviewAsDataUrl,
-  isInternalDocumentBindingContentUrl,
+  isInternalDocumentAttachmentContentUrl,
   stripUrlQueryToken,
 } from './attachmentPreviewAuth';
 
@@ -26,35 +26,35 @@ afterEach(() => {
   delete (globalThis as any).fetch;
 });
 
-test('isInternalDocumentBindingContentUrl: accepts binding content paths', () => {
-  expect(isInternalDocumentBindingContentUrl(undefined)).toBe(false);
-  expect(isInternalDocumentBindingContentUrl('')).toBe(false);
-  expect(isInternalDocumentBindingContentUrl('/_document/bindings/b1/content')).toBe(true);
-  expect(isInternalDocumentBindingContentUrl('/_document/bindings/b1/content?token=x')).toBe(true);
-  expect(isInternalDocumentBindingContentUrl('data:image/png;base64,aa')).toBe(false);
-  expect(isInternalDocumentBindingContentUrl('blob:http://localhost/1')).toBe(false);
-  expect(isInternalDocumentBindingContentUrl('/_document/uploads/u1')).toBe(false);
-  expect(isInternalDocumentBindingContentUrl('/_document/bindings/b1/meta')).toBe(false);
+test('isInternalDocumentAttachmentContentUrl: accepts binding content paths', () => {
+  expect(isInternalDocumentAttachmentContentUrl(undefined)).toBe(false);
+  expect(isInternalDocumentAttachmentContentUrl('')).toBe(false);
+  expect(isInternalDocumentAttachmentContentUrl('/_document/attachments/b1/content')).toBe(true);
+  expect(isInternalDocumentAttachmentContentUrl('/_document/attachments/b1/content?token=x')).toBe(true);
+  expect(isInternalDocumentAttachmentContentUrl('data:image/png;base64,aa')).toBe(false);
+  expect(isInternalDocumentAttachmentContentUrl('blob:http://localhost/1')).toBe(false);
+  expect(isInternalDocumentAttachmentContentUrl('/_document/uploads/u1')).toBe(false);
+  expect(isInternalDocumentAttachmentContentUrl('/_document/attachments/b1/meta')).toBe(false);
 
   const origin = globalThis.location?.origin;
   const href = globalThis.location?.href;
   if (origin && href) {
-    expect(isInternalDocumentBindingContentUrl(`${origin}/_document/bindings/b1/content`)).toBe(true);
+    expect(isInternalDocumentAttachmentContentUrl(`${origin}/_document/attachments/b1/content`)).toBe(true);
   }
-  expect(isInternalDocumentBindingContentUrl('https://evil.example/_document/bindings/b1/content')).toBe(false);
-  expect(isInternalDocumentBindingContentUrl('not a url ::')).toBe(false);
+  expect(isInternalDocumentAttachmentContentUrl('https://evil.example/_document/attachments/b1/content')).toBe(false);
+  expect(isInternalDocumentAttachmentContentUrl('not a url ::')).toBe(false);
 });
 
 test('stripUrlQueryToken: removes token query param from relative urls', () => {
   expect(stripUrlQueryToken('')).toBe('');
-  expect(stripUrlQueryToken('/_document/bindings/b1/content?token=abc&x=1')).toBe(
-    '/_document/bindings/b1/content?x=1'
+  expect(stripUrlQueryToken('/_document/attachments/b1/content?token=abc&x=1')).toBe(
+    '/_document/attachments/b1/content?x=1'
   );
-  expect(stripUrlQueryToken('/_document/bindings/b1/content?token=abc')).toBe('/_document/bindings/b1/content');
-  expect(stripUrlQueryToken('/_document/bindings/b1/content?token=abc#frag')).toBe(
-    '/_document/bindings/b1/content#frag'
+  expect(stripUrlQueryToken('/_document/attachments/b1/content?token=abc')).toBe('/_document/attachments/b1/content');
+  expect(stripUrlQueryToken('/_document/attachments/b1/content?token=abc#frag')).toBe(
+    '/_document/attachments/b1/content#frag'
   );
-  expect(stripUrlQueryToken('/_document/bindings/b1/content')).toBe('/_document/bindings/b1/content');
+  expect(stripUrlQueryToken('/_document/attachments/b1/content')).toBe('/_document/attachments/b1/content');
 });
 
 test('fetchAuthenticatedPreviewAsDataUrl: loads with Bearer and returns data url', async () => {
@@ -66,7 +66,7 @@ test('fetchAuthenticatedPreviewAsDataUrl: loads with Bearer and returns data url
 
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
   (globalThis as any).fetch = async (input: RequestInfo, init?: RequestInit) => {
-    expect(String(input)).toBe('/_document/bindings/b1/content');
+    expect(String(input)).toBe('/_document/attachments/b1/content');
     expect((init?.headers as Record<string, string>)?.Authorization).toBe('Bearer preview-token');
     return {
       ok: true,
@@ -77,7 +77,7 @@ test('fetchAuthenticatedPreviewAsDataUrl: loads with Bearer and returns data url
     };
   };
 
-  const dataUrl = await fetchAuthenticatedPreviewAsDataUrl('/_document/bindings/b1/content?token=stale');
+  const dataUrl = await fetchAuthenticatedPreviewAsDataUrl('/_document/attachments/b1/content?token=stale');
   expect(dataUrl).toMatch(/^data:image\/png;base64,/);
 });
 
@@ -97,7 +97,7 @@ test('fetchAuthenticatedPreviewAsDataUrl: chunks large blobs when converting to 
     blob: async () => new Blob([bytes], { type: 'application/octet-stream' }),
   });
 
-  const dataUrl = await fetchAuthenticatedPreviewAsDataUrl('/_document/bindings/b1/content');
+  const dataUrl = await fetchAuthenticatedPreviewAsDataUrl('/_document/attachments/b1/content');
   expect(dataUrl).toMatch(/^data:application\/octet-stream;base64,/);
   expect((dataUrl || '').length).toBeGreaterThan(100);
 });
@@ -114,7 +114,7 @@ test('fetchAuthenticatedPreviewAsDataUrl: returns undefined on non-ok response',
     blob: async () => new Blob([]),
   });
 
-  expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/bindings/b1/content')).toBeUndefined();
+  expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/attachments/b1/content')).toBeUndefined();
 });
 
 test('fetchAuthenticatedPreviewAsDataUrl: empty/auth/type failure paths', async () => {
@@ -135,7 +135,7 @@ test('fetchAuthenticatedPreviewAsDataUrl: empty/auth/type failure paths', async 
     refreshToken: async () => false,
     shouldRefreshToken: async () => false,
   });
-  expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/bindings/b1/content')).toBeUndefined();
+  expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/attachments/b1/content')).toBeUndefined();
   expect(fetchedWhileUnauthed).toBe(0);
 
   let fetchedAfterRefreshError = 0;
@@ -155,7 +155,7 @@ test('fetchAuthenticatedPreviewAsDataUrl: empty/auth/type failure paths', async 
     };
   };
   // Refresh errors are swallowed; a usable token still proceeds, then non-image type is rejected.
-  expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/bindings/b1/content')).toBeUndefined();
+  expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/attachments/b1/content')).toBeUndefined();
   expect(fetchedAfterRefreshError).toBe(1);
 
   (globalThis as any).fetch = async () => ({
@@ -163,12 +163,12 @@ test('fetchAuthenticatedPreviewAsDataUrl: empty/auth/type failure paths', async 
     headers: { get: () => 'image/png' },
     blob: async () => new Blob([], { type: 'image/png' }),
   });
-  expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/bindings/b1/content')).toBeUndefined();
+  expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/attachments/b1/content')).toBeUndefined();
 
   (globalThis as any).fetch = async () => {
     throw new Error('network');
   };
-  expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/bindings/b1/content')).toBeUndefined();
+  expect(await fetchAuthenticatedPreviewAsDataUrl('/_document/attachments/b1/content')).toBeUndefined();
 });
 
 test('downloadAttachmentFromUrl: empty and external href paths', async () => {
@@ -205,7 +205,7 @@ test('downloadAttachmentFromUrl: fetches internal binding and triggers blob down
 
   const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
   (globalThis as any).fetch = async (input: RequestInfo, init?: RequestInit) => {
-    expect(String(input)).toBe('/_document/bindings/b1/content');
+    expect(String(input)).toBe('/_document/attachments/b1/content');
     expect((init?.headers as Record<string, string>)?.Authorization).toBe('Bearer dl-token');
     return {
       ok: true,
@@ -231,7 +231,7 @@ test('downloadAttachmentFromUrl: fetches internal binding and triggers blob down
   }) as typeof document.createElement;
 
   try {
-    expect(await downloadAttachmentFromUrl('/_document/bindings/b1/content?token=stale', 'photo.png')).toBe(true);
+    expect(await downloadAttachmentFromUrl('/_document/attachments/b1/content?token=stale', 'photo.png')).toBe(true);
     expect(clicks).toEqual([{ href: 'blob:mock-url', download: 'photo.png' }]);
   } finally {
     document.createElement = originalCreateElement;

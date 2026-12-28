@@ -55,13 +55,14 @@ func newArtifactRunnerScope(t *testing.T) scope.Scope {
 	)`).Error; err != nil {
 		t.Fatalf("create stored content table: %v", err)
 	}
-	if err := db.Exec(`CREATE TABLE IF NOT EXISTS document_attachment_content (
+	if err := db.Exec(`CREATE TABLE IF NOT EXISTS document_attachment (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
 		company_id TEXT NOT NULL,
 		mime_type TEXT,
 		size_bytes INTEGER,
 		checksum_sha256 TEXT,
+		download_disposition TEXT,
 		created_at DATETIME,
 		updated_at DATETIME
 	)`).Error; err != nil {

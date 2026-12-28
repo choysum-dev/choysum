@@ -266,7 +266,7 @@ describe('ChoyImageField mount wiring', () => {
 
     const binding = makeBinding({
       value: {
-        previewUrl: '/_document/bindings/bind-1/content?token=stale',
+        previewUrl: '/_document/attachments/bind-1/content?token=stale',
         fileName: 'img.png',
         kind: 'attachment',
       },
@@ -274,7 +274,7 @@ describe('ChoyImageField mount wiring', () => {
     const m = mountField(binding);
     await flushPromises();
     const img = m.q('.choy-image-current__preview') as HTMLImageElement | null;
-    expect(img?.getAttribute('src')).toContain('/_document/bindings/bind-1/content');
+    expect(img?.getAttribute('src')).toContain('/_document/attachments/bind-1/content');
     img!.dispatchEvent(new Event('error'));
     await flushPromises();
     const ss = m.setupState() as any;

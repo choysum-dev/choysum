@@ -15,9 +15,9 @@ test('resolveCompanyLogoUrl: prefers previewUrl from attachment envelope', () =>
   expect(
     resolveCompanyLogoUrl({
       kind: 'attachment',
-      previewUrl: '/_document/bindings/b1/content',
+      previewUrl: '/_document/attachments/b1/content',
     }),
-  ).toBe('/_document/bindings/b1/content');
+  ).toBe('/_document/attachments/b1/content');
 });
 
 test('resolveCompanyLogoUrl: reads nested descriptor previewUrl', () => {

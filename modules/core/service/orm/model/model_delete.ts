@@ -10,11 +10,93 @@ import { recordFieldTrackingEvents, resolveTrackingCompanyField } from './field_
 import type { ModelCtor } from './types';
 import type { ObjectRecord } from '../../../utils/types';
 import { purgePropertyDefinitionsAfterParentDelete } from './properties_definition_purge';
+import { createServiceByModel } from '../../rpc';
+import type { ModelConstructor } from '../../../rpc/types';
+import { getModelRuntimeMetadata } from './model_runtime_service_facade';
 
 type DeleteRepositoryLike = {
   search(condition: unknown, options?: { fields?: unknown }): Promise<Array<ObjectRecord>>;
   delete(condition: unknown): Promise<Array<unknown>>;
 };
+
+type AttachmentUnbindService = {
+  Search(condition: unknown, options?: unknown): Promise<unknown>;
+  Unbind(req: { AttachmentId: string; MutationId: string; Reason?: string }): Promise<unknown>;
+};
+
+function isAttachmentFieldType(type: unknown): boolean {
+  const normalized = String(type ?? '')
+    .trim()
+    .toLowerCase();
+  return normalized === 'binary' || normalized === 'image';
+}
+
+function shouldUnbindAttachmentsOnDelete<T extends BaseModel>(ModelCtor: ModelCtor<T>, options?: SoftDeleteOptions): boolean {
+  const meta = MetadataStorage.instance.getModelMetadata(ModelCtor);
+  const softDelete = meta?.softDelete !== false;
+  if (softDelete && !options?.onlyDeleted) return false;
+  return true;
+}
+
+async function unbindOwnerAttachmentsOnHardDelete<T extends BaseModel>(
+  ModelCtor: ModelCtor<T>,
+  rows: Array<ObjectRecord>,
+  options?: SoftDeleteOptions
+): Promise<void> {
+  if (!shouldUnbindAttachmentsOnDelete(ModelCtor, options)) return;
+  if (!rows?.length) return;
+
+  const runtimeMeta = getModelRuntimeMetadata(ModelCtor);
+  const ownerModel = String(runtimeMeta.fullModelName || runtimeMeta.modelName || runtimeMeta.name || '').trim();
+  if (!ownerModel || ownerModel === 'document.Attachment' || ownerModel === 'document.UploadSession' || ownerModel === 'document.StoredContent') {
+    return;
+  }
+
+  const attachmentFields: string[] = [];
+  for (const [fieldName, fieldMeta] of runtimeMeta.fields.entries()) {
+    if (isAttachmentFieldType((fieldMeta as { type?: string })?.type)) {
+      attachmentFields.push(fieldName);
+    }
+  }
+  if (!attachmentFields.length) return;
+
+  const ownerRecordIds = rows.map(row => String((row as Record<string, unknown>)?.Id || '').trim()).filter(Boolean);
+  if (!ownerRecordIds.length) return;
+
+  let service: AttachmentUnbindService;
+  try {
+    const resolved = createServiceByModel<ModelConstructor>('document.Attachment') as unknown as Partial<AttachmentUnbindService>;
+    if (typeof resolved.Search !== 'function' || typeof resolved.Unbind !== 'function') return;
+    service = {
+      Search: resolved.Search.bind(resolved),
+      Unbind: resolved.Unbind.bind(resolved),
+    };
+  } catch {
+    return;
+  }
+
+  const searched = await service.Search(
+    {
+      And: [
+        ['OwnerModel', '=', ownerModel],
+        ['OwnerRecordId', 'in', ownerRecordIds],
+        ['FieldName', 'in', attachmentFields],
+      ],
+    },
+    { fields: ['Id'], limit: Math.max(1, ownerRecordIds.length * attachmentFields.length) }
+  );
+  const attachments = Array.isArray(searched) ? (searched as Array<{ Id?: unknown }>) : [];
+
+  for (const attachment of attachments) {
+    const attachmentId = String(attachment?.Id || '').trim();
+    if (!attachmentId) continue;
+    await service.Unbind({
+      AttachmentId: attachmentId,
+      MutationId: String((globalThis as any).$choysum?.xid?.New?.() || `owner-deleted.${attachmentId}`),
+      Reason: 'owner_deleted',
+    });
+  }
+}
 
 /**
  * DeleteOperations owns model delete flows and upstream recompute propagation.
@@ -40,6 +122,8 @@ export class DeleteOperations {
     const oldRows = await repository.search(condition as unknown, {
       fields: snapshotFields as unknown,
     });
+
+    await unbindOwnerAttachmentsOnHardDelete(ModelCtor, oldRows, options);
 
     const result = await repository.delete(condition as unknown);
 

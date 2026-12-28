@@ -40,7 +40,7 @@ export function resolveCollaborationCaps(
     message: MESSAGE_MODELS.every(name => set.has(name)),
     channels: CHAT_MODELS.every(name => set.has(name)),
     audit: set.has('audit.RecordEvent'),
-    document: set.has('document.AttachmentBinding'),
+    document: set.has('document.Attachment'),
   };
 }
 

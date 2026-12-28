@@ -211,7 +211,7 @@ func parseAndValidateReadTicket(bindingID string, rawTicket string) (payloadRead
 	if normalizedBindingID == "" {
 		return payloadReadTicket{}, InvalidArgument("attachment binding id is required")
 	}
-	if ticket.AttachmentBindingID != "" && ticket.AttachmentBindingID != normalizedBindingID {
+	if ticket.AttachmentID != "" && ticket.AttachmentID != normalizedBindingID {
 		return payloadReadTicket{}, FailedPrecondition("payload read ticket binding id mismatch")
 	}
 

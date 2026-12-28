@@ -30,12 +30,12 @@ func parseUploadIDFromPath(path string) (string, bool) {
 	return tail, true
 }
 
-func parseBindingIDFromContentPath(path string) (string, bool) {
-	if !strings.HasPrefix(path, documentBindingContentPrefix) {
+func parseAttachmentIDFromContentPath(path string) (string, bool) {
+	if !strings.HasPrefix(path, documentAttachmentPrefix) {
 		return "", false
 	}
 
-	tail := strings.Trim(strings.TrimPrefix(path, documentBindingContentPrefix), "/")
+	tail := strings.Trim(strings.TrimPrefix(path, documentAttachmentPrefix), "/")
 	parts := strings.Split(tail, "/")
 	if len(parts) != 2 || parts[0] == "" || parts[1] != "content" {
 		return "", false

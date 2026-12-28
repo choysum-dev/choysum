@@ -18,7 +18,7 @@ export function resolveDescriptor(raw: unknown): AttachmentLike | undefined {
 export function resolveBindingId(raw: unknown): string | undefined {
   if (!isAttachmentObject(raw)) return undefined;
   const descriptor = resolveDescriptor(raw);
-  return normalizeOptionalString(raw.attachmentBindingId ?? raw.bindingId ?? raw.Id ?? descriptor?.id);
+  return normalizeOptionalString(raw.attachmentId ?? raw.bindingId ?? raw.Id ?? descriptor?.id);
 }
 
 export function resolveObjectId(raw: unknown): string | undefined {

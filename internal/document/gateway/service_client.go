@@ -28,12 +28,8 @@ func mapDocumentRPCResponse(respMsg *dynamicpb.Message) (map[string]any, error) 
 	return fn(respMsg)
 }
 
-func callDocumentAttachmentContentMethod(ctx context.Context, method string, req map[string]any) (map[string]any, error) {
-	return callDocumentRPCMethod(ctx, documentAttachmentContentServiceName, method, req)
-}
-
-func callDocumentAttachmentBindingMethod(ctx context.Context, method string, req map[string]any) (map[string]any, error) {
-	return callDocumentRPCMethod(ctx, documentAttachmentBindingServiceName, method, req)
+func callDocumentAttachmentMethod(ctx context.Context, method string, req map[string]any) (map[string]any, error) {
+	return callDocumentRPCMethod(ctx, documentAttachmentServiceName, method, req)
 }
 
 func callDocumentRPCMethod(ctx context.Context, serviceName string, method string, req map[string]any) (map[string]any, error) {

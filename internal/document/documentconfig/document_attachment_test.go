@@ -215,7 +215,7 @@ func TestValidateAttachmentEntryPolicySkips(t *testing.T) {
 		t.Fatalf("nil policy: %v", err)
 	}
 
-	method := "document.AttachmentContent/PrepareUpload"
+	method := "document.Attachment/PrepareUpload"
 	authCfg := &authoptions.AuthConfig{
 		GrpcEntryPolicy: map[string]*authoptions.EntryMethodConfig{
 			method: {SkipAuthentication: true},
@@ -244,7 +244,7 @@ func TestValidateAttachmentEntryPolicySkipsFromRaw(t *testing.T) {
 	}
 
 	v.Set("auth.grpcEntryPolicy", map[string]any{
-		"document.AttachmentContent/PrepareUpload": map[string]any{
+		"document.Attachment/PrepareUpload": map[string]any{
 			"skipAuthentication": true,
 		},
 	})
@@ -254,7 +254,7 @@ func TestValidateAttachmentEntryPolicySkipsFromRaw(t *testing.T) {
 
 	v.Set("auth.grpcEntryPolicy", map[string]any{
 		"document": map[string]any{
-			"AttachmentBinding/Unbind": map[string]any{"skipMethodAccess": true},
+			"Attachment/Unbind": map[string]any{"skipMethodAccess": true},
 		},
 	})
 	if err := ValidateAttachmentEntryPolicySkipsFromRaw(v); err == nil || !strings.Contains(err.Error(), "skipMethodAccess") {
@@ -267,7 +267,7 @@ func TestValidateAttachmentEntryPolicySkipsFromRaw(t *testing.T) {
 		t.Fatalf("non-map: %v", err)
 	}
 	v.Set("auth.grpcEntryPolicy", map[interface{}]interface{}{
-		"document.AttachmentContent/FinalizeUpload": map[interface{}]interface{}{
+		"document.Attachment/FinalizeUpload": map[interface{}]interface{}{
 			"skipAuthentication": "yes",
 		},
 	})
@@ -275,7 +275,7 @@ func TestValidateAttachmentEntryPolicySkipsFromRaw(t *testing.T) {
 		t.Fatalf("non-bool skip: %v", err)
 	}
 	v.Set("auth.grpcEntryPolicy", map[interface{}]interface{}{
-		"document.AttachmentContent/FinalizeUpload": map[interface{}]interface{}{
+		"document.Attachment/FinalizeUpload": map[interface{}]interface{}{
 			"skipAuthentication": true,
 		},
 	})

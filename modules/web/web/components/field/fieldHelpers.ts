@@ -331,7 +331,7 @@ export type ChoyBinaryValue = {
   mimeType?: string;
   contentType?: string;
   sizeBytes?: number;
-  attachmentBindingId?: string;
+  attachmentId?: string;
   attachmentObjectId?: string;
   bindingId?: string;
   objectId?: string;
@@ -358,7 +358,7 @@ export type ChoyImageValue = {
   mimeType?: string;
   contentType?: string;
   sizeBytes?: number;
-  attachmentBindingId?: string;
+  attachmentId?: string;
   attachmentObjectId?: string;
   bindingId?: string;
   objectId?: string;

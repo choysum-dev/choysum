@@ -11,11 +11,10 @@ import (
 )
 
 const (
-	documentUploadPrefix         = "/_document/uploads/"
-	documentBindingContentPrefix = "/_document/bindings/"
+	documentUploadPrefix     = "/_document/uploads/"
+	documentAttachmentPrefix = "/_document/attachments/"
 
-	documentAttachmentContentServiceName = "document.AttachmentContent"
-	documentAttachmentBindingServiceName = "document.AttachmentBinding"
+	documentAttachmentServiceName        = "document.Attachment"
 	documentAuthorizeUploadPutMethod     = "AuthorizeUploadPut"
 	documentCommitUploadPutMethod        = "CommitUploadPut"
 	documentResolveDownloadContentMethod = "ResolveDownloadContent"
@@ -82,7 +81,7 @@ func RegisterSkeletonHandlers(mux *http.ServeMux, envs ...scope.Scope) {
 	mux.HandleFunc(documentUploadPrefix, func(w http.ResponseWriter, r *http.Request) {
 		uploadHandler(w, r, runtimeScope)
 	})
-	mux.HandleFunc(documentBindingContentPrefix, func(w http.ResponseWriter, r *http.Request) {
-		bindingContentHandler(w, r, runtimeScope)
+	mux.HandleFunc(documentAttachmentPrefix, func(w http.ResponseWriter, r *http.Request) {
+		attachmentContentHandler(w, r, runtimeScope)
 	})
 }

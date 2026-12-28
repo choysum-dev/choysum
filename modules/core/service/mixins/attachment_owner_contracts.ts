@@ -3,7 +3,7 @@
 
 /**
  * Dial-facing DTO shapes for {@link AttachmentOwnerMixin}.
- * Owning implementation remains `document.AttachmentBinding`; these types live in
+ * Owning implementation remains `document.Attachment`; these types live in
  * core so business apps can extend the facade without value-importing document.
  */
 
@@ -12,7 +12,7 @@ export type AttachmentOwnerDownloadDisposition = 'inline' | 'attachment';
 export type AttachmentOwnerUnbindReason = 'replace' | 'clear' | 'owner_deleted' | 'cleanup' | 'other';
 
 export type AttachmentOwnerBindReq = {
-  AttachmentContentId: string;
+  AttachmentId: string;
   OwnerModel: string;
   OwnerRecordId: string;
   FieldName: string;
@@ -22,19 +22,17 @@ export type AttachmentOwnerBindReq = {
 };
 
 export type AttachmentOwnerBindResp = {
-  AttachmentBindingId: string;
-  Status: 'active';
+  AttachmentId: string;
   Descriptor?: unknown;
 };
 
 export type AttachmentOwnerUnbindReq = {
-  AttachmentBindingId: string;
+  AttachmentId: string;
   MutationId: string;
   Reason?: AttachmentOwnerUnbindReason;
 };
 
 export type AttachmentOwnerUnbindResp = {
-  AttachmentBindingId: string;
-  Status: 'unbound';
+  AttachmentId: string;
   GcEligibleAfter?: string;
 };

@@ -228,7 +228,7 @@ func TestParseImportIsTypeOnly_ParseCtxPath(t *testing.T) {
 	content := `
 import type TypeOnlyDefault from '@/base/service/models/language'
 import type { TypeNamed } from '@/meta/service/models/model'
-import { type InlineType, InlineValue } from '@/document/service/models/attachment_content'
+import { type InlineType, InlineValue } from '@/document/service/models/attachment'
 import ValueDefault from '@/partner/service/models/partner'
 `
 	ctx, err := Parse(map[string]string{"@": filepath.Join(filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(path)))), "")}, path, content)

@@ -48,7 +48,7 @@ export interface AttachmentFieldDescriptor {
   kind: 'attachment';
   fieldType: 'binary' | 'image';
   fieldName: string;
-  attachmentBindingId: string;
+  attachmentId: string;
   ownerModel?: string;
   ownerRecordId?: string;
   fileName?: string;

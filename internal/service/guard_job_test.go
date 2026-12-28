@@ -25,7 +25,7 @@ func TestAuthorizeUnaryDeniesWorkerOnlyMethods(t *testing.T) {
 	svc := &ApplicationService{runtimeScope: runtimeScope, name: "document"}
 	ctx := auth.ContextWithIdentity(context.Background(), &testIdentity{userID: "admin", tokenID: "t1"})
 	for _, fullMethod := range []string{
-		"/document.AttachmentContent/RunGarbageCollection",
+		"/document.Attachment/RunGarbageCollection",
 		"/auth.Session/CleanExpiredSessions",
 		"/task.DataTransferJob/ExecuteImport",
 		"/task.DataTransferJob/ExecuteExport",
@@ -66,13 +66,13 @@ func TestAuthorizeExecuteJobMethodSystemWorkerAndUserDeny(t *testing.T) {
 		hasGrpcMethod: func(fullMethod string) bool { return fullMethod == "/auth.User/CheckMethodAccess" },
 	}
 
-	sysReq := &executeJobRequest{JobId: "job-gc", FullMethod: "document.AttachmentContent/RunGarbageCollection", SchedulerUserId: systemID, TriggeredByUserId: systemID}
+	sysReq := &executeJobRequest{JobId: "job-gc", FullMethod: "document.Attachment/RunGarbageCollection", SchedulerUserId: systemID, TriggeredByUserId: systemID}
 	sysCtx := executeJobTokenContextForApp("document", sysReq)
 	if _, err := svc.guard().authorizeExecuteJobMethod(sysCtx, runtimeScope, map[string]interface{}{"req": map[string]any{"depth": 0}, "ctx": map[string]any{}}, sysReq); err != nil {
 		t.Fatalf("system worker-only should skip interactive ACL: %v", err)
 	}
 
-	userReq := &executeJobRequest{JobId: "job-gc-user", FullMethod: "document.AttachmentContent/RunGarbageCollection", SchedulerUserId: "admin", TriggeredByUserId: "admin"}
+	userReq := &executeJobRequest{JobId: "job-gc-user", FullMethod: "document.Attachment/RunGarbageCollection", SchedulerUserId: "admin", TriggeredByUserId: "admin"}
 	userCtx := executeJobTokenContextForApp("document", userReq)
 	if _, err := svc.guard().authorizeExecuteJobMethod(userCtx, runtimeScope, map[string]interface{}{"req": map[string]any{"depth": 0}}, userReq); status.Code(err) != codes.PermissionDenied {
 		t.Fatalf("user worker-only = %v", err)

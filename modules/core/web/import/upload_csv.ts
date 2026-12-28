@@ -24,10 +24,10 @@ type PrepareUploadResp = {
 };
 
 type FinalizeUploadResp = {
-  AttachmentContentId?: string;
+  AttachmentId?: string;
 };
 
-type AttachmentContentServiceLike = {
+type AttachmentServiceLike = {
   PrepareUpload(req: PrepareUploadReq): Promise<PrepareUploadResp>;
   FinalizeUpload(req: { UploadId: string; BusinessRequestId: string }): Promise<FinalizeUploadResp>;
 };
@@ -63,10 +63,10 @@ async function sha256Hex(blob: Blob): Promise<string | undefined> {
   }
 }
 
-function resolveAttachmentContentService(): AttachmentContentServiceLike {
-  const service = createModelStore('document.AttachmentContent') as unknown as AttachmentContentServiceLike;
+function resolveAttachmentService(): AttachmentServiceLike {
+  const service = createModelStore('document.Attachment') as unknown as AttachmentServiceLike;
   if (!service || typeof service.PrepareUpload !== 'function' || typeof service.FinalizeUpload !== 'function') {
-    throw new Error('document.AttachmentContent service is unavailable');
+    throw new Error('document.Attachment service is unavailable');
   }
   return service;
 }
@@ -162,7 +162,7 @@ async function uploadToTarget(
  * Uploads a CSV file through the document staging flow and returns attachment content id for ImportHub sourceRef.
  */
 export async function uploadImportCsv(options: UploadImportCsvOptions): Promise<string> {
-  const service = resolveAttachmentContentService();
+  const service = resolveAttachmentService();
   const fieldName = normalizeOptionalString(options.fieldName) || 'ImportSource';
   const businessRequestId = normalizeOptionalString(options.businessRequestId) || newBusinessRequestId('import.csv');
   const file = options.file;
@@ -189,9 +189,9 @@ export async function uploadImportCsv(options: UploadImportCsvOptions): Promise<
   await uploadToTarget(fieldName, prepared.UploadTarget, file, fetchImpl);
 
   const finalized = await service.FinalizeUpload({ UploadId: uploadId, BusinessRequestId: businessRequestId });
-  const sourceRef = normalizeOptionalString(finalized.AttachmentContentId);
+  const sourceRef = normalizeOptionalString(finalized.AttachmentId);
   if (!sourceRef) {
-    throw new Error('FinalizeUpload did not return AttachmentContentId');
+    throw new Error('FinalizeUpload did not return AttachmentId');
   }
   return sourceRef;
 }

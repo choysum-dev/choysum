@@ -16,7 +16,7 @@ import (
 
 func TestIsWorkerOnlyFullMethod(t *testing.T) {
 	t.Parallel()
-	if !isWorkerOnlyFullMethod("document.AttachmentContent/RunGarbageCollection") {
+	if !isWorkerOnlyFullMethod("document.Attachment/RunGarbageCollection") {
 		t.Fatal("expected document GC routing key")
 	}
 	if !isWorkerOnlyFullMethod("auth.Session/CleanExpiredSessions") {
@@ -34,7 +34,7 @@ func TestIsWorkerOnlyFullMethod(t *testing.T) {
 	if !isSystemSchedulerOnlyWorkerMethod("auth.Session/CleanExpiredSessions") {
 		t.Fatal("session expiry remains system-scheduler only")
 	}
-	if isWorkerOnlyFullMethod("document.AttachmentContent/PrepareUpload") {
+	if isWorkerOnlyFullMethod("document.Attachment/PrepareUpload") {
 		t.Fatal("interactive method must not be worker-only")
 	}
 	if !isWorkerOnlyFullMethod("/auth.Session/CleanExpiredSessions") {
@@ -44,8 +44,8 @@ func TestIsWorkerOnlyFullMethod(t *testing.T) {
 
 func TestWorkerJsServicePath(t *testing.T) {
 	t.Parallel()
-	got, err := workerJsServicePath("document.AttachmentContent/RunGarbageCollection")
-	if err != nil || got != "document.AttachmentContent.RunGarbageCollection" {
+	got, err := workerJsServicePath("document.Attachment/RunGarbageCollection")
+	if err != nil || got != "document.Attachment.RunGarbageCollection" {
 		t.Fatalf("got %q err=%v", got, err)
 	}
 	_, err = workerJsServicePath("  ")
@@ -56,7 +56,7 @@ func TestWorkerJsServicePath(t *testing.T) {
 
 func TestWorkerPayloadArgs(t *testing.T) {
 	t.Parallel()
-	gc := "document.AttachmentContent/RunGarbageCollection"
+	gc := "document.Attachment/RunGarbageCollection"
 	if args := workerPayloadArgs(gc, nil, ""); args != nil {
 		t.Fatalf("nil payload: %#v", args)
 	}
@@ -75,7 +75,7 @@ func TestWorkerPayloadArgs(t *testing.T) {
 		t.Fatalf("expected map payload, got %#v", mapArgs[0])
 	}
 	// Non-GC worker methods must keep the full payload map even with nowISO.
-	other := workerPayloadArgs("document.AttachmentContent/Other", map[string]interface{}{"nowISO": "2020-01-01T00:00:00Z"}, "")
+	other := workerPayloadArgs("document.Attachment/Other", map[string]interface{}{"nowISO": "2020-01-01T00:00:00Z"}, "")
 	if len(other) != 1 {
 		t.Fatalf("non-GC args: %#v", other)
 	}
@@ -111,13 +111,13 @@ func TestInvokeTargetMethodWorkerOnlyBypassesDescriptor(t *testing.T) {
 	exec := &workerOnlyExec{}
 	rt := invocationRuntime{jsExecutor: exec}
 	out, err := rt.invokeTargetMethod(context.Background(), nil, map[string]interface{}{}, nil, &executeJobRequest{
-		FullMethod: "document.AttachmentContent/RunGarbageCollection",
+		FullMethod: "document.Attachment/RunGarbageCollection",
 		Payload:    map[string]interface{}{},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if exec.last == nil || exec.last.Service != "document.AttachmentContent.RunGarbageCollection" {
+	if exec.last == nil || exec.last.Service != "document.Attachment.RunGarbageCollection" {
 		t.Fatalf("last request = %#v", exec.last)
 	}
 	m, _ := out.(map[string]any)
@@ -147,7 +147,7 @@ func (workerExecNilResp) Reload(scripts ...*jsengine.JsScript) error { return ni
 func TestInvokeWorkerOnlyFullMethodEdgeCases(t *testing.T) {
 	t.Parallel()
 	req := &executeJobRequest{
-		FullMethod: "document.AttachmentContent/RunGarbageCollection",
+		FullMethod: "document.Attachment/RunGarbageCollection",
 		Payload:    map[string]interface{}{},
 	}
 	rt := invocationRuntime{jsExecutor: workerExecErr{}}

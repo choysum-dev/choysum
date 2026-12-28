@@ -13,7 +13,7 @@ import type {
 /**
  * Document stacks message-thread and attachment-owner dial facades under TS
  * single inheritance. Both facades live in core; runtime still dials
- * `message.*` / `document.AttachmentBinding`.
+ * `message.*` / `document.Attachment`.
  *
  * Extends must use the mixin module default export (parser contract).
  */

@@ -45,7 +45,7 @@ test('query executor binary/image descriptor decode > decodes binding-id strings
     kind: 'attachment',
     fieldType: 'binary',
     fieldName: 'Avatar',
-    attachmentBindingId: 'bind-avatar',
+    attachmentId: 'bind-avatar',
     ownerModel: 'demo.Asset',
     ownerRecordId: 'RID-100',
   });
@@ -53,7 +53,7 @@ test('query executor binary/image descriptor decode > decodes binding-id strings
     kind: 'attachment',
     fieldType: 'image',
     fieldName: 'Cover',
-    attachmentBindingId: 'bind-cover',
+    attachmentId: 'bind-cover',
     ownerModel: 'demo.Asset',
     ownerRecordId: 'RID-100',
   });
@@ -72,7 +72,7 @@ test('query executor binary/image descriptor decode > normalizes object payload 
     {
       Id: 'rid-obj',
       Avatar: {
-        attachmentBindingId: 'bind-obj',
+        attachmentId: 'bind-obj',
         fileName: 'avatar.png',
         displayName: 'Avatar PNG',
         previewUrl: 'https://example.com/p.png',
@@ -86,7 +86,7 @@ test('query executor binary/image descriptor decode > normalizes object payload 
     kind: 'attachment',
     fieldType: 'binary',
     fieldName: 'Avatar',
-    attachmentBindingId: 'bind-obj',
+    attachmentId: 'bind-obj',
     ownerModel: 'demo.Asset',
     ownerRecordId: 'rid-obj',
     fileName: 'avatar.png',
@@ -95,7 +95,7 @@ test('query executor binary/image descriptor decode > normalizes object payload 
   });
 });
 
-test('query executor binary/image descriptor decode > enriches descriptors by calling document.AttachmentBinding.BatchDescribe', async () => {
+test('query executor binary/image descriptor decode > enriches descriptors by calling document.Attachment.BatchDescribe', async () => {
   const store = {
     fullModelName: 'demo.Asset',
     metadata: { fields: {
@@ -116,25 +116,25 @@ test('query executor binary/image descriptor decode > enriches descriptors by ca
 
   await __enrichBinaryImageDescriptorsForTest(store, rows, {
     createModelStore: (modelName: string) => {
-      if (modelName === 'document.AttachmentBinding') {
+      if (modelName === 'document.Attachment') {
         return {
           BatchDescribe: async () => ({
             Items: [
               {
-                AttachmentBindingId: 'bind-avatar',
+                AttachmentId: 'bind-avatar',
                 Descriptor: {
                   FileName: 'avatar.png',
                   MimeType: 'image/png',
-                  DownloadUrl: '/_document/bindings/bind-avatar/content',
+                  DownloadUrl: '/_document/attachments/bind-avatar/content',
                 },
                 DisplayName: 'Avatar Binding',
               },
               {
-                AttachmentBindingId: 'bind-cover',
+                AttachmentId: 'bind-cover',
                 Descriptor: {
                   FileName: 'cover.jpg',
                   MimeType: 'image/jpeg',
-                  DownloadUrl: '/_document/bindings/bind-cover/content',
+                  DownloadUrl: '/_document/attachments/bind-cover/content',
                   SizeBytes: 2048,
                 },
                 DisplayName: 'Cover Binding',
@@ -149,16 +149,16 @@ test('query executor binary/image descriptor decode > enriches descriptors by ca
   } as any);
 
   expect(rows[0]?.Avatar).toMatchObject({
-    attachmentBindingId: 'bind-avatar',
+    attachmentId: 'bind-avatar',
     fileName: 'avatar.png',
     displayName: 'Avatar Binding',
-    previewUrl: '/_document/bindings/bind-avatar/content',
+    previewUrl: '/_document/attachments/bind-avatar/content',
     mimeType: 'image/png',
   });
   expect(rows[0]?.Cover).toMatchObject({
-    attachmentBindingId: 'bind-cover',
+    attachmentId: 'bind-cover',
     displayName: 'Cover Binding',
-    previewUrl: '/_document/bindings/bind-cover/content',
+    previewUrl: '/_document/attachments/bind-cover/content',
     mimeType: 'image/jpeg',
     sizeBytes: 2048,
   });
@@ -189,16 +189,16 @@ test('query executor binary/image descriptor decode > appends query token for in
 
   await __enrichBinaryImageDescriptorsForTest(store, rows, {
     createModelStore: (modelName: string) => {
-      if (modelName === 'document.AttachmentBinding') {
+      if (modelName === 'document.Attachment') {
         return {
           BatchDescribe: async () => ({
             Items: [
               {
-                AttachmentBindingId: 'bind-cover',
+                AttachmentId: 'bind-cover',
                 Descriptor: {
                   FileName: 'cover.jpg',
                   MimeType: 'image/jpeg',
-                  DownloadUrl: '/_document/bindings/bind-cover/content',
+                  DownloadUrl: '/_document/attachments/bind-cover/content',
                 },
                 DisplayName: 'Cover Binding',
               },
@@ -212,12 +212,12 @@ test('query executor binary/image descriptor decode > appends query token for in
   } as any);
 
   expect(rows[0]?.Cover).toMatchObject({
-    attachmentBindingId: 'bind-cover',
-    previewUrl: '/_document/bindings/bind-cover/content?token=preview-token',
+    attachmentId: 'bind-cover',
+    previewUrl: '/_document/attachments/bind-cover/content?token=preview-token',
   });
 });
 
-test('query executor binary/image descriptor decode > skips enrichment when AttachmentBinding store is unavailable', async () => {
+test('query executor binary/image descriptor decode > skips enrichment when Attachment store is unavailable', async () => {
   const store = {
     fullModelName: 'demo.Asset',
     metadata: { fields: {
@@ -230,12 +230,12 @@ test('query executor binary/image descriptor decode > skips enrichment when Atta
 
   await __enrichBinaryImageDescriptorsForTest(store, rows, {
     createModelStore: () => {
-      throw new Error("Store factory for model 'document.AttachmentBinding' not found");
+      throw new Error("Store factory for model 'document.Attachment' not found");
     },
   } as any);
 
   expect(rows[0]?.Avatar).toMatchObject({
-    attachmentBindingId: 'bind-avatar',
+    attachmentId: 'bind-avatar',
   });
 });
 

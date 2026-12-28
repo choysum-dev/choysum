@@ -177,11 +177,9 @@ func TestColumnSpecFromFieldEdgeCases(t *testing.T) {
 			name  string
 			table string
 		}{
-			{app: "document", name: "AttachmentContent", table: ""},
-			{app: "document", name: "AttachmentUploadSession", table: ""},
+			{app: "document", name: "UploadSession", table: ""},
 			{app: "document", name: "StoredContent", table: ""},
-			{app: "other", name: "User", table: "document_attachment_content"},
-			{app: "other", name: "User", table: "document_attachment_upload_session"},
+			{app: "other", name: "User", table: "document_upload_session"},
 			{app: "other", name: "User", table: "document_stored_content"},
 		}
 		for _, c := range carriers {
@@ -193,6 +191,9 @@ func TestColumnSpecFromFieldEdgeCases(t *testing.T) {
 		notCarrier := &meta.Model{Application: "auth", Name: "User", ModelTable: "auth_user"}
 		if isStorageBlobCarrierModel(notCarrier) {
 			t.Fatal("expected auth.User not to be a blob carrier")
+		}
+		if isStorageBlobCarrierModel(&meta.Model{Application: "document", Name: "Attachment", ModelTable: "document_attachment"}) {
+			t.Fatal("expected document.Attachment not to be a blob carrier")
 		}
 		if isStorageBlobCarrierModel(nil) {
 			t.Fatal("expected nil model not to be a blob carrier")

@@ -76,9 +76,9 @@ class ModelReadBrokenOwner extends BaseModel {
   OwnerId?: any;
 }
 
-test('model read search hydrates binary/image fields from document.AttachmentBinding active bindings', async () => {
+test('model read search hydrates binary/image fields from document.Attachment active bindings', async () => {
   const originalGetRepository = RepositoryFactory.getRepository;
-  const originalBindingResolver = (ReadOperations as any).resolveAttachmentBindingService;
+  const originalBindingResolver = (ReadOperations as any).resolveAttachmentService;
   const bindingSearchCalls: any[] = [];
 
   try {
@@ -92,7 +92,7 @@ test('model read search hydrates binary/image fields from document.AttachmentBin
     };
     RepositoryFactory.getRepository = (() => repo) as any;
 
-    (ReadOperations as any).resolveAttachmentBindingService = () => ({
+    (ReadOperations as any).resolveAttachmentService = () => ({
       Search: async (condition: any, options: any) => {
         bindingSearchCalls.push({ condition, options });
         return [
@@ -107,10 +107,8 @@ test('model read search hydrates binary/image fields from document.AttachmentBin
     expect(bindingSearchCalls.length).toBe(1);
     const andClauses = bindingSearchCalls[0]?.condition?.And ?? [];
     const hasOwnerModelClause = andClauses.some((entry: any) => JSON.stringify(entry) === JSON.stringify(['OwnerModel', '=', 'test.ModelReadAttachmentOwner']));
-    const hasStatusClause = andClauses.some((entry: any) => JSON.stringify(entry) === JSON.stringify(['Status', '=', 'active']));
     const hasFieldNameClause = andClauses.some((entry: any) => JSON.stringify(entry) === JSON.stringify(['FieldName', 'in', ['Avatar', 'IdentityDoc']]));
     expect(hasOwnerModelClause).toBe(true);
-    expect(hasStatusClause).toBe(true);
     expect(hasFieldNameClause).toBe(true);
 
     expect(rows[0]).toMatchObject({
@@ -127,13 +125,13 @@ test('model read search hydrates binary/image fields from document.AttachmentBin
     });
   } finally {
     RepositoryFactory.getRepository = originalGetRepository;
-    (ReadOperations as any).resolveAttachmentBindingService = originalBindingResolver;
+    (ReadOperations as any).resolveAttachmentService = originalBindingResolver;
   }
 });
 
 test('model read browse hydrates only explicitly requested attachment fields', async () => {
   const originalGetRepository = RepositoryFactory.getRepository;
-  const originalBindingResolver = (ReadOperations as any).resolveAttachmentBindingService;
+  const originalBindingResolver = (ReadOperations as any).resolveAttachmentService;
   const bindingSearchCalls: any[] = [];
 
   try {
@@ -144,7 +142,7 @@ test('model read browse hydrates only explicitly requested attachment fields', a
     };
     RepositoryFactory.getRepository = (() => repo) as any;
 
-    (ReadOperations as any).resolveAttachmentBindingService = () => ({
+    (ReadOperations as any).resolveAttachmentService = () => ({
       Search: async (condition: any) => {
         bindingSearchCalls.push(condition);
         return [{ Id: 'bind-avatar-3', OwnerRecordId: 'OWNER-3', FieldName: 'Avatar' }];
@@ -164,7 +162,7 @@ test('model read browse hydrates only explicitly requested attachment fields', a
     expect((row as any).IdentityDoc).toBeUndefined();
   } finally {
     RepositoryFactory.getRepository = originalGetRepository;
-    (ReadOperations as any).resolveAttachmentBindingService = originalBindingResolver;
+    (ReadOperations as any).resolveAttachmentService = originalBindingResolver;
   }
 });
 

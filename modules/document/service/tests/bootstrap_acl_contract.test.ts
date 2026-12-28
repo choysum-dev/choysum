@@ -78,35 +78,31 @@ function workflowGrant(modelRef: string): BootstrapRecord | undefined {
 }
 
 const CONTENT_CLIENT_ALLOW = [
-  'document.AttachmentContent/PrepareUpload',
-  'document.AttachmentContent/FinalizeUpload',
-  'document.AttachmentContent/AuthorizeUploadPut',
-  'document.AttachmentContent/CommitUploadPut',
+  'document.Attachment/PrepareUpload',
+  'document.Attachment/FinalizeUpload',
+  'document.Attachment/AuthorizeUploadPut',
+  'document.Attachment/CommitUploadPut',
 ] as const;
 
 const BINDING_CLIENT_ALLOW = [
-  'document.AttachmentBinding/Bind',
-  'document.AttachmentBinding/Unbind',
-  'document.AttachmentBinding/BatchDescribe',
-  'document.AttachmentBinding/ResolveDownloadContent',
+  'document.Attachment/Bind',
+  'document.Attachment/Unbind',
+  'document.Attachment/BatchDescribe',
+  'document.Attachment/ResolveDownloadContent',
 ] as const;
 
 const INTERNAL_MODELS = [
   'document.StoredContent',
-  'document.AttachmentContent',
-  'document.AttachmentBinding',
-  'document.AttachmentUploadSession',
-  'document.AttachmentMutationLedger',
+  'document.Attachment',
+  'document.UploadSession',
 ] as const;
 
 const WORKFLOW_RR_MODELS = [
-  'document.AttachmentContent',
-  'document.AttachmentBinding',
-  'document.AttachmentUploadSession',
-  'document.AttachmentMutationLedger',
+  'document.Attachment',
+  'document.UploadSession',
 ] as const;
 
-test('document bootstrap denies five internal models at model scope for user', () => {
+test('document bootstrap denies internal storage models at model scope for user', () => {
   for (const modelRef of INTERNAL_MODELS) {
     expect(modelDeny(modelRef)).toBeTruthy();
   }
@@ -117,7 +113,7 @@ test('document bootstrap allows avatar and form attachment RPCs for user', () =>
   assertClientAllows(byService, CONTENT_CLIENT_ALLOW);
   assertClientAllows(byService, BINDING_CLIENT_ALLOW);
   // Service allow is more specific than model deny, so PrepareUpload stays open.
-  expect((byService.get('document.AttachmentContent/PrepareUpload') || []).some(r => r.values.Allow === true)).toBe(
+  expect((byService.get('document.Attachment/PrepareUpload') || []).some(r => r.values.Allow === true)).toBe(
     true
   );
   const hasServiceDeny = baseUserRma().some(
@@ -126,7 +122,7 @@ test('document bootstrap allows avatar and form attachment RPCs for user', () =>
   expect(hasServiceDeny).toBe(false);
 });
 
-test('document bootstrap workflow RR grants read/write/create/delete on session, content, binding, and ledger', () => {
+test('document bootstrap workflow RR grants read/write/create/delete on Attachment and UploadSession', () => {
   for (const modelRef of WORKFLOW_RR_MODELS) {
     const rule = workflowGrant(modelRef);
     expect(rule).toBeTruthy();
@@ -144,9 +140,8 @@ test('document bootstrap does not grant StoredContent RR to user', () => {
 
 test('document bootstrap does not gift worker GC methods to user', () => {
   const byService = baseUserRmaByService();
-  expect(byService.get('document.AttachmentContent/RunGarbageCollection')).toBeUndefined();
-  expect(byService.get('document.AttachmentUploadSession/garbageCollectExpired')).toBeUndefined();
-  expect(byService.get('document.AttachmentMutationLedger/garbageCollectRetention')).toBeUndefined();
+  expect(byService.get('document.Attachment/RunGarbageCollection')).toBeUndefined();
+  expect(byService.get('document.UploadSession/garbageCollectExpired')).toBeUndefined();
 });
 
 const LIBRARY_MODELS = [

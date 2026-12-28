@@ -38,7 +38,7 @@ export const documentMenus: MenuItem[] = [
   }),
 ];
 
-/** Settings → document: platform catalogs then storage-plane browsers. */
+/** Settings → document: platform catalogs. */
 export const documentSettingsAppMenu: MenuItem = defineMenu('document.menu.settings_app', {
   // Settings app row is the application id; do not wrap in _lt.
   title: 'document',
@@ -68,36 +68,6 @@ export const documentSettingsAppMenu: MenuItem = defineMenu('document.menu.setti
       title: _lt('Field Defaults'),
       path: '/web/field-defaults/document',
       sequence: 50,
-      defaultRoles: ['auth.admin'],
-    }),
-    defineMenu('document.menu.upload_session_list', {
-      title: _lt('Upload Sessions'),
-      path: '/document/upload-sessions',
-      sequence: 60,
-      defaultRoles: ['auth.admin'],
-    }),
-    defineMenu('document.menu.binding_list', {
-      title: _lt('Bindings'),
-      path: '/document/bindings',
-      sequence: 70,
-      defaultRoles: ['auth.admin'],
-    }),
-    defineMenu('document.menu.attachment_content_list', {
-      title: _lt('Attachment Contents'),
-      path: '/document/attachment-contents',
-      sequence: 80,
-      defaultRoles: ['auth.admin'],
-    }),
-    defineMenu('document.menu.stored_content_list', {
-      title: _lt('Stored Contents'),
-      path: '/document/stored-contents',
-      sequence: 90,
-      defaultRoles: ['auth.admin'],
-    }),
-    defineMenu('document.menu.mutation_ledger_list', {
-      title: _lt('Mutation Ledgers'),
-      path: '/document/mutation-ledgers',
-      sequence: 100,
       defaultRoles: ['auth.admin'],
     }),
   ],

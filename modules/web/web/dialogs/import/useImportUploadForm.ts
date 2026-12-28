@@ -167,8 +167,8 @@ export function useImportUploadForm(opts: {
   }
 
   function writeStagedAttachment(sourceRef: string, raw: unknown, pendingFile: File): void {
-    // Import staging returns AttachmentContentId. Do not write it as attachmentObjectId —
-    // BinaryField / document chrome treat that as AttachmentBindingId and call
+    // Import staging returns AttachmentId. Do not write it as attachmentObjectId —
+    // BinaryField / document chrome treat that as AttachmentId and call
     // ResolveDownloadContent (NOT_FOUND). Panel keeps sourceRef separately for Preview/Run.
     // Keep `file` so upload-step chrome still shows the picked CSV after staging / Back.
     void sourceRef;

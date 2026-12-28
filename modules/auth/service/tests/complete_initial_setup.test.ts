@@ -141,7 +141,7 @@ test('CompleteInitialSetup: updates seed admin and writes setup.completed_at', a
   setupAllowlistForCompleteInitialSetup();
   await clearSetupCompletedAt();
   // Avatar soft dial must not be required for initial setup (auth does not depend on document).
-  expect(getServiceFactory('document.AttachmentBinding')).toBeUndefined();
+  expect(getServiceFactory('document.Attachment')).toBeUndefined();
 
   const adminId = String(
     await withModelContext(

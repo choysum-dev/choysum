@@ -25,13 +25,13 @@ test('resolveUserMenuAvatarPreviewUrl: prefers previewUrl', () => {
 
 test('resolveUserMenuAvatarPreviewUrl: bare Browse binding id → content URL', () => {
   expect(resolveUserMenuAvatarPreviewUrl('bind-avatar-1')).toBe(
-    '/_document/bindings/bind-avatar-1/content',
+    '/_document/attachments/bind-avatar-1/content',
   );
 });
 
 test('resolveUserMenuAvatarPreviewUrl: attachment object with binding id only', () => {
-  expect(resolveUserMenuAvatarPreviewUrl({ attachmentBindingId: 'bind-2' })).toBe(
-    '/_document/bindings/bind-2/content',
+  expect(resolveUserMenuAvatarPreviewUrl({ attachmentId: 'bind-2' })).toBe(
+    '/_document/attachments/bind-2/content',
   );
 });
 
@@ -41,7 +41,7 @@ test('resolveUserMenuAvatarDisplaySrc: bare binding id auth-fetches content', as
     calls.push(url);
     return 'data:image/png;base64,from-id';
   });
-  expect(calls).toEqual(['/_document/bindings/bind-avatar-1/content']);
+  expect(calls).toEqual(['/_document/attachments/bind-avatar-1/content']);
   expect(src).toBe('data:image/png;base64,from-id');
 });
 
@@ -60,19 +60,19 @@ test('resolveUserMenuAvatarDisplaySrc: passthrough non-document URLs', async () 
 test('resolveUserMenuAvatarDisplaySrc: auth-fetches internal binding content', async () => {
   const calls: string[] = [];
   const src = await resolveUserMenuAvatarDisplaySrc(
-    { kind: 'set', previewUrl: '/_document/bindings/b1/content' },
+    { kind: 'set', previewUrl: '/_document/attachments/b1/content' },
     async url => {
       calls.push(url);
       return 'data:image/png;base64,auth';
     },
   );
-  expect(calls).toEqual(['/_document/bindings/b1/content']);
+  expect(calls).toEqual(['/_document/attachments/b1/content']);
   expect(src).toBe('data:image/png;base64,auth');
 });
 
 test('resolveUserMenuAvatarDisplaySrc: auth fetch miss → undefined', async () => {
   const src = await resolveUserMenuAvatarDisplaySrc(
-    { kind: 'set', previewUrl: '/_document/bindings/b1/content' },
+    { kind: 'set', previewUrl: '/_document/attachments/b1/content' },
     async () => undefined,
   );
   expect(src).toBeUndefined();

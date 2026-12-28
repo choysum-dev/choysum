@@ -31,11 +31,11 @@ func ReadSourceRefBytes(ctx context.Context, runtimeScope scope.Scope, sourceRef
 	}
 
 	// Prefer attachment content ids (import CSV staging) before binding resolve.
-	// Trying binding first logs noisy NOT_FOUND from document.AttachmentBinding when the
+	// Trying binding first logs noisy NOT_FOUND from document.Attachment when the
 	// ref is a content id, even though content fallback would succeed.
-	if bytes, err := readAttachmentContentSourceBytes(ctx, runtimeScope, sourceRef, identity); err == nil {
+	if bytes, err := readAttachmentSourceBytes(ctx, runtimeScope, sourceRef, identity); err == nil {
 		return bytes, nil
-	} else if isAttachmentContentHardFailure(err) {
+	} else if isAttachmentHardFailure(err) {
 		return nil, err
 	}
 
@@ -64,7 +64,7 @@ func readBindingSourceBytes(ctx context.Context, runtimeScope scope.Scope, bindi
 	return io.ReadAll(openedPayload.body)
 }
 
-func readAttachmentContentSourceBytes(ctx context.Context, runtimeScope scope.Scope, attachmentContentID string, identity auth.Identity) ([]byte, error) {
+func readAttachmentSourceBytes(ctx context.Context, runtimeScope scope.Scope, attachmentContentID string, identity auth.Identity) ([]byte, error) {
 	activeCompanyID := activeCompanyIDFromIdentity(identity)
 	if activeCompanyID == "" {
 		return nil, fmt.Errorf("active company is required")
@@ -80,7 +80,7 @@ func readAttachmentContentSourceBytes(ctx context.Context, runtimeScope scope.Sc
 		CompanyID       string `gorm:"column:company_id"`
 	}
 	err := session.DB.WithContext(ctx).
-		Table("document_attachment_content").
+		Table("document_attachment").
 		Select("stored_content_id", "company_id").
 		Where("id = ?", attachmentContentID).
 		First(&row).Error
@@ -97,15 +97,14 @@ func readAttachmentContentSourceBytes(ctx context.Context, runtimeScope scope.Sc
 	}
 
 	ticket, err := jsonMarshal(map[string]string{
-		"attachmentBindingId": attachmentContentID,
-		"attachmentContentId": attachmentContentID,
-		"storedContentId":     storedContentID,
+		"attachmentId":    attachmentContentID,
+		"storedContentId": storedContentID,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("build payload read ticket: %w", err)
 	}
 
-	body, err := openAttachmentContentBody(ctx, runtimeScope, attachmentContentID, string(ticket))
+	body, err := openAttachmentBody(ctx, runtimeScope, attachmentContentID, string(ticket))
 	if err != nil {
 		return nil, err
 	}
@@ -119,9 +118,9 @@ func readAttachmentContentSourceBytes(ctx context.Context, runtimeScope scope.Sc
 
 var jsonMarshal = json.Marshal
 
-var openAttachmentContentBody = defaultOpenAttachmentContentBody
+var openAttachmentBody = defaultOpenAttachmentBody
 
-func defaultOpenAttachmentContentBody(ctx context.Context, runtimeScope scope.Scope, attachmentContentID, ticket string) (io.ReadCloser, error) {
+func defaultOpenAttachmentBody(ctx context.Context, runtimeScope scope.Scope, attachmentContentID, ticket string) (io.ReadCloser, error) {
 	adapter := documentpayload.NewAdapter(runtimeScope, documentpayload.Options{})
 	opened, err := adapter.Open(ctx, documentpayload.OpenRequest{
 		BindingID:         attachmentContentID,
@@ -148,7 +147,7 @@ func isSourceNotFound(err error) bool {
 }
 
 // Company mismatches must not fall through to binding resolve.
-func isAttachmentContentHardFailure(err error) bool {
+func isAttachmentHardFailure(err error) bool {
 	if err == nil {
 		return false
 	}

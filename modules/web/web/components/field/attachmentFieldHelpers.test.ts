@@ -27,7 +27,7 @@ describe('attachmentFieldHelpers', () => {
   test('resolves binding/object/fileName and download/preview URL chains', () => {
     expect(
       resolveBindingId({
-        attachmentBindingId: '  bind-1  ',
+        attachmentId: '  bind-1  ',
         kind: 'set',
       })
     ).toBe('bind-1');

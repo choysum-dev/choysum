@@ -33,7 +33,7 @@ function newAttachmentService(attachmentObjectId = 'ao-test', uploadUrl = 'https
       },
     })),
     FinalizeUpload: asyncFnRecorder(async () => ({
-      AttachmentContentId: attachmentObjectId,
+      AttachmentId: attachmentObjectId,
     })),
   };
 }
@@ -55,7 +55,7 @@ function newCtx(service: AttachmentServiceStub) {
 
 function createStoreForNormalize(service: AttachmentServiceStub) {
   return (modelName: string) => {
-    if (modelName === 'document.AttachmentContent') return service;
+    if (modelName === 'document.Attachment') return service;
     throw new Error(`unexpected model: ${modelName}`);
   };
 }
@@ -112,7 +112,7 @@ describe('formController attachment protocol', () => {
     expect(fetchMock.calls.length).toBe(1);
   });
 
-  test('rejects FinalizeUpload that omits AttachmentContentId', async () => {
+  test('rejects FinalizeUpload that omits AttachmentId', async () => {
     const service = newAttachmentService();
     service.FinalizeUpload = asyncFnRecorder(async () => ({}));
     const ctx = newCtx(service);
@@ -120,7 +120,7 @@ describe('formController attachment protocol', () => {
 
     await expectRejects(
       () => __resolveAttachmentFieldValueForTest(blob, ctx),
-      '[Attachment] Avatar: FinalizeUpload did not return AttachmentContentId.'
+      '[Attachment] Avatar: FinalizeUpload did not return AttachmentId.'
     );
   });
 
@@ -421,7 +421,7 @@ describe('formController attachment protocol', () => {
       { operation: 'update', ownerModel: 'demo.Asset', ownerRecordId: 'r1', fields: ['Avatar'] },
       {
         createModelStore: () => {
-          throw new Error('document.AttachmentContent must not be dialed');
+          throw new Error('document.Attachment must not be dialed');
         },
       }
     );
@@ -442,7 +442,7 @@ describe('formController attachment protocol', () => {
         { operation: 'create', ownerModel: 'demo.Asset', fields: ['Avatar'] },
         {
           createModelStore: () => {
-            throw new Error("Store factory for model 'document.AttachmentContent' not found");
+            throw new Error("Store factory for model 'document.Attachment' not found");
           },
         }
       );
@@ -450,7 +450,7 @@ describe('formController attachment protocol', () => {
       caught = err;
     }
     expect(caught instanceof Error).toBe(true);
-    expect(String((caught as Error).message || '')).toMatch(/document|AttachmentContent|unavailable|not found/i);
+    expect(String((caught as Error).message || '')).toMatch(/document|Attachment|unavailable|not found/i);
   });
 
   test('resolveAttachmentFieldValue without service rejects blob upload', async () => {
@@ -480,7 +480,7 @@ describe('formController attachment protocol', () => {
       { ownerModel: 'demo.Asset', ownerRecordId: 'r1', fields: ['Avatar'] },
       {
         createModelStore: () => {
-          throw new Error('document.AttachmentContent must not be dialed for noop');
+          throw new Error('document.Attachment must not be dialed for noop');
         },
       }
     );

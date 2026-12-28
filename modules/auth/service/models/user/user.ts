@@ -187,7 +187,7 @@ function requireSessionEnvelope(req: unknown, verb: string): asserts req is Reco
  * from `@/auth/service/models` or `@/auth/service/models/user/user`).
  *
  * Extends {@link AttachmentOwnerMixin} so Avatar bind/unbind dials
- * `document.AttachmentBinding`.
+ * `document.Attachment`.
  */
 @Model('User')
 export default class User extends AttachmentOwnerMixin {

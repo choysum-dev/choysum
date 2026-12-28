@@ -5,12 +5,12 @@ import { getTokenProvider } from '@/core/web/rpc/providers';
 import { normalizeOptionalString } from '@/core/service/utils/normalization';
 
 /** True for same-app document binding content URLs that need session auth for <img>. */
-export function isInternalDocumentBindingContentUrl(rawUrl: string | undefined): boolean {
+export function isInternalDocumentAttachmentContentUrl(rawUrl: string | undefined): boolean {
   const url = normalizeOptionalString(rawUrl);
   if (!url) return false;
   if (url.startsWith('data:') || url.startsWith('blob:')) return false;
 
-  if (url.startsWith('/_document/bindings/')) {
+  if (url.startsWith('/_document/attachments/')) {
     return url.includes('/content');
   }
 
@@ -20,7 +20,7 @@ export function isInternalDocumentBindingContentUrl(rawUrl: string | undefined):
 
   try {
     const parsed = new URL(url, locationHref);
-    return parsed.origin === locationOrigin && parsed.pathname.startsWith('/_document/bindings/') && parsed.pathname.includes('/content');
+    return parsed.origin === locationOrigin && parsed.pathname.startsWith('/_document/attachments/') && parsed.pathname.includes('/content');
   } catch {
     return false;
   }
@@ -109,7 +109,7 @@ async function blobToDataUrl(blob: Blob): Promise<string | undefined> {
 
 async function fetchAuthenticatedAttachmentBlob(rawUrl: string): Promise<Blob | undefined> {
   if (typeof fetch !== 'function') return undefined;
-  if (!isInternalDocumentBindingContentUrl(rawUrl)) return undefined;
+  if (!isInternalDocumentAttachmentContentUrl(rawUrl)) return undefined;
 
   const token = await resolveBearerToken();
   if (!token) return undefined;
@@ -206,7 +206,7 @@ export async function downloadAttachmentFromUrl(rawUrl: string, fileName?: strin
   const href = normalizeOptionalString(rawUrl);
   if (!href) return false;
 
-  if (isInternalDocumentBindingContentUrl(href)) {
+  if (isInternalDocumentAttachmentContentUrl(href)) {
     const blob = await fetchAuthenticatedAttachmentBlob(href);
     if (!blob) return false;
     return triggerBlobDownload(blob, fileName);

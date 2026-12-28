@@ -3206,8 +3206,8 @@ test('UpdateOperations.Update attachment-only clear touches row via empty reposi
       withValidationBypass: async (fn: () => Promise<any>) => await fn(),
     })) as any;
 
-    registerServiceFactory('document.AttachmentBinding', () => ({
-      Bind: async () => ({ AttachmentBindingId: 'unused' }),
+    registerServiceFactory('document.Attachment', () => ({
+      Bind: async () => ({ AttachmentId: 'unused' }),
       Unbind: async (req: any) => {
         unbindCalls.push(req);
       },
@@ -3232,6 +3232,6 @@ test('UpdateOperations.Update attachment-only clear touches row via empty reposi
     (UpdateOperations as any).resolveRepository = originalResolveRepository;
     ComputeCascadeEngine.triggerUpstream = originalTriggerUpstream;
     ComputeCascadeEngine.triggerDownstream = originalTriggerDownstream;
-    unregisterServiceFactory('document.AttachmentBinding');
+    unregisterServiceFactory('document.Attachment');
   }
 });

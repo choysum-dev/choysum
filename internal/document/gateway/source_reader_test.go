@@ -21,17 +21,17 @@ import (
 	"gorm.io/gorm"
 )
 
-func TestIsAttachmentContentHardFailure(t *testing.T) {
-	if isAttachmentContentHardFailure(nil) {
+func TestIsAttachmentHardFailure(t *testing.T) {
+	if isAttachmentHardFailure(nil) {
 		t.Fatal("nil must not be a hard failure")
 	}
-	if !isAttachmentContentHardFailure(fmt.Errorf("attachment content company mismatch")) {
+	if !isAttachmentHardFailure(fmt.Errorf("attachment content company mismatch")) {
 		t.Fatal("expected company mismatch to be hard")
 	}
-	if isAttachmentContentHardFailure(fmt.Errorf("attachment content is not active")) {
+	if isAttachmentHardFailure(fmt.Errorf("attachment content is not active")) {
 		t.Fatal("not-active is not a hard failure after status was removed")
 	}
-	if isAttachmentContentHardFailure(fmt.Errorf("record not found")) {
+	if isAttachmentHardFailure(fmt.Errorf("record not found")) {
 		t.Fatal("not-found should fall through to binding resolve")
 	}
 }
@@ -79,14 +79,14 @@ func TestReadSourceRefBytes_BindingPath(t *testing.T) {
 	runtimeScope := newGatewayTestScope(t)
 	bindingID := "bnd_source_reader"
 	body := []byte("name,code\nAcme,ACME\n")
-	ticket := fmt.Sprintf(`{"attachmentBindingId":"%s","attachmentContentId":"att-1","storedContentId":"stored-1"}`, bindingID)
+	ticket := fmt.Sprintf(`{"attachmentId":"%s","attachmentId":"att-1","storedContentId":"stored-1"}`, bindingID)
 
 	docFixture := newGatewayDocumentAttachmentFixture()
 	docFixture.resolveResult = map[string]any{
-		"AttachmentBindingId": bindingID,
-		"PayloadReadTicket":   ticket,
-		"MimeType":            "text/csv",
-		"SizeBytes":           int64(len(body)),
+		"AttachmentId":      bindingID,
+		"PayloadReadTicket": ticket,
+		"MimeType":          "text/csv",
+		"SizeBytes":         int64(len(body)),
 	}
 	dialer := newGatewayDocumentDialer(t, docFixture)
 
@@ -115,13 +115,13 @@ func TestReadSourceRefBytes_BindingPath(t *testing.T) {
 	}
 }
 
-func TestReadSourceRefBytes_AttachmentContentFallback(t *testing.T) {
+func TestReadSourceRefBytes_AttachmentFallback(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
 	body := []byte("csv,data\n1,2\n")
-	if err := db.Exec(`CREATE TABLE document_attachment_content (
+	if err := db.Exec(`CREATE TABLE document_attachment (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
 		company_id TEXT NOT NULL
@@ -138,7 +138,7 @@ func TestReadSourceRefBytes_AttachmentContentFallback(t *testing.T) {
 		t.Fatalf("create stored content table: %v", err)
 	}
 	contentID := "att-content-1"
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+	if err := db.Exec(`INSERT INTO document_attachment (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
 		contentID, "stored-content-1", "c1").Error; err != nil {
 		t.Fatalf("seed attachment row: %v", err)
 	}
@@ -176,23 +176,23 @@ func TestReadSourceRefBytes_AttachmentContentFallback(t *testing.T) {
 	}
 }
 
-func TestReadSourceRefBytes_AttachmentContentErrors(t *testing.T) {
+func TestReadSourceRefBytes_AttachmentErrors(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
-	if err := db.Exec(`CREATE TABLE document_attachment_content (
+	if err := db.Exec(`CREATE TABLE document_attachment (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
 		company_id TEXT NOT NULL
 	)`).Error; err != nil {
 		t.Fatalf("create table: %v", err)
 	}
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+	if err := db.Exec(`INSERT INTO document_attachment (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
 		"att-missing-stored", "", "c1").Error; err != nil {
 		t.Fatalf("seed missing stored: %v", err)
 	}
-	if err := db.Exec(`INSERT INTO document_attachment_content (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
+	if err := db.Exec(`INSERT INTO document_attachment (id, stored_content_id, company_id) VALUES (?, ?, ?)`,
 		"att-other-co", "stored-2", "c2").Error; err != nil {
 		t.Fatalf("seed other company: %v", err)
 	}

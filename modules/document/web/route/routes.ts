@@ -7,11 +7,6 @@ import '../views/settings_actions';
 import '../views/document_actions';
 import '../views/folder_actions';
 import '../views/tag_actions';
-import '../views/attachment_upload_session_actions';
-import '../views/attachment_binding_actions';
-import '../views/attachment_content_actions';
-import '../views/stored_content_actions';
-import '../views/attachment_mutation_ledger_actions';
 import { createTranslate } from '@/web/web/i18n';
 import {
   terminologyDetailComponent,
@@ -26,7 +21,7 @@ import {
 
 const { _lt } = createTranslate('document', { scope: 'web/route/routes' });
 
-/** Route table for Documents library pages, storage-plane browsers, and settings catalogs. */
+/** Route table for Documents library pages and settings catalogs. */
 export const documentRoutes: RouteRecordRaw[] = [
   defineRoute('document.route.document_list', {
     sequence: 1,
@@ -195,171 +190,6 @@ export const documentRoutes: RouteRecordRaw[] = [
     requires: [{ model: 'document.Tag', method: 'Browse' }],
     defaultRoles: ['auth.user', 'auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'document.Tag' },
-  }),
-  defineRoute('document.route.upload_session_list', {
-    sequence: 10,
-    title: _lt('Upload Sessions'),
-    path: 'document/upload-sessions',
-    name: 'AttachmentUploadSessionList',
-    component: () => import('../pages/AttachmentUploadSessionList.vue'),
-    actions: ['document.action.attachment_upload_session_open_detail'],
-    requires: [
-      { model: 'document.AttachmentUploadSession', method: 'Search' },
-      { model: 'document.AttachmentUploadSession', method: 'Count' },
-      { model: 'document.AttachmentUploadSession', method: 'ReadGroup' },
-      { model: 'document.AttachmentUploadSession', method: 'ReadGroupCount' },
-    ],
-    defaultRoles: ['auth.admin'],
-    meta: {
-      requiresAuth: true,
-      pageKind: 'collection',
-      model: 'document.AttachmentUploadSession',
-      viewKind: 'list',
-      defaultGroups: [],
-    },
-  }),
-  defineRoute('document.route.upload_session_detail', {
-    sequence: 11,
-    title: _lt('Upload Session'),
-    path: 'document/upload-sessions/:id',
-    name: 'AttachmentUploadSessionDetail',
-    component: () => import('../pages/AttachmentUploadSession.vue'),
-    actions: ['document.action.attachment_upload_session_open_detail'],
-    requires: [{ model: 'document.AttachmentUploadSession', method: 'Browse' }],
-    defaultRoles: ['auth.admin'],
-    meta: { requiresAuth: true, pageKind: 'record', model: 'document.AttachmentUploadSession' },
-  }),
-  defineRoute('document.route.binding_list', {
-    sequence: 20,
-    title: _lt('Bindings'),
-    path: 'document/bindings',
-    name: 'AttachmentBindingList',
-    component: () => import('../pages/AttachmentBindingList.vue'),
-    actions: ['document.action.attachment_binding_open_detail'],
-    requires: [
-      { model: 'document.AttachmentBinding', method: 'Search' },
-      { model: 'document.AttachmentBinding', method: 'Count' },
-      { model: 'document.AttachmentBinding', method: 'ReadGroup' },
-      { model: 'document.AttachmentBinding', method: 'ReadGroupCount' },
-    ],
-    defaultRoles: ['auth.admin'],
-    meta: {
-      requiresAuth: true,
-      pageKind: 'collection',
-      model: 'document.AttachmentBinding',
-      viewKind: 'list',
-      defaultGroups: [],
-    },
-  }),
-  defineRoute('document.route.binding_detail', {
-    sequence: 21,
-    title: _lt('Binding'),
-    path: 'document/bindings/:id',
-    name: 'AttachmentBindingDetail',
-    component: () => import('../pages/AttachmentBinding.vue'),
-    actions: ['document.action.attachment_binding_open_detail'],
-    requires: [{ model: 'document.AttachmentBinding', method: 'Browse' }],
-    defaultRoles: ['auth.admin'],
-    meta: { requiresAuth: true, pageKind: 'record', model: 'document.AttachmentBinding' },
-  }),
-  defineRoute('document.route.attachment_content_list', {
-    sequence: 30,
-    title: _lt('Attachment Contents'),
-    path: 'document/attachment-contents',
-    name: 'AttachmentContentList',
-    component: () => import('../pages/AttachmentContentList.vue'),
-    actions: ['document.action.attachment_content_open_detail'],
-    requires: [
-      { model: 'document.AttachmentContent', method: 'Search' },
-      { model: 'document.AttachmentContent', method: 'Count' },
-      { model: 'document.AttachmentContent', method: 'ReadGroup' },
-      { model: 'document.AttachmentContent', method: 'ReadGroupCount' },
-    ],
-    defaultRoles: ['auth.admin'],
-    meta: {
-      requiresAuth: true,
-      pageKind: 'collection',
-      model: 'document.AttachmentContent',
-      viewKind: 'list',
-      defaultGroups: [],
-    },
-  }),
-  defineRoute('document.route.attachment_content_detail', {
-    sequence: 31,
-    title: _lt('Attachment Content'),
-    path: 'document/attachment-contents/:id',
-    name: 'AttachmentContentDetail',
-    component: () => import('../pages/AttachmentContentRecord.vue'),
-    actions: ['document.action.attachment_content_open_detail'],
-    requires: [{ model: 'document.AttachmentContent', method: 'Browse' }],
-    defaultRoles: ['auth.admin'],
-    meta: { requiresAuth: true, pageKind: 'record', model: 'document.AttachmentContent' },
-  }),
-  defineRoute('document.route.stored_content_list', {
-    sequence: 40,
-    title: _lt('Stored Contents'),
-    path: 'document/stored-contents',
-    name: 'StoredContentList',
-    component: () => import('../pages/StoredContentList.vue'),
-    actions: ['document.action.stored_content_open_detail'],
-    requires: [
-      { model: 'document.StoredContent', method: 'Search' },
-      { model: 'document.StoredContent', method: 'Count' },
-      { model: 'document.StoredContent', method: 'ReadGroup' },
-      { model: 'document.StoredContent', method: 'ReadGroupCount' },
-    ],
-    defaultRoles: ['auth.admin'],
-    meta: {
-      requiresAuth: true,
-      pageKind: 'collection',
-      model: 'document.StoredContent',
-      viewKind: 'list',
-      defaultGroups: [],
-    },
-  }),
-  defineRoute('document.route.stored_content_detail', {
-    sequence: 41,
-    title: _lt('Stored Content'),
-    path: 'document/stored-contents/:id',
-    name: 'StoredContentDetail',
-    component: () => import('../pages/StoredContent.vue'),
-    actions: ['document.action.stored_content_open_detail'],
-    requires: [{ model: 'document.StoredContent', method: 'Browse' }],
-    defaultRoles: ['auth.admin'],
-    meta: { requiresAuth: true, pageKind: 'record', model: 'document.StoredContent' },
-  }),
-  defineRoute('document.route.mutation_ledger_list', {
-    sequence: 50,
-    title: _lt('Mutation Ledgers'),
-    path: 'document/mutation-ledgers',
-    name: 'AttachmentMutationLedgerList',
-    component: () => import('../pages/AttachmentMutationLedgerList.vue'),
-    actions: ['document.action.attachment_mutation_ledger_open_detail'],
-    requires: [
-      { model: 'document.AttachmentMutationLedger', method: 'Search' },
-      { model: 'document.AttachmentMutationLedger', method: 'Count' },
-      { model: 'document.AttachmentMutationLedger', method: 'ReadGroup' },
-      { model: 'document.AttachmentMutationLedger', method: 'ReadGroupCount' },
-    ],
-    defaultRoles: ['auth.admin'],
-    meta: {
-      requiresAuth: true,
-      pageKind: 'collection',
-      model: 'document.AttachmentMutationLedger',
-      viewKind: 'list',
-      defaultGroups: [],
-    },
-  }),
-  defineRoute('document.route.mutation_ledger_detail', {
-    sequence: 51,
-    title: _lt('Mutation Ledger'),
-    path: 'document/mutation-ledgers/:id',
-    name: 'AttachmentMutationLedgerDetail',
-    component: () => import('../pages/AttachmentMutationLedger.vue'),
-    actions: ['document.action.attachment_mutation_ledger_open_detail'],
-    requires: [{ model: 'document.AttachmentMutationLedger', method: 'Browse' }],
-    defaultRoles: ['auth.admin'],
-    meta: { requiresAuth: true, pageKind: 'record', model: 'document.AttachmentMutationLedger' },
   }),
   defineRoute('document.route.app_setting_list', {
     sequence: 70,

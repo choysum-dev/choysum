@@ -35,8 +35,8 @@ type AttachmentWriteAction =
   | { kind: 'clear'; mutationId: string }
   | { kind: 'noop' };
 
-type AttachmentBindingBindReq = {
-  AttachmentContentId: string;
+type AttachmentBindReq = {
+  AttachmentId: string;
   OwnerModel: string;
   OwnerRecordId: string;
   FieldName: string;
@@ -45,13 +45,13 @@ type AttachmentBindingBindReq = {
   DownloadDisposition?: AttachmentDownloadDisposition;
 };
 
-type AttachmentBindingBindResp = {
-  AttachmentBindingId?: string;
+type AttachmentBindResp = {
+  AttachmentId?: string;
 };
 
 /** Typing stub for cross-app dial; core must not import the document model. */
-type AttachmentBindingModelStub = ModelConstructor & {
-  Bind(req: AttachmentBindingBindReq): Promise<AttachmentBindingBindResp>;
+type AttachmentModelStub = ModelConstructor & {
+  Bind(req: AttachmentBindReq): Promise<AttachmentBindResp>;
 };
 
 function normalizeText(value: unknown): string | undefined {
@@ -73,8 +73,8 @@ function resolveOwnerModelName(meta: { fullModelName?: string; modelName?: strin
 }
 
 function isAttachmentWritePipelineEnabled(ownerModel: string): boolean {
-  if (ownerModel === 'document.AttachmentContent') return false;
-  if (ownerModel === 'document.AttachmentUploadSession') return false;
+  if (ownerModel === 'document.Attachment') return false;
+  if (ownerModel === 'document.UploadSession') return false;
   if (ownerModel === 'document.StoredContent') return false;
   return true;
 }
@@ -164,21 +164,21 @@ function rewriteCreateInputForAttachments(input: UnknownRecord, actions: Map<str
   return rewritten;
 }
 
-function resolveAttachmentBindingService(): Pick<ModelService<AttachmentBindingModelStub>, 'Bind'> {
-  const service = createServiceByModel<AttachmentBindingModelStub>('document.AttachmentBinding');
+function resolveAttachmentService(): Pick<ModelService<AttachmentModelStub>, 'Bind'> {
+  const service = createServiceByModel<AttachmentModelStub>('document.Attachment');
   if (typeof service.Bind !== 'function') {
-    throw new Error('[Create] document.AttachmentBinding service is unavailable.');
+    throw new Error('[Create] document.Attachment service is unavailable.');
   }
   return service;
 }
 
-function requireAttachmentBindingId(resp: unknown, fieldName: string): string {
+function requireAttachmentId(resp: unknown, fieldName: string): string {
   const record = asObjectRecord(resp);
-  const attachmentBindingId = normalizeText(record?.AttachmentBindingId);
-  if (!attachmentBindingId) {
-    throw new Error(`[Create] Attachment field '${fieldName}' bind response missing AttachmentBindingId.`);
+  const attachmentId = normalizeText(record?.AttachmentId);
+  if (!attachmentId) {
+    throw new Error(`[Create] Attachment field '${fieldName}' bind response missing AttachmentId.`);
   }
-  return attachmentBindingId;
+  return attachmentId;
 }
 
 /**
@@ -197,9 +197,9 @@ export const __rewriteCreateInputForAttachmentsForTest = rewriteCreateInputForAt
 export const __isCreateAttachmentWritePipelineEnabledForTest = isAttachmentWritePipelineEnabled;
 
 /**
- * Test seam for bind-response AttachmentBindingId validation during create.
+ * Test seam for bind-response AttachmentId validation during create.
  */
-export const __requireCreateAttachmentBindingIdForTest = requireAttachmentBindingId;
+export const __requireCreateAttachmentIdForTest = requireAttachmentId;
 
 /**
  * CreateOperations owns model create flows, including defaults, relations, attachments, and compute propagation.
@@ -395,11 +395,11 @@ export class CreateOperations {
 
     // 7.5) Post-write attachment handling: create runs Bind and does not write the attachment field back to the owner row.
     if (attachmentActions.size) {
-      const bindingService = resolveAttachmentBindingService();
+      const bindingService = resolveAttachmentService();
       for (const [fieldName, action] of attachmentActions.entries()) {
         if (action.kind === 'set') {
           const bindResp = await bindingService.Bind({
-            AttachmentContentId: action.attachmentObjectId,
+            AttachmentId: action.attachmentObjectId,
             OwnerModel: ownerModel,
             OwnerRecordId: parentId,
             FieldName: fieldName,
@@ -407,7 +407,7 @@ export class CreateOperations {
             DisplayFileName: action.displayFileName,
             DownloadDisposition: action.downloadDisposition,
           });
-          requireAttachmentBindingId(bindResp, fieldName);
+          requireAttachmentId(bindResp, fieldName);
           continue;
         }
       }

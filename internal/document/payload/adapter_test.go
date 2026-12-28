@@ -241,7 +241,7 @@ func TestAdapterPutAndOpenDB(t *testing.T) {
 
 	openReq := OpenRequest{
 		BindingID:         "bnd-001",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-001","storedContentId":"%s"}`, storedContentID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-001","storedContentId":"%s"}`, storedContentID),
 	}
 	opened, err := adapter.Open(context.Background(), openReq)
 	if err != nil {
@@ -305,7 +305,7 @@ func TestAdapterUsesContextScopeBeforeRuntimeScopeSession(t *testing.T) {
 
 	opened, err := adapter.Open(ctx, OpenRequest{
 		BindingID:         "bnd-ctx-001",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-ctx-001","storedContentId":"%s"}`, storedContentID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-ctx-001","storedContentId":"%s"}`, storedContentID),
 	})
 	if err != nil {
 		t.Fatalf("adapter.Open() error = %v", err)
@@ -322,7 +322,7 @@ func TestAdapterUsesContextScopeBeforeRuntimeScopeSession(t *testing.T) {
 
 	err = adapter.Delete(ctx, DeleteRequest{
 		BindingID:         "bnd-ctx-001",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-ctx-001","storedContentId":"%s"}`, storedContentID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-ctx-001","storedContentId":"%s"}`, storedContentID),
 	})
 	if err != nil {
 		t.Fatalf("adapter.Delete() error = %v", err)
@@ -443,7 +443,7 @@ func TestAdapterPutAndOpenS3(t *testing.T) {
 
 	opened, err := adapter.Open(context.Background(), OpenRequest{
 		BindingID:         "bnd-s3-001",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-s3-001","storedContentId":"%s"}`, storedContentID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-s3-001","storedContentId":"%s"}`, storedContentID),
 	})
 	if err != nil {
 		t.Fatalf("adapter.Open() error = %v", err)
@@ -543,7 +543,7 @@ func TestAdapterRoutesRegisteredCustomProviderThroughFactory(t *testing.T) {
 
 	opened, err := adapter.Open(context.Background(), OpenRequest{
 		BindingID:         "bnd-file-001",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-file-001","storedContentId":"%s"}`, storedContentID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-file-001","storedContentId":"%s"}`, storedContentID),
 	})
 	if err != nil {
 		t.Fatalf("adapter.Open() error = %v", err)
@@ -560,7 +560,7 @@ func TestAdapterRoutesRegisteredCustomProviderThroughFactory(t *testing.T) {
 
 	err = adapter.Delete(context.Background(), DeleteRequest{
 		BindingID:         "bnd-file-001",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-file-001","storedContentId":"%s"}`, storedContentID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-file-001","storedContentId":"%s"}`, storedContentID),
 	})
 	if err != nil {
 		t.Fatalf("adapter.Delete() error = %v", err)
@@ -630,7 +630,7 @@ func TestAdapterDeleteDBMarksPayloadDeleted(t *testing.T) {
 
 	err = adapter.Delete(context.Background(), DeleteRequest{
 		BindingID:         "bnd-delete-db-001",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-delete-db-001","storedContentId":"%s"}`, storedContentID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-delete-db-001","storedContentId":"%s"}`, storedContentID),
 	})
 	if err != nil {
 		t.Fatalf("adapter.Delete() error = %v", err)
@@ -649,7 +649,7 @@ func TestAdapterDeleteDBMarksPayloadDeleted(t *testing.T) {
 
 	_, err = adapter.Open(context.Background(), OpenRequest{
 		BindingID:         "bnd-delete-db-001",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-delete-db-001","storedContentId":"%s"}`, storedContentID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-delete-db-001","storedContentId":"%s"}`, storedContentID),
 	})
 	code, ok := CodeOf(err)
 	if err == nil || !ok || code != CodeNotFound {
@@ -716,7 +716,7 @@ func TestAdapterDeleteS3RemovesObject(t *testing.T) {
 
 	err = adapter.Delete(context.Background(), DeleteRequest{
 		BindingID:         "bnd-delete-s3-001",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-delete-s3-001","storedContentId":"%s"}`, storedContentID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-delete-s3-001","storedContentId":"%s"}`, storedContentID),
 	})
 	if err != nil {
 		t.Fatalf("adapter.Delete() error = %v", err)
@@ -738,7 +738,7 @@ func TestAdapterDeleteRejectsBindingMismatch(t *testing.T) {
 
 	err := adapter.Delete(context.Background(), DeleteRequest{
 		BindingID:         "bnd-delete-mismatch-actual",
-		PayloadReadTicket: `{"attachmentBindingId":"bnd-delete-mismatch-ticket","storedContentId":"sc_001"}`,
+		PayloadReadTicket: `{"attachmentId":"bnd-delete-mismatch-ticket","storedContentId":"sc_001"}`,
 	})
 	code, ok := CodeOf(err)
 	if err == nil || !ok || code != CodeFailedPrecondition {
@@ -866,7 +866,7 @@ func TestParsePayloadReadTicketRejects(t *testing.T) {
 	}{
 		{"empty", "", "payload read ticket is required"},
 		{"bad_json", "not-json", "parse payload read ticket"},
-		{"missing_stored_content_id", `{"attachmentBindingId":"bnd-001"}`, "missing storedContentId"},
+		{"missing_stored_content_id", `{"attachmentId":"bnd-001"}`, "missing storedContentId"},
 	}
 
 	for _, tc := range cases {
@@ -916,7 +916,7 @@ func TestAdapterOpenNotFound(t *testing.T) {
 
 	_, err := adapter.Open(context.Background(), OpenRequest{
 		BindingID:         "bnd-missing",
-		PayloadReadTicket: `{"attachmentBindingId":"bnd-missing","storedContentId":"does-not-exist"}`,
+		PayloadReadTicket: `{"attachmentId":"bnd-missing","storedContentId":"does-not-exist"}`,
 	})
 	code, ok := CodeOf(err)
 	if err == nil || !ok || code != CodeNotFound {
@@ -953,7 +953,7 @@ func TestAdapterDeleteIdempotentWhenAlreadyDeleted(t *testing.T) {
 	}
 
 	storedContentID := strings.TrimPrefix(receipt.PayloadID, "sc:")
-	ticket := fmt.Sprintf(`{"attachmentBindingId":"bnd-idem","storedContentId":"%s"}`, storedContentID)
+	ticket := fmt.Sprintf(`{"attachmentId":"bnd-idem","storedContentId":"%s"}`, storedContentID)
 
 	err = adapter.Delete(context.Background(), DeleteRequest{BindingID: "bnd-idem", PayloadReadTicket: ticket})
 	if err != nil {
@@ -989,7 +989,7 @@ func TestAdapterDeleteNotFoundWhenRowRemoved(t *testing.T) {
 
 	err = adapter.Delete(context.Background(), DeleteRequest{
 		BindingID:         "bnd-gone",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-gone","storedContentId":"%s"}`, storedContentID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-gone","storedContentId":"%s"}`, storedContentID),
 	})
 	code, ok := CodeOf(err)
 	if err == nil || !ok || code != CodeNotFound {
@@ -1071,7 +1071,7 @@ func TestAdapterStubDriverFailuresReturnInternal(t *testing.T) {
 
 	_, err = adapter.Open(context.Background(), OpenRequest{
 		BindingID:         "bnd-driver-fail",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-driver-fail","storedContentId":"%s"}`, activeID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-driver-fail","storedContentId":"%s"}`, activeID),
 	})
 	code, ok = CodeOf(err)
 	if err == nil || !ok || code != CodeInternal {
@@ -1080,7 +1080,7 @@ func TestAdapterStubDriverFailuresReturnInternal(t *testing.T) {
 
 	err = adapter.Delete(context.Background(), DeleteRequest{
 		BindingID:         "bnd-driver-fail",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-driver-fail","storedContentId":"%s"}`, activeID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-driver-fail","storedContentId":"%s"}`, activeID),
 	})
 	code, ok = CodeOf(err)
 	if err == nil || !ok || code != CodeInternal {
@@ -1147,7 +1147,7 @@ func TestAdapterNewDriverFactoryUnavailable(t *testing.T) {
 
 	_, err = adapter.Open(context.Background(), OpenRequest{
 		BindingID:         "bnd-nil-factory",
-		PayloadReadTicket: fmt.Sprintf(`{"attachmentBindingId":"bnd-nil-factory","storedContentId":"%s"}`, rowID),
+		PayloadReadTicket: fmt.Sprintf(`{"attachmentId":"bnd-nil-factory","storedContentId":"%s"}`, rowID),
 	})
 	code, ok := CodeOf(err)
 	if err == nil || !ok || code != CodeInternal {

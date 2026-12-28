@@ -74,7 +74,7 @@ func TestDefaultStoreArtifact_ErrorPaths(t *testing.T) {
 	}
 
 	scopeWithTables := newArtifactCoverageScope(t)
-	if err := scopeWithTables.Session().DB.Exec(`DROP TABLE document_attachment_content`).Error; err != nil {
+	if err := scopeWithTables.Session().DB.Exec(`DROP TABLE document_attachment`).Error; err != nil {
 		t.Fatalf("drop attachment table: %v", err)
 	}
 	if _, err := defaultStoreArtifact(ctx, scopeWithTables, "cmp-1", []byte("x"), errorCSVMimeType); err == nil {
@@ -84,13 +84,14 @@ func TestDefaultStoreArtifact_ErrorPaths(t *testing.T) {
 	if err := scopeWithTables.Session().DB.Exec(`DROP TABLE document_stored_content`).Error; err != nil {
 		t.Fatalf("drop stored content table: %v", err)
 	}
-	if err := scopeWithTables.Session().DB.Exec(`CREATE TABLE document_attachment_content (
+	if err := scopeWithTables.Session().DB.Exec(`CREATE TABLE document_attachment (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
 		company_id TEXT NOT NULL,
 		mime_type TEXT,
 		size_bytes INTEGER,
 		checksum_sha256 TEXT,
+		download_disposition TEXT,
 		created_at DATETIME,
 		updated_at DATETIME
 	)`).Error; err != nil {
@@ -272,13 +273,14 @@ func newArtifactCoverageScope(t *testing.T) scope.Scope {
 	)`).Error; err != nil {
 		t.Fatalf("create stored content table: %v", err)
 	}
-	if err := db.Exec(`CREATE TABLE document_attachment_content (
+	if err := db.Exec(`CREATE TABLE document_attachment (
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
 		company_id TEXT NOT NULL,
 		mime_type TEXT,
 		size_bytes INTEGER,
 		checksum_sha256 TEXT,
+		download_disposition TEXT,
 		created_at DATETIME,
 		updated_at DATETIME
 	)`).Error; err != nil {

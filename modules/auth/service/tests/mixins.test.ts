@@ -200,52 +200,52 @@ test('User: extends AttachmentOwnerMixin and exposes attachment entry points', (
   expect(Object.prototype.isPrototypeOf.call(AttachmentOwnerMixin, User)).toBe(true);
 });
 
-test('User: AttachmentBind / AttachmentUnbind dial document.AttachmentBinding', async () => {
+test('User: AttachmentBind / AttachmentUnbind dial document.Attachment', async () => {
   let bindReq: unknown;
   let unbindReq: unknown;
   await withServiceFactory(
-    'document.AttachmentBinding',
+    'document.Attachment',
     () => ({
       Bind: async (req: any) => {
         bindReq = req;
-        return { AttachmentBindingId: 'b1', Status: 'active' };
+        return { AttachmentId: 'b1' };
       },
       Unbind: async (req: any) => {
         unbindReq = req;
-        return { AttachmentBindingId: req.AttachmentBindingId, Status: 'unbound' };
+        return { AttachmentId: req.AttachmentId };
       },
     }),
     async () => {
       const bound = await User.AttachmentBind({
-        AttachmentContentId: 'c1',
+        AttachmentId: 'c1',
         OwnerModel: 'auth.User',
         OwnerRecordId: 'u1',
         FieldName: 'Avatar',
         MutationId: 'mut1',
       });
-      expect(bound).toEqual({ AttachmentBindingId: 'b1', Status: 'active' });
+      expect(bound).toEqual({ AttachmentId: 'b1' });
       expect(bindReq).toMatchObject({ FieldName: 'Avatar', OwnerModel: 'auth.User' });
 
       const unbound = await User.AttachmentUnbind({
-        AttachmentBindingId: 'b1',
+        AttachmentId: 'b1',
         MutationId: 'mut2',
         Reason: 'other',
       });
-      expect(unbound.Status).toBe('unbound');
-      expect(unbindReq).toMatchObject({ AttachmentBindingId: 'b1', Reason: 'other' });
+      expect(unbound.AttachmentId).toBe('b1');
+      expect(unbindReq).toMatchObject({ AttachmentId: 'b1', Reason: 'other' });
     }
   );
 });
 
 test('User: AttachmentBind soft-fails with SERVICE_FACTORY_NOT_FOUND when document is absent', async () => {
-  const saved = getServiceFactory('document.AttachmentBinding');
-  unregisterServiceFactory('document.AttachmentBinding');
-  expect(getServiceFactory('document.AttachmentBinding')).toBeUndefined();
+  const saved = getServiceFactory('document.Attachment');
+  unregisterServiceFactory('document.Attachment');
+  expect(getServiceFactory('document.Attachment')).toBeUndefined();
 
   let caught: unknown;
   try {
     await User.AttachmentBind({
-      AttachmentContentId: 'c1',
+      AttachmentId: 'c1',
       OwnerModel: 'auth.User',
       OwnerRecordId: 'u1',
       FieldName: 'Avatar',
@@ -254,11 +254,11 @@ test('User: AttachmentBind soft-fails with SERVICE_FACTORY_NOT_FOUND when docume
   } catch (err) {
     caught = err;
   } finally {
-    if (saved) registerServiceFactory('document.AttachmentBinding', saved);
-    else unregisterServiceFactory('document.AttachmentBinding');
+    if (saved) registerServiceFactory('document.Attachment', saved);
+    else unregisterServiceFactory('document.Attachment');
   }
   expect(caught).toBeDefined();
   expect(caught instanceof ChoysumError).toBe(true);
   expect(String((caught as ChoysumError).code || '')).toBe('SERVICE_FACTORY_NOT_FOUND');
-  expect(String((caught as ChoysumError).message || '')).toContain('document.AttachmentBinding');
+  expect(String((caught as ChoysumError).message || '')).toContain('document.Attachment');
 });

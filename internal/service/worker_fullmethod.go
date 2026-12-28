@@ -19,18 +19,18 @@ import (
 // workerOnlyFullMethods are TaskWorker routing keys that are invoked in-process
 // via the JS pool without requiring a public gRPC methodDescriptor.
 var workerOnlyFullMethods = map[string]struct{}{
-	"document.AttachmentContent/RunGarbageCollection": {},
-	"auth.Session/CleanExpiredSessions":               {},
-	"task.DataTransferJob/ExecuteImport":              {},
-	"task.DataTransferJob/ExecuteExport":              {},
+	"document.Attachment/RunGarbageCollection": {},
+	"auth.Session/CleanExpiredSessions":        {},
+	"task.DataTransferJob/ExecuteImport":       {},
+	"task.DataTransferJob/ExecuteExport":       {},
 }
 
 // systemSchedulerOnlyWorkerMethods may run only when the queued job was
 // scheduled by the system principal (GC / session expiry). User-enqueued
 // data-transfer Execute* jobs stay off this list.
 var systemSchedulerOnlyWorkerMethods = map[string]struct{}{
-	"document.AttachmentContent/RunGarbageCollection": {},
-	"auth.Session/CleanExpiredSessions":               {},
+	"document.Attachment/RunGarbageCollection": {},
+	"auth.Session/CleanExpiredSessions":        {},
 }
 
 func isWorkerOnlyFullMethod(fullMethod string) bool {
@@ -63,7 +63,7 @@ func workerPayloadArgs(fullMethod string, payload map[string]interface{}, jobID 
 	}
 	// Worker helpers accept a single nowISO string when present.
 	switch strings.TrimSpace(fullMethod) {
-	case "document.AttachmentContent/RunGarbageCollection", "auth.Session/CleanExpiredSessions":
+	case "document.Attachment/RunGarbageCollection", "auth.Session/CleanExpiredSessions":
 		if raw, ok := payload["nowISO"]; ok {
 			if s, ok := raw.(string); ok {
 				return []interface{}{s}
