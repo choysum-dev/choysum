@@ -341,92 +341,92 @@ msgctxt "document.model.AttachmentUploadSession.fields"
 msgid "Uploaded Size Bytes"
 msgstr "已上传字节大小"
 
-#: service/models/document.ts:117
+#: service/models/document.ts:123
 msgctxt "document.model.Document.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/document.ts:62
+#: service/models/document.ts:68
 msgctxt "document.model.Document.fields"
 msgid "File"
 msgstr "文件"
 
-#: service/models/document.ts:76
+#: service/models/document.ts:82
 msgctxt "document.model.Document.fields"
 msgid "File Content"
 msgstr "文件内容"
 
-#: service/models/document.ts:52
+#: service/models/document.ts:58
 msgctxt "document.model.Document.fields"
 msgid "Folder"
 msgstr "文件夹"
 
-#: service/models/document.ts:77
+#: service/models/document.ts:83
 msgctxt "document.model.Document.fields"
 msgid "Internal content id used to restore the file after undelete."
 msgstr "取消删除后用于恢复文件的内部内容 ID。"
 
-#: service/models/document.ts:90
+#: service/models/document.ts:96
 msgctxt "document.model.Document.fields"
 msgid "Internal tag ids used to restore tags after undelete."
 msgstr "取消删除后用于恢复标签的内部标签 ID。"
 
-#: service/models/document.ts:53
+#: service/models/document.ts:59
 msgctxt "document.model.Document.fields"
 msgid "Leave empty to keep the document at the library root."
 msgstr "留空则将文档放在库根目录。"
 
-#: service/models/document.ts:41
+#: service/models/document.ts:47
 msgctxt "document.model.Document.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/document.ts:89
+#: service/models/document.ts:95
 msgctxt "document.model.Document.fields"
 msgid "Tag Snapshot"
 msgstr "标签快照"
 
-#: service/models/document.ts:105
+#: service/models/document.ts:111
 msgctxt "document.model.Document.fields"
 msgid "Tags"
 msgstr "标签"
 
-#: service/models/document.ts:63
+#: service/models/document.ts:69
 msgctxt "document.model.Document.fields"
 msgid "Upload a file. Download uses the bound attachment."
 msgstr "上传文件。下载使用已绑定的附件。"
 
-#: service/models/document_tag.ts:28
+#: service/models/document_tag.ts:32
 msgctxt "document.model.DocumentTag.fields"
 msgid "Document"
 msgstr "文档"
 
-#: service/models/document_tag.ts:39
+#: service/models/document_tag.ts:43
 msgctxt "document.model.DocumentTag.fields"
 msgid "Tag"
 msgstr "标签"
 
-#: service/models/folder.ts:49
+#: service/models/folder.ts:61
 msgctxt "document.model.Folder.fields"
 msgid "Children"
 msgstr "子文件夹"
 
-#: service/models/folder.ts:61
+#: service/models/folder.ts:73
 msgctxt "document.model.Folder.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/folder.ts:39
+#: service/models/folder.ts:51
 msgctxt "document.model.Folder.fields"
 msgid "Leave empty to place the folder at the library root."
 msgstr "留空则将文件夹放在库根目录。"
 
-#: service/models/folder.ts:28
+#: service/models/folder.ts:40
 msgctxt "document.model.Folder.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/folder.ts:38
+#: service/models/folder.ts:50
 msgctxt "document.model.Folder.fields"
 msgid "Parent"
 msgstr "上级文件夹"
@@ -486,12 +486,12 @@ msgctxt "document.model.StoredContent.fields"
 msgid "S3"
 msgstr "S3"
 
-#: service/models/tag.ts:38
+#: service/models/tag.ts:41
 msgctxt "document.model.Tag.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/tag.ts:25
+#: service/models/tag.ts:28
 msgctxt "document.model.Tag.fields"
 msgid "Name"
 msgstr "名称"
@@ -796,37 +796,47 @@ msgctxt "service/models/attachment_content"
 msgid "upload body exceeds maxUploadBytes"
 msgstr "上传正文超过 maxUploadBytes"
 
-#: service/models/document_tag.ts:64
+#: service/models/document.ts:364
+msgctxt "service/models/document"
+msgid "Document and folder must belong to the same company"
+msgstr "文档和文件夹必须属于同一公司"
+
+#: service/models/document.ts:356
+msgctxt "service/models/document"
+msgid "The original folder is no longer available"
+msgstr "原来的文件夹已不可用"
+
+#: service/models/document_tag.ts:82
 msgctxt "service/models/document_tag"
 msgid "Document and tag must belong to the same company"
 msgstr "文档和标签必须属于同一公司"
 
-#: service/models/folder.ts:73
+#: service/models/folder.ts:85
 msgctxt "service/models/folder"
 msgid "A folder cannot be its own parent"
 msgstr "文件夹不能作为自己的上级"
 
-#: service/models/folder.ts:204
+#: service/models/folder.ts:291 service/models/folder.ts:352
 msgctxt "service/models/folder"
 msgid "Folder parent must belong to the same company"
 msgstr "上级文件夹必须属于同一公司"
 
-#: service/models/folder.ts:97
+#: service/models/folder.ts:283 service/models/folder.ts:98
 msgctxt "service/models/folder"
 msgid "Folder parent was not found"
 msgstr "找不到上级文件夹"
 
-#: service/models/folder.ts:83
+#: service/models/folder.ts:116
 msgctxt "service/models/folder"
 msgid "Folder parent would create a cycle"
 msgstr "文件夹上级会形成循环"
 
-#: service/models/folder.ts:186 service/models/folder.ts:219
+#: service/models/folder.ts:328 service/models/folder.ts:370
 msgctxt "service/models/folder"
 msgid "Folder still contains child folders"
 msgstr "文件夹仍包含子文件夹"
 
-#: service/models/folder.ts:195 service/models/folder.ts:228
+#: service/models/folder.ts:340 service/models/folder.ts:382
 msgctxt "service/models/folder"
 msgid "Folder still contains documents"
 msgstr "文件夹仍包含文档"

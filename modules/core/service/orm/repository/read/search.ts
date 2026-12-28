@@ -64,6 +64,7 @@ type RepositorySearchReadDeps = {
   applyOrderByToQuery: (query: unknown, targetMeta: unknown, targetTable: string, orderList: RepositoryOrderSpec[]) => unknown;
   execute: RepositoryExecute;
   decodeRowWithTree: (meta: ModelMetadata, node: unknown, row: SelectResult) => SelectResult;
+  acquireSqliteWriteLock?: () => Promise<void>;
 } & RepositoryGetScalarFieldsDepsLike<ModelMetadata> &
   RepositoryRecordRuleConditionPipelineDepsLike<'read', UntypedQueryCondition>;
 
@@ -183,8 +184,15 @@ export async function executeRepositorySearch(
   if (options?.offset) {
     selectQuery = selectQuery.offset(options.offset);
   }
-  if (options?.forUpdate && params.getDialect() !== 'sqlite') {
-    selectQuery = selectQuery.forUpdate();
+  if (options?.forUpdate) {
+    if (params.getDialect() === 'sqlite') {
+      // SQLite has no SELECT FOR UPDATE; a write statement takes the database write lock.
+      if (typeof params.acquireSqliteWriteLock === 'function') {
+        await params.acquireSqliteWriteLock();
+      }
+    } else {
+      selectQuery = selectQuery.forUpdate();
+    }
   }
 
   const results = await params.execute(selectQuery as never);

@@ -20,6 +20,7 @@ test('core/service entrypoint export surface stays limited to modeling DSL primi
     'Search',
     'SqlCompute',
     'dial',
+    'lockRowsById',
     'pool',
   ]);
 });

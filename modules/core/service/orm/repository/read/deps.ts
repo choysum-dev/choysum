@@ -52,6 +52,7 @@ type RepositorySearchFacadeDepsParams = RepositoryReadQueryFacadeDepsParams & {
     meta: unknown
   ) => RepositoryOrderSpec[] | null | undefined;
   decodeRowWithTree: (meta: ModelMetadata, node: unknown, row: SelectResult) => SelectResult;
+  acquireSqliteWriteLock?: () => Promise<void>;
 };
 
 type RepositoryReadAggregateDepsParams = RepositoryReadConditionDepsParams &
@@ -115,6 +116,7 @@ export function createRepositorySearchFacadeDeps(params: RepositorySearchFacadeD
     ...createRepositoryReadQueryFacadeDeps(params),
     resolveEffectiveOrder: params.resolveEffectiveOrder,
     decodeRowWithTree: params.decodeRowWithTree,
+    acquireSqliteWriteLock: params.acquireSqliteWriteLock,
   };
 }
 

@@ -18,6 +18,7 @@ export { Inverse } from './orm/decorator/inverse';
 export { Model } from './orm/decorator/model';
 export { default as Decimal } from '../utils/decimal';
 export { pool, dial } from './orm/model/model_pool';
+export { lockRowsById } from './orm/model/model_lock';
 export { default as AppSettingBaseModel, type AppSettingModelCtor } from './orm/model/app_setting_base_model';
 export { default as PropertyDefinitionBaseModel } from './orm/model/property_definition_base_model';
 export {

@@ -147,8 +147,9 @@ test('repository read search runtime builds hidden decimal scale and relation al
   expect(JSON.stringify(query.selected || []).includes(buildHiddenScaleAlias('Amount')) || JSON.stringify(query.selected || []).includes('$dec$')).toBe(true);
 });
 
-test('repository read search runtime skips forUpdate when dialect is sqlite and tolerates prune failures', async () => {
+test('repository read search runtime takes a sqlite write lock for forUpdate and tolerates prune failures', async () => {
   let pruneCalls = 0;
+  let sqliteLockCalls = 0;
   const { deps, query } = createSearchHarness({
     getDialect() {
       return 'sqlite';
@@ -157,11 +158,15 @@ test('repository read search runtime skips forUpdate when dialect is sqlite and 
       pruneCalls += 1;
       throw new Error('prune failed');
     },
+    async acquireSqliteWriteLock() {
+      sqliteLockCalls += 1;
+    },
   });
 
   const rows = await executeRepositorySearch(deps as any, ['Id', '=', 'id_1'] as any, { fields: ['Amount'] as any, forUpdate: true });
   expect(rows).toEqual([{ Id: 'id_1', Amount: '10.5' }]);
   expect(pruneCalls).toBe(1);
+  expect(sqliteLockCalls).toBe(1);
   expect(query.forUpdateCalled).toBe(false);
 });
 
