@@ -213,6 +213,9 @@ func (s *GRPCWebServer) clearWatchModuleFingerprints(resolvedFile string) {
 	if s == nil {
 		return
 	}
+	// Priming stores hashes with set-if-absent. Waiting until that walk
+	// finishes keeps a later sibling retry from seeing a restored fingerprint.
+	s.hotreload.primeWg.Wait()
 	moduleName := s.resolveWatchModule(resolvedFile)
 	if moduleName == "" {
 		s.hotreload.clearFingerprint(resolvedFile)

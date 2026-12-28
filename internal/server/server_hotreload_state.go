@@ -11,7 +11,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -750,7 +749,6 @@ func (h *hotreloadState) clearFingerprintsUnder(root string) {
 	if h == nil {
 		return
 	}
-	root = strings.TrimSpace(root)
 	if root == "" {
 		return
 	}
