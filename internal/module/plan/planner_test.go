@@ -155,7 +155,7 @@ func TestBuildPlanInstallAutoIncludesWebShell(t *testing.T) {
 
 func TestBuildPlanInstallWebShellOmitsOptionalCollaboration(t *testing.T) {
 	// Default profile=standard Ensures document (+ audit when auth is present for
-	// field tracking) but not message.
+	// field tracking). Document comments also Ensure message.
 	root := &meta.Module{
 		Name:           "meta",
 		ApplicationStr: "meta",
@@ -187,8 +187,7 @@ func TestBuildPlanInstallWebShellOmitsOptionalCollaboration(t *testing.T) {
 					DependsStr:     []byte(`["core","auth","meta"]`),
 				}, nil
 			case "message":
-				t.Fatalf("unexpected peek of optional collaboration module %q", name)
-				return nil, nil
+				return &meta.Module{Name: "message", ApplicationStr: "message", DependsStr: []byte(`["core","auth","document"]`)}, nil
 			default:
 				return nil, nil
 			}
@@ -200,17 +199,7 @@ func TestBuildPlanInstallWebShellOmitsOptionalCollaboration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildPlan() error: %v", err)
 	}
-	for _, name := range plan.ModuleOrder {
-		if name == "message" {
-			t.Fatalf("ModuleOrder=%v must not include message", plan.ModuleOrder)
-		}
-	}
-	for _, name := range plan.EnsureOrder {
-		if name == "message" {
-			t.Fatalf("EnsureOrder=%v must not include message", plan.EnsureOrder)
-		}
-	}
-	wantContains := []string{"core", "auth", "meta", "document", "web", "audit"}
+	wantContains := []string{"core", "auth", "meta", "document", "web", "audit", "message"}
 	have := map[string]bool{}
 	for _, name := range plan.ModuleOrder {
 		have[name] = true
@@ -294,8 +283,8 @@ func TestBuildPlanWebShellProfileStandard(t *testing.T) {
 	if !moduleOrderContains(plan.ModuleOrder, "audit") {
 		t.Fatalf("standard ModuleOrder=%v missing audit (auth field tracking)", plan.ModuleOrder)
 	}
-	if moduleOrderContains(plan.ModuleOrder, "message") {
-		t.Fatalf("standard ModuleOrder=%v must not include message", plan.ModuleOrder)
+	if !moduleOrderContains(plan.ModuleOrder, "message") {
+		t.Fatalf("standard ModuleOrder=%v missing message (document comments)", plan.ModuleOrder)
 	}
 }
 
@@ -434,6 +423,8 @@ func TestBuildPlanUpgradeWebShellProfileStandardEnsuresDocument(t *testing.T) {
 				return &meta.Module{Name: "document", ApplicationStr: "document", DependsStr: []byte(`["core","task"]`)}, nil
 			case "task":
 				return &meta.Module{Name: "task", ApplicationStr: "task", DependsStr: []byte(`["core"]`)}, nil
+			case "message":
+				return &meta.Module{Name: "message", ApplicationStr: "message", DependsStr: []byte(`["core","document"]`)}, nil
 			default:
 				return nil, nil
 			}
@@ -444,7 +435,7 @@ func TestBuildPlanUpgradeWebShellProfileStandardEnsuresDocument(t *testing.T) {
 				return &meta.Module{Name: "web", Status: meta.Installed, WebEntryPoint: "web/index.ts"}, nil
 			case "core":
 				return &meta.Module{Name: "core", Status: meta.Installed, ApplicationStr: "core"}, nil
-			case "document", "task":
+			case "document", "task", "message":
 				return nil, nil
 			default:
 				return nil, nil
@@ -460,6 +451,51 @@ func TestBuildPlanUpgradeWebShellProfileStandardEnsuresDocument(t *testing.T) {
 	}
 	if !moduleOrderContains(plan.EnsureOrder, "task") {
 		t.Fatalf("EnsureOrder=%v missing task", plan.EnsureOrder)
+	}
+	if !moduleOrderContains(plan.EnsureOrder, "message") {
+		t.Fatalf("EnsureOrder=%v missing message (document comments)", plan.EnsureOrder)
+	}
+}
+
+func TestBuildPlanUpgradeWebShellProfileStandardRequiresMessage(t *testing.T) {
+	root := &meta.Module{
+		Name:           "partner",
+		ApplicationStr: "partner",
+		WebEntryPoint:  "web/index.ts",
+	}
+	r := fakeResolver{
+		peek: func(_ context.Context, name string) (*meta.Module, error) {
+			switch name {
+			case "web":
+				return &meta.Module{Name: "web", WebEntryPoint: "web/index.ts", DependsStr: []byte(`["core","auth","meta"]`)}, nil
+			case "core":
+				return &meta.Module{Name: "core", ApplicationStr: "core"}, nil
+			case "auth":
+				return &meta.Module{Name: "auth", ApplicationStr: "auth", DependsStr: []byte(`["core"]`)}, nil
+			case "meta":
+				return &meta.Module{Name: "meta", ApplicationStr: "meta", DependsStr: []byte(`["core"]`)}, nil
+			case "document":
+				return &meta.Module{Name: "document", ApplicationStr: "document", DependsStr: []byte(`["core","task"]`)}, nil
+			case "task":
+				return &meta.Module{Name: "task", ApplicationStr: "task", DependsStr: []byte(`["core"]`)}, nil
+			default:
+				return nil, nil
+			}
+		},
+		load: func(name string) (*meta.Module, error) {
+			switch name {
+			case "web":
+				return &meta.Module{Name: "web", Status: meta.Installed, WebEntryPoint: "web/index.ts"}, nil
+			case "core":
+				return &meta.Module{Name: "core", Status: meta.Installed, ApplicationStr: "core"}, nil
+			default:
+				return nil, nil
+			}
+		},
+	}
+	_, err := BuildPlan(context.Background(), OpUpgrade, root, r, WithWebShellProfile(WebShellProfileStandard))
+	if err == nil || !strings.Contains(err.Error(), "document comments") {
+		t.Fatalf("error=%v, want document comments message missing", err)
 	}
 }
 

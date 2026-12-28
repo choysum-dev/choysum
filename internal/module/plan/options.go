@@ -22,7 +22,7 @@ const (
 	WebShellProfileFull     WebShellProfile = "full"
 
 	// WebShellProfileFlagUsage is shared CLI help for --web-shell-profile.
-	WebShellProfileFlagUsage = "Optional modules installed after the web shell: minimal|standard|full (minimal also installs audit and message; standard also installs document; full also installs message and audit)"
+	WebShellProfileFlagUsage = "Optional modules installed after the web shell: minimal|standard|full (minimal also installs audit and message; standard also installs document and message; full also installs message and audit)"
 )
 
 // BuildOptions configures BuildPlan behavior beyond the op/root/resolver inputs.

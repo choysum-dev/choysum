@@ -13,6 +13,12 @@ import StoredContent from './StoredContent.vue';
 import StoredContentList from './StoredContentList.vue';
 import AttachmentMutationLedger from './AttachmentMutationLedger.vue';
 import AttachmentMutationLedgerList from './AttachmentMutationLedgerList.vue';
+import DocumentList from './DocumentList.vue';
+import DocumentRecord from './DocumentRecord.vue';
+import FolderList from './FolderList.vue';
+import Folder from './Folder.vue';
+import TagList from './TagList.vue';
+import DocumentTagRecord from './DocumentTagRecord.vue';
 import { documentSettingsAppMenu } from '../menu/menus';
 
 const pages: Array<[string, any, string]> = [
@@ -26,6 +32,12 @@ const pages: Array<[string, any, string]> = [
   ['StoredContent', StoredContent, '/document/stored-contents/1'],
   ['AttachmentMutationLedgerList', AttachmentMutationLedgerList, '/document/mutation-ledgers'],
   ['AttachmentMutationLedger', AttachmentMutationLedger, '/document/mutation-ledgers/1'],
+  ['DocumentList', DocumentList, '/document/documents'],
+  ['DocumentRecord', DocumentRecord, '/document/documents/1'],
+  ['FolderList', FolderList, '/document/folders'],
+  ['Folder', Folder, '/document/folders/1'],
+  ['TagList', TagList, '/document/tags'],
+  ['DocumentTagRecord', DocumentTagRecord, '/document/tags/1'],
 ];
 
 test('document page mount: storage browser list and detail pages mount under choysumMount', async () => {

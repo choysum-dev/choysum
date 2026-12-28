@@ -3,9 +3,40 @@
 
 import type { MenuItem } from '@/core/web/menu';
 import { defineMenu } from '@/core/web/resource';
+import { FileText } from 'lucide-vue-next';
 import { createTranslate } from '@/web/web/i18n';
 
 const { _lt } = createTranslate('document', { scope: 'web/menu/menus' });
+
+/** Top-level Documents library for internal users and admins. */
+export const documentMenus: MenuItem[] = [
+  defineMenu('document.menu.root', {
+    title: _lt('Documents'),
+    sequence: 50,
+    icon: FileText,
+    defaultRoles: ['auth.user', 'auth.admin'],
+    children: [
+      defineMenu('document.menu.document_list', {
+        title: _lt('Documents'),
+        path: '/document/documents',
+        sequence: 10,
+        defaultRoles: ['auth.user', 'auth.admin'],
+      }),
+      defineMenu('document.menu.folder_list', {
+        title: _lt('Folders'),
+        path: '/document/folders',
+        sequence: 20,
+        defaultRoles: ['auth.user', 'auth.admin'],
+      }),
+      defineMenu('document.menu.tag_list', {
+        title: _lt('Tags'),
+        path: '/document/tags',
+        sequence: 30,
+        defaultRoles: ['auth.user', 'auth.admin'],
+      }),
+    ],
+  }),
+];
 
 /** Settings → document: platform catalogs then storage-plane browsers. */
 export const documentSettingsAppMenu: MenuItem = defineMenu('document.menu.settings_app', {

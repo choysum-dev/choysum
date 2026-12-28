@@ -22,7 +22,8 @@
       "core",
       "base",
       "task",
-      "auth"
+      "auth",
+      "audit"
     ],
     "cli": ">=0.0.0-0 <0.0.0",
     "entryPoints": {
@@ -35,7 +36,10 @@
     "e2e": {
       "specs": "e2e",
       "hostModules": [
-        "auth"
+        "auth",
+        "audit",
+        "message",
+        "base"
       ],
       "scenarios": {
         "default": {
