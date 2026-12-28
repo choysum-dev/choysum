@@ -1339,6 +1339,200 @@ test('document.attachment: Unbind rethrows unexpected load errors', async () => 
   });
 });
 
+test('document.attachment: UnbindAllForOwnerDelete clears bound rows and ignores empty ids', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    await Attachment.UnbindAllForOwnerDelete({
+      OwnerModel: 'auth.User',
+      OwnerRecordIds: [],
+      FieldNames: ['AttachmentField'],
+    });
+    await Attachment.UnbindAllForOwnerDelete({
+      OwnerModel: 'auth.User',
+      OwnerRecordIds: [uid('owner_delete_empty_fields')],
+      FieldNames: [],
+    });
+    const ownerRecordId = uid('owner_delete_unbind');
+    const attachmentObjectId = await createActiveObject(ownerRecordId, 'AttachmentField');
+    const bound = await bindToOwner(attachmentObjectId, ownerRecordId, 'AttachmentField');
+    await Attachment.UnbindAllForOwnerDelete({
+      OwnerModel: 'auth.User',
+      OwnerRecordIds: [ownerRecordId],
+      FieldNames: ['AttachmentField'],
+    });
+    const rows = await Attachment.Search(['Id', '=', bound.AttachmentId] as any, {
+      limit: 1,
+      fields: ['Id', 'OwnerRecordId', 'UnboundAt'] as any,
+    } as any);
+    expect(String((rows[0] as any)?.OwnerRecordId || '')).toBe('');
+    expect((rows[0] as any)?.UnboundAt).toBeTruthy();
+  });
+});
+
+test('document.attachment: unbind replay returns the original GcEligibleAfter after rebind', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_unbind_snapshot');
+    const fieldName = 'AttachmentField';
+    const attachmentObjectId = await createActiveObject(ownerRecordId, fieldName);
+    const bound = await bindToOwner(attachmentObjectId, ownerRecordId, fieldName);
+    const mutationId = uid('mutation_unbind_snapshot');
+    const first = await Attachment.Unbind({
+      AttachmentId: bound.AttachmentId,
+      MutationId: mutationId,
+      Reason: 'clear',
+    });
+    await Attachment.Bind({
+      AttachmentId: bound.AttachmentId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: fieldName,
+      MutationId: uid('mutation_bind_after_snapshot'),
+    });
+    const replay = await Attachment.Unbind({
+      AttachmentId: bound.AttachmentId,
+      MutationId: mutationId,
+      Reason: 'clear',
+    });
+    expect(replay.GcEligibleAfter).toBe(first.GcEligibleAfter);
+    const rows = await Attachment.Search(['Id', '=', bound.AttachmentId] as any, {
+      limit: 1,
+      fields: ['Id', 'OwnerRecordId'] as any,
+    } as any);
+    expect(String((rows[0] as any)?.OwnerRecordId || '')).toBe(ownerRecordId);
+  });
+});
+
+test('document.attachment: unbind replay rejects never-bound rows without owner fields', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const attachmentId = await createUnboundAttachment({
+      backend: 'db',
+      mimeType: 'text/plain',
+      sizeBytes: 1,
+    });
+    const mutationId = uid('mutation_unbind_never_bound');
+    await Attachment.Unbind({
+      AttachmentId: attachmentId,
+      MutationId: mutationId,
+      Reason: 'other',
+    });
+    try {
+      await Attachment.Unbind({
+        AttachmentId: attachmentId,
+        MutationId: mutationId,
+        Reason: 'other',
+      });
+      throw new Error('expected missing owner fields');
+    } catch (err) {
+      expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
+    }
+  });
+});
+
+test('document.attachment: unbind rejects a mutationId already used by another attachment', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerA = uid('owner_unbind_cross_a');
+    const ownerB = uid('owner_unbind_cross_b');
+    const firstId = await createActiveObject(ownerA, 'AttachmentField');
+    const secondId = await createActiveObject(ownerB, 'AttachmentField');
+    const first = await bindToOwner(firstId, ownerA, 'AttachmentField');
+    const second = await bindToOwner(secondId, ownerB, 'AttachmentField');
+    const mutationId = uid('mutation_unbind_cross');
+    await Attachment.Unbind({
+      AttachmentId: first.AttachmentId,
+      MutationId: mutationId,
+      Reason: 'clear',
+    });
+    try {
+      await Attachment.Unbind({
+        AttachmentId: second.AttachmentId,
+        MutationId: mutationId,
+        Reason: 'clear',
+      });
+      throw new Error('expected cross-attachment mutation reuse');
+    } catch (err) {
+      expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
+    }
+  });
+});
+
+test('document.attachment: bind replacement restores the previous attachment when the new bind fails', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_bind_restore');
+    const fieldName = 'AttachmentField';
+    const firstId = await createActiveObject(ownerRecordId, fieldName);
+    const first = await bindToOwner(firstId, ownerRecordId, fieldName);
+    const secondId = await createActiveObject(ownerRecordId, fieldName);
+    const originalUpdate = Attachment.UpdateById.bind(Attachment);
+    (Attachment as any).UpdateById = async (id: string, values: any, fields?: any) => {
+      if (String(id) === String(secondId) && values?.OwnerRecordId) {
+        throw new Error('bind replacement boom');
+      }
+      return originalUpdate(id, values, fields);
+    };
+    try {
+      await Attachment.Bind({
+        AttachmentId: secondId,
+        OwnerModel: 'auth.User',
+        OwnerRecordId: ownerRecordId,
+        FieldName: fieldName,
+        MutationId: uid('mutation_bind_restore'),
+      });
+      throw new Error('expected bind replacement failure');
+    } catch (err) {
+      expect(String((err as Error).message || err)).toMatch(/bind replacement boom/);
+    } finally {
+      (Attachment as any).UpdateById = originalUpdate;
+    }
+    const rows = await Attachment.Search(
+      {
+        And: [
+          ['OwnerModel', '=', 'auth.User'],
+          ['OwnerRecordId', '=', ownerRecordId],
+          ['FieldName', '=', fieldName],
+        ],
+      } as any,
+      { limit: 1, fields: ['Id'] as any } as any
+    );
+    expect(String((rows[0] as any)?.Id || '')).toBe(first.AttachmentId);
+  });
+});
+
+test('document.attachment: clone presentation rebind persists replay history on the source', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_clone_rebind');
+    const sourceId = await createActiveObject(ownerRecordId, 'AttachmentField');
+    await bindToOwner(sourceId, ownerRecordId, 'AttachmentField');
+    const cloned = await Attachment.Bind({
+      AttachmentId: sourceId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: 'AttachmentFieldCopy',
+      MutationId: uid('mutation_clone_rebind_1'),
+    });
+    const originalCreate = Attachment.Create.bind(Attachment);
+    (Attachment as any).Create = async () => ({ Id: cloned.AttachmentId });
+    try {
+      const patched = await Attachment.Bind({
+        AttachmentId: sourceId,
+        OwnerModel: 'auth.User',
+        OwnerRecordId: ownerRecordId,
+        FieldName: 'AttachmentFieldCopy',
+        DisplayFileName: 'clone-rebind.txt',
+        MutationId: uid('mutation_clone_rebind_2'),
+      });
+      expect(patched.AttachmentId).toBe(cloned.AttachmentId);
+      expect(patched.Descriptor.FileName).toBe('clone-rebind.txt');
+    } finally {
+      (Attachment as any).Create = originalCreate;
+    }
+  });
+});
+
 test('document owner auth fixtures: restore env and suite-owned RR/FR fixtures (binding suite)', async () => {
   await restoreDocumentOwnerAuthFixtures();
 });

@@ -17,6 +17,8 @@ import { getModelRuntimeMetadata } from './model_runtime_service_facade';
 type DeleteRepositoryLike = {
   search(condition: unknown, options?: { fields?: unknown }): Promise<Array<ObjectRecord>>;
   delete(condition: unknown): Promise<Array<unknown>>;
+  assertCompanyWriteAccessForIds?(targetIds: string[]): Promise<void>;
+  assertRecordRuleTargetsAllowed?(op: 'write' | 'delete', targetIds: string[]): Promise<void>;
 };
 
 type AttachmentUnbindService = {
@@ -35,6 +37,22 @@ function shouldUnbindAttachmentsOnDelete<T extends BaseModel>(ModelCtor: ModelCt
   const softDelete = meta?.softDelete !== false;
   if (softDelete && !options?.onlyDeleted) return false;
   return true;
+}
+
+async function authorizeOwnerDelete<T extends BaseModel>(
+  repository: DeleteRepositoryLike,
+  rows: Array<ObjectRecord>
+): Promise<void> {
+  const ownerRecordIds = (Array.isArray(rows) ? rows : [])
+    .map(row => String((row as Record<string, unknown>)?.Id || '').trim())
+    .filter(Boolean);
+  if (!ownerRecordIds.length) return;
+  if (typeof repository.assertCompanyWriteAccessForIds === 'function') {
+    await repository.assertCompanyWriteAccessForIds(ownerRecordIds);
+  }
+  if (typeof repository.assertRecordRuleTargetsAllowed === 'function') {
+    await repository.assertRecordRuleTargetsAllowed('delete', ownerRecordIds);
+  }
 }
 
 async function unbindOwnerAttachmentsOnHardDelete<T extends BaseModel>(
@@ -104,6 +122,9 @@ export class DeleteOperations {
       fields: snapshotFields as unknown,
     });
 
+    if (shouldUnbindAttachmentsOnDelete(ModelCtor, options)) {
+      await authorizeOwnerDelete(repository, oldRows);
+    }
     await unbindOwnerAttachmentsOnHardDelete(ModelCtor, oldRows, options);
 
     const result = await repository.delete(condition as unknown);

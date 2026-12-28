@@ -1098,6 +1098,35 @@ test('inlined GC coverage: orphan sweep keeps payloads for unexpired upload sess
   });
 });
 
+test('inlined download coverage: missing stored content row is not found', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_missing_stored');
+    const uploaded = await prepareUploadedSession(ownerRecordId, 'Avatar');
+    const finalized = await AttachmentObject.FinalizeUpload({
+      UploadId: uploaded.UploadId,
+      BusinessRequestId: uploaded.BusinessRequestId,
+    });
+    await AttachmentObject.Bind({
+      AttachmentId: finalized.AttachmentId,
+      OwnerModel: 'auth.User',
+      OwnerRecordId: ownerRecordId,
+      FieldName: 'Avatar',
+      MutationId: uid('mutation_missing_stored'),
+    });
+    const originalStoredSearch = StoredContent.Search.bind(StoredContent);
+    (StoredContent as any).Search = async () => [];
+    try {
+      await AttachmentObject.ResolveDownloadContent({ AttachmentId: finalized.AttachmentId });
+      throw new Error('expected missing stored content');
+    } catch (err) {
+      expect((err as ChoysumError).code).toBe('NOT_FOUND');
+    } finally {
+      (StoredContent as any).Search = originalStoredSearch;
+    }
+  });
+});
+
 test('inlined GC coverage: unbound sweep skips candidates without Id', async () => {
   let searches = 0;
   const result = await garbageCollectUnboundAttachments({
@@ -1119,6 +1148,101 @@ test('inlined GC coverage: unbound sweep skips candidates without Id', async () 
   expect(result.scannedCount).toBe(2);
   expect(result.skippedCount).toBe(2);
   expect(result.deletedCount).toBe(0);
+});
+
+test('inlined finalize coverage: lost claim returns in-progress or existing attachment', async () => {
+  resetRequestContext();
+  await withDocumentScope(async () => {
+    const ownerRecordId = uid('owner_finalize_claim');
+    const uploaded = await prepareUploadedSession(ownerRecordId, 'Avatar');
+    const originalUpdate = UploadSession.Update.bind(UploadSession);
+    const originalSearch = UploadSession.Search.bind(UploadSession);
+
+    let searchCalls = 0;
+    (UploadSession as any).Update = async () => [];
+    (UploadSession as any).Search = async (condition: unknown, options?: unknown) => {
+      searchCalls += 1;
+      const rows = await originalSearch(condition as any, options as any);
+      if (searchCalls <= 2) return rows;
+      return rows.map((row: any) => ({ ...row, Status: 'finalized', AttachmentId: null }));
+    };
+    try {
+      await AttachmentObject.FinalizeUpload({
+        UploadId: uploaded.UploadId,
+        BusinessRequestId: uploaded.BusinessRequestId,
+      });
+      throw new Error('expected finalize in progress');
+    } catch (err) {
+      expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
+    } finally {
+      (UploadSession as any).Update = originalUpdate;
+      (UploadSession as any).Search = originalSearch;
+    }
+
+    const uploadedLost = await prepareUploadedSession(ownerRecordId, 'Doc');
+    searchCalls = 0;
+    (UploadSession as any).Update = async () => [];
+    (UploadSession as any).Search = async (condition: unknown, options?: unknown) => {
+      searchCalls += 1;
+      return originalSearch(condition as any, options as any);
+    };
+    try {
+      await AttachmentObject.FinalizeUpload({
+        UploadId: uploadedLost.UploadId,
+        BusinessRequestId: uploadedLost.BusinessRequestId,
+      });
+      throw new Error('expected finalize claim lost while still uploaded');
+    } catch (err) {
+      expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
+    } finally {
+      (UploadSession as any).Update = originalUpdate;
+      (UploadSession as any).Search = originalSearch;
+    }
+
+    const uploadedReady = await prepareUploadedSession(ownerRecordId, 'Doc2');
+    const finalized = await AttachmentObject.FinalizeUpload({
+      UploadId: uploadedReady.UploadId,
+      BusinessRequestId: uploadedReady.BusinessRequestId,
+    });
+    searchCalls = 0;
+    (UploadSession as any).Update = async () => [];
+    (UploadSession as any).Search = async (condition: unknown, options?: unknown) => {
+      searchCalls += 1;
+      const rows = await originalSearch(condition as any, options as any);
+      if (String((rows[0] as any)?.Id || '') !== uploadedReady.UploadId) return rows;
+      if (searchCalls <= 2) {
+        return rows.map((row: any) => ({ ...row, Status: 'uploaded', AttachmentId: null }));
+      }
+      return rows.map((row: any) => ({ ...row, Status: 'finalized', AttachmentId: finalized.AttachmentId }));
+    };
+    try {
+      const replay = await AttachmentObject.FinalizeUpload({
+        UploadId: uploadedReady.UploadId,
+        BusinessRequestId: uploadedReady.BusinessRequestId,
+      });
+      expect(replay.AttachmentId).toBe(finalized.AttachmentId);
+    } finally {
+      (UploadSession as any).Update = originalUpdate;
+      (UploadSession as any).Search = originalSearch;
+    }
+
+    const uploadedFail = await prepareUploadedSession(ownerRecordId, 'Doc3');
+    const originalCreate = AttachmentObject.Create.bind(AttachmentObject);
+    (AttachmentObject as any).Create = async () => {
+      throw new Error('finalize create boom');
+    };
+    try {
+      await AttachmentObject.FinalizeUpload({
+        UploadId: uploadedFail.UploadId,
+        BusinessRequestId: uploadedFail.BusinessRequestId,
+      });
+      throw new Error('expected finalize create failure');
+    } catch (err) {
+      expect(String((err as Error).message || err)).toMatch(/finalize create boom/);
+    } finally {
+      (AttachmentObject as any).Create = originalCreate;
+    }
+  });
 });
 
 test('inlined unbind coverage: non-not-found attachment load errors propagate', async () => {

@@ -737,8 +737,8 @@ function bindRespFromAttachment(attachment: Attachment): BindResp {
   };
 }
 
-function unbindRespFromAttachment(attachment: Attachment): UnbindResp {
-  const unboundAt = toDate(attachment.UnboundAt) ?? new Date();
+function unbindRespFromAttachment(attachment: Attachment, unboundAtISO?: string): UnbindResp {
+  const unboundAt = toDate(unboundAtISO) ?? toDate(attachment.UnboundAt) ?? new Date();
   return {
     AttachmentId: requireText(attachment.Id, 'AttachmentId'),
     GcEligibleAfter: unboundAt.toISOString(),
@@ -1365,7 +1365,7 @@ async function unbindAttachment(req: UnbindReq, options?: { skipOwnerWrite?: boo
         userId,
       });
     }
-    return unbindRespFromAttachment(replay.attachment);
+    return unbindRespFromAttachment(replay.attachment, replay.unboundAt);
   }
 
   const attachment = await tryLoadAttachment(normalized.attachmentId, companyId);
@@ -1423,7 +1423,13 @@ async function findUnbindReplay(
   mutationId: string,
   requestAttachmentId: string,
   companyId: string
-): Promise<{ attachment: Attachment; ownerModel?: string; ownerRecordId?: string; fieldName?: string } | null> {
+): Promise<{
+  attachment: Attachment;
+  ownerModel?: string;
+  ownerRecordId?: string;
+  fieldName?: string;
+  unboundAt?: string;
+} | null> {
   const replay = await findByUnbindMutationId(mutationId);
   const attachment = replay ?? (await tryLoadAttachment(requestAttachmentId, companyId));
   if (!attachment) return null;
@@ -1437,6 +1443,7 @@ async function findUnbindReplay(
       ownerModel: normalizeOptionalString(replay.OwnerModel),
       ownerRecordId: attachedOwnerRecordId(replay),
       fieldName: normalizeOptionalString(replay.FieldName),
+      unboundAt: toDate(replay.UnboundAt)?.toISOString(),
     };
   }
   return {
@@ -1444,6 +1451,7 @@ async function findUnbindReplay(
     ownerModel: history?.ownerModel,
     ownerRecordId: history?.ownerRecordId,
     fieldName: history?.fieldName,
+    unboundAt: history?.unboundAt ?? toDate((replay ?? attachment).UnboundAt)?.toISOString(),
   };
 }
 
@@ -1476,7 +1484,9 @@ async function unbindAllForOwnerDelete(req: {
     await unbindAttachment(
       {
         AttachmentId: attachmentId,
-        MutationId: String((globalThis as any).$choysum?.xid?.New?.() || `owner-deleted.${attachmentId}`),
+        MutationId: String(
+          (globalThis as any).$choysum?.xid?.New?.() || `owner-deleted.${attachmentId}.${Date.now()}.${Math.random().toString(16).slice(2)}`
+        ),
         Reason: 'owner_deleted',
       },
       { skipOwnerWrite: true }

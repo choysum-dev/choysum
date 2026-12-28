@@ -449,6 +449,24 @@ test('model delete unbinds owner attachments on hard delete and skips when docum
       missingMethodErr = err;
     }
     expect(String((missingMethodErr as Error)?.message || missingMethodErr)).toMatch(/unavailable/);
+
+    const deniedUnbindCalls: any[] = [];
+    registerServiceFactory('document.Attachment', () => ({
+      UnbindAllForOwnerDelete: async (req: any) => {
+        deniedUnbindCalls.push(req);
+      },
+    }));
+    (repository as any).assertRecordRuleTargetsAllowed = async () => {
+      throw new Error('delete denied');
+    };
+    let denied: unknown;
+    try {
+      await DeleteOperations.Delete(DeleteAttachmentOwner as any, ['Id', '=', 'owner-1'] as any);
+    } catch (err) {
+      denied = err;
+    }
+    expect(String((denied as Error)?.message || denied)).toMatch(/delete denied/);
+    expect(deniedUnbindCalls.length).toBe(0);
   } finally {
     unregisterServiceFactory('document.Attachment');
     ComputeCascadeEngine.collectUpstreamInverseFields = originalCollect;

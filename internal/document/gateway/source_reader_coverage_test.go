@@ -117,7 +117,8 @@ func newAttachmentTestDB(t *testing.T) *gorm.DB {
 		id TEXT PRIMARY KEY,
 		stored_content_id TEXT NOT NULL,
 		company_id TEXT NOT NULL,
-		owner_record_id TEXT
+		owner_record_id TEXT,
+		unbound_at TEXT
 	)`).Error; err != nil {
 		t.Fatalf("create table: %v", err)
 	}

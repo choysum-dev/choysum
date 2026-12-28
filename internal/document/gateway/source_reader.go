@@ -79,10 +79,11 @@ func readAttachmentSourceBytes(ctx context.Context, runtimeScope scope.Scope, at
 		StoredContentID string `gorm:"column:stored_content_id"`
 		CompanyID       string `gorm:"column:company_id"`
 		OwnerRecordID   string `gorm:"column:owner_record_id"`
+		UnboundAt       string `gorm:"column:unbound_at"`
 	}
 	err := session.DB.WithContext(ctx).
 		Table("document_attachment").
-		Select("stored_content_id", "company_id", "owner_record_id").
+		Select("stored_content_id", "company_id", "owner_record_id", "unbound_at").
 		Where("id = ?", attachmentContentID).
 		First(&row).Error
 	if err != nil {
@@ -91,9 +92,10 @@ func readAttachmentSourceBytes(ctx context.Context, runtimeScope scope.Scope, at
 	if strings.TrimSpace(row.CompanyID) != activeCompanyID {
 		return nil, fmt.Errorf("attachment content company mismatch")
 	}
-	// Bound attachments must go through ResolveDownloadContent so owner-read rules apply.
-	if strings.TrimSpace(row.OwnerRecordID) != "" {
-		return nil, fmt.Errorf("attachment content not found: bound attachment requires owner resolve")
+	// Bound or previously unbound attachments must go through ResolveDownloadContent.
+	// Never-bound staging rows keep a company-scoped direct read for import CSV.
+	if strings.TrimSpace(row.OwnerRecordID) != "" || strings.TrimSpace(row.UnboundAt) != "" {
+		return nil, fmt.Errorf("attachment content not found: attachment requires owner resolve")
 	}
 
 	storedContentID := strings.TrimSpace(row.StoredContentID)

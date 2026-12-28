@@ -3,7 +3,7 @@
 
 import { ChoysumError } from '@/core/service/error';
 import { DocumentErrCode } from '../error';
-import { assertBatchDescribeReq, assertDownloadDisposition } from '../models/_attachment_codec';
+import { assertBatchDescribeReq, assertCompanyMatch, assertDownloadDisposition } from '../models/_attachment_codec';
 
 test('document.binding_codec: assertDownloadDisposition defaults blank and accepts whitelist', () => {
   expect(assertDownloadDisposition(undefined)).toBe('attachment');
@@ -38,4 +38,16 @@ test('document.binding_codec: assertBatchDescribeReq treats missing ids as empty
   }
   expect(caught).toBeDefined();
   expect(caught!.code).toBe(DocumentErrCode.INVALID_ARGUMENT);
+});
+
+test('document.binding_codec: assertCompanyMatch accepts same company and rejects mismatch', () => {
+  expect(() => assertCompanyMatch('cmp-a', 'cmp-a', 'bind', { attachmentId: 'att-1' })).not.toThrow();
+  let caught: ChoysumError | undefined;
+  try {
+    assertCompanyMatch('cmp-a', 'cmp-b', 'resolve_download_content', { attachmentId: 'att-1' });
+  } catch (err) {
+    caught = err as ChoysumError;
+  }
+  expect(caught).toBeDefined();
+  expect(caught!.code).toBe(DocumentErrCode.PERMISSION_DENIED);
 });
