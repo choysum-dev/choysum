@@ -5,27 +5,22 @@ import { BaseModel, Field, Model, type ModelCtor, type RowOf } from '@/core/serv
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection } from '@/core/service/api/selection';
 import { Constraint } from '@/core/service/api/constraint';
-import { condition, type QueryCondition, type SoftDeleteOptions } from '@/core/service/api/query';
+import { type QueryCondition, type SoftDeleteOptions } from '@/core/service/api/query';
 import { normalizeRefId } from '@/core/service/utils/normalization';
-import { MetadataStorage } from '@/core/service/orm/metadata/storage';
 import type Company from '@/base/service/models/company';
 import { _lt } from '../i18n';
 import { DocumentErrCode, GrpcCode, throwDocumentError } from '../error';
 import { createTranslate } from '@/core/service/i18n';
 import { resolveLibraryCompanyId } from './_library_company';
-import { loadStoredRefs, lockCompanyTrees, lockLibraryRows } from './_library_lock';
+import {
+  loadFolderChildIds,
+  loadStoredRefs,
+  lockCompanyTrees,
+  lockLibraryRows,
+  writeFolderParentPath,
+} from './_library_lock';
 
 const { _t } = createTranslate('document');
-
-type ChoysumDb = {
-  dialectName?: string;
-  execute?: (sql: string, params: string) => Promise<unknown>;
-};
-
-function sqlPlaceholder(index: number, dialect: string): string {
-  if (dialect === 'postgres' || dialect === 'postgresql') return `$${index}`;
-  return '?';
-}
 
 /** Company-scoped folder tree for the Documents library. */
 @Model('Folder', { companyField: 'CompanyId', parentField: 'ParentId' })
@@ -105,23 +100,7 @@ export default class Folder extends BaseModel {
       );
     }
     if (!id) return;
-    const descendants = await Folder.Search(
-      condition<Folder>({
-        And: [
-          ['Id', 'child_of', id],
-          ['Id', '=', parentId],
-        ],
-      }),
-      { limit: 1, fields: ['Id'] },
-    );
-    if (descendants[0]) {
-      throw throwDocumentError(
-        DocumentErrCode.INVALID_ARGUMENT,
-        _t('Folder parent would create a cycle', { scope: 'service/models/folder' }),
-        GrpcCode.InvalidArgument,
-        { field: 'ParentId' },
-      );
-    }
+    await assertFolderParentChain(id, parentId);
   }
 
   /** Fill CompanyId from the session when the client omits it. */
@@ -151,7 +130,15 @@ export default class Folder extends BaseModel {
   ): Promise<any> {
     await lockFolderTreeUpdate(condition as QueryCondition<Folder>, values as Record<string, unknown>, options);
     await assertFolderCompanyUpdates(condition as QueryCondition<Folder>, values as Record<string, unknown>);
-    return super.Update(condition as any, values as any, returnFields as any, options);
+    const parentChanged = Object.prototype.hasOwnProperty.call(values || {}, 'ParentId');
+    const movedIds = parentChanged
+      ? (await Folder.Search(condition as QueryCondition<Folder>, { fields: ['Id'], ...(options || {}) })).map(row =>
+          String(row.Id || '').trim(),
+        )
+      : [];
+    const updated = await super.Update(condition as any, values as any, returnFields as any, options);
+    if (parentChanged) await rewriteFolderSubtreePaths(movedIds);
+    return updated;
   }
 
   /** Reject a company change that would split the folder from its parent, children, or documents. */
@@ -164,7 +151,11 @@ export default class Folder extends BaseModel {
   ): Promise<any> {
     await lockFolderTreeUpdate({ And: [['Id', '=', id]] }, values as Record<string, unknown>, options);
     await assertFolderCompanyUpdates({ And: [['Id', '=', id]] }, values as Record<string, unknown>);
-    return super.UpdateById(id, values as any, returnFields as any, options);
+    const updated = await super.UpdateById(id, values as any, returnFields as any, options);
+    if (Object.prototype.hasOwnProperty.call(values || {}, 'ParentId')) {
+      await rewriteFolderSubtreePaths([String(id || '').trim()]);
+    }
+    return updated;
   }
 
   /** Refuse delete while child folders or documents still point here. */
@@ -195,8 +186,12 @@ export default class Folder extends BaseModel {
     condition: QueryCondition<RowOf<C>>,
     options?: SoftDeleteOptions,
   ): Promise<number> {
-    await lockFolderRestore(condition as QueryCondition<Folder>);
-    return super.Restore<C>(condition, options);
+    const restoredIds = await lockFolderRestore(condition as QueryCondition<Folder>);
+    if (!restoredIds.length) return 0;
+    const lockedCondition = { And: [['Id', 'in', restoredIds]] } as QueryCondition<RowOf<C>>;
+    const count = await super.Restore<C>(lockedCondition, options);
+    await rewriteFolderSubtreePaths(restoredIds);
+    return count;
   }
 
   /** Restore one folder only when the parent is still live and the tree stays acyclic. */
@@ -205,8 +200,10 @@ export default class Folder extends BaseModel {
     id: string,
     options?: SoftDeleteOptions,
   ): Promise<number> {
-    await lockFolderRestore({ And: [['Id', '=', id]] });
-    return super.RestoreById<C>(id, options);
+    const restoredIds = await lockFolderRestore({ And: [['Id', '=', id]] });
+    const count = await super.RestoreById<C>(id, options);
+    await rewriteFolderSubtreePaths(restoredIds);
+    return count;
   }
 }
 
@@ -251,13 +248,13 @@ async function lockFolderRowsForMutation(
   await lockLibraryRows(Folder as unknown as ModelCtor<BaseModel>, folderIds, { withDeleted: true });
 }
 
-async function lockFolderRestore(searchCondition: QueryCondition<Folder>): Promise<void> {
+async function lockFolderRestore(searchCondition: QueryCondition<Folder>): Promise<string[]> {
   const rows = await Folder.Search(searchCondition, {
     fields: ['Id', 'CompanyId', 'ParentId'],
     onlyDeleted: true,
   });
   await lockCompanyTrees(rows.map(row => String(row.CompanyId || '').trim()));
-  const folderIds = rows.map(row => String(row.Id || '').trim());
+  const folderIds = rows.map(row => String(row.Id || '').trim()).filter(Boolean);
   const storedParents = await loadStoredRefs('document_folder', 'parent_id', folderIds);
   await lockLibraryRows(
     Folder as unknown as ModelCtor<BaseModel>,
@@ -265,14 +262,64 @@ async function lockFolderRestore(searchCondition: QueryCondition<Folder>): Promi
     { withDeleted: true },
   );
   for (const row of rows) {
-    const parentId = storedParents.get(String(row.Id || '').trim()) || '';
+    const id = String(row.Id || '').trim();
+    const parentId = storedParents.get(id) || '';
     if (!parentId) continue;
     await assertLiveParentFolder(parentId, String(row.CompanyId || '').trim());
-    await Folder.assertNoCycle({
-      Id: String(row.Id || '').trim(),
-      ParentId: parentId,
-      CompanyId: String(row.CompanyId || '').trim(),
-    } as unknown as Folder);
+    await assertFolderParentChain(id, parentId);
+  }
+  return folderIds;
+}
+
+/** Walk stored parent_id values so cycle checks do not depend on ParentPath freshness. */
+async function assertFolderParentChain(folderId: string, parentId: string): Promise<void> {
+  const id = String(folderId || '').trim();
+  let current = String(parentId || '').trim();
+  const seen = new Set<string>();
+  while (current) {
+    if (id && current === id) {
+      throw throwDocumentError(
+        DocumentErrCode.INVALID_ARGUMENT,
+        _t('Folder parent would create a cycle', { scope: 'service/models/folder' }),
+        GrpcCode.InvalidArgument,
+        { field: 'ParentId' },
+      );
+    }
+    if (seen.has(current)) {
+      throw throwDocumentError(
+        DocumentErrCode.INVALID_ARGUMENT,
+        _t('Folder parent would create a cycle', { scope: 'service/models/folder' }),
+        GrpcCode.InvalidArgument,
+        { field: 'ParentId' },
+      );
+    }
+    seen.add(current);
+    const parents = await loadStoredRefs('document_folder', 'parent_id', [current]);
+    current = parents.get(current) || '';
+  }
+}
+
+/** Recompute ParentPath for the given folders and every descendant, including deleted rows. */
+async function rewriteFolderSubtreePaths(rootIds: Array<string | null | undefined>): Promise<void> {
+  const queue = [...new Set(rootIds.map(id => String(id || '').trim()).filter(Boolean))];
+  const seen = new Set<string>();
+  while (queue.length) {
+    const id = queue.shift() || '';
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const storedParents = await loadStoredRefs('document_folder', 'parent_id', [id]);
+    const parentId = storedParents.get(id) || '';
+    let parentPath = '';
+    if (parentId) {
+      const parentPaths = await loadStoredRefs('document_folder', 'parent_path', [parentId]);
+      parentPath = parentPaths.get(parentId) || '';
+    }
+    const nextPath = `${parentPath}${id}/`;
+    const currentPaths = await loadStoredRefs('document_folder', 'parent_path', [id]);
+    if ((currentPaths.get(id) || '') !== nextPath) {
+      await writeFolderParentPath(id, nextPath);
+    }
+    queue.push(...(await loadFolderChildIds([id])));
   }
 }
 
@@ -391,30 +438,27 @@ async function assertFoldersEmpty(condition: QueryCondition<Folder>): Promise<vo
 
 /** Recompute stored ParentPath values after the column is added. */
 export async function backfillFolderParentPaths(): Promise<void> {
-  const db = (globalThis as { $choysum?: { db?: ChoysumDb } }).$choysum?.db;
-  if (typeof db?.execute !== 'function') return;
   const rows = await Folder.Search([], { fields: ['Id', 'ParentId', 'ParentPath'], withDeleted: true });
   const byId = new Map(rows.map(row => [String(row.Id || '').trim(), row]));
+  const storedParents = await loadStoredRefs('document_folder', 'parent_id', [...byId.keys()]);
+  const pathCache = new Map<string, string>();
   const pathOf = (id: string, seen: Set<string>): string => {
+    const cached = pathCache.get(id);
+    if (cached !== undefined) return cached;
     if (!id || seen.has(id)) return id ? `${id}/` : '';
     seen.add(id);
     const row = byId.get(id);
-    const parentId = normalizeRefId(row?.ParentId);
-    if (!parentId || !byId.has(parentId)) return `${id}/`;
-    return `${pathOf(parentId, seen)}${id}/`;
+    const parentId = storedParents.get(id) || normalizeRefId(row?.ParentId);
+    const nextPath = !parentId || !byId.has(parentId) ? `${id}/` : `${pathOf(parentId, seen)}${id}/`;
+    pathCache.set(id, nextPath);
+    return nextPath;
   };
-  const meta = MetadataStorage.instance.getModelMetadata(Folder);
-  const table = String(meta?.tableName?.() || 'document_folder').trim() || 'document_folder';
   const ordered = [...byId.keys()].sort((left, right) => pathOf(left, new Set()).length - pathOf(right, new Set()).length);
   for (const id of ordered) {
     const row = byId.get(id);
     const nextPath = pathOf(id, new Set());
     if (String(row?.ParentPath || '') === nextPath) continue;
-    const dialect = String(db.dialectName || 'sqlite').toLowerCase();
-    await db.execute(
-      `UPDATE ${table} SET parent_path = ${sqlPlaceholder(1, dialect)} WHERE id = ${sqlPlaceholder(2, dialect)}`,
-      JSON.stringify([nextPath, id]),
-    );
+    await writeFolderParentPath(id, nextPath);
     if (row) row.ParentPath = nextPath;
   }
 }

@@ -194,11 +194,17 @@ export default class Document extends DocumentCollaborationModel {
     condition: QueryCondition<RowOf<C>>,
     options?: SoftDeleteOptions,
   ): Promise<number> {
-    const preview = await Document.Search(condition as QueryCondition<Document>, { fields: ['Id'] });
+    const preview = await Document.Search(condition as QueryCondition<Document>, {
+      fields: ['Id'],
+      ...(options || {}),
+    });
     const previewIds = preview.map(row => String(row.Id || '').trim()).filter(Boolean);
     if (!previewIds.length) return 0;
-    await lockLibraryRows(Document as unknown as ModelCtor<BaseModel>, previewIds);
-    const rows = await Document.Search({ And: [['Id', 'in', previewIds]] }, { fields: ['Id', 'FileContentId'] });
+    await lockLibraryRows(Document as unknown as ModelCtor<BaseModel>, previewIds, options);
+    const rows = await Document.Search(
+      { And: [['Id', 'in', previewIds]] },
+      { fields: ['Id', 'FileContentId'], ...(options || {}) },
+    );
     const ids = rows.map(row => String(row.Id || '').trim()).filter(Boolean);
     if (!ids.length) return 0;
     const snapshots = await Promise.all(ids.map(id => loadActiveFileBinding(id)));
@@ -222,7 +228,7 @@ export default class Document extends DocumentCollaborationModel {
   ): Promise<number> {
     const documentId = String(id || '').trim();
     if (documentId) {
-      await lockLibraryRows(Document as unknown as ModelCtor<BaseModel>, [documentId]);
+      await lockLibraryRows(Document as unknown as ModelCtor<BaseModel>, [documentId], options);
     }
     const snapshot = await loadActiveFileBinding(documentId);
     const tagIds = await loadTagIds(documentId);
@@ -250,8 +256,11 @@ export default class Document extends DocumentCollaborationModel {
     options?: SoftDeleteOptions,
   ): Promise<number> {
     const rows = await lockAndLoadRestoreRows(condition as QueryCondition<Document>);
-    const count = await super.Restore<C>(condition, options);
-    await rebindRestoredRows(await collectRestoreTargets(condition as QueryCondition<Document>, rows));
+    const ids = rows.map(row => String(row.Id || '').trim()).filter(Boolean);
+    if (!ids.length) return 0;
+    const lockedCondition = { And: [['Id', 'in', ids]] } as QueryCondition<RowOf<C>>;
+    const count = await super.Restore<C>(lockedCondition, options);
+    await rebindRestoredRows(await collectRestoreTargets(lockedCondition as QueryCondition<Document>, rows));
     return count;
   }
 
@@ -292,10 +301,12 @@ async function lockDocumentUpdate(
     await lockLibraryRows(Folder as unknown as ModelCtor<BaseModel>, folderIds, { withDeleted: true });
     const nextFolderId = normalizeRefId(values.FolderId);
     if (nextFolderId) {
-      const companyId = Object.prototype.hasOwnProperty.call(values, 'CompanyId')
-        ? normalizeRefId(values.CompanyId) || ''
-        : String(rows[0]?.CompanyId || '').trim();
-      await assertLiveDocumentFolder(nextFolderId, companyId);
+      const companyIds = Object.prototype.hasOwnProperty.call(values, 'CompanyId')
+        ? [normalizeRefId(values.CompanyId) || '']
+        : [...new Set(rows.map(row => String(row.CompanyId || '').trim()))];
+      for (const companyId of companyIds) {
+        await assertLiveDocumentFolder(nextFolderId, companyId);
+      }
     }
   }
   await lockLibraryRows(
@@ -341,6 +352,7 @@ async function lockAndLoadRestoreRows(searchCondition: QueryCondition<Document>)
     'folder_id',
     rows.map(row => String(row.Id || '').trim()),
   );
+  await lockLibraryRows(Folder as unknown as ModelCtor<BaseModel>, [...lockedFolders.values()], { withDeleted: true });
   for (const row of rows) {
     const folderId = lockedFolders.get(String(row.Id || '').trim()) || '';
     if (!folderId) continue;

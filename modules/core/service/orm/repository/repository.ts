@@ -1181,7 +1181,7 @@ export class Repository {
     });
   }
 
-  /** Takes the SQLite write lock with a zero-row update so forUpdate searches serialize writers. */
+  /** Takes the SQLite write lock with a zero-row update. Callers must already be inside a transaction. */
   private async acquireSqliteWriteLock(): Promise<void> {
     const query = this.db.updateTable(this.table).set({ Id: sql.ref('Id') }).where(sql<boolean>`1 = 0`);
     await this.execute(query as never);

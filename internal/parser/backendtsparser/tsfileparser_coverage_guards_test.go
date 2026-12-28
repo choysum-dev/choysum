@@ -233,3 +233,18 @@ export default class OptionsModel extends BaseModel {
 		t.Fatal("expected synthesized ParentPath field")
 	}
 }
+
+func TestFieldHasDecoratorGuards(t *testing.T) {
+	if fieldHasDecorator(nil, "Field") {
+		t.Fatal("nil field must not report a decorator")
+	}
+	if fieldHasDecorator(&meta.Field{}, "Field") {
+		t.Fatal("undecorated field must not report @Field")
+	}
+	if fieldHasDecorator(&meta.Field{Decorators: []*meta.Decorator{nil, {Name: "Other"}}}, "Field") {
+		t.Fatal("unrelated decorators must not match @Field")
+	}
+	if !fieldHasDecorator(&meta.Field{Decorators: []*meta.Decorator{{Name: "Field"}}}, "Field") {
+		t.Fatal("expected @Field match")
+	}
+}

@@ -6,6 +6,8 @@ import type { SoftDeleteOptions } from '@/core/service/api/query';
 import type { ModelCtor } from '@/core/service';
 import type BaseModel from '@/core/service/orm/model/model';
 
+const SQL_IDENT = /^[a-z_][a-z0-9_]*$/;
+
 /** Locks company rows so folder-tree mutations in the same company serialize. */
 export async function lockCompanyTrees(companyIds: Array<string | null | undefined>): Promise<void> {
   const Company = dial('base.Company') as unknown as typeof BaseModel;
@@ -15,6 +17,7 @@ export async function lockCompanyTrees(companyIds: Array<string | null | undefin
 type ChoysumDb = {
   dialectName?: string;
   query?: (sql: string, params: string) => Promise<unknown>;
+  execute?: (sql: string, params: string) => Promise<unknown>;
 };
 
 function libraryDb(): ChoysumDb | undefined {
@@ -38,6 +41,19 @@ function rowText(row: Record<string, unknown>, key: string): string {
   return '';
 }
 
+function sqlIdent(value: string): string {
+  const ident = String(value || '').trim();
+  if (!SQL_IDENT.test(ident)) {
+    throw new Error(`invalid SQL identifier: ${ident}`);
+  }
+  return ident;
+}
+
+function parseQueryRows(raw: unknown): Record<string, unknown>[] {
+  const rows = typeof raw === 'string' ? JSON.parse(raw) : raw;
+  return Array.isArray(rows) ? (rows as Record<string, unknown>[]) : [];
+}
+
 /** Reads stored FK values, including pointers at soft-deleted targets. */
 export async function loadStoredRefs(
   table: string,
@@ -49,19 +65,49 @@ export async function loadStoredRefs(
   if (!unique.length) return found;
   const query = libraryDb()?.query;
   if (typeof query !== 'function') return found;
+  const tableName = sqlIdent(table);
+  const columnName = sqlIdent(column);
   const placeholders = sqlPlaceholders(unique.length);
   const raw = await query(
-    `SELECT id, ${column} FROM ${table} WHERE id IN (${placeholders.join(', ')})`,
+    `SELECT id, ${columnName} FROM ${tableName} WHERE id IN (${placeholders.join(', ')})`,
     JSON.stringify(unique),
   );
-  const rows = typeof raw === 'string' ? JSON.parse(raw) : raw;
-  if (!Array.isArray(rows)) return found;
-  for (const row of rows as Record<string, unknown>[]) {
+  for (const row of parseQueryRows(raw)) {
     const id = rowText(row, 'id');
     if (!id) continue;
-    found.set(id, rowText(row, column));
+    found.set(id, rowText(row, columnName));
   }
   return found;
+}
+
+/** Lists child folder ids whose stored parent_id matches, including deleted rows. */
+export async function loadFolderChildIds(parentIds: Array<string | null | undefined>): Promise<string[]> {
+  const unique = [...new Set(parentIds.map(id => String(id || '').trim()).filter(Boolean))];
+  if (!unique.length) return [];
+  const query = libraryDb()?.query;
+  if (typeof query !== 'function') return [];
+  const placeholders = sqlPlaceholders(unique.length);
+  const raw = await query(
+    `SELECT id FROM document_folder WHERE parent_id IN (${placeholders.join(', ')})`,
+    JSON.stringify(unique),
+  );
+  return parseQueryRows(raw)
+    .map(row => rowText(row, 'id'))
+    .filter(Boolean);
+}
+
+/** Writes a stored folder parent_path without going through model Update. */
+export async function writeFolderParentPath(id: string, parentPath: string): Promise<void> {
+  const folderId = String(id || '').trim();
+  const execute = libraryDb()?.execute;
+  if (!folderId || typeof execute !== 'function') return;
+  const dialect = String(libraryDb()?.dialectName || 'sqlite').toLowerCase();
+  const pathPlaceholder = dialect === 'postgres' || dialect === 'postgresql' ? '$1' : '?';
+  const idPlaceholder = dialect === 'postgres' || dialect === 'postgresql' ? '$2' : '?';
+  await execute(
+    `UPDATE document_folder SET parent_path = ${pathPlaceholder} WHERE id = ${idPlaceholder}`,
+    JSON.stringify([parentPath, folderId]),
+  );
 }
 
 /** Locks model rows by id using the shared sorted forUpdate helper. */

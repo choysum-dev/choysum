@@ -6,6 +6,13 @@ import { normalizeRefId } from '@/core/service/utils/normalization';
 import { withContext } from '@/core/service/api/context';
 import { ChoysumError } from '@/core/service/error';
 import Folder, { backfillFolderParentPaths } from '../models/folder';
+import {
+  loadFolderChildIds,
+  loadStoredRefs,
+  lockLibraryRows,
+  writeFolderParentPath,
+} from '../models/_library_lock';
+import { DocumentFolderParentPathHooks } from '../hook/post_upgrade';
 import Tag from '../models/tag';
 import Document from '../models/document';
 import DocumentTag from '../models/document_tag';
@@ -852,6 +859,17 @@ test('Folder ParentPath and child_of follow the parentField tree', async () => {
     expect(String(child.ParentPath || '')).toBe(`${parentId}/${childId}/`);
     const descendants = await Folder.Search({ And: [['Id', 'child_of', parentId]] } as any, { fields: ['Id'] });
     expect(descendants.map(row => String(row.Id || '')).sort()).toEqual([parentId, childId].sort());
+
+    const other = await Folder.Create({ Name: uid('folder-path-other') } as any, ['Id'] as any);
+    const otherId = String((other as any).Id);
+    await Folder.UpdateById(parentId, { ParentId: otherId } as any);
+    const moved = await Folder.Search({ And: [['Id', 'in', [parentId, childId]]] } as any, {
+      fields: ['Id', 'ParentPath'],
+    });
+    const paths = new Map(moved.map(row => [String(row.Id || ''), String(row.ParentPath || '')]));
+    expect(paths.get(parentId)).toBe(`${otherId}/${parentId}/`);
+    expect(paths.get(childId)).toBe(`${otherId}/${parentId}/${childId}/`);
+    await expectDocumentError(() => Folder.UpdateById(otherId, { ParentId: childId } as any), 'validation_failed');
   });
 });
 
@@ -956,6 +974,247 @@ test('backfillFolderParentPaths rewrites empty stored paths', async () => {
     const byId = new Map(rows.map(row => [String(row.Id || ''), String(row.ParentPath || '')]));
     expect(byId.get(parentId)).toBe(`${parentId}/`);
     expect(byId.get(childId)).toBe(`${parentId}/${childId}/`);
+  });
+});
+
+test('Folder Update reparents a subtree and Folder Restore rewrites paths', async () => {
+  await withLibraryScope(async () => {
+    const root = await Folder.Create({ Name: uid('folder-bulk-root') } as any, ['Id'] as any);
+    const parent = await Folder.Create({ Name: uid('folder-bulk-parent') } as any, ['Id'] as any);
+    const parentId = String((parent as any).Id);
+    const child = await Folder.Create({ Name: uid('folder-bulk-child'), ParentId: parentId } as any, ['Id'] as any);
+    const childId = String((child as any).Id);
+    await Folder.Update({ And: [['Id', '=', parentId]] } as any, { ParentId: (root as any).Id } as any);
+    const moved = await Folder.Search({ And: [['Id', 'in', [parentId, childId]]] } as any, {
+      fields: ['Id', 'ParentPath'],
+    });
+    const paths = new Map(moved.map(row => [String(row.Id || ''), String(row.ParentPath || '')]));
+    const rootId = String((root as any).Id);
+    expect(paths.get(parentId)).toBe(`${rootId}/${parentId}/`);
+    expect(paths.get(childId)).toBe(`${rootId}/${parentId}/${childId}/`);
+
+    expect(await Folder.DeleteById(childId)).toBe(1);
+    expect(await Folder.Restore({ And: [['Id', '=', childId]] } as any)).toBe(1);
+    expect(await Folder.Restore({ And: [['Id', '=', 'missing-folder']] } as any)).toBe(0);
+    const restored = await Folder.Search({ And: [['Id', '=', childId]] }, { fields: ['Id', 'ParentPath'], limit: 1 });
+    expect(String(restored[0]?.ParentPath || '')).toBe(`${rootId}/${parentId}/${childId}/`);
+  });
+});
+
+test('Folder Restore refuses a same-company mismatch and a stored parent cycle', async () => {
+  await withLibraryScope(async companyId => {
+    const Company = dial('base.Company') as any;
+    const current = await Company.Search({ And: [['Id', '=', companyId]] }, { fields: ['Id', 'CurrencyId', 'Timezone'], limit: 1 });
+    const extras = await Company.Search({ And: [['Id', '!=', companyId], ['IsActive', '=', true]] }, { fields: ['Id'], limit: 1 });
+    let otherId = String(extras[0]?.Id || '').trim();
+    if (!otherId) {
+      const createdCompany = await Company.Create(
+        {
+          Name: uid('lib-co-restore'),
+          Code: uid('R').slice(0, 8).toUpperCase(),
+          Timezone: String(current[0]?.Timezone || 'UTC'),
+          CurrencyId: current[0]?.CurrencyId,
+          IsActive: true,
+        } as any,
+        ['Id'] as any,
+      );
+      otherId = String((createdCompany as any)?.Id || '').trim();
+    }
+
+    const parent = await Folder.Create({ Name: uid('folder-cycle-parent') } as any, ['Id'] as any);
+    const parentId = String((parent as any).Id);
+    const child = await Folder.Create({ Name: uid('folder-cycle-child'), ParentId: parentId } as any, ['Id'] as any);
+    const childId = String((child as any).Id);
+    expect(await Folder.DeleteById(childId)).toBe(1);
+    await execSql('UPDATE document_folder SET parent_id = ? WHERE id = ?', [childId, parentId]);
+    await expectDocumentError(() => Folder.RestoreById(childId), DocumentErrCode.INVALID_ARGUMENT);
+
+    const loopA = await Folder.Create({ Name: uid('folder-loop-a') } as any, ['Id'] as any);
+    const loopAId = String((loopA as any).Id);
+    const loopB = await Folder.Create({ Name: uid('folder-loop-b'), ParentId: loopAId } as any, ['Id'] as any);
+    const loopBId = String((loopB as any).Id);
+    const loopC = await Folder.Create({ Name: uid('folder-loop-c'), ParentId: loopAId } as any, ['Id'] as any);
+    const loopCId = String((loopC as any).Id);
+    expect(await Folder.DeleteById(loopCId)).toBe(1);
+    await execSql('UPDATE document_folder SET parent_id = ? WHERE id = ?', [loopBId, loopAId]);
+    await expectDocumentError(() => Folder.RestoreById(loopCId), DocumentErrCode.INVALID_ARGUMENT);
+
+    const leaf = await Folder.Create({ Name: uid('folder-restore-co') } as any, ['Id'] as any);
+    const leafId = String((leaf as any).Id);
+    expect(await Folder.DeleteById(leafId)).toBe(1);
+    await withContext(
+      { activeCompanyId: otherId, enabledCompanyIds: [companyId, otherId] } as any,
+      async () => {
+        const foreign = await Folder.Create({ Name: uid('folder-foreign-parent') } as any, ['Id'] as any);
+        await execSql('UPDATE document_folder SET parent_id = ? WHERE id = ?', [String((foreign as any).Id), leafId]);
+      },
+    );
+    await withContext(
+      { activeCompanyId: companyId, enabledCompanyIds: [companyId, otherId] } as any,
+      async () => {
+        await expectDocumentError(() => Folder.RestoreById(leafId), DocumentErrCode.INVALID_ARGUMENT);
+      },
+    );
+  });
+});
+
+test('backfillFolderParentPaths keeps trashed children under trashed parents', async () => {
+  await withLibraryScope(async () => {
+    const parent = await Folder.Create({ Name: uid('folder-trash-backfill-parent') } as any, ['Id'] as any);
+    const parentId = String((parent as any).Id);
+    const child = await Folder.Create(
+      { Name: uid('folder-trash-backfill-child'), ParentId: parentId } as any,
+      ['Id'] as any,
+    );
+    const childId = String((child as any).Id);
+    expect(await Folder.DeleteById(childId)).toBe(1);
+    const db = (globalThis as any).$choysum?.db;
+    await db.execute(
+      'UPDATE document_folder SET deleted_at = CURRENT_TIMESTAMP, parent_path = ? WHERE id = ?',
+      JSON.stringify(['', parentId]),
+    );
+    await db.execute('UPDATE document_folder SET parent_path = ? WHERE id = ?', JSON.stringify(['', childId]));
+    await backfillFolderParentPaths();
+    const rows = await Folder.Search({ And: [['Id', 'in', [parentId, childId]]] } as any, {
+      fields: ['Id', 'ParentPath'],
+      withDeleted: true,
+    });
+    const byId = new Map(rows.map(row => [String(row.Id || ''), String(row.ParentPath || '')]));
+    expect(byId.get(parentId)).toBe(`${parentId}/`);
+    expect(byId.get(childId)).toBe(`${parentId}/${childId}/`);
+    await DocumentFolderParentPathHooks.backfillFolderParentPath();
+  });
+});
+
+test('Document FolderId updates lock and validate the target folder', async () => {
+  await withLibraryScope(async companyId => {
+    const folder = await Folder.Create({ Name: uid('folder-doc-move') } as any, ['Id'] as any);
+    const folderId = String((folder as any).Id);
+    const other = await Folder.Create({ Name: uid('folder-doc-other') } as any, ['Id'] as any);
+    const created = await Document.Create({ Name: uid('doc-folder-move') } as any, ['Id'] as any);
+    const id = String((created as any).Id);
+    await Document.UpdateById(id, { FolderId: folderId } as any);
+    await Document.Update({ And: [['Id', '=', id]] } as any, { FolderId: (other as any).Id } as any);
+    await Document.UpdateById(id, { FolderId: null } as any);
+    await expectDocumentError(
+      () => Document.UpdateById(id, { FolderId: 'missing-folder' } as any),
+      DocumentErrCode.FAILED_PRECONDITION,
+    );
+
+    const Company = dial('base.Company') as any;
+    const current = await Company.Search({ And: [['Id', '=', companyId]] }, { fields: ['Id', 'CurrencyId', 'Timezone'], limit: 1 });
+    const extras = await Company.Search({ And: [['Id', '!=', companyId], ['IsActive', '=', true]] }, { fields: ['Id'], limit: 1 });
+    let otherCompanyId = String(extras[0]?.Id || '').trim();
+    if (!otherCompanyId) {
+      const createdCompany = await Company.Create(
+        {
+          Name: uid('lib-co-doc-folder'),
+          Code: uid('F').slice(0, 8).toUpperCase(),
+          Timezone: String(current[0]?.Timezone || 'UTC'),
+          CurrencyId: current[0]?.CurrencyId,
+          IsActive: true,
+        } as any,
+        ['Id'] as any,
+      );
+      otherCompanyId = String((createdCompany as any)?.Id || '').trim();
+    }
+    let foreignFolderId = '';
+    await withContext(
+      { activeCompanyId: otherCompanyId, enabledCompanyIds: [companyId, otherCompanyId] } as any,
+      async () => {
+        const foreign = await Folder.Create({ Name: uid('folder-foreign-doc') } as any, ['Id'] as any);
+        foreignFolderId = String((foreign as any).Id);
+      },
+    );
+    const second = await Document.Create({ Name: uid('doc-folder-bulk') } as any, ['Id'] as any);
+    await withContext(
+      { activeCompanyId: companyId, enabledCompanyIds: [companyId, otherCompanyId] } as any,
+      async () => {
+        await expectDocumentError(
+          () => Document.UpdateById(id, { FolderId: foreignFolderId } as any),
+          DocumentErrCode.INVALID_ARGUMENT,
+        );
+        await expectDocumentError(
+          () =>
+            Document.Update({ And: [['Id', 'in', [id, String((second as any).Id)]]] } as any, {
+              FolderId: foreignFolderId,
+            } as any),
+          DocumentErrCode.INVALID_ARGUMENT,
+        );
+      },
+    );
+  });
+});
+
+test('Document Delete accepts soft-delete options and ignores missing rows', async () => {
+  await withLibraryScope(async () => {
+    expect(await Document.Delete({ And: [['Id', '=', 'missing-document']] } as any)).toBe(0);
+    const created = await Document.Create({ Name: uid('doc-delete-opts') } as any, ['Id'] as any);
+    const id = String((created as any).Id);
+    expect(await Document.Delete({ And: [['Id', '=', id]] } as any, { withDeleted: true })).toBe(1);
+    expect(await Document.Restore({ And: [['Id', '=', 'missing-document']] } as any)).toBe(0);
+  });
+});
+
+test('library lock helpers cover stored refs, child ids, and dialect placeholders', async () => {
+  await withLibraryScope(async () => {
+    const parent = await Folder.Create({ Name: uid('folder-lock-parent') } as any, ['Id'] as any);
+    const parentId = String((parent as any).Id);
+    const child = await Folder.Create({ Name: uid('folder-lock-child'), ParentId: parentId } as any, ['Id'] as any);
+    const childId = String((child as any).Id);
+    expect(await loadFolderChildIds([parentId, parentId, ''])).toEqual([childId]);
+    expect(await loadFolderChildIds([])).toEqual([]);
+    const refs = await loadStoredRefs('document_folder', 'parent_id', [childId, '', childId]);
+    expect(refs.get(childId)).toBe(parentId);
+    expect((await loadStoredRefs('document_folder', 'parent_id', [])).size).toBe(0);
+    await writeFolderParentPath('', `${parentId}/`);
+    await writeFolderParentPath(childId, `${parentId}/${childId}/`);
+    expect(await lockLibraryRows(Folder as any, [], { withDeleted: true })).toEqual([]);
+
+    let invalid = false;
+    try {
+      await loadStoredRefs('document_folder;drop', 'parent_id', [childId]);
+    } catch (err) {
+      invalid = String((err as Error).message || err).includes('invalid SQL identifier');
+    }
+    expect(invalid).toBe(true);
+
+    const db = (globalThis as any).$choysum.db;
+    const previous = {
+      dialectName: db.dialectName,
+      query: db.query,
+      execute: db.execute,
+    };
+    try {
+      db.dialectName = 'postgres';
+      const seen: string[] = [];
+      db.query = async (sql: string) => {
+        seen.push(sql);
+        return JSON.stringify([{ ID: childId, PARENT_ID: parentId }]);
+      };
+      db.execute = async (sql: string, params: string) => {
+        seen.push(sql);
+        expect(JSON.parse(params)).toEqual([`${parentId}/${childId}/`, childId]);
+      };
+      const mocked = await loadStoredRefs('document_folder', 'parent_id', [childId]);
+      expect(mocked.get(childId)).toBe(parentId);
+      db.query = async () => [{ ID: childId }];
+      expect((await loadStoredRefs('document_folder', 'parent_id', [childId])).get(childId)).toBe('');
+      await writeFolderParentPath(childId, `${parentId}/${childId}/`);
+      expect(seen.some(sql => sql.includes('$1'))).toBe(true);
+
+      db.query = async () => ({ not: 'rows' });
+      expect((await loadStoredRefs('document_folder', 'parent_id', [childId])).size).toBe(0);
+      db.query = undefined;
+      expect((await loadStoredRefs('document_folder', 'parent_id', [childId])).size).toBe(0);
+      expect(await loadFolderChildIds([parentId])).toEqual([]);
+      db.execute = undefined;
+      await writeFolderParentPath(childId, `${parentId}/${childId}/`);
+    } finally {
+      db.dialectName = previous.dialectName;
+      db.query = previous.query;
+      db.execute = previous.execute;
+    }
   });
 });
 

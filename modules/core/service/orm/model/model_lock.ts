@@ -8,6 +8,7 @@ import type BaseModel from './model';
 /**
  * Locks matching rows for the current transaction.
  * Ids are de-duplicated and locked in ascending order so callers share one wait order.
+ * The returned list is the requested unique ids, including ids that matched no row.
  */
 export async function lockRowsById<C extends ModelCtor<BaseModel>>(
   ModelCtor: C,
