@@ -24,6 +24,22 @@ function libraryDb(): ChoysumDb | undefined {
   return (globalThis as { $choysum?: { db?: ChoysumDb } }).$choysum?.db;
 }
 
+function requireDbQuery(): (sql: string, params: string) => Promise<unknown> {
+  const query = libraryDb()?.query;
+  if (typeof query !== 'function') {
+    throw new Error('library lock helpers require $choysum.db.query');
+  }
+  return query;
+}
+
+function requireDbExecute(): (sql: string, params: string) => Promise<unknown> {
+  const execute = libraryDb()?.execute;
+  if (typeof execute !== 'function') {
+    throw new Error('library lock helpers require $choysum.db.execute');
+  }
+  return execute;
+}
+
 function sqlPlaceholders(count: number): string[] {
   const dialect = String(libraryDb()?.dialectName || 'sqlite').toLowerCase();
   if (dialect === 'postgres' || dialect === 'postgresql') {
@@ -63,8 +79,7 @@ export async function loadStoredRefs(
   const unique = [...new Set(ids.map(id => String(id || '').trim()).filter(Boolean))];
   const found = new Map<string, string>();
   if (!unique.length) return found;
-  const query = libraryDb()?.query;
-  if (typeof query !== 'function') return found;
+  const query = requireDbQuery();
   const tableName = sqlIdent(table);
   const columnName = sqlIdent(column);
   const placeholders = sqlPlaceholders(unique.length);
@@ -84,8 +99,7 @@ export async function loadStoredRefs(
 export async function loadFolderChildIds(parentIds: Array<string | null | undefined>): Promise<string[]> {
   const unique = [...new Set(parentIds.map(id => String(id || '').trim()).filter(Boolean))];
   if (!unique.length) return [];
-  const query = libraryDb()?.query;
-  if (typeof query !== 'function') return [];
+  const query = requireDbQuery();
   const placeholders = sqlPlaceholders(unique.length);
   const raw = await query(
     `SELECT id FROM document_folder WHERE parent_id IN (${placeholders.join(', ')})`,
@@ -99,8 +113,8 @@ export async function loadFolderChildIds(parentIds: Array<string | null | undefi
 /** Writes a stored folder parent_path without going through model Update. */
 export async function writeFolderParentPath(id: string, parentPath: string): Promise<void> {
   const folderId = String(id || '').trim();
-  const execute = libraryDb()?.execute;
-  if (!folderId || typeof execute !== 'function') return;
+  if (!folderId) return;
+  const execute = requireDbExecute();
   const dialect = String(libraryDb()?.dialectName || 'sqlite').toLowerCase();
   const pathPlaceholder = dialect === 'postgres' || dialect === 'postgresql' ? '$1' : '?';
   const idPlaceholder = dialect === 'postgres' || dialect === 'postgresql' ? '$2' : '?';

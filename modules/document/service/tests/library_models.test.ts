@@ -596,6 +596,12 @@ test('Restore retries file and tags when TagSnapshot is still set', async () => 
     expect(await Document.RestoreById(id)).toBe(0);
     const kept = await DocumentTag.Search({ And: [['DocumentId', '=', id]] }, { fields: ['TagId'] });
     expect(kept.map(row => normalizeRefId(row.TagId))).toEqual([String((second as any).Id)]);
+    await Document.UpdateById(id, { Tags: [], TagSnapshot: JSON.stringify([String((first as any).Id)]) } as any);
+    expect(await Document.Restore({ And: [['Id', '=', id]] } as any)).toBe(0);
+    const recovered = await DocumentTag.Search({ And: [['DocumentId', '=', id]] }, { fields: ['TagId'] });
+    expect(recovered.map(row => normalizeRefId(row.TagId))).toEqual([String((first as any).Id)]);
+    const cleared = await Document.Search({ And: [['Id', '=', id]] }, { fields: ['Id', 'TagSnapshot'], limit: 1 });
+    expect(String(cleared[0]?.TagSnapshot || '')).toBe('');
   });
 });
 
@@ -1055,6 +1061,26 @@ test('Folder Restore refuses a same-company mismatch and a stored parent cycle',
         await expectDocumentError(() => Folder.RestoreById(leafId), DocumentErrCode.INVALID_ARGUMENT);
       },
     );
+
+    const ancestor = await Folder.Create({ Name: uid('folder-restore-ancestor') } as any, ['Id'] as any);
+    const ancestorId = String((ancestor as any).Id);
+    const nested = await Folder.Create(
+      { Name: uid('folder-restore-nested'), ParentId: ancestorId } as any,
+      ['Id'] as any,
+    );
+    const nestedId = String((nested as any).Id);
+    expect(await Folder.DeleteById(nestedId)).toBe(1);
+    await withContext(
+      { activeCompanyId: otherId, enabledCompanyIds: [companyId, otherId] } as any,
+      async () => {
+        const foreignRoot = await Folder.Create({ Name: uid('folder-foreign-root') } as any, ['Id'] as any);
+        await execSql('UPDATE document_folder SET parent_id = ? WHERE id = ?', [
+          String((foreignRoot as any).Id),
+          ancestorId,
+        ]);
+      },
+    );
+    await expectDocumentError(() => Folder.RestoreById(nestedId), DocumentErrCode.INVALID_ARGUMENT);
   });
 });
 
@@ -1153,6 +1179,28 @@ test('Document Delete accepts soft-delete options and ignores missing rows', asy
     const id = String((created as any).Id);
     expect(await Document.Delete({ And: [['Id', '=', id]] } as any, { withDeleted: true })).toBe(1);
     expect(await Document.Restore({ And: [['Id', '=', 'missing-document']] } as any)).toBe(0);
+
+    const tag = await Tag.Create({ Name: uid('tag-delete-again') } as any, ['Id'] as any);
+    const tagged = await Document.Create(
+      { Name: uid('doc-delete-again'), Tags: [{ Id: (tag as any).Id }] } as any,
+      ['Id'] as any,
+    );
+    const taggedId = String((tagged as any).Id);
+    expect(await Document.Delete({ And: [['Id', '=', taggedId]] } as any)).toBe(1);
+    const firstSnapshot = await Document.Search(
+      { And: [['Id', '=', taggedId]] },
+      { fields: ['Id', 'TagSnapshot'], limit: 1, onlyDeleted: true },
+    );
+    expect(String(firstSnapshot[0]?.TagSnapshot || '')).toBe(JSON.stringify([String((tag as any).Id)]));
+    await Document.Delete({ And: [['Id', '=', taggedId]] } as any, { withDeleted: true });
+    const keptSnapshot = await Document.Search(
+      { And: [['Id', '=', taggedId]] },
+      { fields: ['Id', 'TagSnapshot'], limit: 1, onlyDeleted: true },
+    );
+    expect(String(keptSnapshot[0]?.TagSnapshot || '')).toBe(JSON.stringify([String((tag as any).Id)]));
+    expect(await Document.Restore({ And: [['Id', '=', taggedId]] } as any)).toBe(1);
+    const restoredTags = await DocumentTag.Search({ And: [['DocumentId', '=', taggedId]] }, { fields: ['TagId'] });
+    expect(restoredTags.map(row => normalizeRefId(row.TagId))).toEqual([String((tag as any).Id)]);
   });
 });
 
@@ -1206,10 +1254,28 @@ test('library lock helpers cover stored refs, child ids, and dialect placeholder
       db.query = async () => ({ not: 'rows' });
       expect((await loadStoredRefs('document_folder', 'parent_id', [childId])).size).toBe(0);
       db.query = undefined;
-      expect((await loadStoredRefs('document_folder', 'parent_id', [childId])).size).toBe(0);
-      expect(await loadFolderChildIds([parentId])).toEqual([]);
+      let missingQuery = false;
+      try {
+        await loadStoredRefs('document_folder', 'parent_id', [childId]);
+      } catch (err) {
+        missingQuery = String((err as Error).message || err).includes('$choysum.db.query');
+      }
+      expect(missingQuery).toBe(true);
+      missingQuery = false;
+      try {
+        await loadFolderChildIds([parentId]);
+      } catch (err) {
+        missingQuery = String((err as Error).message || err).includes('$choysum.db.query');
+      }
+      expect(missingQuery).toBe(true);
       db.execute = undefined;
-      await writeFolderParentPath(childId, `${parentId}/${childId}/`);
+      let missingExecute = false;
+      try {
+        await writeFolderParentPath(childId, `${parentId}/${childId}/`);
+      } catch (err) {
+        missingExecute = String((err as Error).message || err).includes('$choysum.db.execute');
+      }
+      expect(missingExecute).toBe(true);
     } finally {
       db.dialectName = previous.dialectName;
       db.query = previous.query;

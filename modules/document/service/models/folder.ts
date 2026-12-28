@@ -100,7 +100,7 @@ export default class Folder extends BaseModel {
       );
     }
     if (!id) return;
-    await assertFolderParentChain(id, parentId);
+    await assertFolderParentChain(id, parentId, companyId);
   }
 
   /** Fill CompanyId from the session when the client omits it. */
@@ -266,14 +266,15 @@ async function lockFolderRestore(searchCondition: QueryCondition<Folder>): Promi
     const parentId = storedParents.get(id) || '';
     if (!parentId) continue;
     await assertLiveParentFolder(parentId, String(row.CompanyId || '').trim());
-    await assertFolderParentChain(id, parentId);
+    await assertFolderParentChain(id, parentId, String(row.CompanyId || '').trim());
   }
   return folderIds;
 }
 
-/** Walk stored parent_id values so cycle checks do not depend on ParentPath freshness. */
-async function assertFolderParentChain(folderId: string, parentId: string): Promise<void> {
+/** Walk stored parent_id values for cycles and company membership, independent of ParentPath freshness. */
+async function assertFolderParentChain(folderId: string, parentId: string, companyId = ''): Promise<void> {
   const id = String(folderId || '').trim();
+  const expectedCompanyId = String(companyId || '').trim();
   let current = String(parentId || '').trim();
   const seen = new Set<string>();
   while (current) {
@@ -294,6 +295,18 @@ async function assertFolderParentChain(folderId: string, parentId: string): Prom
       );
     }
     seen.add(current);
+    if (expectedCompanyId) {
+      const companies = await loadStoredRefs('document_folder', 'company_id', [current]);
+      const ancestorCompanyId = companies.get(current) || '';
+      if (ancestorCompanyId && ancestorCompanyId !== expectedCompanyId) {
+        throw throwDocumentError(
+          DocumentErrCode.INVALID_ARGUMENT,
+          _t('Folder parent must belong to the same company', { scope: 'service/models/folder' }),
+          GrpcCode.InvalidArgument,
+          { field: 'ParentId' },
+        );
+      }
+    }
     const parents = await loadStoredRefs('document_folder', 'parent_id', [current]);
     current = parents.get(current) || '';
   }

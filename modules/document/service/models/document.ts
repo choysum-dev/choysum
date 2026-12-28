@@ -207,16 +207,25 @@ export default class Document extends DocumentCollaborationModel {
     );
     const ids = rows.map(row => String(row.Id || '').trim()).filter(Boolean);
     if (!ids.length) return 0;
-    const snapshots = await Promise.all(ids.map(id => loadActiveFileBinding(id)));
-    const tagSnapshots = await Promise.all(ids.map(id => loadTagIds(id)));
+    const liveRows = await Document.Search({ And: [['Id', 'in', ids]] }, { fields: ['Id'] });
+    const liveIds = new Set(liveRows.map(row => String(row.Id || '').trim()).filter(Boolean));
+    const snapshotIds = ids.filter(id => liveIds.has(id));
+    const snapshots = await Promise.all(snapshotIds.map(id => loadActiveFileBinding(id)));
+    const tagSnapshots = await Promise.all(snapshotIds.map(id => loadTagIds(id)));
     const count = await super.Delete<C>({ And: [['Id', 'in', ids]] } as QueryCondition<RowOf<C>>, options);
-    const deleted = await Document.Search(
-      { And: [['Id', 'in', ids]] },
-      { fields: ['Id'], onlyDeleted: true },
-    );
-    const deletedIds = new Set(deleted.map(row => String(row.Id || '').trim()).filter(Boolean));
-    await persistDeletedSnapshots(ids, snapshots, tagSnapshots, deletedIds);
-    await unbindSnapshots(ids.map((id, index) => (deletedIds.has(id) ? snapshots[index] : null)));
+    const deletedIds = new Set<string>();
+    if (snapshotIds.length) {
+      const deleted = await Document.Search(
+        { And: [['Id', 'in', snapshotIds]] },
+        { fields: ['Id'], onlyDeleted: true },
+      );
+      for (const row of deleted) {
+        const id = String(row.Id || '').trim();
+        if (id && liveIds.has(id)) deletedIds.add(id);
+      }
+    }
+    await persistDeletedSnapshots(snapshotIds, snapshots, tagSnapshots, deletedIds);
+    await unbindSnapshots(snapshotIds.map((id, index) => (deletedIds.has(id) ? snapshots[index] : null)));
     return count;
   }
 
@@ -255,12 +264,15 @@ export default class Document extends DocumentCollaborationModel {
     condition: QueryCondition<RowOf<C>>,
     options?: SoftDeleteOptions,
   ): Promise<number> {
-    const rows = await lockAndLoadRestoreRows(condition as QueryCondition<Document>);
+    const documentCondition = condition as QueryCondition<Document>;
+    const rows = await lockAndLoadRestoreRows(documentCondition);
     const ids = rows.map(row => String(row.Id || '').trim()).filter(Boolean);
-    if (!ids.length) return 0;
-    const lockedCondition = { And: [['Id', 'in', ids]] } as QueryCondition<RowOf<C>>;
-    const count = await super.Restore<C>(lockedCondition, options);
-    await rebindRestoredRows(await collectRestoreTargets(lockedCondition as QueryCondition<Document>, rows));
+    let count = 0;
+    if (ids.length) {
+      const lockedCondition = { And: [['Id', 'in', ids]] } as QueryCondition<RowOf<C>>;
+      count = await super.Restore<C>(lockedCondition, options);
+    }
+    await rebindRestoredRows(await collectRestoreTargets(documentCondition, rows));
     return count;
   }
 
