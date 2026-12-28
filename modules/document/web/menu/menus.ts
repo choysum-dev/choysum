@@ -38,7 +38,7 @@ export const documentMenus: MenuItem[] = [
   }),
 ];
 
-/** Settings → document: platform catalogs. */
+/** Settings → document: platform catalogs then storage-plane browsers. */
 export const documentSettingsAppMenu: MenuItem = defineMenu('document.menu.settings_app', {
   // Settings app row is the application id; do not wrap in _lt.
   title: 'document',
@@ -68,6 +68,24 @@ export const documentSettingsAppMenu: MenuItem = defineMenu('document.menu.setti
       title: _lt('Field Defaults'),
       path: '/web/field-defaults/document',
       sequence: 50,
+      defaultRoles: ['auth.admin'],
+    }),
+    defineMenu('document.menu.upload_session_list', {
+      title: _lt('Upload Sessions'),
+      path: '/document/upload-sessions',
+      sequence: 60,
+      defaultRoles: ['auth.admin'],
+    }),
+    defineMenu('document.menu.attachment_list', {
+      title: _lt('Attachments'),
+      path: '/document/attachments',
+      sequence: 70,
+      defaultRoles: ['auth.admin'],
+    }),
+    defineMenu('document.menu.stored_content_list', {
+      title: _lt('Stored Contents'),
+      path: '/document/stored-contents',
+      sequence: 80,
       defaultRoles: ['auth.admin'],
     }),
   ],

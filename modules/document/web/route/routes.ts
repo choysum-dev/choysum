@@ -7,6 +7,9 @@ import '../views/settings_actions';
 import '../views/document_actions';
 import '../views/folder_actions';
 import '../views/tag_actions';
+import '../views/upload_session_actions';
+import '../views/attachment_actions';
+import '../views/stored_content_actions';
 import { createTranslate } from '@/web/web/i18n';
 import {
   terminologyDetailComponent,
@@ -21,7 +24,7 @@ import {
 
 const { _lt } = createTranslate('document', { scope: 'web/route/routes' });
 
-/** Route table for Documents library pages and settings catalogs. */
+/** Route table for Documents library pages, storage-plane browsers, and settings catalogs. */
 export const documentRoutes: RouteRecordRaw[] = [
   defineRoute('document.route.document_list', {
     sequence: 1,
@@ -190,6 +193,105 @@ export const documentRoutes: RouteRecordRaw[] = [
     requires: [{ model: 'document.Tag', method: 'Browse' }],
     defaultRoles: ['auth.user', 'auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'document.Tag' },
+  }),
+  defineRoute('document.route.upload_session_list', {
+    sequence: 10,
+    title: _lt('Upload Sessions'),
+    path: 'document/upload-sessions',
+    name: 'UploadSessionList',
+    component: () => import('../pages/UploadSessionList.vue'),
+    actions: ['document.action.upload_session_open_detail'],
+    requires: [
+      { model: 'document.UploadSession', method: 'Search' },
+      { model: 'document.UploadSession', method: 'Count' },
+      { model: 'document.UploadSession', method: 'ReadGroup' },
+      { model: 'document.UploadSession', method: 'ReadGroupCount' },
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: {
+      requiresAuth: true,
+      pageKind: 'collection',
+      model: 'document.UploadSession',
+      viewKind: 'list',
+      defaultGroups: [],
+    },
+  }),
+  defineRoute('document.route.upload_session_detail', {
+    sequence: 11,
+    title: _lt('Upload Session'),
+    path: 'document/upload-sessions/:id',
+    name: 'UploadSessionDetail',
+    component: () => import('../pages/UploadSession.vue'),
+    actions: ['document.action.upload_session_open_detail'],
+    requires: [{ model: 'document.UploadSession', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'record', model: 'document.UploadSession' },
+  }),
+  defineRoute('document.route.attachment_list', {
+    sequence: 20,
+    title: _lt('Attachments'),
+    path: 'document/attachments',
+    name: 'AttachmentList',
+    component: () => import('../pages/AttachmentList.vue'),
+    actions: ['document.action.attachment_open_detail'],
+    requires: [
+      { model: 'document.Attachment', method: 'Search' },
+      { model: 'document.Attachment', method: 'Count' },
+      { model: 'document.Attachment', method: 'ReadGroup' },
+      { model: 'document.Attachment', method: 'ReadGroupCount' },
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: {
+      requiresAuth: true,
+      pageKind: 'collection',
+      model: 'document.Attachment',
+      viewKind: 'list',
+      defaultGroups: [],
+    },
+  }),
+  defineRoute('document.route.attachment_detail', {
+    sequence: 21,
+    title: _lt('Attachment'),
+    path: 'document/attachments/:id',
+    name: 'AttachmentDetail',
+    component: () => import('../pages/AttachmentRecord.vue'),
+    actions: ['document.action.attachment_open_detail'],
+    requires: [{ model: 'document.Attachment', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'record', model: 'document.Attachment' },
+  }),
+  defineRoute('document.route.stored_content_list', {
+    sequence: 30,
+    title: _lt('Stored Contents'),
+    path: 'document/stored-contents',
+    name: 'StoredContentList',
+    component: () => import('../pages/StoredContentList.vue'),
+    actions: ['document.action.stored_content_open_detail'],
+    requires: [
+      { model: 'document.StoredContent', method: 'Search' },
+      { model: 'document.StoredContent', method: 'Count' },
+      { model: 'document.StoredContent', method: 'ReadGroup' },
+      { model: 'document.StoredContent', method: 'ReadGroupCount' },
+    ],
+    defaultRoles: ['auth.admin'],
+    meta: {
+      requiresAuth: true,
+      pageKind: 'collection',
+      model: 'document.StoredContent',
+      viewKind: 'list',
+      defaultGroups: [],
+    },
+  }),
+  defineRoute('document.route.stored_content_detail', {
+    sequence: 31,
+    title: _lt('Stored Content'),
+    path: 'document/stored-contents/:id',
+    name: 'StoredContentDetail',
+    component: () => import('../pages/StoredContent.vue'),
+    actions: ['document.action.stored_content_open_detail'],
+    requires: [{ model: 'document.StoredContent', method: 'Browse' }],
+    defaultRoles: ['auth.admin'],
+    meta: { requiresAuth: true, pageKind: 'record', model: 'document.StoredContent' },
   }),
   defineRoute('document.route.app_setting_list', {
     sequence: 70,

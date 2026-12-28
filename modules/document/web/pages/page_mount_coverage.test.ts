@@ -3,6 +3,12 @@
 
 import { mount, flushPromises } from '@choysum/test-utils';
 import { buildPageMountGlobal } from '@choysum/page-mount';
+import UploadSession from './UploadSession.vue';
+import UploadSessionList from './UploadSessionList.vue';
+import AttachmentRecord from './AttachmentRecord.vue';
+import AttachmentList from './AttachmentList.vue';
+import StoredContent from './StoredContent.vue';
+import StoredContentList from './StoredContentList.vue';
 import DocumentList from './DocumentList.vue';
 import DocumentRecord from './DocumentRecord.vue';
 import FolderList from './FolderList.vue';
@@ -12,6 +18,12 @@ import DocumentTagRecord from './DocumentTagRecord.vue';
 import { documentSettingsAppMenu } from '../menu/menus';
 
 const pages: Array<[string, any, string]> = [
+  ['UploadSessionList', UploadSessionList, '/document/upload-sessions'],
+  ['UploadSession', UploadSession, '/document/upload-sessions/1'],
+  ['AttachmentList', AttachmentList, '/document/attachments'],
+  ['AttachmentRecord', AttachmentRecord, '/document/attachments/1'],
+  ['StoredContentList', StoredContentList, '/document/stored-contents'],
+  ['StoredContent', StoredContent, '/document/stored-contents/1'],
   ['DocumentList', DocumentList, '/document/documents'],
   ['DocumentRecord', DocumentRecord, '/document/documents/1'],
   ['FolderList', FolderList, '/document/folders'],
@@ -20,7 +32,7 @@ const pages: Array<[string, any, string]> = [
   ['DocumentTagRecord', DocumentTagRecord, '/document/tags/1'],
 ];
 
-test('document page mount: library list and detail pages mount under choysumMount', async () => {
+test('document page mount: library and storage browser pages mount under choysumMount', async () => {
   const failures: string[] = [];
   for (const [name, Comp, path] of pages) {
     let wrapper: ReturnType<typeof mount> | null = null;
@@ -43,13 +55,14 @@ test('document page mount: library list and detail pages mount under choysumMoun
   expect(failures).toEqual([]);
 });
 
-test('document Settings menu omits storage browsers', () => {
-  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/upload-sessions')).toBe(false);
+test('document Settings menu includes storage browsers', () => {
+  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/upload-sessions')).toBe(true);
+  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/attachments')).toBe(true);
+  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/stored-contents')).toBe(true);
   expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/bindings')).toBe(false);
   expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/attachment-contents')).toBe(
     false,
   );
-  expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/stored-contents')).toBe(false);
   expect(documentSettingsAppMenu.children?.some(child => child.path === '/document/mutation-ledgers')).toBe(false);
   expect(documentSettingsAppMenu.children?.some(child => child.path === '/web/property-definitions/document')).toBe(
     true,
