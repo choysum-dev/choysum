@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -739,4 +740,31 @@ func (h *hotreloadState) clearFingerprint(path string) {
 		delete(h.fingerprints, path)
 	}
 	h.fingerprintsMu.Unlock()
+}
+
+// clearFingerprintsUnder drops cached fingerprints for files under root.
+// Coalesced sibling paths keep their startup fingerprints; after a failed
+// module Upgrade those siblings must still retrigger even when a later
+// checkout restored the original file bytes.
+func (h *hotreloadState) clearFingerprintsUnder(root string) {
+	if h == nil {
+		return
+	}
+	root = strings.TrimSpace(root)
+	if root == "" {
+		return
+	}
+	root = canonicalWatchPath(root)
+	h.fingerprintsMu.Lock()
+	defer h.fingerprintsMu.Unlock()
+	if h.fingerprints == nil {
+		return
+	}
+	for path := range h.fingerprints {
+		contained, err := isWatchedPath(root, path)
+		if err != nil || !contained {
+			continue
+		}
+		delete(h.fingerprints, path)
+	}
 }

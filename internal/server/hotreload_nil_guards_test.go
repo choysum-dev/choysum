@@ -59,6 +59,7 @@ func TestNilHotreloadMethodsReturnErrors(t *testing.T) {
 	if nilServer.resolveWatchModule("a.ts") != "" {
 		t.Fatal("nil resolveWatchModule")
 	}
+	nilServer.clearWatchModuleFingerprints("a.ts")
 	nilServer.watch()
 	if nilServer.buildRegisteredWatchTargets(nil, nil) != nil {
 		t.Fatal("nil buildRegisteredWatchTargets")

@@ -206,6 +206,26 @@ func isWatchedPath(moduleDir string, file string) (bool, error) {
 	return true, nil
 }
 
+// clearWatchModuleFingerprints drops cached fingerprints for every watch root
+// of the module that owns resolvedFile. A failed Upgrade must not leave sibling
+// files looking unchanged after a coalesced checkout/restore.
+func (s *GRPCWebServer) clearWatchModuleFingerprints(resolvedFile string) {
+	if s == nil {
+		return
+	}
+	moduleName := s.resolveWatchModule(resolvedFile)
+	if moduleName == "" {
+		s.hotreload.clearFingerprint(resolvedFile)
+		return
+	}
+	for _, target := range s.hotreload.watchTargetsSnapshot() {
+		if target.moduleName != moduleName {
+			continue
+		}
+		s.hotreload.clearFingerprintsUnder(target.root)
+	}
+}
+
 // resolveWatchModule returns the module name that owns the given resolved
 // file path, or "" when no registered watch target contains the file.
 // Callers must pass an already-resolved path (e.g. from enqueueWatchEvent).
