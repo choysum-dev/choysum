@@ -185,6 +185,33 @@ test('onSelect ignores a stale key and keeps matching subtree ids', async () => 
   mounted.unmount();
 });
 
+test('disabled folder nav ignores and clears a folder query', async () => {
+  const { router, route } = createFeStubRouter({
+    route: {
+      path: '/document/trash',
+      fullPath: '/document/trash?folder=root',
+      query: { folder: 'root' },
+    },
+  });
+  const Host = defineComponent({
+    setup() {
+      const treeRef = ref({
+        hasKey: async () => true,
+        collectSubtreeIds: async (id: string) => [id],
+      });
+      return useDocumentFolderNav(treeRef, { enabled: false });
+    },
+    template: '<div>{{ selectedKey }}</div>',
+  });
+  const mounted = mountApp(Host, { plugins: [router] });
+  await flushPromises();
+  const ss = mounted.setupState() as any;
+  expect(ss.selectedKey).toBe('all');
+  expect(ss.forcedCondition).toBeUndefined();
+  expect(route.query.folder).toBeUndefined();
+  mounted.unmount();
+});
+
 test('leaving the documents route does not adopt another path query', async () => {
   const { mounted, route } = mountNav(
     { folder: 'root' },

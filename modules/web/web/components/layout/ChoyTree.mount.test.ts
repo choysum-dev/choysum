@@ -155,7 +155,7 @@ describe('ChoyTree cascade selection', () => {
     m.unmount();
   });
 
-  test('nav density uses light muted chrome without a persistent focus ring', async () => {
+  test('nav density distinguishes selected muted chrome from lighter hover', async () => {
     const data = [
       { __id: 'all', __label: 'All', __leafKnown: true, children: [] },
       {
@@ -182,10 +182,19 @@ describe('ChoyTree cascade selection', () => {
     expect(tree?.getAttribute('data-density')).toBe('nav');
     const selected = m.q('.choy-tree__row');
     const selectedClass = String(selected?.className || '');
-    expect(selectedClass).toContain('hover:bg-muted/60');
-    expect(selectedClass).toContain('bg-muted/70');
+    expect(selectedClass).toContain('bg-muted');
+    expect(selectedClass).toContain('text-foreground');
+    expect(selectedClass).toContain('hover:bg-muted');
+    expect(selectedClass).not.toContain('bg-primary/10');
+    expect(selectedClass).not.toContain('text-primary');
+    expect(selectedClass).not.toContain('hover:bg-muted/50');
     expect(selectedClass).not.toContain('bg-sidebar-accent');
     expect(selectedClass).not.toContain('ring-1');
+    const unselectedClass = String(
+      m.q('[data-node-key="root"]')?.querySelector('.choy-tree__row')?.className || '',
+    );
+    expect(unselectedClass).toContain('hover:bg-muted/50');
+    expect(unselectedClass).not.toContain('bg-muted font-medium');
     const ss = m.setupState() as { focusedKey: string };
     ss.focusedKey = 'all';
     await nextTick();
@@ -715,6 +724,141 @@ describe('ChoyTree cascade selection', () => {
     ss.setCheckedKeys(['a', 'c']);
     await nextTick();
     expect(ss.checkboxDisplayState(nested[0])).toBe('indeterminate');
+    m.unmount();
+  });
+
+  test('actions slot renders per node and does not change selection on click', async () => {
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: treeData,
+        defaultExpandAll: true,
+        mode: 'select',
+      },
+      slots: {
+        actions: ({ data }: any) => data?.__label,
+      },
+    });
+    await nextTick();
+    const actions = m.qa('[data-slot="tree-node-actions"]');
+    expect(actions.length).toBeGreaterThan(0);
+    expect(m.text()).toContain('Root');
+    const ss = m.setupState() as any;
+    const before = ss.selectedKey;
+    (actions[0] as HTMLElement).dispatchEvent(new Event('click', { bubbles: true }));
+    await nextTick();
+    expect(ss.selectedKey).toBe(before);
+    m.unmount();
+  });
+
+  test('getExpandedKeys and setExpandedKeys replace the open node set', async () => {
+    const changed: string[][] = [];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: treeData,
+        defaultExpandAll: true,
+        mode: 'select',
+      },
+      on: {
+        onExpandChange: (keys: string[]) => changed.push([...keys]),
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as {
+      getExpandedKeys: () => string[];
+      setExpandedKeys: (keys: string[]) => void;
+      visibleRows: Array<{ key: string }>;
+    };
+    expect(ss.getExpandedKeys()).toEqual(['root', 'a', 'b']);
+    expect(changed).toEqual([]);
+    ss.setExpandedKeys(['root']);
+    await nextTick();
+    expect(ss.getExpandedKeys()).toEqual(['root']);
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root', 'a', 'b']);
+    expect(changed[changed.length - 1]).toEqual(['root']);
+    ss.setExpandedKeys([]);
+    await nextTick();
+    expect(ss.getExpandedKeys()).toEqual([]);
+    expect(m.qa('[data-node-key]').map(node => node.getAttribute('data-node-key'))).toEqual(['root']);
+    m.unmount();
+  });
+
+  test('collapsing a parent keeps a selected descendant hidden after expand keys echo back', async () => {
+    const props: Record<string, unknown> = {
+      data: treeData,
+      mode: 'select',
+      selectedKey: 'a',
+      defaultExpandAll: true,
+      defaultExpandedKeys: [],
+    };
+    const m = mountApp(ChoyTree as any, {
+      reactiveProps: true,
+      props,
+      on: {
+        onExpandChange: (keys: string[]) => {
+          m.props.defaultExpandAll = false;
+          m.props.defaultExpandedKeys = [...keys];
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as { visibleRows: Array<{ key: string }> };
+    const rootItem = m.q('[data-node-key="root"]');
+    const expand = rootItem?.querySelector('.choy-tree__expand') as HTMLElement | null;
+    expect(expand).toBeTruthy();
+    expand!.click();
+    await nextTick();
+    await flushPromises();
+    expect((ss.visibleRows as Array<{ key: string }>).map(r => r.key)).toEqual(['root']);
+    m.unmount();
+  });
+
+  test('lazy restore of expanded keys loads missing children', async () => {
+    const loads: string[] = [];
+    const lazyData = [{ __id: 'folder', __label: 'Folder', __leafKnown: false }];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: lazyData,
+        mode: 'select',
+        lazy: true,
+        defaultExpandAll: false,
+        defaultExpandedKeys: ['folder'],
+        load: (node: { data?: { __id?: string } }, resolve: (rows: unknown[]) => void) => {
+          loads.push(String(node?.data?.__id || ''));
+          resolve([{ __id: 'child', __label: 'Child', __leafKnown: true }]);
+        },
+      },
+    });
+    await flushPromises();
+    const ss = m.setupState() as { visibleRows: Array<{ key: string }> };
+    expect(loads).toEqual(['folder']);
+    expect(ss.visibleRows.map(r => r.key)).toEqual(['folder', 'child']);
+    m.unmount();
+  });
+
+  test('lazy setExpandedKeys loads children even when the key is already expanded', async () => {
+    const loads: string[] = [];
+    const lazyData = [{ __id: 'folder', __label: 'Folder', __leafKnown: false }];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: lazyData,
+        mode: 'select',
+        lazy: true,
+        defaultExpandAll: false,
+        load: (node: { data?: { __id?: string } }, resolve: (rows: unknown[]) => void) => {
+          loads.push(String(node?.data?.__id || ''));
+          resolve([{ __id: 'child', __label: 'Child', __leafKnown: true }]);
+        },
+      },
+    });
+    await flushPromises();
+    const ss = m.setupState() as {
+      setExpandedKeys: (keys: string[]) => void;
+      visibleRows: Array<{ key: string }>;
+    };
+    ss.setExpandedKeys(['folder']);
+    await flushPromises();
+    expect(loads).toEqual(['folder']);
+    expect(ss.visibleRows.map(r => r.key)).toEqual(['folder', 'child']);
     m.unmount();
   });
 });

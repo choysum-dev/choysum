@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import FolderMoveDialog from './FolderMoveDialog.vue';
+
+type FeStoreHook = (model: string, opts?: unknown) => unknown;
+
+test('FolderMoveDialog submits library root as null parent', async () => {
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: FeStoreHook };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model !== 'document.Folder') return previous ? previous(model) : null;
+    return {
+      fullModelName: 'document.Folder',
+      Search: async () => [],
+    };
+  };
+  const submitted: Array<string | null> = [];
+  const mounted = mountApp(FolderMoveDialog as any, {
+    props: { open: true },
+    on: {
+      onSubmit: (parentId: string | null) => submitted.push(parentId),
+    },
+  });
+  await flushPromises();
+  const ss = mounted.setupState() as any;
+  ss.selectedKey = 'all';
+  ss.submit();
+  expect(submitted).toEqual([null]);
+  ss.selectedKey = 'folder-2';
+  ss.submit();
+  expect(submitted).toEqual([null, 'folder-2']);
+  mounted.unmount();
+
+  const blocked: Array<string | null> = [];
+  const moving = mountApp(FolderMoveDialog as any, {
+    props: { open: true, folderId: 'folder-1' },
+    on: {
+      onSubmit: (parentId: string | null) => blocked.push(parentId),
+    },
+  });
+  await flushPromises();
+  const movingState = moving.setupState() as any;
+  expect(movingState.excludeIds).toEqual(['folder-1']);
+  movingState.selectedKey = 'folder-1';
+  movingState.submit();
+  expect(blocked).toEqual([]);
+  moving.unmount();
+  if (previous === undefined) delete g.__choysumFeCreateModelStore;
+  else g.__choysumFeCreateModelStore = previous;
+});

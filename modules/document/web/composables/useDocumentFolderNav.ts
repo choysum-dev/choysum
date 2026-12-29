@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { computed, getCurrentInstance, onActivated, ref, watch, type Ref } from 'vue';
+import { computed, getCurrentInstance, onActivated, ref, unref, watch, type MaybeRef, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { condition, type QueryCondition } from '@/core/service/api/query';
 import { normalizeChoyViewRoutePath } from '@/web/web/composables/useChoyViewRouteSwitch';
@@ -11,19 +11,34 @@ type FolderTreeExpose = {
   hasKey?: (id: string) => Promise<boolean>;
 };
 
+export type DocumentFolderNavOptions = {
+  /** When false, the list ignores and clears `query.folder`. */
+  enabled?: MaybeRef<boolean>;
+};
+
+function navEnabled(enabled?: MaybeRef<boolean>): boolean {
+  return enabled == null ? true : Boolean(unref(enabled));
+}
+
 /** Shared folder nav state for the Documents list. */
-export function useDocumentFolderNav(treeRef: Ref<FolderTreeExpose | null>) {
+export function useDocumentFolderNav(
+  treeRef: Ref<FolderTreeExpose | null>,
+  options?: DocumentFolderNavOptions,
+) {
   const route = useRoute();
   const router = useRouter();
   const ownerPath = normalizeChoyViewRoutePath(String(route.path || ''));
   const queryFolder = route.query.folder;
   const selectedKey = ref(
-    String((Array.isArray(queryFolder) ? queryFolder[0] : queryFolder) || 'all'),
+    navEnabled(options?.enabled)
+      ? String((Array.isArray(queryFolder) ? queryFolder[0] : queryFolder) || 'all')
+      : 'all',
   );
   const subtreeIds = ref<string[]>([]);
   const subtreeOwnerKey = ref('all');
 
   const forcedCondition = computed((): QueryCondition<any> | undefined => {
+    if (!navEnabled(options?.enabled)) return undefined;
     const key = String(selectedKey.value || '').trim();
     if (!key || key === 'all') return undefined;
     const ids =
@@ -33,6 +48,10 @@ export function useDocumentFolderNav(treeRef: Ref<FolderTreeExpose | null>) {
 
   function isOwnerRoute(): boolean {
     return normalizeChoyViewRoutePath(String(route.path || '')) === ownerPath;
+  }
+
+  function isNavActive(): boolean {
+    return isOwnerRoute() && navEnabled(options?.enabled);
   }
 
   function queryFolderId(): string {
@@ -93,13 +112,22 @@ export function useDocumentFolderNav(treeRef: Ref<FolderTreeExpose | null>) {
   }
 
   function onSelect(_data: unknown, info: { key: string; subtreeIds: string[] }): void {
+    if (!isNavActive()) return;
     const key = String(info?.key || '').trim();
     if (!key || key !== currentSelectedKey()) return;
     applySubtree(key, Array.isArray(info?.subtreeIds) ? info.subtreeIds : []);
   }
 
-  function syncFolderQuery(id: string): void {
+  function clearFolderQuery(): void {
     if (!isOwnerRoute()) return;
+    if (!queryFolderId()) return;
+    const next = { ...(route.query as Record<string, unknown>) };
+    delete next.folder;
+    void router.replace({ path: route.path, query: next as any });
+  }
+
+  function syncFolderQuery(id: string): void {
+    if (!isNavActive()) return;
     const want = !id || id === 'all' ? '' : id;
     if (queryFolderId() === want) return;
     const next = { ...(route.query as Record<string, unknown>) };
@@ -110,6 +138,11 @@ export function useDocumentFolderNav(treeRef: Ref<FolderTreeExpose | null>) {
 
   function adoptQueryFolder(): void {
     if (!isOwnerRoute()) return;
+    if (!navEnabled(options?.enabled)) {
+      if (String(selectedKey.value || '') !== 'all') selectedKey.value = 'all';
+      clearFolderQuery();
+      return;
+    }
     const next = selectedKeyFromQuery();
     if (String(selectedKey.value || '') !== next) {
       selectedKey.value = next;
@@ -117,9 +150,16 @@ export function useDocumentFolderNav(treeRef: Ref<FolderTreeExpose | null>) {
   }
 
   watch(
-    [selectedKey, () => treeRef.value],
+    [selectedKey, () => treeRef.value, () => navEnabled(options?.enabled)],
     ([key]) => {
       if (!isOwnerRoute()) return;
+      if (!navEnabled(options?.enabled)) {
+        if (String(selectedKey.value || '') !== 'all') selectedKey.value = 'all';
+        subtreeIds.value = [];
+        subtreeOwnerKey.value = 'all';
+        clearFolderQuery();
+        return;
+      }
       const id = String(key || '').trim();
       syncFolderQuery(id);
       void refreshSubtree(id || 'all');

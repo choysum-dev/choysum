@@ -10,6 +10,7 @@ import AttachmentList from './AttachmentList.vue';
 import StoredContent from './StoredContent.vue';
 import StoredContentList from './StoredContentList.vue';
 import DocumentList from './DocumentList.vue';
+import DocumentTrash from './DocumentTrash.vue';
 import DocumentRecord from './DocumentRecord.vue';
 import FolderList from './FolderList.vue';
 import Folder from './Folder.vue';
@@ -25,6 +26,7 @@ const pages: Array<[string, any, string]> = [
   ['StoredContentList', StoredContentList, '/document/stored-contents'],
   ['StoredContent', StoredContent, '/document/stored-contents/1'],
   ['DocumentList', DocumentList, '/document/documents'],
+  ['DocumentTrash', DocumentTrash, '/document/trash'],
   ['DocumentRecord', DocumentRecord, '/document/documents/1'],
   ['FolderList', FolderList, '/document/folders'],
   ['Folder', Folder, '/document/folders/1'],

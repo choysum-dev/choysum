@@ -50,7 +50,7 @@ SPDX-License-Identifier: Apache-2.0
         {{ _t('Discard') }}
       </ChoyAction>
 
-      <!-- Selection toolbar owns the actions cluster; Search hides while selected. -->
+      <!-- Selection toolbar owns the actions cluster; Search hides while selected unless keepChromeOnSelection. -->
       <div
         v-if="showActions && hasSelection"
         data-anchor="choy.list.selection-bar"
@@ -118,7 +118,7 @@ SPDX-License-Identifier: Apache-2.0
       </div>
 
       <slot
-        v-else-if="showActions"
+        v-if="showActions && (!hasSelection || keepChromeOnSelection)"
         name="primary-actions"
         :selected-items="selectedItems"
         :is-editing="isEditing"
@@ -149,12 +149,12 @@ SPDX-License-Identifier: Apache-2.0
     </template>
 
     <!-- Leading secondary (e.g. Load Demo); hide while selection owns the actions cluster. -->
-    <template v-if="showActions && !hasSelection && !!slots['secondary-actions']" #secondary-actions>
+    <template v-if="showActions && (!hasSelection || keepChromeOnSelection) && !!slots['secondary-actions']" #secondary-actions>
       <slot name="secondary-actions" :selected-items="selectedItems" />
     </template>
 
-    <!-- Find zone: hide Search while selection owns the actions cluster. -->
-    <template v-if="!hasSelection" #center>
+    <!-- Find zone: hide Search while selection owns the actions cluster unless keepChromeOnSelection. -->
+    <template v-if="!hasSelection || keepChromeOnSelection" #center>
       <ChoySearchFit v-if="resolvedSearchView">
         <component :is="resolvedSearchView" class="min-w-0 w-full" :store="store" @query-update="onSearch" />
       </ChoySearchFit>
@@ -431,6 +431,11 @@ const props = withDefaults(
     hostPageTitle?: boolean;
     /** When false, skip registering type="selection" columns (click-to-select pickers). */
     showSelectionColumn?: boolean;
+    /**
+     * Keep Search, New, and secondary actions visible while rows are selected.
+     * Default false: selection owns the actions cluster.
+     */
+    keepChromeOnSelection?: boolean;
     heightMode?: 'auto' | 'viewport' | 'container';
     containerSelector?: string;
 
@@ -483,6 +488,7 @@ const props = withDefaults(
     clickToSelect: false,
     hostPageTitle: true,
     showSelectionColumn: true,
+    keepChromeOnSelection: false,
     heightMode: 'auto',
     containerSelector: '',
     orderBy: undefined,

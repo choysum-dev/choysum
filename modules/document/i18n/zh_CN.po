@@ -106,47 +106,57 @@ msgctxt "document.model.Attachment.fields"
 msgid "Unbound At"
 msgstr "解绑时间"
 
-#: service/models/document.ts:100
+#: service/models/document.ts:136
 msgctxt "document.model.Document.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/document.ts:59
+#: service/models/document.ts:60
 msgctxt "document.model.Document.fields"
 msgid "File"
 msgstr "文件"
 
-#: service/models/document.ts:49
+#: service/models/document.ts:76
+msgctxt "document.model.Document.fields"
+msgid "File Name"
+msgstr "文件名"
+
+#: service/models/document.ts:50
 msgctxt "document.model.Document.fields"
 msgid "Folder"
 msgstr "文件夹"
 
-#: service/models/document.ts:73
+#: service/models/document.ts:109
 msgctxt "document.model.Document.fields"
 msgid "Internal tag ids used to restore tags after undelete."
 msgstr "取消删除后用于恢复标签的内部标签 ID。"
 
-#: service/models/document.ts:50
+#: service/models/document.ts:51
 msgctxt "document.model.Document.fields"
 msgid "Leave empty to keep the document at the library root."
 msgstr "留空则将文档放在库根目录。"
 
-#: service/models/document.ts:38
+#: service/models/document.ts:39
 msgctxt "document.model.Document.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/document.ts:72
+#: service/models/document.ts:77
+msgctxt "document.model.Document.fields"
+msgid "Name of the bound file. Library search matches this name as well as the document name."
+msgstr "已绑定文件的名称。文库搜索会同时匹配文档名和该文件名。"
+
+#: service/models/document.ts:108
 msgctxt "document.model.Document.fields"
 msgid "Tag Snapshot"
 msgstr "标签快照"
 
-#: service/models/document.ts:88
+#: service/models/document.ts:124
 msgctxt "document.model.Document.fields"
 msgid "Tags"
 msgstr "标签"
 
-#: service/models/document.ts:60
+#: service/models/document.ts:61
 msgctxt "document.model.Document.fields"
 msgid "Upload a file. Download uses the bound attachment."
 msgstr "上传文件。下载使用已绑定的附件。"
@@ -601,7 +611,7 @@ msgctxt "service/models/attachment"
 msgid "Active attachment not found in company scope"
 msgstr "在公司范围内未找到有效附件"
 
-#: service/models/attachment.ts:1596 service/models/attachment.ts:639 service/models/attachment.ts:711
+#: service/models/attachment.ts:1606 service/models/attachment.ts:639 service/models/attachment.ts:711
 msgctxt "service/models/attachment"
 msgid "Active stored content not found"
 msgstr "未找到有效的存储内容"
@@ -621,7 +631,7 @@ msgctxt "service/models/attachment"
 msgid "Stored content company does not match upload session company"
 msgstr "存储内容的公司与上传会话的公司不匹配"
 
-#: service/models/attachment.ts:1578
+#: service/models/attachment.ts:1588
 msgctxt "service/models/attachment"
 msgid "Unbound attachments cannot be downloaded"
 msgstr "未绑定的附件不能下载"
@@ -686,12 +696,12 @@ msgctxt "service/models/attachment"
 msgid "upload body exceeds maxUploadBytes"
 msgstr "上传正文超过 maxUploadBytes"
 
-#: service/models/document.ts:330
+#: service/models/document.ts:366
 msgctxt "service/models/document"
 msgid "Document and folder must belong to the same company"
 msgstr "文档和文件夹必须属于同一公司"
 
-#: service/models/document.ts:322
+#: service/models/document.ts:358
 msgctxt "service/models/document"
 msgid "The original folder is no longer available"
 msgstr "原来的文件夹已不可用"
@@ -736,52 +746,162 @@ msgctxt "service/models/stored_content"
 msgid "Stored content not found"
 msgstr "未找到存储内容"
 
-#: web/menu/menus.ts:80
+#: web/composables/useDocumentFolderActions.ts:45
+msgctxt "web/composables/useDocumentFolderActions"
+msgid "Create a folder in the selected location."
+msgstr "在所选位置创建文件夹。"
+
+#: web/composables/useDocumentFolderActions.ts:126
+msgctxt "web/composables/useDocumentFolderActions"
+msgid "Delete"
+msgstr "删除"
+
+#: web/composables/useDocumentFolderActions.ts:124
+msgctxt "web/composables/useDocumentFolderActions"
+msgid "Delete folder"
+msgstr "删除文件夹"
+
+#: web/composables/useDocumentFolderActions.ts:123
+msgctxt "web/composables/useDocumentFolderActions"
+msgid "Delete folder \"%s\"? The folder must be empty."
+msgstr "删除文件夹“%s”？文件夹必须为空。"
+
+#: web/composables/useDocumentFolderActions.ts:54
+msgctxt "web/composables/useDocumentFolderActions"
+msgid "Folder action failed"
+msgstr "文件夹操作失败"
+
+#: web/composables/useDocumentFolderActions.ts:40
+msgctxt "web/composables/useDocumentFolderActions"
+msgid "New folder"
+msgstr "新建文件夹"
+
+#: web/composables/useDocumentFolderActions.ts:40
+msgctxt "web/composables/useDocumentFolderActions"
+msgid "Rename folder"
+msgstr "重命名文件夹"
+
+#: web/composables/useDocumentFolderActions.ts:44
+msgctxt "web/composables/useDocumentFolderActions"
+msgid "Update the folder name."
+msgstr "更新文件夹名称。"
+
+#: web/composables/useDocumentFolderBreadcrumb.ts:209
+msgctxt "web/composables/useDocumentFolderBreadcrumb"
+msgid "New Document"
+msgstr "新建文档"
+
+#: web/dialogs/FolderMoveDialog.vue:15
+msgctxt "web/dialogs/FolderMoveDialog"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/dialogs/FolderMoveDialog.vue:30
+msgctxt "web/dialogs/FolderMoveDialog"
+msgid "Choose a destination folder. The library root is allowed."
+msgstr "选择目标文件夹。可以放到文库根目录。"
+
+#: web/dialogs/FolderMoveDialog.vue:11
+msgctxt "web/dialogs/FolderMoveDialog"
+msgid "Destination folder"
+msgstr "目标文件夹"
+
+#: web/dialogs/FolderMoveDialog.vue:11
+msgctxt "web/dialogs/FolderMoveDialog"
+msgid "Library root"
+msgstr "文库根目录"
+
+#: web/dialogs/FolderMoveDialog.vue:18
+msgctxt "web/dialogs/FolderMoveDialog"
+msgid "Move"
+msgstr "移动"
+
+#: web/dialogs/FolderMoveDialog.vue:27
+msgctxt "web/dialogs/FolderMoveDialog"
+msgid "Move folder"
+msgstr "移动文件夹"
+
+#: web/dialogs/FolderNameDialog.vue:14
+msgctxt "web/dialogs/FolderNameDialog"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/dialogs/FolderNameDialog.vue:10
+msgctxt "web/dialogs/FolderNameDialog"
+msgid "Folder name"
+msgstr "文件夹名称"
+
+#: web/dialogs/FolderNameDialog.vue:9
+msgctxt "web/dialogs/FolderNameDialog"
+msgid "Name"
+msgstr "名称"
+
+#: web/dialogs/FolderNameDialog.vue:17
+msgctxt "web/dialogs/FolderNameDialog"
+msgid "Save"
+msgstr "保存"
+
+#: web/menu/menus.ts:93
 msgctxt "web/menu/menus"
 msgid "Attachments"
 msgstr "附件"
 
-#: web/menu/menus.ts:14 web/menu/menus.ts:20
+#: web/menu/menus.ts:32
+msgctxt "web/menu/menus"
+msgid "Configuration"
+msgstr "配置"
+
+#: web/menu/menus.ts:14
 msgctxt "web/menu/menus"
 msgid "Documents"
 msgstr "文档"
 
-#: web/menu/menus.ts:68
+#: web/menu/menus.ts:81
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/menu/menus.ts:26
+#: web/menu/menus.ts:37
 msgctxt "web/menu/menus"
 msgid "Folders"
 msgstr "文件夹"
 
-#: web/menu/menus.ts:50
+#: web/menu/menus.ts:20
+msgctxt "web/menu/menus"
+msgid "Library"
+msgstr "文库"
+
+#: web/menu/menus.ts:63
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:62
+#: web/menu/menus.ts:75
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/menu/menus.ts:86
+#: web/menu/menus.ts:99
 msgctxt "web/menu/menus"
 msgid "Stored Contents"
 msgstr "存储内容"
 
-#: web/menu/menus.ts:32
+#: web/menu/menus.ts:43
 msgctxt "web/menu/menus"
 msgid "Tags"
 msgstr "标签"
 
-#: web/menu/menus.ts:56
+#: web/menu/menus.ts:69
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/menu/menus.ts:74
+#: web/menu/menus.ts:26
+msgctxt "web/menu/menus"
+msgid "Trash"
+msgstr "回收站"
+
+#: web/menu/menus.ts:87
 msgctxt "web/menu/menus"
 msgid "Upload Sessions"
 msgstr "上传会话"
@@ -791,10 +911,15 @@ msgctxt "web/pages/AttachmentList"
 msgid "Attachments"
 msgstr "附件"
 
-#: web/pages/DocumentList.vue:12
+#: web/pages/DocumentList.vue:15
 msgctxt "web/pages/DocumentList"
 msgid "Documents"
 msgstr "文档"
+
+#: web/pages/DocumentTrash.vue:15
+msgctxt "web/pages/DocumentTrash"
+msgid "Trash"
+msgstr "回收站"
 
 #: web/pages/FolderList.vue:12
 msgctxt "web/pages/FolderList"
@@ -816,17 +941,17 @@ msgctxt "web/pages/UploadSessionList"
 msgid "Upload Sessions"
 msgstr "上传会话"
 
-#: web/route/routes.ts:254
+#: web/route/routes.ts:283
 msgctxt "web/route/routes"
 msgid "Attachment"
 msgstr "附件"
 
-#: web/route/routes.ts:232
+#: web/route/routes.ts:261
 msgctxt "web/route/routes"
 msgid "Attachments"
 msgstr "附件"
 
-#: web/route/routes.ts:70
+#: web/route/routes.ts:73
 msgctxt "web/route/routes"
 msgid "Document"
 msgstr "文档"
@@ -836,112 +961,117 @@ msgctxt "web/route/routes"
 msgid "Documents"
 msgstr "文档"
 
-#: web/route/routes.ts:434
+#: web/route/routes.ts:463
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:341
+#: web/route/routes.ts:370
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:126
+#: web/route/routes.ts:155
 msgctxt "web/route/routes"
 msgid "Folder"
 msgstr "文件夹"
 
-#: web/route/routes.ts:87
+#: web/route/routes.ts:116
 msgctxt "web/route/routes"
 msgid "Folders"
 msgstr "文件夹"
 
-#: web/route/routes.ts:54
+#: web/route/routes.ts:57
 msgctxt "web/route/routes"
 msgid "New Document"
 msgstr "新建文档"
 
-#: web/route/routes.ts:419
+#: web/route/routes.ts:448
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr "新建字段默认值"
 
-#: web/route/routes.ts:110
+#: web/route/routes.ts:139
 msgctxt "web/route/routes"
 msgid "New Folder"
 msgstr "新建文件夹"
 
-#: web/route/routes.ts:357
+#: web/route/routes.ts:386
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr "新建参数"
 
-#: web/route/routes.ts:388
+#: web/route/routes.ts:417
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr "新建属性定义"
 
-#: web/route/routes.ts:166
+#: web/route/routes.ts:195
 msgctxt "web/route/routes"
 msgid "New Tag"
 msgstr "新建标签"
 
-#: web/route/routes.ts:372
+#: web/route/routes.ts:401
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/route/routes.ts:298
+#: web/route/routes.ts:327
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:403
+#: web/route/routes.ts:432
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/route/routes.ts:325
+#: web/route/routes.ts:354
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:287
+#: web/route/routes.ts:316
 msgctxt "web/route/routes"
 msgid "Stored Content"
 msgstr "存储内容"
 
-#: web/route/routes.ts:265
+#: web/route/routes.ts:294
 msgctxt "web/route/routes"
 msgid "Stored Contents"
 msgstr "存储内容"
 
-#: web/route/routes.ts:182
+#: web/route/routes.ts:211
 msgctxt "web/route/routes"
 msgid "Tag"
 msgstr "标签"
 
-#: web/route/routes.ts:143
+#: web/route/routes.ts:172
 msgctxt "web/route/routes"
 msgid "Tags"
 msgstr "标签"
 
-#: web/route/routes.ts:450
+#: web/route/routes.ts:479
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr "翻译详情"
 
-#: web/route/routes.ts:314
+#: web/route/routes.ts:343
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/route/routes.ts:221
+#: web/route/routes.ts:90
+msgctxt "web/route/routes"
+msgid "Trash"
+msgstr "回收站"
+
+#: web/route/routes.ts:250
 msgctxt "web/route/routes"
 msgid "Upload Session"
 msgstr "上传会话"
 
-#: web/route/routes.ts:199
+#: web/route/routes.ts:228
 msgctxt "web/route/routes"
 msgid "Upload Sessions"
 msgstr "上传会话"
@@ -981,25 +1111,85 @@ msgctxt "web/views/DocumentFormView"
 msgid "Select Tags"
 msgstr "选择标签"
 
-#: web/views/DocumentListView.vue:4
+#: web/views/DocumentListView.vue:12
 msgctxt "web/views/DocumentListView"
 msgid "All folders"
 msgstr "全部文件夹"
 
-#: web/views/DocumentListView.vue:11
+#: web/views/DocumentListView.vue:94
+msgctxt "web/views/DocumentListView"
+msgid "Choose a destination folder. The library root is allowed."
+msgstr "选择目标文件夹。可以放到文库根目录。"
+
+#: web/views/DocumentListView.vue:39
+msgctxt "web/views/DocumentListView"
+msgid "Delete"
+msgstr "删除"
+
+#: web/views/DocumentListView.vue:52
+msgctxt "web/views/DocumentListView"
+msgid "Filter tags"
+msgstr "筛选标签"
+
+#: web/views/DocumentListView.vue:84
 msgctxt "web/views/DocumentListView"
 msgid "Folder"
 msgstr "文件夹"
 
-#: web/views/DocumentListView.vue:4
+#: web/views/DocumentListView.vue:23
+msgctxt "web/views/DocumentListView"
+msgid "Folder actions"
+msgstr "文件夹操作"
+
+#: web/views/DocumentListView.vue:11 web/views/DocumentListView.vue:12
 msgctxt "web/views/DocumentListView"
 msgid "Folders"
 msgstr "文件夹"
+
+#: web/views/DocumentListView.vue:36 web/views/DocumentListView.vue:5
+msgctxt "web/views/DocumentListView"
+msgid "Move"
+msgstr "移动"
+
+#: web/views/DocumentListView.vue:94
+msgctxt "web/views/DocumentListView"
+msgid "Move documents"
+msgstr "移动文档"
+
+#: web/views/DocumentListView.vue:259
+msgctxt "web/views/DocumentListView"
+msgid "Move failed"
+msgstr "移动失败"
+
+#: web/views/DocumentListView.vue:29
+msgctxt "web/views/DocumentListView"
+msgid "New folder"
+msgstr "新建文件夹"
+
+#: web/views/DocumentListView.vue:56
+msgctxt "web/views/DocumentListView"
+msgid "No matching tags"
+msgstr "没有匹配的标签"
 
 #: web/views/document_actions.ts:12
 msgctxt "web/views/DocumentListView"
 msgid "Open Document Detail"
 msgstr "打开文档详情"
+
+#: web/views/DocumentListView.vue:68
+msgctxt "web/views/DocumentListView"
+msgid "Remove"
+msgstr "移除"
+
+#: web/views/DocumentListView.vue:33
+msgctxt "web/views/DocumentListView"
+msgid "Rename"
+msgstr "重命名"
+
+#: web/views/DocumentListView.vue:48 web/views/DocumentListView.vue:54
+msgctxt "web/views/DocumentListView"
+msgid "Tags"
+msgstr "标签"
 
 #: web/views/folder_actions.ts:17
 msgctxt "web/views/FolderFormView"
@@ -1179,3 +1369,19 @@ msgstr "打开上传会话"
 #~ msgctxt "service/models/attachment"
 #~ msgid "Active attachment not found"
 #~ msgstr "未找到有效附件"
+
+#~ msgctxt "web/views/DocumentListView"
+#~ msgid "All tags"
+#~ msgstr "全部标签"
+
+#~ msgctxt "web/views/DocumentListView"
+#~ msgid "Delete failed"
+#~ msgstr "删除失败"
+
+#~ msgctxt "web/views/DocumentListView"
+#~ msgid "Delete tag"
+#~ msgstr "删除标签"
+
+#~ msgctxt "web/views/DocumentListView"
+#~ msgid "Delete tag \"%s\"? It will be removed from documents."
+#~ msgstr "删除标签“%s”？文档上的该标签也会被去掉。"

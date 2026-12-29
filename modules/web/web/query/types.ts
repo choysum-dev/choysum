@@ -54,6 +54,7 @@ export interface AttachmentFieldDescriptor {
   fileName?: string;
   displayName?: string;
   previewUrl?: string;
+  downloadUrl?: string;
   mimeType?: string;
   sizeBytes?: number;
 }

@@ -220,6 +220,16 @@ describe('ChoyBinaryField', () => {
     m.unmount();
   });
 
+  test('forwards tableClass for compact table display', async () => {
+    const m = mountField(makeBinding({ value: { fileName: 'report.pdf', kind: 'set' } }), 'display', {
+      tableClass: 'max-w-[18rem]',
+    });
+    await flushPromises();
+    const ss = m.setupState() as any;
+    expect(ss.props?.tableClass ?? ss.tableClass).toBe('max-w-[18rem]');
+    m.unmount();
+  });
+
   test('covers objectId-only and downloadUrl-only attachment resolution', async () => {
     const objectMount = mountField(makeBinding({ value: { attachmentObjectId: '  obj-only  ', kind: 'set' } }));
     expect(objectMount.q('.choy-binary-current')).toBeTruthy();

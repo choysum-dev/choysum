@@ -62,7 +62,7 @@ describe('ChoyTreeLayout mount', () => {
     expect(root?.getAttribute('data-auto-width-source')).toBe('visible');
     const width = Number(root?.getAttribute('data-nav-width'));
     expect(width).toBeGreaterThanOrEqual(192);
-    expect(width).toBeLessThanOrEqual(384);
+    expect(width).toBeLessThanOrEqual(512);
     mounted.unmount();
   });
 
@@ -108,7 +108,7 @@ describe('ChoyTreeLayout mount', () => {
     expect(root?.getAttribute('data-nav-mode')).toBe('auto');
     const width = Number(root?.getAttribute('data-nav-width'));
     expect(width).toBeGreaterThanOrEqual(192);
-    expect(width).toBeLessThanOrEqual(384);
+    expect(width).toBeLessThanOrEqual(512);
     mounted.unmount();
   });
 

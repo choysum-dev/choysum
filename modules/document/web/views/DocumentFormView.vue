@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, initialValues, viewMode }"
+    v-bind="{ store, recordId: props.recordId, initialValues: props.initialValues, viewMode: props.viewMode }"
     title-prop="Name"
     :action-ids="{
       create: documentActions.create,
@@ -33,7 +33,7 @@ SPDX-License-Identifier: Apache-2.0
       <ChoySection>
         <ChoyGrid>
           <ChoyCol>
-            <ChoyManyToOneField :store="store" prop="FolderId" />
+            <ChoyManyToOneField :store="store" prop="FolderId" @value-click="onFolderValueClick" />
           </ChoyCol>
           <ChoyCol>
             <ChoyManyToOneIdField :store="store" prop="CompanyId" />
@@ -65,8 +65,10 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { useRouter } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Document from '@/document/service/models/document';
+import type { ValueClickPayload } from '@/web/web/components/field/manyToOneTypes';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { createTranslate } from '@/web/web/i18n';
 import {
@@ -98,5 +100,13 @@ const props = defineProps<{
   viewMode?: ViewMode;
 }>();
 const store = resolvePageStore(props.store, 'DocumentFormView');
-const { recordId, initialValues, viewMode } = props;
+const router = useRouter();
+
+function onFolderValueClick(payload: ValueClickPayload): void {
+  payload.event?.stopPropagation?.();
+  payload.event?.preventDefault?.();
+  const id = String(payload.id || '').trim();
+  if (!id) return;
+  void router.push({ path: '/document/documents', query: { folder: id } });
+}
 </script>

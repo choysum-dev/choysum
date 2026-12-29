@@ -412,6 +412,7 @@ function decodeBinaryImageFields(store: ModelStore<any>, items: any[]) {
       let fileName: string | undefined;
       let displayName: string | undefined;
       let previewUrl: string | undefined;
+      let downloadUrl: string | undefined;
 
       if (typeof raw === 'string') {
         attachmentId = normalizeIdText(raw);
@@ -421,6 +422,7 @@ function decodeBinaryImageFields(store: ModelStore<any>, items: any[]) {
         fileName = normalizeIdText(r.fileName ?? r.displayFileName ?? r.originalFileName);
         displayName = normalizeIdText(r.displayName ?? r.name ?? r.fileName ?? r.displayFileName);
         previewUrl = normalizeIdText(r.previewUrl ?? r.url ?? r.downloadUrl);
+        downloadUrl = normalizeIdText(r.downloadUrl ?? r.url);
       }
 
       if (!attachmentId) continue;
@@ -436,6 +438,7 @@ function decodeBinaryImageFields(store: ModelStore<any>, items: any[]) {
       if (fileName) descriptor.fileName = fileName;
       if (displayName) descriptor.displayName = displayName;
       if (previewUrl) descriptor.previewUrl = previewUrl;
+      if (downloadUrl) descriptor.downloadUrl = downloadUrl;
 
       (item as any)[fieldName] = descriptor;
     }
@@ -584,6 +587,15 @@ async function enrichBinaryImageDescriptors(
 
     if (descriptor.previewUrl) {
       descriptor.previewUrl = appendStorageQueryToken(descriptor.previewUrl, queryToken);
+    }
+
+    if (!descriptor.downloadUrl) {
+      descriptor.downloadUrl = appendStorageQueryToken(
+        described?.downloadUrl || `/_document/attachments/${descriptor.attachmentId}/content`,
+        queryToken
+      );
+    } else {
+      descriptor.downloadUrl = appendStorageQueryToken(descriptor.downloadUrl, queryToken);
     }
 
     const canPreview =

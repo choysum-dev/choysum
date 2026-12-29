@@ -184,4 +184,217 @@ describe('ChoyModelTree mount', () => {
     expect(mounted.text()).toContain('a');
     mounted.unmount();
   });
+
+  test('excludeIds omits matching records from roots', async () => {
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async (condition: any) => {
+        const leaf = Array.isArray(condition?.And) ? condition.And[0] : condition;
+        if (Array.isArray(leaf) && leaf[0] === 'ParentId' && leaf[1] === 'is') {
+          return [
+            { Id: 'keep', Name: 'Keep', ParentId: null },
+            { Id: 'drop', Name: 'Drop', ParentId: null },
+          ];
+        }
+        return [];
+      },
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: {
+        model: 'demo.Category',
+        lazy: true,
+        excludeIds: ['drop'],
+      },
+    });
+    await flushPromises();
+    expect(mounted.text()).toContain('Keep');
+    expect(mounted.text()).not.toContain('Drop');
+    mounted.unmount();
+  });
+
+  test('forwards node-actions slot with row id and label', async () => {
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async (condition: any) => {
+        const leaf = Array.isArray(condition?.And) ? condition.And[0] : condition;
+        if (Array.isArray(leaf) && leaf[0] === 'ParentId' && leaf[1] === 'is') {
+          return [{ Id: 'root', Name: 'Root', ParentId: null }];
+        }
+        return [];
+      },
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: {
+        model: 'demo.Category',
+        lazy: true,
+        showAll: true,
+        allLabel: 'All',
+      },
+      slots: {
+        'node-actions': ({ id, label }: any) => `${id}:${label}`,
+      },
+    });
+    await flushPromises();
+    expect(mounted.q('[data-slot="tree-node-actions"]')).toBeTruthy();
+    expect(mounted.text()).toContain('root:Root');
+    expect(mounted.text()).toContain('all:All');
+    mounted.unmount();
+  });
+
+  test('forwards expand-change and expanded-key get/set to the inner tree', async () => {
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async (condition: any) => {
+        const leaf = Array.isArray(condition?.And) ? condition.And[0] : condition;
+        if (Array.isArray(leaf) && leaf[0] === 'ParentId' && leaf[1] === 'is') {
+          return [{ Id: 'root', Name: 'Root', ParentId: null }];
+        }
+        if (Array.isArray(leaf) && leaf[0] === 'ParentId' && leaf[1] === '=' && leaf[2] === 'root') {
+          return [{ Id: 'child', Name: 'Child', ParentId: 'root' }];
+        }
+        return [];
+      },
+    }));
+    const changed: string[][] = [];
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: {
+        model: 'demo.Category',
+        lazy: false,
+        defaultExpandAll: true,
+      },
+      on: {
+        onExpandChange: (keys: string[]) => changed.push([...keys]),
+      },
+    });
+    await flushPromises();
+    const exposed = mounted.root as {
+      getExpandedKeys?: () => string[];
+      setExpandedKeys?: (keys: string[]) => void;
+    };
+    expect(exposed.getExpandedKeys?.()).toEqual(['root', 'child']);
+    exposed.setExpandedKeys?.([]);
+    await flushPromises();
+    expect(exposed.getExpandedKeys?.()).toEqual([]);
+    expect(changed[changed.length - 1]).toEqual([]);
+    mounted.unmount();
+  });
+
+  test('lazy load marks parents, loads children on expand, and skips descendant preloads', async () => {
+    const Search = fnRecorder(async (condition: any) => {
+      const leaves: any[] = [];
+      const walk = (c: any) => {
+        if (Array.isArray(c) && typeof c[0] === 'string') leaves.push(c);
+        else if (c?.And) for (const part of c.And) walk(part);
+      };
+      walk(condition);
+      const parent = leaves.find((leaf) => leaf[0] === 'ParentId');
+      if (parent?.[1] === 'is') {
+        return [
+          { Id: 'folder', Name: 'Folder', ParentId: null },
+          { Id: 'leaf', Name: 'Leaf', ParentId: null },
+        ];
+      }
+      if (parent?.[1] === 'in') {
+        const ids = parent[2] as string[];
+        if (ids.includes('folder') || ids.includes('leaf')) {
+          return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+        }
+        return [];
+      }
+      if (parent?.[1] === '=' && parent?.[2] === 'folder') {
+        return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+      }
+      if (parent?.[1] === '=' && parent?.[2] === 'child') {
+        return [{ Id: 'grand', Name: 'Grand', ParentId: 'child' }];
+      }
+      return [];
+    });
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search,
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: {
+        model: 'demo.Category',
+        lazy: true,
+      },
+    });
+    await flushPromises();
+    await flushPromises();
+    expect(mounted.text()).toContain('Folder');
+    expect(mounted.text()).toContain('Leaf');
+    expect(mounted.text()).not.toContain('Child');
+    expect(mounted.text()).not.toContain('Grand');
+    const childLoads = Search.calls.filter((call: any[]) => {
+      const condition = call[0];
+      const leaves: any[] = [];
+      const walk = (c: any) => {
+        if (Array.isArray(c) && typeof c[0] === 'string') leaves.push(c);
+        else if (c?.And) for (const part of c.And) walk(part);
+      };
+      walk(condition);
+      return leaves.some((leaf) => leaf[0] === 'ParentId' && leaf[1] === '=');
+    });
+    expect(childLoads.length).toBe(0);
+    const folderItem = mounted.q('[data-node-key="folder"]');
+    const leafItem = mounted.q('[data-node-key="leaf"]');
+    const expand = folderItem?.querySelector('.choy-tree__expand') as HTMLElement | null;
+    expect(expand).toBeTruthy();
+    expect(leafItem?.querySelector('.choy-tree__expand')).toBeNull();
+    expand!.click();
+    await flushPromises();
+    await flushPromises();
+    expect(mounted.text()).toContain('Child');
+    expect(mounted.text()).not.toContain('Grand');
+    mounted.unmount();
+  });
+
+  test('lazy selectedKey loads ancestor children and reveals the nested node', async () => {
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async (condition: any) => {
+        const leaves: any[] = [];
+        const walk = (c: any) => {
+          if (Array.isArray(c) && typeof c[0] === 'string') leaves.push(c);
+          else if (c?.And) for (const part of c.And) walk(part);
+        };
+        walk(condition);
+        const parent = leaves.find((leaf) => leaf[0] === 'ParentId');
+        const idEq = leaves.find((leaf) => leaf[0] === 'Id' && leaf[1] === '=');
+        if (parent?.[1] === 'is') {
+          return [{ Id: 'folder', Name: 'Folder', ParentId: null }];
+        }
+        if (parent?.[1] === 'in') {
+          const ids = parent[2] as string[];
+          if (ids.includes('folder')) return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+          if (ids.includes('child')) return [{ Id: 'grand', Name: 'Grand', ParentId: 'child' }];
+          return [];
+        }
+        if (parent?.[1] === '=' && parent?.[2] === 'folder') {
+          return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+        }
+        if (parent?.[1] === '=' && parent?.[2] === 'child') {
+          return [{ Id: 'grand', Name: 'Grand', ParentId: 'child' }];
+        }
+        if (idEq?.[2] === 'grand') return [{ Id: 'grand', Name: 'Grand', ParentId: 'child' }];
+        if (idEq?.[2] === 'child') return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+        if (idEq?.[2] === 'folder') return [{ Id: 'folder', Name: 'Folder', ParentId: null }];
+        return [];
+      },
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: {
+        model: 'demo.Category',
+        lazy: true,
+        selectedKey: 'grand',
+      },
+    });
+    await flushPromises();
+    await flushPromises();
+    await flushPromises();
+    expect(mounted.text()).toContain('Folder');
+    expect(mounted.text()).toContain('Child');
+    expect(mounted.text()).toContain('Grand');
+    mounted.unmount();
+  });
 });
