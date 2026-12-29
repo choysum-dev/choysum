@@ -483,6 +483,17 @@ function exposeSelectedItems(): unknown[] {
   return Array.isArray(inner) ? inner : [];
 }
 
+function keepSelection(ids: string[]): void {
+  const keep = new Set(ids);
+  const remaining = exposeSelectedItems().filter(row => keep.has(listRecordId(row)));
+  const list = listRef.value as { onSelectionChange?: (rows: unknown[]) => void } | null;
+  if (!remaining.length) {
+    expose.clearSelection();
+    return;
+  }
+  list?.onSelectionChange?.(remaining);
+}
+
 function selectedDocumentIds(items: unknown): string[] {
   const rows = Array.isArray(items) && items.length ? items : exposeSelectedItems();
   return rows.map(listRecordId).filter(Boolean);
@@ -513,6 +524,7 @@ async function submitDocumentMove(folderId: string | null): Promise<void> {
     }
     if (failed.length) {
       pendingMoveIds.value = failed;
+      keepSelection(failed);
       ChoyMessage.error(_t('Move failed'));
     } else {
       documentMoveOpen.value = false;

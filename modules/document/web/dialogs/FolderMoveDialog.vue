@@ -88,21 +88,27 @@ async function refreshExcludeIds(): Promise<void> {
   const ids = [id];
   const seen = new Set(ids);
   let frontier = [id];
+  const pageSize = 500;
   try {
     const store = createModelStore('document.Folder');
     while (frontier.length) {
-      const rows = await store.Search({ And: [['ParentId', 'in', frontier]] } as any, {
-        fields: ['Id'],
-        limit: 500,
-      } as any);
-      if (seq !== excludeSeq) return;
       const next: string[] = [];
-      for (const row of Array.isArray(rows) ? rows : []) {
-        const childId = String((row as { Id?: unknown })?.Id || '').trim();
-        if (!childId || seen.has(childId)) continue;
-        seen.add(childId);
-        ids.push(childId);
-        next.push(childId);
+      for (let offset = 0; ; offset += pageSize) {
+        const rows = await store.Search({ And: [['ParentId', 'in', frontier]] } as any, {
+          fields: ['Id'],
+          limit: pageSize,
+          offset,
+        } as any);
+        if (seq !== excludeSeq) return;
+        const list = Array.isArray(rows) ? rows : [];
+        for (const row of list) {
+          const childId = String((row as { Id?: unknown })?.Id || '').trim();
+          if (!childId || seen.has(childId)) continue;
+          seen.add(childId);
+          ids.push(childId);
+          next.push(childId);
+        }
+        if (list.length < pageSize) break;
       }
       frontier = next;
     }

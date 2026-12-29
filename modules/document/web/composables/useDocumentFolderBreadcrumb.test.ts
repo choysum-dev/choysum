@@ -207,6 +207,14 @@ test('loadDocumentFolderTrail reads object parents and falls back when Browse fa
         if (id === 'child') return { Id: 'child', Name: 'Child', ParentId: { Id: 'parent' } };
         if (id === 'parent') return { Id: 'parent', Name: 'Parent', ParentId: 12 };
         if (id === 'odd') return { Id: 'odd', Name: 'Odd', ParentId: true };
+        if (id.startsWith('deep-')) {
+          const depth = Number(id.slice(5));
+          return {
+            Id: id,
+            Name: id,
+            ParentId: depth > 1 ? `deep-${depth - 1}` : null,
+          };
+        }
         return { Id: id, Name: id };
       },
     };
@@ -219,6 +227,7 @@ test('loadDocumentFolderTrail reads object parents and falls back when Browse fa
   ]);
   expect(await loadDocumentFolderTrail('broken')).toEqual([{ id: 'broken', name: 'broken' }]);
   expect(await loadDocumentFolderTrail('odd')).toEqual([{ id: 'odd', name: 'Odd' }]);
+  expect(await loadDocumentFolderTrail('deep-21')).toHaveLength(21);
   if (previous === undefined) delete g.__choysumFeCreateModelStore;
   else g.__choysumFeCreateModelStore = previous;
 });

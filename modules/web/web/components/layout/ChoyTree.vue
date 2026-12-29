@@ -130,6 +130,7 @@ import { ChevronRight } from 'lucide-vue-next';
 import { cn, type ClassValue } from '../../lib/utils';
 import Checkbox from '../vendor/ui/checkbox/Checkbox.vue';
 import { createTranslate } from '@/web/web/i18n';
+import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 
 export type ChoyTreeMode = 'select' | 'check';
 /** `default` is compact form/dialog chrome; `nav` is lighter collection-tree chrome. */
@@ -684,6 +685,7 @@ async function ensureChildrenLoaded(key: string, data: any, level: number): Prom
       if (epoch !== dataEpoch) return;
       failedChildKeys.add(key);
       collapseFailedLoad(key);
+      ChoyMessage.error(_t('Failed to load'));
     } finally {
       if (epoch === dataEpoch) {
         loadingChildKeys.delete(key);
@@ -771,7 +773,7 @@ function focusRow(key: string): void {
   });
 }
 
-function nodeContains(root: HTMLElement, node: unknown): boolean {
+function nodeContains(root: unknown, node: unknown): boolean {
   let current = node as { parentNode?: unknown; parentElement?: unknown } | null;
   while (current) {
     if (current === root) return true;
@@ -799,7 +801,9 @@ function focusIsInSubtree(key: string): boolean {
   const row = rowElement(key);
   if (row && active && nodeContains(row, active)) return true;
   const body = typeof document !== 'undefined' ? document.body : null;
+  const root = rootEl.value;
   if (active && active !== body) {
+    if (!root || !nodeContains(root, active)) return false;
     const holderKey = rowKeyOfNode(active);
     if (!holderKey) return false;
     if (holderKey === key) return true;

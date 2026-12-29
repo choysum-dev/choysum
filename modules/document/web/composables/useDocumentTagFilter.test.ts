@@ -329,6 +329,28 @@ describe('useDocumentTagFilter', () => {
     mounted.unmount();
   });
 
+  test('resolveSelectedTags refreshes a renamed tag chip', async () => {
+    let name = '合同';
+    restoreHook = installStoreHook((model: string) => {
+      if (model === 'document.Tag') {
+        return { Search: async () => [{ Id: 't1', Name: name }] };
+      }
+      if (model === 'document.DocumentTag') {
+        return { Search: async () => [{ DocumentId: 'd1', TagId: 't1' }] };
+      }
+      return null;
+    });
+    const { mounted } = mountFilter({ tag: 't1' });
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    expect(ss.selectedTags).toEqual([{ Id: 't1', Name: '合同' }]);
+    name = '契约';
+    ss.addTag('t9', '发票');
+    await flushPromises();
+    expect(ss.selectedTags.map((tag: { Name: string }) => tag.Name)).toEqual(['契约', '发票']);
+    mounted.unmount();
+  });
+
   test('disabled tag filter ignores and clears a tag query', async () => {
     let searches = 0;
     restoreHook = installStoreHook(() => ({

@@ -115,6 +115,27 @@ test('folder switch ignores a stale subtree from the previous key', async () => 
   mounted.unmount();
 });
 
+test('failed subtree refresh keeps the previous descendant ids', async () => {
+  let fail = false;
+  const { mounted } = mountNav(
+    { folder: 'root' },
+    {
+      hasKey: async () => true,
+      collectSubtreeIds: async () => {
+        if (fail) throw new Error('collect failed');
+        return ['root', 'child'];
+      },
+    },
+  );
+  await flushPromises();
+  const ss = mounted.setupState() as any;
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root', 'child']]] });
+  fail = true;
+  await ss.refreshSubtree();
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root', 'child']]] });
+  mounted.unmount();
+});
+
 test('failed subtree collection falls back to the current key', async () => {
   const { mounted } = mountNav(
     { folder: 'root' },

@@ -112,6 +112,10 @@ export function useDocumentFolderNav(
       const ids = await collect(key);
       applySubtree(key, ids.length ? ids : [key], token);
     } catch {
+      if (subtreeOwnerKey.value === key && subtreeIds.value.length) {
+        applySubtree(key, subtreeIds.value, token);
+        return;
+      }
       applySubtree(key, [key], token);
     }
   }

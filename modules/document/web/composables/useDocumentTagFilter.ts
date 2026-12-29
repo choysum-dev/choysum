@@ -114,19 +114,16 @@ export function useDocumentTagFilter(options?: DocumentTagFilterOptions) {
     }
     const known = new Map(selectedTags.value.map(tag => [tag.Id, tag]));
     for (const tag of tagSuggestions.value) known.set(tag.Id, tag);
-    const missing = ids.filter(id => !known.get(id)?.Name);
-    if (missing.length) {
-      try {
-        const store = createModelStore('document.Tag');
-        const rows = await store.Search(condition({ And: [['Id', 'in', missing]] }), {
-          fields: ['Id', 'Name'],
-          limit: missing.length,
-        } as any);
-        if (seq !== resolveSeq) return;
-        for (const tag of mapTagRows(rows)) known.set(tag.Id, tag);
-      } catch {
-        if (seq !== resolveSeq) return;
-      }
+    try {
+      const store = createModelStore('document.Tag');
+      const rows = await store.Search(condition({ And: [['Id', 'in', ids]] }), {
+        fields: ['Id', 'Name'],
+        limit: ids.length,
+      } as any);
+      if (seq !== resolveSeq) return;
+      for (const tag of mapTagRows(rows)) known.set(tag.Id, tag);
+    } catch {
+      if (seq !== resolveSeq) return;
     }
     if (seq !== resolveSeq) return;
     selectedTags.value = ids.map(id => known.get(id) || { Id: id, Name: id });

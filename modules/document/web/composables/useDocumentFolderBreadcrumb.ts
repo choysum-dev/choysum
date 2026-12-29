@@ -61,7 +61,7 @@ export async function loadDocumentFolderTrail(id: string): Promise<DocumentFolde
   const trail: DocumentFolderCrumb[] = [];
   const seen = new Set<string>();
   let current = String(id || '').trim();
-  while (current && current !== 'all' && !seen.has(current) && trail.length < 20) {
+  while (current && current !== 'all' && !seen.has(current)) {
     seen.add(current);
     const row = await browseFolder(current);
     const name = String(row?.Name || '').trim() || current;

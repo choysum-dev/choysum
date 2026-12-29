@@ -77,6 +77,32 @@ test('FolderMoveDialog submits library root as null parent', async () => {
   expect(descendants).toEqual([]);
   withKids.unmount();
 
+  const offsets: number[] = [];
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model !== 'document.Folder') return previous ? previous(model) : null;
+    return {
+      fullModelName: 'document.Folder',
+      Search: async (condition: any, opts?: { offset?: number }) => {
+        const leaf = Array.isArray(condition?.And) ? condition.And[0] : condition;
+        const parents = Array.isArray(leaf) && leaf[0] === 'ParentId' ? (leaf[2] as string[]) : [];
+        if (!parents.includes('folder-1')) return [];
+        const offset = Number(opts?.offset || 0);
+        offsets.push(offset);
+        if (offset === 0) {
+          return Array.from({ length: 500 }, (_, i) => ({ Id: `child-${i}` }));
+        }
+        return [{ Id: 'child-500' }];
+      },
+    };
+  };
+  const paged = mountApp(FolderMoveDialog as any, {
+    props: { open: true, folderId: 'folder-1' },
+  });
+  await flushPromises();
+  expect(offsets).toEqual([0, 500]);
+  expect((paged.setupState() as any).excludeIds).toContain('child-500');
+  paged.unmount();
+
   g.__choysumFeCreateModelStore = (model: string) => {
     if (model !== 'document.Folder') return previous ? previous(model) : null;
     return {
