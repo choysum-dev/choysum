@@ -7,6 +7,7 @@ import { createModelStore } from '@/web/web/stores/registry';
 import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
 import { normalizeChoyViewRoutePath } from '@/web/web/composables/useChoyViewRouteSwitch';
 import { createTranslate } from '@/web/web/i18n';
+import { useAuthStore } from '@/auth/web/stores/auth';
 
 const { _lt } = createTranslate('document', { scope: 'web/composables/useDocumentFolderBreadcrumb' });
 
@@ -20,6 +21,20 @@ type FolderRow = {
 
 const folderCache = new Map<string, FolderRow>();
 
+function folderCacheKey(id: string): string {
+  try {
+    const meta = ((useAuthStore().identity as any)?.metadata ?? {}) as { activeCompanyId?: string };
+    return `${String(meta.activeCompanyId ?? '').trim()}::${id}`;
+  } catch {
+    return `::${id}`;
+  }
+}
+
+/** Drop cached folder names and parents after folder writes or company switches. */
+export function clearDocumentFolderCache(): void {
+  folderCache.clear();
+}
+
 function refId(value: unknown): string {
   if (value == null) return '';
   if (typeof value === 'string' || typeof value === 'number') return String(value).trim();
@@ -28,12 +43,13 @@ function refId(value: unknown): string {
 }
 
 async function browseFolder(id: string): Promise<FolderRow | undefined> {
-  const cached = folderCache.get(id);
+  const key = folderCacheKey(id);
+  const cached = folderCache.get(key);
   if (cached) return cached;
   try {
     const store = createModelStore('document.Folder');
     const row = (await store.Browse(id, ['Id', 'Name', 'ParentId'] as any)) as FolderRow | undefined;
-    if (row) folderCache.set(id, row);
+    if (row) folderCache.set(key, row);
     return row;
   } catch {
     return undefined;
@@ -160,6 +176,8 @@ export function useDocumentFolderBreadcrumb(
       void sync();
     });
   }
+
+  return { refresh: sync };
 }
 
 /** Keep New Document under the folder trail from `?folder=`. */

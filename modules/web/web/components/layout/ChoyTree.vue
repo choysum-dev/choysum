@@ -108,6 +108,7 @@ SPDX-License-Identifier: Apache-2.0
             data-slot="tree-node-actions"
             @click.stop
             @dblclick.stop
+            @keydown.stop
           >
             <slot name="actions" :node="toTreeNodeProxy(row)" :data="row.data" />
           </div>
@@ -177,6 +178,7 @@ type CheckboxDisplayState = boolean | 'indeterminate';
 type TreeKeyEvent = {
   key: string;
   preventDefault?: () => void;
+  target?: EventTarget | null;
 };
 
 defineOptions({ name: 'ChoyTree' });
@@ -656,7 +658,13 @@ async function ensureChildrenLoaded(key: string, data: any, level: number): Prom
         },
       } satisfies ChoyTreeNodeProxy;
       const children = await new Promise<any[]>((resolve) => {
-        void Promise.resolve(props.load!(proxy, (rows) => resolve(Array.isArray(rows) ? rows : [])));
+        try {
+          void Promise.resolve(props.load!(proxy, (rows) => resolve(Array.isArray(rows) ? rows : []))).catch(
+            () => resolve([]),
+          );
+        } catch {
+          resolve([]);
+        }
       });
       lazyChildren.value = { ...lazyChildren.value, [key]: children };
       if (data && typeof data === 'object' && !Array.isArray(data[childrenKey.value])) {
@@ -796,6 +804,10 @@ function activateRow(row: VisibleRow): void {
 }
 
 function onTreeKeydown(event: TreeKeyEvent): void {
+  const target = event.target as { closest?: (selector: string) => unknown } | null | undefined;
+  if (target && typeof target.closest === 'function' && target.closest('[data-slot="tree-node-actions"]')) {
+    return;
+  }
   const rows = visibleRows.value;
   if (!rows.length) return;
   const row = currentRow();

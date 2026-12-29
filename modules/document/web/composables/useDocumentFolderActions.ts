@@ -8,6 +8,7 @@ import { createTranslate } from '@/web/web/i18n';
 import { useAuthStore } from '@/auth/web/stores/auth';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import { folderActions } from '../views/folder_actions';
+import { clearDocumentFolderCache } from './useDocumentFolderBreadcrumb';
 
 type FolderTreeExpose = {
   reload?: () => Promise<void> | void;
@@ -55,6 +56,7 @@ export function useDocumentFolderActions(opts: {
   }
 
   async function refreshAfterWrite(): Promise<void> {
+    clearDocumentFolderCache();
     await opts.treeRef.value?.reload?.();
     await opts.onChanged?.();
   }

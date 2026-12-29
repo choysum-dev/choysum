@@ -1,13 +1,15 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { defineComponent, ref } from 'vue';
+import { defineComponent, h, KeepAlive, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import * as VueRouter from 'vue-router';
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
 import {
+  clearDocumentFolderCache,
+  loadDocumentFolderTrail,
   useDocumentCreateFolderBreadcrumb,
   useDocumentFolderBreadcrumb,
 } from './useDocumentFolderBreadcrumb';
@@ -190,6 +192,80 @@ test('useDocumentCreateFolderBreadcrumb keeps folder ancestors and New Document'
   const mounted = mountApp(Host, { plugins: [pinia, router] });
   await flushPromises();
   expect(pageTitles()).toEqual(['验收文件夹', 'tst', 'New Document']);
+  mounted.unmount();
+  restore();
+});
+
+test('loadDocumentFolderTrail reads object parents and falls back when Browse fails', async () => {
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: FeStoreHook };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model !== 'document.Folder') return previous ? previous(model) : null;
+    return {
+      Browse: async (id: string) => {
+        if (id === 'broken') throw new Error('browse failed');
+        if (id === 'child') return { Id: 'child', Name: 'Child', ParentId: { Id: 'parent' } };
+        if (id === 'parent') return { Id: 'parent', Name: 'Parent', ParentId: 12 };
+        if (id === 'odd') return { Id: 'odd', Name: 'Odd', ParentId: true };
+        return { Id: id, Name: id };
+      },
+    };
+  };
+  clearDocumentFolderCache();
+  expect(await loadDocumentFolderTrail('child')).toEqual([
+    { id: '12', name: '12' },
+    { id: 'parent', name: 'Parent' },
+    { id: 'child', name: 'Child' },
+  ]);
+  expect(await loadDocumentFolderTrail('broken')).toEqual([{ id: 'broken', name: 'broken' }]);
+  expect(await loadDocumentFolderTrail('odd')).toEqual([{ id: 'odd', name: 'Odd' }]);
+  if (previous === undefined) delete g.__choysumFeCreateModelStore;
+  else g.__choysumFeCreateModelStore = previous;
+});
+
+test('clearDocumentFolderCache reloads renamed folder metadata', async () => {
+  const foldersNow: Record<string, { Id: string; Name: string }> = {
+    'folder-1': { Id: 'folder-1', Name: 'Old' },
+  };
+  const g = globalThis as typeof globalThis & { __choysumFeCreateModelStore?: FeStoreHook };
+  const previous = g.__choysumFeCreateModelStore;
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model !== 'document.Folder') return previous ? previous(model) : null;
+    return { Browse: async (id: string) => foldersNow[id] };
+  };
+  clearDocumentFolderCache();
+  expect(await loadDocumentFolderTrail('folder-1')).toEqual([{ id: 'folder-1', name: 'Old' }]);
+  foldersNow['folder-1'] = { Id: 'folder-1', Name: 'New' };
+  expect(await loadDocumentFolderTrail('folder-1')).toEqual([{ id: 'folder-1', name: 'Old' }]);
+  clearDocumentFolderCache();
+  expect(await loadDocumentFolderTrail('folder-1')).toEqual([{ id: 'folder-1', name: 'New' }]);
+  if (previous === undefined) delete g.__choysumFeCreateModelStore;
+  else g.__choysumFeCreateModelStore = previous;
+});
+
+test('useDocumentFolderBreadcrumb refresh works without Pinia and on keep-alive activate', async () => {
+  const restore = installFolderBrowse();
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/document/documents',
+      fullPath: '/document/documents?folder=folder-1',
+      query: { folder: 'folder-1' },
+    },
+  });
+  const selectedKey = ref('folder-1');
+  const Inner = defineComponent({
+    setup() {
+      useDocumentFolderBreadcrumb(selectedKey);
+      return () => null;
+    },
+  });
+  const Host = defineComponent({
+    setup() {
+      return () => h(KeepAlive, null, { default: () => h(Inner) });
+    },
+  });
+  const mounted = mountApp(Host, { plugins: [router] });
+  await flushPromises();
   mounted.unmount();
   restore();
 });

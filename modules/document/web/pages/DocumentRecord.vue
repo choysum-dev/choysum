@@ -56,6 +56,7 @@ onMounted(async () => {
     return;
   }
   folderSeed.value = { Id: folderId };
+  formReady.value = true;
   try {
     const folderStore = createModelStore('document.Folder');
     const row = (await folderStore.Browse(folderId, ['Id', 'Name'] as any)) as
@@ -70,6 +71,5 @@ onMounted(async () => {
   } catch {
     /* Keep the id seed so create still lands in the selected folder. */
   }
-  formReady.value = true;
 });
 </script>

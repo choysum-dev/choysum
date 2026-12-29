@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { computed, ref, watch, type Ref } from 'vue';
+import { computed, ref, unref, watch, type MaybeRef, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { condition, type QueryCondition } from '@/core/service/api/query';
 import { createModelStore } from '@/web/web/stores/registry';
@@ -11,6 +11,16 @@ export type DocumentTagOption = { Id: string; Name: string };
 
 const NO_MATCH_ID = '__document_tag_filter_none__';
 const TAG_SEARCH_LIMIT = 20;
+const TAG_JOIN_PAGE = 500;
+
+export type DocumentTagFilterOptions = {
+  /** When false, the list ignores and clears `query.tag`. */
+  enabled?: MaybeRef<boolean>;
+};
+
+function tagFilterEnabled(enabled?: MaybeRef<boolean>): boolean {
+  return enabled == null ? true : Boolean(unref(enabled));
+}
 
 function refId(value: unknown): string {
   if (value && typeof value === 'object') return String((value as { Id?: unknown }).Id || '').trim();
@@ -39,11 +49,11 @@ function mapTagRows(rows: unknown): DocumentTagOption[] {
 }
 
 /** Tag filter for the Documents list, stored in `query.tag`. */
-export function useDocumentTagFilter() {
+export function useDocumentTagFilter(options?: DocumentTagFilterOptions) {
   const route = useRoute();
   const router = useRouter();
   const ownerPath = normalizeChoyViewRoutePath(String(route.path || ''));
-  const selectedTagIds = ref<string[]>(queryTagIds());
+  const selectedTagIds = ref<string[]>(tagFilterEnabled(options?.enabled) ? queryTagIds() : []);
   const selectedTags = ref<DocumentTagOption[]>([]);
   const tagSuggestions = ref<DocumentTagOption[]>([]);
   const matchingDocumentIds: Ref<string[] | null> = ref(null);
@@ -52,7 +62,7 @@ export function useDocumentTagFilter() {
   let resolveSeq = 0;
 
   const tagCondition = computed((): QueryCondition<any> | undefined => {
-    if (!selectedTagIds.value.length) return undefined;
+    if (!tagFilterEnabled(options?.enabled) || !selectedTagIds.value.length) return undefined;
     const ids = matchingDocumentIds.value;
     if (!ids) return condition({ And: [['Id', 'in', [NO_MATCH_ID]]] });
     return condition({ And: [['Id', 'in', ids.length ? ids : [NO_MATCH_ID]]] });
@@ -60,6 +70,18 @@ export function useDocumentTagFilter() {
 
   function isOwnerRoute(): boolean {
     return normalizeChoyViewRoutePath(String(route.path || '')) === ownerPath;
+  }
+
+  function isFilterActive(): boolean {
+    return isOwnerRoute() && tagFilterEnabled(options?.enabled);
+  }
+
+  function clearTagQuery(): void {
+    if (!isOwnerRoute()) return;
+    if (!queryTagIds().length) return;
+    const next = { ...(route.query as Record<string, unknown>) };
+    delete next.tag;
+    void router.replace({ path: route.path, query: next as any });
   }
 
   function queryTagIds(): string[] {
@@ -73,7 +95,7 @@ export function useDocumentTagFilter() {
   }
 
   function syncTagQuery(): void {
-    if (!isOwnerRoute()) return;
+    if (!isFilterActive()) return;
     const want = queryTagValue();
     if (queryTagIds().join(',') === want) return;
     const next = { ...(route.query as Record<string, unknown>) };
@@ -137,13 +159,20 @@ export function useDocumentTagFilter() {
     matchingDocumentIds.value = null;
     try {
       const store = createModelStore('document.DocumentTag');
-      const rows = await store.Search(condition({ And: [['TagId', 'in', ids]] }), {
-        fields: ['DocumentId', 'TagId'],
-        limit: 5000,
-      } as any);
-      if (seq !== matchSeq) return;
+      const rows: unknown[] = [];
+      for (let offset = 0; ; offset += TAG_JOIN_PAGE) {
+        const page = await store.Search(condition({ And: [['TagId', 'in', ids]] }), {
+          fields: ['DocumentId', 'TagId'],
+          limit: TAG_JOIN_PAGE,
+          offset,
+        } as any);
+        if (seq !== matchSeq) return;
+        const list = Array.isArray(page) ? page : [];
+        rows.push(...list);
+        if (list.length < TAG_JOIN_PAGE) break;
+      }
       const hits = new Map<string, Set<string>>();
-      for (const row of Array.isArray(rows) ? rows : []) {
+      for (const row of rows) {
         const documentId = refId((row as any)?.DocumentId);
         const tagId = refId((row as any)?.TagId);
         if (!documentId || !tagId) continue;
@@ -189,8 +218,17 @@ export function useDocumentTagFilter() {
   }
 
   watch(
-    selectedTagIds,
-    ids => {
+    [selectedTagIds, () => tagFilterEnabled(options?.enabled)],
+    ([ids]) => {
+      if (!isOwnerRoute()) return;
+      if (!tagFilterEnabled(options?.enabled)) {
+        if (selectedTagIds.value.length) selectedTagIds.value = [];
+        selectedTags.value = [];
+        matchingDocumentIds.value = null;
+        tagSuggestions.value = [];
+        clearTagQuery();
+        return;
+      }
       syncTagQuery();
       void resolveSelectedTags(ids);
       void loadMatchingDocuments(ids);
@@ -203,6 +241,7 @@ export function useDocumentTagFilter() {
   watch(
     () => queryTagIds().join(','),
     value => {
+      if (!isFilterActive()) return;
       if (selectedTagIds.value.join(',') !== value) selectedTagIds.value = queryTagIds();
     },
   );

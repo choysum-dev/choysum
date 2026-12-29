@@ -149,7 +149,8 @@ SPDX-License-Identifier: Apache-2.0
                     type="button"
                     class="document-tag-picker__option flex w-full cursor-pointer items-center rounded-sm border-0 bg-transparent px-2 py-1.5 text-start text-sm hover:bg-muted"
                     :data-testid="`document-tag-option-${tag.Id}`"
-                    @mousedown.prevent="pickSuggestedTag(tag)"
+                    @mousedown.prevent
+                    @click="pickSuggestedTag(tag)"
                   >
                     {{ tag.Name || tag.Id }}
                   </button>
@@ -304,12 +305,14 @@ const {
   defaultExpandedKeys: folderDefaultExpandedKeys,
   onExpandChange: onFolderExpandChange,
 } = useDocumentFolderExpand();
-const { selectedKey, forcedCondition, onSelect } = useDocumentFolderNav(folderTreeRef, {
+const { selectedKey, forcedCondition, onSelect, refreshSubtree } = useDocumentFolderNav(folderTreeRef, {
   enabled: libraryNavEnabled,
 });
-useDocumentFolderBreadcrumb(selectedKey, { enabled: libraryNavEnabled });
+const { refresh: refreshFolderBreadcrumb } = useDocumentFolderBreadcrumb(selectedKey, {
+  enabled: libraryNavEnabled,
+});
 const { selectedTags, tagSuggestions, tagCondition, addTag, removeTag, selectTag, searchTags } =
-  useDocumentTagFilter();
+  useDocumentTagFilter({ enabled: libraryNavEnabled });
 const tagPickerRef = ref<HTMLElement | null>(null);
 const tagQueryInputRef = ref<HTMLInputElement | null>(null);
 const tagQuery = ref('');
@@ -319,7 +322,11 @@ let tagSearchTimer: ReturnType<typeof setTimeout> | null = null;
 let tagSearchSeq = 0;
 const folderActionsState = useDocumentFolderActions({
   treeRef: folderTreeRef,
-  onChanged: () => expose.refresh(),
+  onChanged: async () => {
+    await refreshSubtree();
+    await refreshFolderBreadcrumb();
+    await expose.refresh();
+  },
 });
 
 const canMoveDocuments = computed(() => canAction(documentActions.edit));
@@ -493,16 +500,26 @@ async function submitDocumentMove(folderId: string | null): Promise<void> {
   const ids = pendingMoveIds.value;
   if (!ids.length) return;
   documentMoveBusy.value = true;
+  const failed: string[] = [];
+  let moved = 0;
   try {
     for (const id of ids) {
-      await store.UpdateById(id, { FolderId: folderId } as any);
+      try {
+        await store.UpdateById(id, { FolderId: folderId } as any);
+        moved += 1;
+      } catch {
+        failed.push(id);
+      }
     }
-    documentMoveOpen.value = false;
-    pendingMoveIds.value = [];
-    expose.clearSelection();
-    await expose.refresh();
-  } catch (error) {
-    ChoyMessage.error(stripConnectErrorMessage(error) || _t('Move failed'));
+    if (failed.length) {
+      pendingMoveIds.value = failed;
+      ChoyMessage.error(_t('Move failed'));
+    } else {
+      documentMoveOpen.value = false;
+      pendingMoveIds.value = [];
+      expose.clearSelection();
+    }
+    if (moved > 0) await expose.refresh();
   } finally {
     documentMoveBusy.value = false;
   }

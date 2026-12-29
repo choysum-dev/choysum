@@ -45,3 +45,29 @@ test('FolderNameDialog ignores empty names', async () => {
   expect(submitted).toEqual([]);
   mounted.unmount();
 });
+
+test('FolderNameDialog resets the name when reopened and emits close', async () => {
+  const opens: boolean[] = [];
+  const mounted = mountApp(FolderNameDialog as any, {
+    reactiveProps: true,
+    props: {
+      open: false,
+      title: 'Rename folder',
+      description: 'Update the folder name.',
+      initialName: 'Inbox',
+    },
+    on: {
+      'onUpdate:open': (value: boolean) => opens.push(value),
+    },
+  });
+  await flushPromises();
+  const ss = mounted.setupState() as any;
+  ss.name = 'stale';
+  mounted.props.open = true;
+  mounted.props.initialName = 'Legal';
+  await flushPromises();
+  expect(ss.name).toBe('Legal');
+  ss.onOpen(false);
+  expect(opens).toEqual([false]);
+  mounted.unmount();
+});

@@ -397,4 +397,135 @@ describe('ChoyModelTree mount', () => {
     expect(mounted.text()).toContain('Grand');
     mounted.unmount();
   });
+
+  test('truncated child Search does not mark missing parents as leaves', async () => {
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async (condition: any, opts?: { limit?: number }) => {
+        const leaf = Array.isArray(condition?.And) ? condition.And[0] : condition;
+        if (Array.isArray(leaf) && leaf[0] === 'ParentId' && leaf[1] === 'is') {
+          return [
+            { Id: 'a', Name: 'A', ParentId: null },
+            { Id: 'b', Name: 'B', ParentId: null },
+          ];
+        }
+        if (Array.isArray(leaf) && leaf[0] === 'ParentId' && leaf[1] === 'in') {
+          return [
+            { Id: 'a1', Name: 'A1', ParentId: 'a' },
+            { Id: 'a2', Name: 'A2', ParentId: 'a' },
+          ].slice(0, opts?.limit ?? 2);
+        }
+        return [];
+      },
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: { model: 'demo.Category', lazy: true, fetchLimit: 2 },
+    });
+    await flushPromises();
+    const b = mounted.q('[data-node-key="b"]');
+    expect(b?.querySelector('.choy-tree__expand')).toBeTruthy();
+    mounted.unmount();
+  });
+
+  test('leaf mark Search failure keeps expand controls', async () => {
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async (condition: any) => {
+        const leaf = Array.isArray(condition?.And) ? condition.And[0] : condition;
+        if (Array.isArray(leaf) && leaf[0] === 'ParentId' && leaf[1] === 'is') {
+          return [{ Id: 'root', Name: 'Root', ParentId: null }];
+        }
+        throw new Error('leaf mark failed');
+      },
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: { model: 'demo.Category', lazy: true },
+    });
+    await flushPromises();
+    expect(mounted.q('[data-node-key="root"]')?.querySelector('.choy-tree__expand')).toBeTruthy();
+    mounted.unmount();
+  });
+
+  test('changing selectedKey reveals a nested node', async () => {
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async (condition: any) => {
+        const leaves: any[] = [];
+        const walk = (c: any) => {
+          if (Array.isArray(c) && typeof c[0] === 'string') leaves.push(c);
+          else if (c?.And) for (const part of c.And) walk(part);
+        };
+        walk(condition);
+        const parent = leaves.find((leaf) => leaf[0] === 'ParentId');
+        const idEq = leaves.find((leaf) => leaf[0] === 'Id' && leaf[1] === '=');
+        if (parent?.[1] === 'is') return [{ Id: 'folder', Name: 'Folder', ParentId: null }];
+        if (parent?.[1] === 'in' && (parent[2] as string[]).includes('folder')) {
+          return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+        }
+        if (parent?.[1] === '=' && parent?.[2] === 'folder') {
+          return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+        }
+        if (idEq?.[2] === 'child') return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+        return [];
+      },
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      reactiveProps: true,
+      props: { model: 'demo.Category', lazy: true, selectedKey: null },
+    });
+    await flushPromises();
+    mounted.props.selectedKey = 'child';
+    await flushPromises();
+    await flushPromises();
+    expect(mounted.text()).toContain('Child');
+    mounted.unmount();
+  });
+
+  test('ensurePath does not reopen an ancestor collapsed during load', async () => {
+    let release: ((rows: unknown[]) => void) | undefined;
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async (condition: any) => {
+        const leaves: any[] = [];
+        const walk = (c: any) => {
+          if (Array.isArray(c) && typeof c[0] === 'string') leaves.push(c);
+          else if (c?.And) for (const part of c.And) walk(part);
+        };
+        walk(condition);
+        const parent = leaves.find((leaf) => leaf[0] === 'ParentId');
+        const idEq = leaves.find((leaf) => leaf[0] === 'Id' && leaf[1] === '=');
+        if (parent?.[1] === 'is') return [{ Id: 'folder', Name: 'Folder', ParentId: null }];
+        if (parent?.[1] === 'in') {
+          return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+        }
+        if (idEq?.[2] === 'child') return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+        if (parent?.[1] === '=' && parent?.[2] === 'folder') {
+          return new Promise(resolve => {
+            release = resolve;
+          });
+        }
+        return [];
+      },
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: {
+        model: 'demo.Category',
+        lazy: true,
+        selectedKey: 'child',
+        defaultExpandedKeys: ['folder'],
+      },
+    });
+    await flushPromises();
+    const exposed = mounted.root as {
+      getExpandedKeys?: () => string[];
+      setExpandedKeys?: (keys: string[]) => void;
+    };
+    expect(exposed.getExpandedKeys?.() || []).toContain('folder');
+    exposed.setExpandedKeys?.([]);
+    release?.([{ Id: 'child', Name: 'Child', ParentId: 'folder' }]);
+    await flushPromises();
+    await flushPromises();
+    expect(exposed.getExpandedKeys?.() || []).not.toContain('folder');
+    mounted.unmount();
+  });
 });

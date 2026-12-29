@@ -5,7 +5,7 @@
  * Non-strict cascade: down writes ids; up is display-only (checked / half).
  */
 
-import { nextTick } from 'vue';
+import { h, nextTick } from 'vue';
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import ChoyTree from './ChoyTree.vue';
 
@@ -859,6 +859,102 @@ describe('ChoyTree cascade selection', () => {
     await flushPromises();
     expect(loads).toEqual(['folder']);
     expect(ss.visibleRows.map(r => r.key)).toEqual(['folder', 'child']);
+    m.unmount();
+  });
+
+  test('lazy proxy can expand a collapsed parent', async () => {
+    const lazyData = [{ __id: 'folder', __label: 'Folder', __leafKnown: false }];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: lazyData,
+        mode: 'select',
+        lazy: true,
+        load: (_node: unknown, resolve: (rows: unknown[]) => void) => {
+          resolve([{ __id: 'child', __label: 'Child', __leafKnown: true }]);
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    const proxy = ss.toTreeNodeProxy({ key: 'folder', data: lazyData[0], level: 1 });
+    proxy.expanded = true;
+    expect(proxy.expanded).toBe(true);
+    m.unmount();
+  });
+
+  test('lazy defaultExpandAll expands newly loaded parents', async () => {
+    const lazyData = [{ __id: 'folder', __label: 'Folder', __leafKnown: false }];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: lazyData,
+        mode: 'select',
+        lazy: true,
+        defaultExpandAll: true,
+        load: (node: { data?: { __id?: string } }, resolve: (rows: unknown[]) => void) => {
+          if (node?.data?.__id === 'folder') {
+            resolve([{ __id: 'child', __label: 'Child', __leafKnown: false }]);
+            return;
+          }
+          resolve([]);
+        },
+      },
+    });
+    await flushPromises();
+    await flushPromises();
+    const ss = m.setupState() as { visibleRows: Array<{ key: string }> };
+    expect(ss.visibleRows.map(r => r.key)).toEqual(['folder', 'child']);
+    m.unmount();
+  });
+
+  test('lazy load failure resolves an empty child list', async () => {
+    const lazyData = [{ __id: 'folder', __label: 'Folder', __leafKnown: false }];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: lazyData,
+        mode: 'select',
+        lazy: true,
+        load: () => {
+          throw new Error('load failed');
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    ss.focusedKey = 'folder';
+    ss.onTreeKeydown({ key: 'ArrowRight', preventDefault() {} });
+    await flushPromises();
+    expect(ss.visibleRows.map((r: { key: string }) => r.key)).toEqual(['folder']);
+    m.unmount();
+  });
+
+  test('action-slot Enter does not activate the tree row', async () => {
+    const selected: string[] = [];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: treeData,
+        mode: 'select',
+        defaultExpandAll: true,
+      },
+      slots: {
+        actions: () => h('button', { type: 'button', 'data-testid': 'tree-action' }, 'Rename'),
+      },
+      on: {
+        onSelect: (_data: unknown, proxy: { key?: string }) => {
+          selected.push(String(proxy?.key || ''));
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    ss.focusedKey = 'a';
+    const button = m.q('[data-testid="tree-action"]') as HTMLButtonElement | null;
+    expect(button).toBeTruthy();
+    ss.onTreeKeydown({
+      key: 'Enter',
+      preventDefault() {},
+      target: button,
+    });
+    expect(selected).toEqual([]);
     m.unmount();
   });
 });

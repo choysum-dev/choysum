@@ -166,4 +166,142 @@ describe('useDocumentTagFilter', () => {
     expect(ss.tagCondition).toEqual({ And: [['Id', 'in', ['__document_tag_filter_none__']]] });
     mounted.unmount();
   });
+
+  test('selectTag clears on empty id and search/match failures settle empty', async () => {
+    restoreHook = installStoreHook((model: string) => {
+      if (model === 'document.Tag') {
+        return {
+          Search: async () => {
+            throw new Error('tag search failed');
+          },
+        };
+      }
+      if (model === 'document.DocumentTag') {
+        return {
+          Search: async () => {
+            throw new Error('join search failed');
+          },
+        };
+      }
+      return null;
+    });
+
+    const { mounted } = mountFilter({ tag: 't1' });
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    expect(ss.tagCondition).toEqual({ And: [['Id', 'in', ['__document_tag_filter_none__']]] });
+    await ss.searchTags('x');
+    expect(ss.tagSuggestions).toEqual([]);
+    ss.selectTag('');
+    await flushPromises();
+    expect(ss.selectedTagIds).toEqual([]);
+    ss.selectTag('t2');
+    await flushPromises();
+    expect(ss.selectedTagIds).toEqual(['t2']);
+    mounted.unmount();
+  });
+
+  test('pages DocumentTag joins past the first page', async () => {
+    const offsets: number[] = [];
+    restoreHook = installStoreHook((model: string) => {
+      if (model === 'document.Tag') {
+        return { Search: async () => [{ Id: 't1', Name: '合同' }] };
+      }
+      if (model === 'document.DocumentTag') {
+        return {
+          Search: async (_condition: unknown, opts?: { offset?: number }) => {
+            const offset = Number(opts?.offset || 0);
+            offsets.push(offset);
+            if (offset === 0) {
+              return Array.from({ length: 500 }, (_, i) => ({ DocumentId: `d${i}`, TagId: 't1' }));
+            }
+            return [{ DocumentId: 'd500', TagId: 't1' }];
+          },
+        };
+      }
+      return null;
+    });
+
+    const { mounted } = mountFilter({ tag: 't1' });
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    expect(offsets).toEqual([0, 500]);
+    expect(ss.tagCondition.And[0][2]).toContain('d500');
+    expect(ss.tagCondition.And[0][2]).toHaveLength(501);
+    mounted.unmount();
+  });
+
+  test('stale tag lookups do not overwrite a newer selection', async () => {
+    let releaseResolve: ((rows: unknown[]) => void) | undefined;
+    let releaseSearch: ((rows: unknown[]) => void) | undefined;
+    let releaseMatch: ((rows: unknown[]) => void) | undefined;
+    restoreHook = installStoreHook((model: string) => {
+      if (model === 'document.Tag') {
+        return {
+          Search: async (domain: unknown) => {
+            const cond = leaf(domain);
+            if (Array.isArray(cond) && cond[0] === 'Id') {
+              return new Promise(resolve => {
+                releaseResolve = resolve;
+              });
+            }
+            return new Promise(resolve => {
+              releaseSearch = resolve;
+            });
+          },
+        };
+      }
+      if (model === 'document.DocumentTag') {
+        return {
+          Search: async () =>
+            new Promise(resolve => {
+              releaseMatch = resolve;
+            }),
+        };
+      }
+      return null;
+    });
+
+    const { mounted } = mountFilter({ tag: 't1' });
+    const ss = mounted.setupState() as any;
+    await flushPromises();
+    const pendingSearch = ss.searchTags('合');
+    ss.addTag('t9', '发票');
+    await flushPromises();
+    releaseResolve?.([{ Id: 't1', Name: '旧' }]);
+    releaseSearch?.([{ Id: 't1', Name: '合同' }]);
+    releaseMatch?.([{ DocumentId: 'old', TagId: 't1' }]);
+    await pendingSearch;
+    await flushPromises();
+    expect(ss.selectedTagIds).toEqual(['t1', 't9']);
+    mounted.unmount();
+  });
+
+  test('disabled tag filter ignores and clears a tag query', async () => {
+    restoreHook = installStoreHook(() => ({
+      Search: async () => {
+        throw new Error('should not search');
+      },
+    }));
+    const { router, route } = createFeStubRouter({
+      route: {
+        path: '/document/trash',
+        fullPath: '/document/trash?tag=t1',
+        query: { tag: 't1' },
+      },
+    });
+    const Host = defineComponent({
+      setup() {
+        return useDocumentTagFilter({ enabled: false });
+      },
+      template: '<div>{{ selectedTagIds.join(",") }}</div>',
+    });
+    const mounted = mountApp(Host, { plugins: [router] });
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    expect(ss.selectedTagIds).toEqual([]);
+    expect(ss.tagCondition).toBeUndefined();
+    expect(route.query.tag).toBeUndefined();
+    mounted.unmount();
+  });
 });

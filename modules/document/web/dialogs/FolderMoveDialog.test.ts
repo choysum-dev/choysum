@@ -47,6 +47,24 @@ test('FolderMoveDialog submits library root as null parent', async () => {
   movingState.submit();
   expect(blocked).toEqual([]);
   moving.unmount();
+
+  const opens: boolean[] = [];
+  const reopened = mountApp(FolderMoveDialog as any, {
+    reactiveProps: true,
+    props: { open: false },
+    on: {
+      'onUpdate:open': (value: boolean) => opens.push(value),
+    },
+  });
+  await flushPromises();
+  const reopenedState = reopened.setupState() as any;
+  reopenedState.selectedKey = 'folder-9';
+  reopened.props.open = true;
+  await flushPromises();
+  expect(reopenedState.selectedKey).toBe('all');
+  reopenedState.onOpen(false);
+  expect(opens).toEqual([false]);
+  reopened.unmount();
   if (previous === undefined) delete g.__choysumFeCreateModelStore;
   else g.__choysumFeCreateModelStore = previous;
 });

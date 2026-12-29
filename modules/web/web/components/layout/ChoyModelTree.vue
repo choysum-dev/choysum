@@ -304,8 +304,13 @@ async function markLeafState(nodes: TreeNode[]): Promise<void> {
       const parentId = refId(row?.[props.parentField]);
       if (parentId) parentsWithKids.add(parentId);
     }
+    const truncated = rows.length >= props.fetchLimit;
     for (const node of pending) {
-      node.__leafKnown = !parentsWithKids.has(node.__id);
+      if (parentsWithKids.has(node.__id)) {
+        node.__leafKnown = false;
+      } else if (!truncated) {
+        node.__leafKnown = true;
+      }
     }
   } catch (e) {
     console.warn('[ChoyModelTree] leaf mark failed', e);
@@ -318,10 +323,14 @@ async function ensurePath(id: string): Promise<void> {
   if (!key || (props.showAll && key === props.allKey)) return;
   if (!props.lazy) return;
   const version = loadVersion;
+  const seenExpanded = new Set(getExpandedKeys());
+  const rememberExpanded = () => {
+    for (const key of getExpandedKeys()) seenExpanded.add(key);
+  };
   const ancestors: string[] = [];
   let current = key;
   const seen = new Set<string>();
-  while (current && !seen.has(current)) {
+  while (!seen.has(current)) {
     seen.add(current);
     const loaded = findNode(treeData.value, current);
     let parentId = loaded?.raw ? refId(loaded.raw[props.parentField]) : '';
@@ -330,6 +339,7 @@ async function ensurePath(id: string): Promise<void> {
         andCondition([[props.nodeKeyField, '=', current], ...toArray(props.condition)]),
       );
       if (version !== loadVersion) return;
+      rememberExpanded();
       if (!rows[0]) return;
       parentId = refId(rows[0]?.[props.parentField]);
     }
@@ -342,12 +352,18 @@ async function ensurePath(id: string): Promise<void> {
     if (!node) return;
     await loadChildrenOf(node);
     if (version !== loadVersion) return;
+    rememberExpanded();
   }
   if (!ancestors.length) return;
   await nextTick();
   if (version !== loadVersion) return;
-  const next = new Set(getExpandedKeys());
-  for (const ancestorId of ancestors) next.add(ancestorId);
+  rememberExpanded();
+  const currentExpanded = new Set(getExpandedKeys());
+  const next = new Set(currentExpanded);
+  for (const ancestorId of ancestors) {
+    if (seenExpanded.has(ancestorId) && !currentExpanded.has(ancestorId)) continue;
+    next.add(ancestorId);
+  }
   setExpandedKeys([...next]);
 }
 

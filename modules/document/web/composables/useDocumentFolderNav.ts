@@ -180,5 +180,10 @@ export function useDocumentFolderNav(
     });
   }
 
-  return { selectedKey, forcedCondition, onSelect };
+  return {
+    selectedKey,
+    forcedCondition,
+    onSelect,
+    refreshSubtree: () => refreshSubtree(String(selectedKey.value || '').trim() || 'all'),
+  };
 }

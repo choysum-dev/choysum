@@ -28,6 +28,7 @@ const pages: Array<[string, any, string]> = [
   ['DocumentList', DocumentList, '/document/documents'],
   ['DocumentTrash', DocumentTrash, '/document/trash'],
   ['DocumentRecord', DocumentRecord, '/document/documents/1'],
+  ['DocumentRecordCreate', DocumentRecord, '/document/documents/new'],
   ['FolderList', FolderList, '/document/folders'],
   ['Folder', Folder, '/document/folders/1'],
   ['TagList', TagList, '/document/tags'],

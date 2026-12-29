@@ -150,4 +150,48 @@ describe('useDocumentFolderActions', () => {
     expect(deleted).toEqual(['f1']);
     mounted.unmount();
   });
+
+  test('write failures and dismissed delete keep the current folder state', async () => {
+    const pinia = grantAllActions();
+    restoreHook = installStoreHook((model: string) => {
+      if (model !== 'document.Folder') return null;
+      return {
+        Create: async () => {
+          throw new Error('create failed');
+        },
+        UpdateById: async () => {
+          throw new Error('update failed');
+        },
+        DeleteById: async () => {
+          throw new Error('delete failed');
+        },
+      };
+    });
+
+    const Host = defineComponent({
+      setup() {
+        const treeRef = ref({ reload: async () => undefined });
+        return useDocumentFolderActions({ treeRef });
+      },
+      template: '<div />',
+    });
+    const mounted = mountApp(Host, { plugins: [pinia] });
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    ss.openCreate(null);
+    await ss.submitName('Broken');
+    expect(ss.nameDialogOpen).toBe(true);
+    ss.openMove('f1');
+    await ss.submitMove('parent');
+    expect(ss.moveDialogOpen).toBe(true);
+    const pending = ss.deleteFolder('f1', 'Inbox');
+    await flushPromises();
+    resolveConfirmChoy('dismiss');
+    await pending;
+    const failing = ss.deleteFolder('f1', 'Inbox');
+    await flushPromises();
+    resolveConfirmChoy('confirm');
+    await failing;
+    mounted.unmount();
+  });
 });

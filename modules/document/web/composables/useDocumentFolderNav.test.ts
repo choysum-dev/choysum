@@ -212,6 +212,24 @@ test('disabled folder nav ignores and clears a folder query', async () => {
   mounted.unmount();
 });
 
+test('refreshSubtree recollects the selected folder after a write', async () => {
+  let ids = ['root', 'child'];
+  const { mounted } = mountNav(
+    { folder: 'root' },
+    {
+      hasKey: async () => true,
+      collectSubtreeIds: async () => ids,
+    },
+  );
+  await flushPromises();
+  const ss = mounted.setupState() as any;
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root', 'child']]] });
+  ids = ['root'];
+  await ss.refreshSubtree();
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root']]] });
+  mounted.unmount();
+});
+
 test('leaving the documents route does not adopt another path query', async () => {
   const { mounted, route } = mountNav(
     { folder: 'root' },
