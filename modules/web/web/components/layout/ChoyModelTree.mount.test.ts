@@ -222,6 +222,34 @@ describe('ChoyModelTree mount', () => {
     mounted.unmount();
   });
 
+  test('ensurePath ignores an excluded selected key', async () => {
+    let searches = 0;
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async (condition: any) => {
+        searches += 1;
+        const leaf = Array.isArray(condition?.And) ? condition.And[0] : condition;
+        if (Array.isArray(leaf) && leaf[0] === 'ParentId' && leaf[1] === 'is') {
+          return [{ Id: 'keep', Name: 'Keep', ParentId: null }];
+        }
+        return [];
+      },
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: {
+        model: 'demo.Category',
+        lazy: true,
+        excludeIds: ['drop'],
+        selectedKey: 'drop',
+      },
+    });
+    await flushPromises();
+    const afterRoots = searches;
+    await (mounted.root as { ensurePath?: (id: string) => Promise<void> }).ensurePath?.('drop');
+    expect(searches).toBe(afterRoots);
+    mounted.unmount();
+  });
+
   test('forwards node-actions slot with row id and label', async () => {
     restoreFactory = replaceStoreFactory('demo.Category', () => ({
       fullModelName: 'demo.Category',

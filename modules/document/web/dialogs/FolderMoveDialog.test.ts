@@ -48,6 +48,51 @@ test('FolderMoveDialog submits library root as null parent', async () => {
   expect(blocked).toEqual([]);
   moving.unmount();
 
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model !== 'document.Folder') return previous ? previous(model) : null;
+    return {
+      fullModelName: 'document.Folder',
+      Search: async (condition: any) => {
+        const leaf = Array.isArray(condition?.And) ? condition.And[0] : condition;
+        if (Array.isArray(leaf) && leaf[0] === 'ParentId' && leaf[1] === 'in') {
+          const parents = leaf[2] as string[];
+          if (parents.includes('folder-1')) return [{ Id: 'folder-child' }];
+        }
+        return [];
+      },
+    };
+  };
+  const descendants: Array<string | null> = [];
+  const withKids = mountApp(FolderMoveDialog as any, {
+    props: { open: true, folderId: 'folder-1' },
+    on: {
+      onSubmit: (parentId: string | null) => descendants.push(parentId),
+    },
+  });
+  await flushPromises();
+  const kidsState = withKids.setupState() as any;
+  expect(kidsState.excludeIds).toEqual(['folder-1', 'folder-child']);
+  kidsState.selectedKey = 'folder-child';
+  kidsState.submit();
+  expect(descendants).toEqual([]);
+  withKids.unmount();
+
+  g.__choysumFeCreateModelStore = (model: string) => {
+    if (model !== 'document.Folder') return previous ? previous(model) : null;
+    return {
+      fullModelName: 'document.Folder',
+      Search: async () => {
+        throw new Error('subtree failed');
+      },
+    };
+  };
+  const failed = mountApp(FolderMoveDialog as any, {
+    props: { open: true, folderId: 'folder-1' },
+  });
+  await flushPromises();
+  expect((failed.setupState() as any).excludeIds).toEqual(['folder-1']);
+  failed.unmount();
+
   const opens: boolean[] = [];
   const reopened = mountApp(FolderMoveDialog as any, {
     reactiveProps: true,

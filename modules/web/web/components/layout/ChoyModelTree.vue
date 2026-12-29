@@ -321,6 +321,7 @@ async function markLeafState(nodes: TreeNode[]): Promise<void> {
 async function ensurePath(id: string): Promise<void> {
   const key = String(id || '').trim();
   if (!key || (props.showAll && key === props.allKey)) return;
+  if (excludedIdSet().has(key)) return;
   if (!props.lazy) return;
   const version = loadVersion;
   const seenExpanded = new Set(getExpandedKeys());

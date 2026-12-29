@@ -293,6 +293,42 @@ describe('useDocumentTagFilter', () => {
     mounted.unmount();
   });
 
+  test('keeps the previous tag matches while a newer lookup is pending', async () => {
+    const matchLookups: Array<(rows: unknown[]) => void> = [];
+    restoreHook = installStoreHook((model: string) => {
+      if (model === 'document.Tag') {
+        return { Search: async () => [{ Id: 't1', Name: '合同' }, { Id: 't9', Name: '发票' }] };
+      }
+      if (model === 'document.DocumentTag') {
+        return {
+          Search: async () =>
+            new Promise(resolve => {
+              matchLookups.push(resolve);
+            }),
+        };
+      }
+      return null;
+    });
+    const { mounted } = mountFilter();
+    const ss = mounted.setupState() as any;
+    ss.addTag('t1', '合同');
+    await flushPromises();
+    expect(ss.tagCondition).toBeUndefined();
+    matchLookups[0]?.([{ DocumentId: 'd1', TagId: 't1' }]);
+    await flushPromises();
+    expect(ss.tagCondition).toEqual({ And: [['Id', 'in', ['d1']]] });
+    ss.addTag('t9', '发票');
+    await flushPromises();
+    expect(ss.tagCondition).toEqual({ And: [['Id', 'in', ['d1']]] });
+    matchLookups[matchLookups.length - 1]?.([
+      { DocumentId: 'd1', TagId: 't1' },
+      { DocumentId: 'd1', TagId: 't9' },
+    ]);
+    await flushPromises();
+    expect(ss.tagCondition).toEqual({ And: [['Id', 'in', ['d1']]] });
+    mounted.unmount();
+  });
+
   test('disabled tag filter ignores and clears a tag query', async () => {
     let searches = 0;
     restoreHook = installStoreHook(() => ({

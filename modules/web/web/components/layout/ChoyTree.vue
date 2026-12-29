@@ -544,6 +544,7 @@ watch(
     lazyChildren.value = {};
     childLoadInflight.clear();
     loadingChildKeys.clear();
+    hydrateQueue = Promise.resolve();
     void applyExpandDefaultsAndHydrate(true);
   },
   { immediate: true },
@@ -706,11 +707,14 @@ async function expandKey(key: string, data: any, level: number): Promise<void> {
 
 /** Load children for expanded lazy nodes; expand-all keeps walking newly loaded parents. */
 async function hydrateExpandedNow(): Promise<void> {
+  const epoch = dataEpoch;
   for (let pass = 0; pass < 40; pass += 1) {
+    if (epoch !== dataEpoch) return;
     let progressed = false;
     const walk = async (nodes: any[] | undefined, level: number): Promise<void> => {
       if (!Array.isArray(nodes)) return;
       for (const data of nodes) {
+        if (epoch !== dataEpoch) return;
         const key = nodeKeyOf(data);
         if (!key) continue;
         if (failedChildKeys.has(key)) continue;

@@ -57,12 +57,14 @@ export function useDocumentTagFilter(options?: DocumentTagFilterOptions) {
   const selectedTags = ref<DocumentTagOption[]>([]);
   const tagSuggestions = ref<DocumentTagOption[]>([]);
   const matchingDocumentIds: Ref<string[] | null> = ref(null);
+  const matchReady = ref(false);
   let matchSeq = 0;
   let searchSeq = 0;
   let resolveSeq = 0;
 
   const tagCondition = computed((): QueryCondition<any> | undefined => {
     if (!tagFilterEnabled(options?.enabled) || !selectedTagIds.value.length) return undefined;
+    if (!matchReady.value) return undefined;
     const ids = matchingDocumentIds.value;
     if (!ids) return condition({ And: [['Id', 'in', [NO_MATCH_ID]]] });
     return condition({ And: [['Id', 'in', ids.length ? ids : [NO_MATCH_ID]]] });
@@ -154,9 +156,9 @@ export function useDocumentTagFilter(options?: DocumentTagFilterOptions) {
     const seq = ++matchSeq;
     if (!ids.length) {
       matchingDocumentIds.value = null;
+      matchReady.value = false;
       return;
     }
-    matchingDocumentIds.value = null;
     try {
       const store = createModelStore('document.DocumentTag');
       const rows: unknown[] = [];
@@ -183,9 +185,11 @@ export function useDocumentTagFilter(options?: DocumentTagFilterOptions) {
       matchingDocumentIds.value = [...hits.entries()]
         .filter(([, owned]) => ids.every(id => owned.has(id)))
         .map(([documentId]) => documentId);
+      matchReady.value = true;
     } catch {
       if (seq !== matchSeq) return;
       matchingDocumentIds.value = [];
+      matchReady.value = true;
     }
   }
 
@@ -225,6 +229,7 @@ export function useDocumentTagFilter(options?: DocumentTagFilterOptions) {
         if (selectedTagIds.value.length) selectedTagIds.value = [];
         selectedTags.value = [];
         matchingDocumentIds.value = null;
+        matchReady.value = false;
         tagSuggestions.value = [];
         clearTagQuery();
         return;

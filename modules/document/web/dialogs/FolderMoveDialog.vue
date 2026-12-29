@@ -53,6 +53,7 @@ import {
   ChoyDialogTitle,
   ChoyModelTree,
 } from '@/web';
+import { createModelStore } from '@/web/web/stores/registry';
 import { createTranslate } from '@/web/web/i18n';
 
 defineOptions({ name: 'FolderMoveDialog' });
@@ -74,10 +75,43 @@ const dialogDescription = computed(
     _t('Choose a destination folder. The library root is allowed.'),
 );
 
-const excludeIds = computed(() => {
+const excludeIds = ref<string[]>([]);
+let excludeSeq = 0;
+
+async function refreshExcludeIds(): Promise<void> {
   const id = String(props.folderId || '').trim();
-  return id ? [id] : [];
-});
+  const seq = ++excludeSeq;
+  if (!id) {
+    excludeIds.value = [];
+    return;
+  }
+  const ids = [id];
+  const seen = new Set(ids);
+  let frontier = [id];
+  try {
+    const store = createModelStore('document.Folder');
+    while (frontier.length) {
+      const rows = await store.Search({ And: [['ParentId', 'in', frontier]] } as any, {
+        fields: ['Id'],
+        limit: 500,
+      } as any);
+      if (seq !== excludeSeq) return;
+      const next: string[] = [];
+      for (const row of Array.isArray(rows) ? rows : []) {
+        const childId = String((row as { Id?: unknown })?.Id || '').trim();
+        if (!childId || seen.has(childId)) continue;
+        seen.add(childId);
+        ids.push(childId);
+        next.push(childId);
+      }
+      frontier = next;
+    }
+  } catch {
+    if (seq !== excludeSeq) return;
+  }
+  if (seq !== excludeSeq) return;
+  excludeIds.value = ids;
+}
 
 const emit = defineEmits<{
   'update:open': [value: boolean];
@@ -87,10 +121,13 @@ const emit = defineEmits<{
 const selectedKey = ref<string | null>('all');
 
 watch(
-  () => props.open,
-  open => {
-    if (open) selectedKey.value = 'all';
+  () => [props.open, props.folderId] as const,
+  ([open]) => {
+    if (!open) return;
+    selectedKey.value = 'all';
+    void refreshExcludeIds();
   },
+  { immediate: true },
 );
 
 function onOpen(value: boolean) {
