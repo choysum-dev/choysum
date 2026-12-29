@@ -10,7 +10,7 @@
   "type": "module",
   "main": "index.ts",
   "peerDependencies": {
-    "@vueuse/core": "^14.3.0",
+    "@vueuse/core": "^15.1.0",
     "async-validator": "^4.2.5",
     "dayjs": "^1.11.21",
     "lru-cache": "^11.5.1",
