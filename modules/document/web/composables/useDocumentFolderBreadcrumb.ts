@@ -143,14 +143,14 @@ export function useDocumentFolderBreadcrumb(
     if (!isOwnerRoute() || !breadcrumbEnabled(options?.enabled)) return;
     try {
       const crumbs = useBreadcrumbStore();
-      const tip = crumbs.breadcrumbStack[crumbs.breadcrumbStack.length - 1];
+      const pages = crumbs.breadcrumbStack.filter(item => item.kind === 'page');
+      const tip = pages[pages.length - 1];
       const last = trail[trail.length - 1];
       if (
         last &&
-        tip?.kind === 'page' &&
-        tip.path === route.fullPath &&
-        tip.title === last.name &&
-        crumbs.breadcrumbStack.filter(item => item.kind === 'page').length === trail.length
+        tip?.path === route.fullPath &&
+        pages.length === trail.length &&
+        trail.every((node, index) => pages[index]?.title === node.name)
       ) {
         return;
       }
@@ -210,12 +210,11 @@ export function useDocumentCreateFolderBreadcrumb() {
       const pages = crumbs.breadcrumbStack.filter(item => item.kind === 'page');
       const lastFolder = trail[trail.length - 1];
       const tip = pages[pages.length - 1];
-      const folderTip = pages[pages.length - 2];
       if (
         lastFolder &&
         tip?.path === route.fullPath &&
-        folderTip?.title === lastFolder.name &&
-        pages.length === trail.length + 1
+        pages.length === trail.length + 1 &&
+        trail.every((node, index) => pages[index]?.title === node.name)
       ) {
         return;
       }

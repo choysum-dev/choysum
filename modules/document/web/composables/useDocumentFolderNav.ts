@@ -36,6 +36,7 @@ export function useDocumentFolderNav(
   );
   const subtreeIds = ref<string[]>([]);
   const subtreeOwnerKey = ref('all');
+  let subtreeSeq = 0;
 
   const forcedCondition = computed((): QueryCondition<any> | undefined => {
     if (!navEnabled(options?.enabled)) return undefined;
@@ -67,13 +68,15 @@ export function useDocumentFolderNav(
     return String(selectedKey.value || '').trim();
   }
 
-  function applySubtree(key: string, ids: string[]): void {
+  function applySubtree(key: string, ids: string[], token: number): void {
+    if (token !== subtreeSeq) return;
     if (currentSelectedKey() !== key) return;
     subtreeIds.value = ids;
     subtreeOwnerKey.value = key;
   }
 
   async function refreshSubtree(key: string): Promise<void> {
+    const token = ++subtreeSeq;
     if (!key || key === 'all') {
       subtreeIds.value = [];
       subtreeOwnerKey.value = 'all';
@@ -81,12 +84,13 @@ export function useDocumentFolderNav(
     }
     const tree = treeRef.value;
     if (!tree) {
-      applySubtree(key, [key]);
+      applySubtree(key, [key], token);
       return;
     }
     if (typeof tree.hasKey === 'function') {
       try {
         const exists = await tree.hasKey(key);
+        if (token !== subtreeSeq) return;
         if (currentSelectedKey() !== key) return;
         if (!exists) {
           subtreeIds.value = [];
@@ -98,16 +102,17 @@ export function useDocumentFolderNav(
         /* Keep the query key and try subtree collection. */
       }
     }
+    if (token !== subtreeSeq) return;
     const collect = tree.collectSubtreeIds;
     if (typeof collect !== 'function') {
-      applySubtree(key, [key]);
+      applySubtree(key, [key], token);
       return;
     }
     try {
       const ids = await collect(key);
-      applySubtree(key, ids.length ? ids : [key]);
+      applySubtree(key, ids.length ? ids : [key], token);
     } catch {
-      applySubtree(key, [key]);
+      applySubtree(key, [key], token);
     }
   }
 
@@ -115,7 +120,8 @@ export function useDocumentFolderNav(
     if (!isNavActive()) return;
     const key = String(info?.key || '').trim();
     if (!key || key !== currentSelectedKey()) return;
-    applySubtree(key, Array.isArray(info?.subtreeIds) ? info.subtreeIds : []);
+    const token = ++subtreeSeq;
+    applySubtree(key, Array.isArray(info?.subtreeIds) ? info.subtreeIds : [], token);
   }
 
   function clearFolderQuery(): void {

@@ -906,15 +906,18 @@ describe('ChoyTree cascade selection', () => {
     m.unmount();
   });
 
-  test('lazy load failure resolves an empty child list', async () => {
+  test('lazy load failure leaves the node retryable on the next expansion', async () => {
     const lazyData = [{ __id: 'folder', __label: 'Folder', __leafKnown: false }];
+    let attempts = 0;
     const m = mountApp(ChoyTree as any, {
       props: {
         data: lazyData,
         mode: 'select',
         lazy: true,
-        load: () => {
-          throw new Error('load failed');
+        load: (_node: unknown, resolve: (rows: unknown[]) => void) => {
+          attempts += 1;
+          if (attempts === 1) throw new Error('load failed');
+          resolve([{ __id: 'child', __label: 'Child', __leafKnown: true }]);
         },
       },
     });
@@ -923,7 +926,12 @@ describe('ChoyTree cascade selection', () => {
     ss.focusedKey = 'folder';
     ss.onTreeKeydown({ key: 'ArrowRight', preventDefault() {} });
     await flushPromises();
+    expect(attempts).toBe(1);
     expect(ss.visibleRows.map((r: { key: string }) => r.key)).toEqual(['folder']);
+    ss.onTreeKeydown({ key: 'ArrowRight', preventDefault() {} });
+    await flushPromises();
+    expect(attempts).toBe(2);
+    expect(ss.visibleRows.map((r: { key: string }) => r.key)).toEqual(['folder', 'child']);
     m.unmount();
   });
 

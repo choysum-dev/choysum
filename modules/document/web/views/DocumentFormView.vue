@@ -5,6 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
+    ref="formViewRef"
     v-bind="{ store, recordId: props.recordId, initialValues: props.initialValues, viewMode: props.viewMode }"
     title-prop="Name"
     :action-ids="{
@@ -65,6 +66,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { nextTick, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Document from '@/document/service/models/document';
@@ -101,6 +103,50 @@ const props = defineProps<{
 }>();
 const store = resolvePageStore(props.store, 'DocumentFormView');
 const router = useRouter();
+const formViewRef = ref<{ getFormData?: () => Record<string, unknown> } | null>(null);
+
+function folderRelId(value: unknown): string {
+  if (value && typeof value === 'object') return String((value as { Id?: unknown }).Id ?? '').trim();
+  return String(value ?? '').trim();
+}
+
+function folderRelName(value: unknown): string {
+  if (!value || typeof value !== 'object') return '';
+  const row = value as { Name?: unknown; DisplayName?: unknown };
+  return String(row.Name ?? row.DisplayName ?? '').trim();
+}
+
+/** Fill FolderId.Name after the create seed Browse returns, without replacing in-progress edits. */
+function enrichSeededFolderName(): void {
+  const seed = props.initialValues?.FolderId as unknown;
+  const id = folderRelId(seed);
+  const name = folderRelName(seed);
+  if (!id || !name) return;
+  const draft = formViewRef.value?.getFormData?.();
+  if (!draft) return;
+  const current = draft.FolderId;
+  if (folderRelId(current) !== id || folderRelName(current)) return;
+  draft.FolderId = {
+    ...(current && typeof current === 'object' ? (current as Record<string, unknown>) : {}),
+    Id: id,
+    Name: name,
+  };
+}
+
+watch(
+  () => {
+    const draft = formViewRef.value?.getFormData?.();
+    return [props.initialValues?.FolderId, draft?.FolderId] as const;
+  },
+  () => {
+    enrichSeededFolderName();
+  },
+  { immediate: true, deep: true },
+);
+
+onMounted(() => {
+  void nextTick(() => enrichSeededFolderName());
+});
 
 function onFolderValueClick(payload: ValueClickPayload): void {
   payload.event?.stopPropagation?.();

@@ -232,9 +232,9 @@ describe('useDocumentTagFilter', () => {
   });
 
   test('stale tag lookups do not overwrite a newer selection', async () => {
-    let releaseResolve: ((rows: unknown[]) => void) | undefined;
-    let releaseSearch: ((rows: unknown[]) => void) | undefined;
-    let releaseMatch: ((rows: unknown[]) => void) | undefined;
+    const resolveLookups: Array<(rows: unknown[]) => void> = [];
+    const searchLookups: Array<(rows: unknown[]) => void> = [];
+    const matchLookups: Array<(rows: unknown[]) => void> = [];
     restoreHook = installStoreHook((model: string) => {
       if (model === 'document.Tag') {
         return {
@@ -242,11 +242,11 @@ describe('useDocumentTagFilter', () => {
             const cond = leaf(domain);
             if (Array.isArray(cond) && cond[0] === 'Id') {
               return new Promise(resolve => {
-                releaseResolve = resolve;
+                resolveLookups.push(resolve);
               });
             }
             return new Promise(resolve => {
-              releaseSearch = resolve;
+              searchLookups.push(resolve);
             });
           },
         };
@@ -255,7 +255,7 @@ describe('useDocumentTagFilter', () => {
         return {
           Search: async () =>
             new Promise(resolve => {
-              releaseMatch = resolve;
+              matchLookups.push(resolve);
             }),
         };
       }
@@ -268,19 +268,37 @@ describe('useDocumentTagFilter', () => {
     const pendingSearch = ss.searchTags('合');
     ss.addTag('t9', '发票');
     await flushPromises();
-    releaseResolve?.([{ Id: 't1', Name: '旧' }]);
-    releaseSearch?.([{ Id: 't1', Name: '合同' }]);
-    releaseMatch?.([{ DocumentId: 'old', TagId: 't1' }]);
+    resolveLookups[resolveLookups.length - 1]?.([
+      { Id: 't1', Name: '合同' },
+      { Id: 't9', Name: '发票' },
+    ]);
+    searchLookups[searchLookups.length - 1]?.([{ Id: 't9', Name: '发票' }]);
+    matchLookups[matchLookups.length - 1]?.([
+      { DocumentId: 'new', TagId: 't1' },
+      { DocumentId: 'new', TagId: 't9' },
+    ]);
+    await flushPromises();
+    resolveLookups[0]?.([{ Id: 't1', Name: '旧' }]);
+    searchLookups[0]?.([{ Id: 't1', Name: '旧搜' }]);
+    matchLookups[0]?.([{ DocumentId: 'old', TagId: 't1' }]);
     await pendingSearch;
     await flushPromises();
     expect(ss.selectedTagIds).toEqual(['t1', 't9']);
+    expect(ss.selectedTags).toEqual([
+      { Id: 't1', Name: '合同' },
+      { Id: 't9', Name: '发票' },
+    ]);
+    expect(ss.tagSuggestions.map((tag: { Id: string }) => tag.Id)).toEqual([]);
+    expect(ss.tagCondition).toEqual({ And: [['Id', 'in', ['new']]] });
     mounted.unmount();
   });
 
   test('disabled tag filter ignores and clears a tag query', async () => {
+    let searches = 0;
     restoreHook = installStoreHook(() => ({
       Search: async () => {
-        throw new Error('should not search');
+        searches += 1;
+        return [];
       },
     }));
     const { router, route } = createFeStubRouter({
@@ -302,6 +320,7 @@ describe('useDocumentTagFilter', () => {
     expect(ss.selectedTagIds).toEqual([]);
     expect(ss.tagCondition).toBeUndefined();
     expect(route.query.tag).toBeUndefined();
+    expect(searches).toBe(0);
     mounted.unmount();
   });
 });

@@ -384,10 +384,7 @@ async function loadTreeNode(node: any, resolve: (rows: TreeNode[]) => void): Pro
     resolve(await loadChildrenOf(data));
   } catch (e) {
     console.warn('[ChoyModelTree] lazy load failed', e);
-    data.children = [];
-    data.__childrenLoaded = true;
-    data.__leafKnown = true;
-    resolve([]);
+    throw e;
   }
 }
 

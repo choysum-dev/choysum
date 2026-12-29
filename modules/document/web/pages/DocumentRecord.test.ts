@@ -21,11 +21,20 @@ function installStoreHook(factory: FeStoreHook): () => void {
   };
 }
 
-function pageReady(wrapper: ReturnType<typeof mount>): boolean {
+function pageState(wrapper: ReturnType<typeof mount>): {
+  formReady?: boolean;
+  folderSeed?: { Id?: string; Name?: string };
+  initialValues?: { FolderId?: { Id?: string; Name?: string } };
+} {
+  const anyWrapper = wrapper as any;
+  return (anyWrapper.setupState?.() || anyWrapper.vm?.$?.setupState || anyWrapper.vm || {}) as any;
+}
+
+function formMounted(wrapper: ReturnType<typeof mount>): boolean {
   return (
-    wrapper.find('[data-anchor="choy.page"]').exists() ||
-    wrapper.find('[data-testid="fe-stub-choy-page"]').exists() ||
-    wrapper.find('[data-testid="fe-stub-child-view"]').exists()
+    wrapper.find('[data-testid="fe-stub-child-view"]').exists() ||
+    wrapper.find('[data-anchor="choy.form.sheet"]').exists() ||
+    Boolean(pageState(wrapper).formReady)
   );
 }
 
@@ -50,9 +59,14 @@ test('DocumentRecord create renders before folder Browse resolves', async () => 
     }),
   });
   await flushPromises();
-  expect(pageReady(wrapper)).toBe(true);
+  const before = pageState(wrapper);
+  expect(before.formReady).toBe(true);
+  expect(formMounted(wrapper)).toBe(true);
+  expect(before.folderSeed?.Id || before.initialValues?.FolderId?.Id).toBe('folder-1');
   release?.({ Id: 'folder-1', Name: 'Inbox' });
   await flushPromises();
+  const after = pageState(wrapper);
+  expect(after.folderSeed).toEqual({ Id: 'folder-1', Name: 'Inbox' });
   wrapper.unmount();
   restore();
 });
@@ -76,7 +90,10 @@ test('DocumentRecord create keeps the folder id when Browse fails', async () => 
     }),
   });
   await flushPromises();
-  expect(pageReady(wrapper)).toBe(true);
+  const state = pageState(wrapper);
+  expect(state.formReady).toBe(true);
+  expect(formMounted(wrapper)).toBe(true);
+  expect(state.folderSeed?.Id || state.initialValues?.FolderId?.Id).toBe('folder-1');
   wrapper.unmount();
   restore();
 });

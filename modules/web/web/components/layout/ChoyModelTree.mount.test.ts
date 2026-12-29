@@ -142,7 +142,17 @@ describe('ChoyModelTree mount', () => {
     });
     await flushPromises();
     const ss = mounted.setupState() as any;
-    await ss.loadTreeNode({ data: { __id: 'root' } }, () => {});
+    let resolved = false;
+    let failed = false;
+    try {
+      await ss.loadTreeNode({ data: { __id: 'root' } }, () => {
+        resolved = true;
+      });
+    } catch (error) {
+      failed = String((error as Error)?.message || error).includes('search down');
+    }
+    expect(failed).toBe(true);
+    expect(resolved).toBe(false);
     await ss.onSelect({ __id: 'root' });
     mounted.unmount();
   });

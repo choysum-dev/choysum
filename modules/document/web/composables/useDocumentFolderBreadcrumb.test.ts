@@ -243,6 +243,67 @@ test('clearDocumentFolderCache reloads renamed folder metadata', async () => {
   else g.__choysumFeCreateModelStore = previous;
 });
 
+test('useDocumentFolderBreadcrumb refreshes a renamed ancestor while the child stays selected', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const restore = installFolderBrowse();
+  const crumbs = useBreadcrumbStore();
+  crumbs.resetBreadcrumb('document.menu.documents', 'Documents', '/document/documents');
+
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/document/documents',
+      fullPath: '/document/documents?folder=nest-child',
+      query: { folder: 'nest-child' },
+    },
+  });
+  const selectedKey = ref('nest-child');
+  let refresh: (() => Promise<void>) | undefined;
+  const Host = defineComponent({
+    setup() {
+      refresh = useDocumentFolderBreadcrumb(selectedKey).refresh;
+      return () => null;
+    },
+  });
+  const mounted = mountApp(Host, { plugins: [pinia, router] });
+  await flushPromises();
+  expect(pageTitles()).toEqual(['验收文件夹', 'tst']);
+  folders['nest-parent'] = { Id: 'nest-parent', Name: '新上级' };
+  clearDocumentFolderCache();
+  await refresh?.();
+  await flushPromises();
+  expect(pageTitles()).toEqual(['新上级', 'tst']);
+  folders['nest-parent'] = { Id: 'nest-parent', Name: '验收文件夹' };
+  mounted.unmount();
+  restore();
+});
+
+test('folder cache and breadcrumb helpers tolerate missing Pinia stores', async () => {
+  const previous = (globalThis as any).__choysumFeCreateModelStore;
+  setActivePinia(undefined as any);
+  clearDocumentFolderCache();
+  expect(await loadDocumentFolderTrail('solo')).toEqual([{ id: 'solo', name: 'solo' }]);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/document/documents',
+      fullPath: '/document/documents?folder=folder-1',
+      query: { folder: 'folder-1' },
+    },
+  });
+  const selectedKey = ref('folder-1');
+  const Host = defineComponent({
+    setup() {
+      useDocumentFolderBreadcrumb(selectedKey);
+      return () => null;
+    },
+  });
+  const mounted = mountApp(Host, { plugins: [router] });
+  await flushPromises();
+  mounted.unmount();
+  if (previous === undefined) delete (globalThis as any).__choysumFeCreateModelStore;
+  else (globalThis as any).__choysumFeCreateModelStore = previous;
+});
+
 test('useDocumentFolderBreadcrumb refresh works without Pinia and on keep-alive activate', async () => {
   const restore = installFolderBrowse();
   const { router } = createFeStubRouter({

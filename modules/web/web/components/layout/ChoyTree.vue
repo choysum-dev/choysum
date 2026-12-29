@@ -657,19 +657,21 @@ async function ensureChildrenLoaded(key: string, data: any, level: number): Prom
           collapseKey(key);
         },
       } satisfies ChoyTreeNodeProxy;
-      const children = await new Promise<any[]>((resolve) => {
+      const children = await new Promise<any[]>((resolve, reject) => {
         try {
           void Promise.resolve(props.load!(proxy, (rows) => resolve(Array.isArray(rows) ? rows : []))).catch(
-            () => resolve([]),
+            reject,
           );
-        } catch {
-          resolve([]);
+        } catch (error) {
+          reject(error);
         }
       });
       lazyChildren.value = { ...lazyChildren.value, [key]: children };
       if (data && typeof data === 'object' && !Array.isArray(data[childrenKey.value])) {
         data[childrenKey.value] = children;
       }
+    } catch {
+      collapseKey(key);
     } finally {
       loadingChildKeys.delete(key);
       childLoadInflight.delete(key);

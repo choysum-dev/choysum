@@ -212,6 +212,34 @@ test('disabled folder nav ignores and clears a folder query', async () => {
   mounted.unmount();
 });
 
+test('refreshSubtree ignores a late lookup from before the write', async () => {
+  let releaseFirst: ((ids: string[]) => void) | undefined;
+  let calls = 0;
+  const { mounted } = mountNav(
+    { folder: 'root' },
+    {
+      hasKey: async () => true,
+      collectSubtreeIds: async () => {
+        calls += 1;
+        if (calls === 1) {
+          return new Promise<string[]>(resolve => {
+            releaseFirst = resolve;
+          });
+        }
+        return ['root'];
+      },
+    },
+  );
+  await flushPromises();
+  const ss = mounted.setupState() as any;
+  await ss.refreshSubtree();
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root']]] });
+  releaseFirst?.(['root', 'child']);
+  await flushPromises();
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root']]] });
+  mounted.unmount();
+});
+
 test('refreshSubtree recollects the selected folder after a write', async () => {
   let ids = ['root', 'child'];
   const { mounted } = mountNav(
