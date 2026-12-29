@@ -88,6 +88,7 @@ test('document resource wiring: library routes include user roles and restore ac
   const byName = Object.fromEntries(documentRoutes.map(route => [String(route.name), route]));
   const collections = [
     { name: 'DocumentList', path: 'document/documents', model: 'document.Document', restore: 'document.action.document_restore' },
+    { name: 'DocumentTrash', path: 'document/trash', model: 'document.Document', restore: 'document.action.document_restore' },
     { name: 'FolderList', path: 'document/folders', model: 'document.Folder', restore: 'document.action.folder_restore' },
     { name: 'DocumentTagList', path: 'document/tags', model: 'document.Tag', restore: 'document.action.tag_restore' },
   ] as const;
@@ -108,12 +109,25 @@ test('document resource wiring: Documents menu is top-level for user and admin',
   expect(documentMenus).toHaveLength(1);
   const root = documentMenus[0];
   expect(getResourceDeclarationFromMeta(root.meta as any)?.defaultRoles).toEqual(['auth.user', 'auth.admin']);
-  expect((root.children || []).map(child => child.path)).toEqual([
+  expect((root.children || []).map(child => child.path || child.id)).toEqual([
     '/document/documents',
+    '/document/trash',
+    'document.menu.config',
+  ]);
+  const config = (root.children || []).find(child => child.id === 'document.menu.config');
+  expect((config?.children || []).map(child => child.path)).toEqual([
     '/document/folders',
     '/document/tags',
   ]);
+  const documentListActions = getRouteActionsFromMeta(byNameSafe(documentRoutes, 'DocumentList')?.meta as any) || [];
+  expect(documentListActions).toContain('document.action.folder_create');
+  expect(documentListActions).toContain('document.action.folder_edit');
+  expect(documentListActions).toContain('document.action.folder_delete');
 });
+
+function byNameSafe(routes: typeof documentRoutes, name: string) {
+  return routes.find(route => String(route.name) === name);
+}
 
 test('document resource wiring: property definition and field default routes are auth.admin', () => {
   const byName = Object.fromEntries(documentRoutes.map(route => [String(route.name), route]));
