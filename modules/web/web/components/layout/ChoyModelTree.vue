@@ -5,6 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyTree
+    ref="treeRef"
     mode="select"
     density="nav"
     node-key="__id"
@@ -13,22 +14,27 @@ SPDX-License-Identifier: Apache-2.0
     :lazy="lazy"
     :load="loadTreeNode"
     :default-expand-all="defaultExpandAll"
+    :default-expanded-keys="defaultExpandedKeys"
     :empty-text="emptyTextResolved"
     :loading="loading"
     :aria-label="ariaLabel || undefined"
     v-model:selected-key="selectedKey"
     @select="onSelect"
+    @expand-change="onExpandChange"
   >
     <template #default="{ data }">
       <slot name="node" :row="data?.raw" :label="data?.__label" :id="data?.__id">
         <span>{{ data?.__label }}</span>
       </slot>
     </template>
+    <template v-if="$slots['node-actions']" #actions="{ data }">
+      <slot name="node-actions" :row="data?.raw" :label="data?.__label" :id="data?.__id" />
+    </template>
   </ChoyTree>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { createModelStore } from '@/web/web/stores/registry';
 import { createTranslate } from '@/web/web/i18n';
 import ChoyTree from './ChoyTree.vue';
@@ -63,6 +69,8 @@ const props = withDefaults(
     condition?: QueryCondition | QueryCondition[];
     lazy?: boolean;
     defaultExpandAll?: boolean;
+    /** Expanded keys applied when `defaultExpandAll` is false. */
+    defaultExpandedKeys?: string[];
     fetchLimit?: number;
     emptyText?: string;
     ariaLabel?: string;
@@ -70,6 +78,8 @@ const props = withDefaults(
     showAll?: boolean;
     allKey?: string;
     allLabel?: string;
+    /** Record ids omitted from the tree, including as parents of later loads. */
+    excludeIds?: string[];
   }>(),
   {
     parentField: 'ParentId',
@@ -80,12 +90,14 @@ const props = withDefaults(
     condition: undefined,
     lazy: true,
     defaultExpandAll: false,
+    defaultExpandedKeys: () => [],
     fetchLimit: 5000,
     emptyText: '',
     ariaLabel: '',
     showAll: false,
     allKey: 'all',
     allLabel: '',
+    excludeIds: () => [],
   },
 );
 
@@ -93,7 +105,13 @@ const selectedKey = defineModel<string | null>('selectedKey', { default: null })
 
 const emit = defineEmits<{
   select: [data: TreeNode | null, info: { key: string; subtreeIds: string[] }];
+  'expand-change': [keys: string[]];
 }>();
+
+const treeRef = ref<{
+  getExpandedKeys?: () => string[];
+  setExpandedKeys?: (keys: string[]) => void;
+} | null>(null);
 
 const treeProps = { label: '__label', children: 'children', isLeaf: '__leafKnown' } as const;
 const treeData = ref<TreeNode[]>([]);
@@ -144,11 +162,15 @@ function resolveLabel(row: Record<string, any>): string {
   return refId(row?.[props.nodeKeyField]);
 }
 
+function excludedIdSet(): Set<string> {
+  return new Set((props.excludeIds || []).map(id => String(id || '').trim()).filter(Boolean));
+}
+
 function toNode(rowInput: any): TreeNode | null {
   const row = rowInput && typeof rowInput === 'object' ? (rowInput as Record<string, any>) : null;
   if (!row) return null;
   const id = refId(row[props.nodeKeyField] ?? row.Id);
-  if (!id) return null;
+  if (!id || excludedIdSet().has(id)) return null;
   const orderField = String(props.orderField || '').trim();
   const orderVal = orderField ? Number(row[orderField]) : NaN;
   return {
@@ -217,8 +239,14 @@ async function loadRoots(): Promise<void> {
     if (!props.lazy) {
       await preloadChildren(roots);
       if (version !== loadVersion) return;
+    } else {
+      await markLeafState(roots);
+      if (version !== loadVersion) return;
     }
     treeData.value = withAll(roots);
+    await nextTick();
+    if (version !== loadVersion) return;
+    await ensurePath(String(selectedKey.value || ''));
   } catch (e) {
     console.warn('[ChoyModelTree] load roots failed', e);
     treeData.value = withAll([]);
@@ -245,7 +273,115 @@ async function loadChildrenOf(node: TreeNode): Promise<TreeNode[]> {
   node.children = children;
   node.__childrenLoaded = true;
   node.__leafKnown = children.length === 0;
+  if (props.lazy && children.length) await markLeafState(children);
   return children;
+}
+
+function findNode(nodes: TreeNode[] | undefined, id: string): TreeNode | null {
+  if (!Array.isArray(nodes)) return null;
+  for (const node of nodes) {
+    if (node.__id === id) return node;
+    const hit = findNode(node.children, id);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/** Mark loaded nodes as leaves or parents with one ParentId-in Search. */
+async function markLeafState(nodes: TreeNode[]): Promise<void> {
+  const pending = nodes.filter(
+    node => node.__id !== props.allKey && node.__leafKnown === undefined && !node.__childrenLoaded,
+  );
+  if (!pending.length) return;
+  const ids = pending.map(node => node.__id);
+  try {
+    const rows = await searchRows(
+      andCondition([[props.parentField, 'in', ids], ...toArray(props.condition)]),
+    );
+    const parentsWithKids = new Set<string>();
+    for (const row of rows) {
+      if (!toNode(row)) continue;
+      const parentId = refId(row?.[props.parentField]);
+      if (parentId) parentsWithKids.add(parentId);
+    }
+    const truncated = rows.length >= props.fetchLimit;
+    for (const node of pending) {
+      if (parentsWithKids.has(node.__id)) {
+        node.__leafKnown = false;
+      } else if (!truncated) {
+        node.__leafKnown = true;
+      }
+    }
+  } catch (e) {
+    console.warn('[ChoyModelTree] leaf mark failed', e);
+  }
+}
+
+/** Load ancestor children and expand the path to `id` so a deep link can reveal the node. */
+async function ensurePath(id: string): Promise<void> {
+  const key = String(id || '').trim();
+  if (!key || (props.showAll && key === props.allKey)) return;
+  if (excludedIdSet().has(key)) return;
+  if (!props.lazy) return;
+  const version = loadVersion;
+  const seenExpanded = new Set(getExpandedKeys());
+  const collapsedDuringLoad = new Set<string>();
+  let lastExpanded = new Set(seenExpanded);
+  const rememberExpanded = () => {
+    const now = new Set(getExpandedKeys());
+    for (const key of lastExpanded) {
+      if (!now.has(key)) collapsedDuringLoad.add(key);
+    }
+    for (const key of now) {
+      seenExpanded.add(key);
+      collapsedDuringLoad.delete(key);
+    }
+    lastExpanded = now;
+  };
+  expandWatchers.add(rememberExpanded);
+  try {
+    const ancestors: string[] = [];
+    let current = key;
+    const seen = new Set<string>();
+    while (!seen.has(current)) {
+      seen.add(current);
+      const loaded = findNode(treeData.value, current);
+      let parentId = loaded?.raw ? refId(loaded.raw[props.parentField]) : '';
+      if (!loaded) {
+        const rows = await searchRows(
+          andCondition([[props.nodeKeyField, '=', current], ...toArray(props.condition)]),
+        );
+        if (version !== loadVersion) return;
+        rememberExpanded();
+        if (!rows[0]) return;
+        parentId = refId(rows[0]?.[props.parentField]);
+      }
+      if (!parentId) break;
+      ancestors.unshift(parentId);
+      current = parentId;
+    }
+    for (const ancestorId of ancestors) {
+      const node = findNode(treeData.value, ancestorId);
+      if (!node) return;
+      await loadChildrenOf(node);
+      if (version !== loadVersion) return;
+      rememberExpanded();
+    }
+    if (!ancestors.length) return;
+    await nextTick();
+    if (version !== loadVersion) return;
+    rememberExpanded();
+    const currentExpanded = new Set(getExpandedKeys());
+    const next = new Set(currentExpanded);
+    for (const ancestorId of ancestors) {
+      if (collapsedDuringLoad.has(ancestorId)) continue;
+      if (seenExpanded.has(ancestorId) && !currentExpanded.has(ancestorId)) continue;
+      next.add(ancestorId);
+    }
+    setExpandedKeys([...next]);
+  } finally {
+    expandWatchers.delete(rememberExpanded);
+  }
 }
 
 async function preloadChildren(nodes: TreeNode[]): Promise<void> {
@@ -265,10 +401,7 @@ async function loadTreeNode(node: any, resolve: (rows: TreeNode[]) => void): Pro
     resolve(await loadChildrenOf(data));
   } catch (e) {
     console.warn('[ChoyModelTree] lazy load failed', e);
-    data.children = [];
-    data.__childrenLoaded = true;
-    data.__leafKnown = true;
-    resolve([]);
+    throw e;
   }
 }
 
@@ -307,6 +440,21 @@ async function collectSubtreeIds(rootId: string): Promise<string[]> {
   return ids;
 }
 
+const expandWatchers = new Set<() => void>();
+
+function onExpandChange(keys: string[]): void {
+  emit('expand-change', Array.isArray(keys) ? keys : []);
+  for (const watcher of expandWatchers) watcher();
+}
+
+function getExpandedKeys(): string[] {
+  return treeRef.value?.getExpandedKeys?.() || [];
+}
+
+function setExpandedKeys(keys: string[]): void {
+  treeRef.value?.setExpandedKeys?.(keys);
+}
+
 async function onSelect(data: TreeNode): Promise<void> {
   const key = String(data?.__id || '');
   if (!key || key === props.allKey) {
@@ -323,16 +471,27 @@ async function onSelect(data: TreeNode): Promise<void> {
 }
 
 watch(
-  () => [props.model, props.parentField, props.orderField, props.lazy, props.showAll, props.condition] as const,
+  () =>
+    [props.model, props.parentField, props.orderField, props.lazy, props.showAll, props.condition, props.excludeIds] as const,
   () => {
     void loadRoots();
   },
   { immediate: true, deep: true },
 );
 
+watch(
+  () => selectedKey.value,
+  (key) => {
+    void ensurePath(String(key || ''));
+  },
+);
+
 defineExpose({
   reload: loadRoots,
   collectSubtreeIds,
   hasKey,
+  ensurePath,
+  getExpandedKeys,
+  setExpandedKeys,
 });
 </script>

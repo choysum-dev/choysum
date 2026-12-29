@@ -115,6 +115,27 @@ test('folder switch ignores a stale subtree from the previous key', async () => 
   mounted.unmount();
 });
 
+test('failed subtree refresh keeps the previous descendant ids', async () => {
+  let fail = false;
+  const { mounted } = mountNav(
+    { folder: 'root' },
+    {
+      hasKey: async () => true,
+      collectSubtreeIds: async () => {
+        if (fail) throw new Error('collect failed');
+        return ['root', 'child'];
+      },
+    },
+  );
+  await flushPromises();
+  const ss = mounted.setupState() as any;
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root', 'child']]] });
+  fail = true;
+  await ss.refreshSubtree();
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root', 'child']]] });
+  mounted.unmount();
+});
+
 test('failed subtree collection falls back to the current key', async () => {
   const { mounted } = mountNav(
     { folder: 'root' },
@@ -182,6 +203,79 @@ test('onSelect ignores a stale key and keeps matching subtree ids', async () => 
   expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root']]] });
   ss.onSelect(null, { key: 'root', subtreeIds: ['root', 'leaf'] });
   expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root', 'leaf']]] });
+  mounted.unmount();
+});
+
+test('disabled folder nav ignores and clears a folder query', async () => {
+  const { router, route } = createFeStubRouter({
+    route: {
+      path: '/document/trash',
+      fullPath: '/document/trash?folder=root',
+      query: { folder: 'root' },
+    },
+  });
+  const Host = defineComponent({
+    setup() {
+      const treeRef = ref({
+        hasKey: async () => true,
+        collectSubtreeIds: async (id: string) => [id],
+      });
+      return useDocumentFolderNav(treeRef, { enabled: false });
+    },
+    template: '<div>{{ selectedKey }}</div>',
+  });
+  const mounted = mountApp(Host, { plugins: [router] });
+  await flushPromises();
+  const ss = mounted.setupState() as any;
+  expect(ss.selectedKey).toBe('all');
+  expect(ss.forcedCondition).toBeUndefined();
+  expect(route.query.folder).toBeUndefined();
+  mounted.unmount();
+});
+
+test('refreshSubtree ignores a late lookup from before the write', async () => {
+  let releaseFirst: ((ids: string[]) => void) | undefined;
+  let calls = 0;
+  const { mounted } = mountNav(
+    { folder: 'root' },
+    {
+      hasKey: async () => true,
+      collectSubtreeIds: async () => {
+        calls += 1;
+        if (calls === 1) {
+          return new Promise<string[]>(resolve => {
+            releaseFirst = resolve;
+          });
+        }
+        return ['root'];
+      },
+    },
+  );
+  await flushPromises();
+  const ss = mounted.setupState() as any;
+  await ss.refreshSubtree();
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root']]] });
+  releaseFirst?.(['root', 'child']);
+  await flushPromises();
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root']]] });
+  mounted.unmount();
+});
+
+test('refreshSubtree recollects the selected folder after a write', async () => {
+  let ids = ['root', 'child'];
+  const { mounted } = mountNav(
+    { folder: 'root' },
+    {
+      hasKey: async () => true,
+      collectSubtreeIds: async () => ids,
+    },
+  );
+  await flushPromises();
+  const ss = mounted.setupState() as any;
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root', 'child']]] });
+  ids = ['root'];
+  await ss.refreshSubtree();
+  expect(ss.forcedCondition).toEqual({ And: [['FolderId', 'in', ['root']]] });
   mounted.unmount();
 });
 
