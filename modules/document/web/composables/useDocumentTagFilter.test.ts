@@ -313,7 +313,7 @@ describe('useDocumentTagFilter', () => {
     const ss = mounted.setupState() as any;
     ss.addTag('t1', '合同');
     await flushPromises();
-    expect(ss.tagCondition).toBeUndefined();
+    expect(ss.tagCondition).toEqual({ And: [['Id', 'in', ['__document_tag_filter_none__']]] });
     matchLookups[0]?.([{ DocumentId: 'd1', TagId: 't1' }]);
     await flushPromises();
     expect(ss.tagCondition).toEqual({ And: [['Id', 'in', ['d1']]] });

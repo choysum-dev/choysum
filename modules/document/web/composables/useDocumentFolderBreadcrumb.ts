@@ -21,13 +21,17 @@ type FolderRow = {
 
 const folderCache = new Map<string, FolderRow>();
 
-function folderCacheKey(id: string): string {
+function activeCompanyId(): string {
   try {
     const meta = ((useAuthStore().identity as any)?.metadata ?? {}) as { activeCompanyId?: string };
-    return `${String(meta.activeCompanyId ?? '').trim()}::${id}`;
+    return String(meta.activeCompanyId ?? '').trim();
   } catch {
-    return `::${id}`;
+    return '';
   }
+}
+
+function folderCacheKey(id: string): string {
+  return `${activeCompanyId()}::${id}`;
 }
 
 /** Drop cached folder names and parents after folder writes or company switches. */
@@ -171,6 +175,11 @@ export function useDocumentFolderBreadcrumb(
     { immediate: true },
   );
 
+  watch(activeCompanyId, () => {
+    clearDocumentFolderCache();
+    void sync();
+  });
+
   if (getCurrentInstance()) {
     onActivated(() => {
       void sync();
@@ -236,4 +245,9 @@ export function useDocumentCreateFolderBreadcrumb() {
     },
     { immediate: true },
   );
+
+  watch(activeCompanyId, () => {
+    clearDocumentFolderCache();
+    void sync();
+  });
 }

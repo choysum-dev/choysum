@@ -7,6 +7,7 @@ import * as VueRouter from 'vue-router';
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { useBreadcrumbStore } from '@/web/web/stores/breadcrumbStore';
+import { useAuthStore } from '@/auth/web/stores/auth';
 import {
   clearDocumentFolderCache,
   loadDocumentFolderTrail,
@@ -283,6 +284,77 @@ test('useDocumentFolderBreadcrumb refreshes a renamed ancestor while the child s
   await flushPromises();
   expect(pageTitles()).toEqual(['新上级', 'tst']);
   folders['nest-parent'] = { Id: 'nest-parent', Name: '验收文件夹' };
+  mounted.unmount();
+  restore();
+});
+
+test('useDocumentFolderBreadcrumb reloads folder names after a company switch', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const auth = useAuthStore();
+  auth.identity = { metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1', 'c2'] } } as any;
+  const restore = installFolderBrowse();
+  const crumbs = useBreadcrumbStore();
+  crumbs.resetBreadcrumb('document.menu.documents', 'Documents', '/document/documents');
+
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/document/documents',
+      fullPath: '/document/documents?folder=folder-1',
+      query: { folder: 'folder-1' },
+    },
+  });
+  const selectedKey = ref('folder-1');
+  const Host = defineComponent({
+    setup() {
+      useDocumentFolderBreadcrumb(selectedKey);
+      return () => null;
+    },
+  });
+  const mounted = mountApp(Host, { plugins: [pinia, router] });
+  await flushPromises();
+  expect(pageTitles()).toEqual(['验收文件夹']);
+  folders['folder-1'] = { Id: 'folder-1', Name: '另一公司文件夹' };
+  auth.identity = { metadata: { activeCompanyId: 'c2', enabledCompanyIds: ['c1', 'c2'] } } as any;
+  await flushPromises();
+  expect(pageTitles()).toEqual(['另一公司文件夹']);
+  folders['folder-1'] = { Id: 'folder-1', Name: '验收文件夹' };
+  mounted.unmount();
+  restore();
+});
+
+test('useDocumentCreateFolderBreadcrumb reloads folder names after a company switch', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const auth = useAuthStore();
+  auth.identity = { metadata: { activeCompanyId: 'c1', enabledCompanyIds: ['c1', 'c2'] } } as any;
+  const restore = installFolderBrowse();
+  const crumbs = useBreadcrumbStore();
+  crumbs.resetBreadcrumb('document.menu.documents', 'Documents', '/document/documents');
+  crumbs.pushBreadcrumb('tst', '/document/documents/new?folder=nest-child');
+
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/document/documents/new',
+      fullPath: '/document/documents/new?folder=nest-child',
+      query: { folder: 'nest-child' },
+      params: {},
+    },
+  });
+  const Host = defineComponent({
+    setup() {
+      useDocumentCreateFolderBreadcrumb();
+      return () => null;
+    },
+  });
+  const mounted = mountApp(Host, { plugins: [pinia, router] });
+  await flushPromises();
+  expect(pageTitles()).toEqual(['验收文件夹', 'tst', 'New Document']);
+  folders['nest-child'] = { Id: 'nest-child', Name: '另一公司子文件夹', ParentId: 'nest-parent' };
+  auth.identity = { metadata: { activeCompanyId: 'c2', enabledCompanyIds: ['c1', 'c2'] } } as any;
+  await flushPromises();
+  expect(pageTitles()).toEqual(['验收文件夹', '另一公司子文件夹', 'New Document']);
+  folders['nest-child'] = { Id: 'nest-child', Name: 'tst', ParentId: 'nest-parent' };
   mounted.unmount();
   restore();
 });

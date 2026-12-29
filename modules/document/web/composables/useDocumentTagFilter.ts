@@ -64,7 +64,7 @@ export function useDocumentTagFilter(options?: DocumentTagFilterOptions) {
 
   const tagCondition = computed((): QueryCondition<any> | undefined => {
     if (!tagFilterEnabled(options?.enabled) || !selectedTagIds.value.length) return undefined;
-    if (!matchReady.value) return undefined;
+    if (!matchReady.value) return condition({ And: [['Id', 'in', [NO_MATCH_ID]]] });
     const ids = matchingDocumentIds.value;
     if (!ids) return condition({ And: [['Id', 'in', [NO_MATCH_ID]]] });
     return condition({ And: [['Id', 'in', ids.length ? ids : [NO_MATCH_ID]]] });

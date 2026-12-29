@@ -1279,6 +1279,7 @@ describe('ChoyTree cascade selection', () => {
     rejectLoad?.(new Error('load failed'));
     await flushPromises();
     expect(document.activeElement).toBe(secondFolder);
+    expect(firstState.focusIsInSubtree('folder')).toBe(false);
     first.unmount();
     second.unmount();
   });
@@ -1311,6 +1312,31 @@ describe('ChoyTree cascade selection', () => {
     const folder = m.q('[data-node-key="folder"]') as HTMLElement | null;
     expect(ss.rowKeyOfNode(folder)).toBe('folder');
     expect(ss.focusIsInSubtree('folder')).toBe(false);
+    const ownedFolder = ss.rowElement('folder') as HTMLElement | null;
+    (document as any).activeElement = ownedFolder;
+    expect(ss.focusIsInSubtree('folder')).toBe(true);
+    m.unmount();
+  });
+
+  test('focusIsInSubtree treats a focused descendant as inside the parent', async () => {
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: treeData,
+        mode: 'select',
+        defaultExpandAll: true,
+      },
+    });
+    await flushPromises();
+    const ss = m.setupState() as any;
+    const child = ss.rowElement('a') as HTMLElement | null;
+    expect(child).toBeTruthy();
+    (document as any).activeElement = child;
+    expect(ss.focusIsInSubtree('root')).toBe(true);
+    expect(ss.focusIsInSubtree('a')).toBe(true);
+    expect(ss.focusIsInSubtree('b')).toBe(false);
+    (document as any).activeElement = ss.rootEl;
+    expect(ss.focusIsInSubtree('a')).toBe(false);
+    expect(ss.focusIsInSubtree('root')).toBe(false);
     m.unmount();
   });
 

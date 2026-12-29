@@ -416,7 +416,8 @@ function closeTagSuggestions(): void {
 function focusTagQuery(): void {
   const input = tagQueryInputRef.value;
   if (!input) return;
-  if (!input.matches(':focus')) {
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  if (active !== (input as unknown as Element)) {
     input.focus();
     return;
   }
@@ -446,18 +447,33 @@ watch(tagQuery, () => {
   queueTagSearch();
 });
 
-function onTagPickerPointerDown(event: PointerEvent): void {
+function tagPickerContains(node: unknown): boolean {
   const root = tagPickerRef.value;
-  if (!root || !(event.target instanceof Node) || root.contains(event.target)) return;
+  let current = node as { parentNode?: unknown } | null;
+  while (current) {
+    if (current === root) return true;
+    current = (current.parentNode || null) as typeof current;
+  }
+  return false;
+}
+
+function onTagPickerPointerDown(event: Event): void {
+  const root = tagPickerRef.value;
+  if (!root || !event.target || tagPickerContains(event.target)) return;
   closeTagSuggestions();
 }
 
+function tagPickerEventRoot(): Element | null {
+  if (typeof document === 'undefined') return null;
+  return document.body || document.documentElement || null;
+}
+
 onMounted(() => {
-  document.addEventListener('pointerdown', onTagPickerPointerDown);
+  tagPickerEventRoot()?.addEventListener('pointerdown', onTagPickerPointerDown);
 });
 
 onBeforeUnmount(() => {
-  document.removeEventListener('pointerdown', onTagPickerPointerDown);
+  tagPickerEventRoot()?.removeEventListener('pointerdown', onTagPickerPointerDown);
   if (tagSearchTimer) clearTimeout(tagSearchTimer);
 });
 
