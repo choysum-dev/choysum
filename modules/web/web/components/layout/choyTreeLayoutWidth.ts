@@ -13,12 +13,12 @@ import {
   type ListTextMeasureFn,
 } from '@/web/web/components/field/listColumnTextMeasure';
 
-/** Readable floor so two-level labels stay usable. */
-export const CHOY_TREE_NAV_MIN_REM = 12;
+/** Readable floor so nested labels, icons, and row actions stay usable. */
+export const CHOY_TREE_NAV_MIN_REM = 15;
 /** Used until visible rows can be measured. Matches the product sidebar width. */
 export const CHOY_TREE_NAV_FALLBACK_REM = 15;
 /** Cap so a wide window does not keep growing the nav. */
-export const CHOY_TREE_NAV_MAX_REM = 24;
+export const CHOY_TREE_NAV_MAX_REM = 32;
 /** Keep the main pane usable when the nav is dragged wide. */
 export const CHOY_TREE_MAIN_MIN_REM = 32;
 

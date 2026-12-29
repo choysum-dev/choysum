@@ -299,8 +299,30 @@ SPDX-License-Identifier: Apache-2.0
       </template>
 
       <template v-else>
+        <a
+          v-if="hasValue && table && openHref"
+          class="inline-flex max-w-full text-inherit no-underline"
+          :class="tableClass"
+          :href="openHref"
+          :download="downloadFileName || true"
+          :title="tooltip || title"
+          :aria-label="openLabel"
+          rel="noopener noreferrer"
+          @click.stop="onDownloadClick"
+        >
+          <Attachment
+            size="sm"
+            class="border-transparent bg-transparent shadow-none"
+            state="done"
+          >
+            <slot name="media" />
+            <AttachmentContent>
+              <AttachmentTitle>{{ title }}</AttachmentTitle>
+            </AttachmentContent>
+          </Attachment>
+        </a>
         <Attachment
-          v-if="hasValue && table"
+          v-else-if="hasValue && table"
           size="sm"
           :class="['border-transparent bg-transparent shadow-none', tableClass]"
           state="done"
