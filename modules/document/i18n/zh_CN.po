@@ -746,57 +746,62 @@ msgctxt "service/models/stored_content"
 msgid "Stored content not found"
 msgstr "未找到存储内容"
 
-#: web/composables/useDocumentFolderActions.ts:45
+#: web/composables/useDocumentFolderActions.ts:46
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Create a folder in the selected location."
 msgstr "在所选位置创建文件夹。"
 
-#: web/composables/useDocumentFolderActions.ts:126
+#: web/composables/useDocumentFolderActions.ts:128
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Delete"
 msgstr "删除"
 
-#: web/composables/useDocumentFolderActions.ts:124
+#: web/composables/useDocumentFolderActions.ts:126
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Delete folder"
 msgstr "删除文件夹"
 
-#: web/composables/useDocumentFolderActions.ts:123
+#: web/composables/useDocumentFolderActions.ts:125
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Delete folder \"%s\"? The folder must be empty."
 msgstr "删除文件夹“%s”？文件夹必须为空。"
 
-#: web/composables/useDocumentFolderActions.ts:54
+#: web/composables/useDocumentFolderActions.ts:55
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Folder action failed"
 msgstr "文件夹操作失败"
 
-#: web/composables/useDocumentFolderActions.ts:40
+#: web/composables/useDocumentFolderActions.ts:41
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "New folder"
 msgstr "新建文件夹"
 
-#: web/composables/useDocumentFolderActions.ts:40
+#: web/composables/useDocumentFolderActions.ts:41
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Rename folder"
 msgstr "重命名文件夹"
 
-#: web/composables/useDocumentFolderActions.ts:44
+#: web/composables/useDocumentFolderActions.ts:45
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Update the folder name."
 msgstr "更新文件夹名称。"
 
-#: web/composables/useDocumentFolderBreadcrumb.ts:209
+#: web/composables/useDocumentFolderBreadcrumb.ts:235
 msgctxt "web/composables/useDocumentFolderBreadcrumb"
 msgid "New Document"
 msgstr "新建文档"
+
+#: web/composables/useDocumentTagFilter.ts:196
+msgctxt "web/composables/useDocumentTagFilter"
+msgid "Tag filter failed"
+msgstr "标签筛选失败"
 
 #: web/dialogs/FolderMoveDialog.vue:15
 msgctxt "web/dialogs/FolderMoveDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/dialogs/FolderMoveDialog.vue:30
+#: web/dialogs/FolderMoveDialog.vue:31
 msgctxt "web/dialogs/FolderMoveDialog"
 msgid "Choose a destination folder. The library root is allowed."
 msgstr "选择目标文件夹。可以放到文库根目录。"
@@ -816,7 +821,7 @@ msgctxt "web/dialogs/FolderMoveDialog"
 msgid "Move"
 msgstr "移动"
 
-#: web/dialogs/FolderMoveDialog.vue:27
+#: web/dialogs/FolderMoveDialog.vue:28
 msgctxt "web/dialogs/FolderMoveDialog"
 msgid "Move folder"
 msgstr "移动文件夹"
@@ -1116,7 +1121,7 @@ msgctxt "web/views/DocumentListView"
 msgid "All folders"
 msgstr "全部文件夹"
 
-#: web/views/DocumentListView.vue:94
+#: web/views/DocumentListView.vue:96
 msgctxt "web/views/DocumentListView"
 msgid "Choose a destination folder. The library root is allowed."
 msgstr "选择目标文件夹。可以放到文库根目录。"
@@ -1131,7 +1136,7 @@ msgctxt "web/views/DocumentListView"
 msgid "Filter tags"
 msgstr "筛选标签"
 
-#: web/views/DocumentListView.vue:84
+#: web/views/DocumentListView.vue:86
 msgctxt "web/views/DocumentListView"
 msgid "Folder"
 msgstr "文件夹"
@@ -1151,12 +1156,12 @@ msgctxt "web/views/DocumentListView"
 msgid "Move"
 msgstr "移动"
 
-#: web/views/DocumentListView.vue:94
+#: web/views/DocumentListView.vue:96
 msgctxt "web/views/DocumentListView"
 msgid "Move documents"
 msgstr "移动文档"
 
-#: web/views/DocumentListView.vue:259
+#: web/views/DocumentListView.vue:298
 msgctxt "web/views/DocumentListView"
 msgid "Move failed"
 msgstr "移动失败"
@@ -1176,7 +1181,7 @@ msgctxt "web/views/DocumentListView"
 msgid "Open Document Detail"
 msgstr "打开文档详情"
 
-#: web/views/DocumentListView.vue:68
+#: web/views/DocumentListView.vue:69
 msgctxt "web/views/DocumentListView"
 msgid "Remove"
 msgstr "移除"

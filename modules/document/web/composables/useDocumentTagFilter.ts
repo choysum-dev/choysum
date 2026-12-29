@@ -6,6 +6,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { condition, type QueryCondition } from '@/core/service/api/query';
 import { createModelStore } from '@/web/web/stores/registry';
 import { normalizeChoyViewRoutePath } from '@/web/web/composables/useChoyViewRouteSwitch';
+import { ChoyMessage } from '@/web';
+import { createTranslate } from '@/web/web/i18n';
+
+const { _t } = createTranslate('document', { scope: 'web/composables/useDocumentTagFilter' });
 
 export type DocumentTagOption = { Id: string; Name: string };
 
@@ -185,8 +189,11 @@ export function useDocumentTagFilter(options?: DocumentTagFilterOptions) {
       matchReady.value = true;
     } catch {
       if (seq !== matchSeq) return;
-      matchingDocumentIds.value = [];
+      if (!Array.isArray(matchingDocumentIds.value)) {
+        matchingDocumentIds.value = [];
+      }
       matchReady.value = true;
+      ChoyMessage.error(_t('Tag filter failed'));
     }
   }
 

@@ -765,49 +765,54 @@ msgctxt "service/models/stored_content"
 msgid "Stored content not found"
 msgstr ""
 
-#: web/composables/useDocumentFolderActions.ts:45
+#: web/composables/useDocumentFolderActions.ts:46
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Create a folder in the selected location."
 msgstr ""
 
-#: web/composables/useDocumentFolderActions.ts:126
+#: web/composables/useDocumentFolderActions.ts:128
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Delete"
 msgstr ""
 
-#: web/composables/useDocumentFolderActions.ts:124
+#: web/composables/useDocumentFolderActions.ts:126
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Delete folder"
 msgstr ""
 
-#: web/composables/useDocumentFolderActions.ts:123
+#: web/composables/useDocumentFolderActions.ts:125
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Delete folder \"%s\"? The folder must be empty."
 msgstr ""
 
-#: web/composables/useDocumentFolderActions.ts:54
+#: web/composables/useDocumentFolderActions.ts:55
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Folder action failed"
 msgstr ""
 
-#: web/composables/useDocumentFolderActions.ts:40
+#: web/composables/useDocumentFolderActions.ts:41
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "New folder"
 msgstr ""
 
-#: web/composables/useDocumentFolderActions.ts:40
+#: web/composables/useDocumentFolderActions.ts:41
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Rename folder"
 msgstr ""
 
-#: web/composables/useDocumentFolderActions.ts:44
+#: web/composables/useDocumentFolderActions.ts:45
 msgctxt "web/composables/useDocumentFolderActions"
 msgid "Update the folder name."
 msgstr ""
 
-#: web/composables/useDocumentFolderBreadcrumb.ts:209
+#: web/composables/useDocumentFolderBreadcrumb.ts:235
 msgctxt "web/composables/useDocumentFolderBreadcrumb"
 msgid "New Document"
+msgstr ""
+
+#: web/composables/useDocumentTagFilter.ts:196
+msgctxt "web/composables/useDocumentTagFilter"
+msgid "Tag filter failed"
 msgstr ""
 
 #: web/dialogs/FolderMoveDialog.vue:15
@@ -815,7 +820,7 @@ msgctxt "web/dialogs/FolderMoveDialog"
 msgid "Cancel"
 msgstr ""
 
-#: web/dialogs/FolderMoveDialog.vue:30
+#: web/dialogs/FolderMoveDialog.vue:31
 msgctxt "web/dialogs/FolderMoveDialog"
 msgid "Choose a destination folder. The library root is allowed."
 msgstr ""
@@ -835,7 +840,7 @@ msgctxt "web/dialogs/FolderMoveDialog"
 msgid "Move"
 msgstr ""
 
-#: web/dialogs/FolderMoveDialog.vue:27
+#: web/dialogs/FolderMoveDialog.vue:28
 msgctxt "web/dialogs/FolderMoveDialog"
 msgid "Move folder"
 msgstr ""
@@ -1135,7 +1140,7 @@ msgctxt "web/views/DocumentListView"
 msgid "All folders"
 msgstr ""
 
-#: web/views/DocumentListView.vue:94
+#: web/views/DocumentListView.vue:96
 msgctxt "web/views/DocumentListView"
 msgid "Choose a destination folder. The library root is allowed."
 msgstr ""
@@ -1150,7 +1155,7 @@ msgctxt "web/views/DocumentListView"
 msgid "Filter tags"
 msgstr ""
 
-#: web/views/DocumentListView.vue:84
+#: web/views/DocumentListView.vue:86
 msgctxt "web/views/DocumentListView"
 msgid "Folder"
 msgstr ""
@@ -1172,12 +1177,12 @@ msgctxt "web/views/DocumentListView"
 msgid "Move"
 msgstr ""
 
-#: web/views/DocumentListView.vue:94
+#: web/views/DocumentListView.vue:96
 msgctxt "web/views/DocumentListView"
 msgid "Move documents"
 msgstr ""
 
-#: web/views/DocumentListView.vue:259
+#: web/views/DocumentListView.vue:298
 msgctxt "web/views/DocumentListView"
 msgid "Move failed"
 msgstr ""
@@ -1197,7 +1202,7 @@ msgctxt "web/views/DocumentListView"
 msgid "Open Document Detail"
 msgstr ""
 
-#: web/views/DocumentListView.vue:68
+#: web/views/DocumentListView.vue:69
 msgctxt "web/views/DocumentListView"
 msgid "Remove"
 msgstr ""

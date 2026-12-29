@@ -5,6 +5,7 @@ import { defineComponent } from 'vue';
 import * as VueRouter from 'vue-router';
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
+import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 import { useDocumentTagFilter } from './useDocumentTagFilter';
 
 type FeStoreHook = (model: string, opts?: unknown) => unknown;
@@ -168,6 +169,11 @@ describe('useDocumentTagFilter', () => {
   });
 
   test('selectTag clears on empty id and search/match failures settle empty', async () => {
+    const errors: string[] = [];
+    const origError = ChoyMessage.error;
+    ChoyMessage.error = ((msg: string) => {
+      errors.push(String(msg || ''));
+    }) as typeof ChoyMessage.error;
     restoreHook = installStoreHook((model: string) => {
       if (model === 'document.Tag') {
         return {
@@ -190,6 +196,7 @@ describe('useDocumentTagFilter', () => {
     await flushPromises();
     const ss = mounted.setupState() as any;
     expect(ss.tagCondition).toEqual({ And: [['Id', 'in', ['__document_tag_filter_none__']]] });
+    expect(errors).toEqual(['Tag filter failed']);
     await ss.searchTags('x');
     expect(ss.tagSuggestions).toEqual([]);
     ss.selectTag('');
@@ -199,6 +206,43 @@ describe('useDocumentTagFilter', () => {
     await flushPromises();
     expect(ss.selectedTagIds).toEqual(['t2']);
     mounted.unmount();
+    ChoyMessage.error = origError;
+  });
+
+  test('keeps previous tag matches when a later lookup fails', async () => {
+    const errors: string[] = [];
+    const origError = ChoyMessage.error;
+    ChoyMessage.error = ((msg: string) => {
+      errors.push(String(msg || ''));
+    }) as typeof ChoyMessage.error;
+    let failJoins = false;
+    restoreHook = installStoreHook((model: string) => {
+      if (model === 'document.Tag') {
+        return { Search: async () => [{ Id: 't1', Name: '合同' }, { Id: 't9', Name: '发票' }] };
+      }
+      if (model === 'document.DocumentTag') {
+        return {
+          Search: async () => {
+            if (failJoins) throw new Error('join search failed');
+            return [{ DocumentId: 'd1', TagId: 't1' }];
+          },
+        };
+      }
+      return null;
+    });
+
+    const { mounted } = mountFilter({ tag: 't1' });
+    await flushPromises();
+    const ss = mounted.setupState() as any;
+    expect(ss.tagCondition).toEqual({ And: [['Id', 'in', ['d1']]] });
+    failJoins = true;
+    ss.addTag('t9', '发票');
+    await flushPromises();
+    expect(ss.selectedTagIds).toEqual(['t1', 't9']);
+    expect(ss.tagCondition).toEqual({ And: [['Id', 'in', ['d1']]] });
+    expect(errors).toEqual(['Tag filter failed']);
+    mounted.unmount();
+    ChoyMessage.error = origError;
   });
 
   test('pages DocumentTag joins past the first page', async () => {
