@@ -543,6 +543,7 @@ watch(
     failedChildKeys.clear();
     lazyChildren.value = {};
     childLoadInflight.clear();
+    loadingChildKeys.clear();
     void applyExpandDefaultsAndHydrate(true);
   },
   { immediate: true },
@@ -683,8 +684,10 @@ async function ensureChildrenLoaded(key: string, data: any, level: number): Prom
       failedChildKeys.add(key);
       collapseFailedLoad(key);
     } finally {
-      loadingChildKeys.delete(key);
-      childLoadInflight.delete(key);
+      if (epoch === dataEpoch) {
+        loadingChildKeys.delete(key);
+        childLoadInflight.delete(key);
+      }
     }
   })();
   childLoadInflight.set(key, task);
@@ -773,10 +776,32 @@ function nodeContains(root: HTMLElement, node: unknown): boolean {
   return false;
 }
 
+function rowKeyOfNode(node: unknown): string {
+  let current = node as {
+    getAttribute?: (name: string) => string | null;
+    parentNode?: unknown;
+    parentElement?: unknown;
+  } | null;
+  while (current) {
+    const key = typeof current.getAttribute === 'function' ? current.getAttribute('data-node-key') : '';
+    if (key) return key;
+    current = (current.parentNode || current.parentElement || null) as typeof current;
+  }
+  return '';
+}
+
 function focusIsInSubtree(key: string): boolean {
   const active = typeof document !== 'undefined' ? document.activeElement : null;
   const row = rowElement(key);
   if (row && active && nodeContains(row, active)) return true;
+  const body = typeof document !== 'undefined' ? document.body : null;
+  if (active && active !== body) {
+    const holderKey = rowKeyOfNode(active);
+    if (!holderKey) return false;
+    if (holderKey === key) return true;
+    const path = findPath(props.data, holderKey, []);
+    return Boolean(path?.some(item => item.key === key));
+  }
   const focused = focusedKey.value;
   if (!focused) return false;
   if (focused === key) return true;
