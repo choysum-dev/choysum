@@ -339,11 +339,14 @@ const loadingChildKeys = reactive(new Set<string>());
 /** Children injected by lazy `load` when the host has not written them onto `data` yet. */
 const lazyChildren = ref<Record<string, any[]>>({});
 const childLoadInflight = new Map<string, Promise<void>>();
+const failedChildKeys = new Set<string>();
 let hydrateQueue: Promise<void> = Promise.resolve();
 /** True while `defaultExpandAll` should keep opening newly loaded lazy parents. */
 let allowExpandAll = false;
 /** Bumped on collapse / explicit key replace so a stale selected-path reveal cannot reopen nodes. */
 let revealEpoch = 0;
+/** Bumped when `data` is replaced so a stale lazy load cannot rewrite expansion. */
+let dataEpoch = 0;
 
 function nodeKeyOf(data: any): string {
   const raw = data?.[keyField.value];
@@ -536,6 +539,8 @@ async function applyExpandDefaultsAndHydrate(revealSelected: boolean): Promise<v
 watch(
   () => props.data,
   () => {
+    dataEpoch += 1;
+    failedChildKeys.clear();
     lazyChildren.value = {};
     childLoadInflight.clear();
     void applyExpandDefaultsAndHydrate(true);
@@ -645,6 +650,7 @@ async function ensureChildrenLoaded(key: string, data: any, level: number): Prom
     return;
   }
 
+  const epoch = dataEpoch;
   const task = (async () => {
     loadingChildKeys.add(key);
     try {
@@ -666,12 +672,16 @@ async function ensureChildrenLoaded(key: string, data: any, level: number): Prom
           reject(error);
         }
       });
+      if (epoch !== dataEpoch) return;
+      failedChildKeys.delete(key);
       lazyChildren.value = { ...lazyChildren.value, [key]: children };
       if (data && typeof data === 'object' && !Array.isArray(data[childrenKey.value])) {
         data[childrenKey.value] = children;
       }
     } catch {
-      collapseKey(key);
+      if (epoch !== dataEpoch) return;
+      failedChildKeys.add(key);
+      collapseFailedLoad(key);
     } finally {
       loadingChildKeys.delete(key);
       childLoadInflight.delete(key);
@@ -682,6 +692,7 @@ async function ensureChildrenLoaded(key: string, data: any, level: number): Prom
 }
 
 async function expandKey(key: string, data: any, level: number): Promise<void> {
+  failedChildKeys.delete(key);
   if (!expandedSet.has(key)) {
     expandedSet.add(key);
     notifyExpanded();
@@ -699,6 +710,7 @@ async function hydrateExpandedNow(): Promise<void> {
       for (const data of nodes) {
         const key = nodeKeyOf(data);
         if (!key) continue;
+        if (failedChildKeys.has(key)) continue;
         if (allowExpandAll && props.defaultExpandAll && !isLeafOf(data) && !expandedSet.has(key)) {
           expandedSet.add(key);
           progressed = true;
@@ -750,6 +762,34 @@ function focusRow(key: string): void {
   void nextTick(() => {
     rowElement(key)?.focus();
   });
+}
+
+function nodeContains(root: HTMLElement, node: unknown): boolean {
+  let current = node as { parentNode?: unknown; parentElement?: unknown } | null;
+  while (current) {
+    if (current === root) return true;
+    current = (current.parentNode || current.parentElement || null) as typeof current;
+  }
+  return false;
+}
+
+function focusIsInSubtree(key: string): boolean {
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  const row = rowElement(key);
+  if (row && active && nodeContains(row, active)) return true;
+  const focused = focusedKey.value;
+  if (!focused) return false;
+  if (focused === key) return true;
+  const path = findPath(props.data, focused, []);
+  return Boolean(path?.some(item => item.key === key));
+}
+
+/** Collapse a failed lazy node without turning off expand-all or stealing unrelated focus. */
+function collapseFailedLoad(key: string): void {
+  const restoreFocus = focusIsInSubtree(key);
+  expandedSet.delete(key);
+  notifyExpanded();
+  if (restoreFocus) focusRow(key);
 }
 
 function currentRow(): VisibleRow | undefined {

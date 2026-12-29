@@ -324,47 +324,63 @@ async function ensurePath(id: string): Promise<void> {
   if (!props.lazy) return;
   const version = loadVersion;
   const seenExpanded = new Set(getExpandedKeys());
+  const collapsedDuringLoad = new Set<string>();
+  let lastExpanded = new Set(seenExpanded);
   const rememberExpanded = () => {
-    for (const key of getExpandedKeys()) seenExpanded.add(key);
+    const now = new Set(getExpandedKeys());
+    for (const key of lastExpanded) {
+      if (!now.has(key)) collapsedDuringLoad.add(key);
+    }
+    for (const key of now) {
+      seenExpanded.add(key);
+      collapsedDuringLoad.delete(key);
+    }
+    lastExpanded = now;
   };
-  const ancestors: string[] = [];
-  let current = key;
-  const seen = new Set<string>();
-  while (!seen.has(current)) {
-    seen.add(current);
-    const loaded = findNode(treeData.value, current);
-    let parentId = loaded?.raw ? refId(loaded.raw[props.parentField]) : '';
-    if (!loaded) {
-      const rows = await searchRows(
-        andCondition([[props.nodeKeyField, '=', current], ...toArray(props.condition)]),
-      );
+  expandWatchers.add(rememberExpanded);
+  try {
+    const ancestors: string[] = [];
+    let current = key;
+    const seen = new Set<string>();
+    while (!seen.has(current)) {
+      seen.add(current);
+      const loaded = findNode(treeData.value, current);
+      let parentId = loaded?.raw ? refId(loaded.raw[props.parentField]) : '';
+      if (!loaded) {
+        const rows = await searchRows(
+          andCondition([[props.nodeKeyField, '=', current], ...toArray(props.condition)]),
+        );
+        if (version !== loadVersion) return;
+        rememberExpanded();
+        if (!rows[0]) return;
+        parentId = refId(rows[0]?.[props.parentField]);
+      }
+      if (!parentId) break;
+      ancestors.unshift(parentId);
+      current = parentId;
+    }
+    for (const ancestorId of ancestors) {
+      const node = findNode(treeData.value, ancestorId);
+      if (!node) return;
+      await loadChildrenOf(node);
       if (version !== loadVersion) return;
       rememberExpanded();
-      if (!rows[0]) return;
-      parentId = refId(rows[0]?.[props.parentField]);
     }
-    if (!parentId) break;
-    ancestors.unshift(parentId);
-    current = parentId;
-  }
-  for (const ancestorId of ancestors) {
-    const node = findNode(treeData.value, ancestorId);
-    if (!node) return;
-    await loadChildrenOf(node);
+    if (!ancestors.length) return;
+    await nextTick();
     if (version !== loadVersion) return;
     rememberExpanded();
+    const currentExpanded = new Set(getExpandedKeys());
+    const next = new Set(currentExpanded);
+    for (const ancestorId of ancestors) {
+      if (collapsedDuringLoad.has(ancestorId)) continue;
+      if (seenExpanded.has(ancestorId) && !currentExpanded.has(ancestorId)) continue;
+      next.add(ancestorId);
+    }
+    setExpandedKeys([...next]);
+  } finally {
+    expandWatchers.delete(rememberExpanded);
   }
-  if (!ancestors.length) return;
-  await nextTick();
-  if (version !== loadVersion) return;
-  rememberExpanded();
-  const currentExpanded = new Set(getExpandedKeys());
-  const next = new Set(currentExpanded);
-  for (const ancestorId of ancestors) {
-    if (seenExpanded.has(ancestorId) && !currentExpanded.has(ancestorId)) continue;
-    next.add(ancestorId);
-  }
-  setExpandedKeys([...next]);
 }
 
 async function preloadChildren(nodes: TreeNode[]): Promise<void> {
@@ -423,8 +439,11 @@ async function collectSubtreeIds(rootId: string): Promise<string[]> {
   return ids;
 }
 
+const expandWatchers = new Set<() => void>();
+
 function onExpandChange(keys: string[]): void {
   emit('expand-change', Array.isArray(keys) ? keys : []);
+  for (const watcher of expandWatchers) watcher();
 }
 
 function getExpandedKeys(): string[] {

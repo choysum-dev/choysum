@@ -935,6 +935,97 @@ describe('ChoyTree cascade selection', () => {
     m.unmount();
   });
 
+  test('failed lazy load keeps focus on another row', async () => {
+    let rejectLoad: ((error: Error) => void) | undefined;
+    const lazyData = [
+      { __id: 'a', __label: 'A', __leafKnown: false },
+      { __id: 'b', __label: 'B', __leafKnown: true, children: [] },
+    ];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: lazyData,
+        mode: 'select',
+        lazy: true,
+        load: (node: { data?: { __id?: string } }) => {
+          if (node?.data?.__id === 'a') {
+            return new Promise((_resolve, reject) => {
+              rejectLoad = reject;
+            });
+          }
+        },
+      },
+    });
+    await nextTick();
+    const ss = m.setupState() as any;
+    ss.focusedKey = 'a';
+    ss.onTreeKeydown({ key: 'ArrowRight', preventDefault() {} });
+    await flushPromises();
+    ss.focusedKey = 'b';
+    rejectLoad?.(new Error('load failed'));
+    await flushPromises();
+    expect(ss.focusedKey).toBe('b');
+    expect(ss.getExpandedKeys()).not.toContain('a');
+    m.unmount();
+  });
+
+  test('failed lazy load does not stop expand-all on sibling branches', async () => {
+    const lazyData = [
+      { __id: 'a', __label: 'A', __leafKnown: false },
+      { __id: 'b', __label: 'B', __leafKnown: false },
+    ];
+    const m = mountApp(ChoyTree as any, {
+      props: {
+        data: lazyData,
+        mode: 'select',
+        lazy: true,
+        defaultExpandAll: true,
+        load: (node: { data?: { __id?: string } }, resolve: (rows: unknown[]) => void) => {
+          if (node?.data?.__id === 'a') throw new Error('load failed');
+          if (node?.data?.__id === 'b') {
+            resolve([{ __id: 'b-child', __label: 'B child', __leafKnown: false }]);
+            return;
+          }
+          resolve([{ __id: 'grand', __label: 'Grand', __leafKnown: true }]);
+        },
+      },
+    });
+    await flushPromises();
+    await flushPromises();
+    const ss = m.setupState() as { visibleRows: Array<{ key: string }>; getExpandedKeys: () => string[] };
+    expect(ss.getExpandedKeys()).not.toContain('a');
+    expect(ss.visibleRows.map(r => r.key)).toEqual(['a', 'b', 'b-child', 'grand']);
+    m.unmount();
+  });
+
+  test('stale lazy load failure does not collapse a replacement node', async () => {
+    let rejectFirst: ((error: Error) => void) | undefined;
+    let loads = 0;
+    const props: Record<string, unknown> = {
+      data: [{ __id: 'folder', __label: 'Folder', __leafKnown: false }],
+      mode: 'select',
+      lazy: true,
+      defaultExpandedKeys: ['folder'],
+      load: () => {
+        loads += 1;
+        if (loads === 1) {
+          return new Promise((_resolve, reject) => {
+            rejectFirst = reject;
+          });
+        }
+        return new Promise(() => {});
+      },
+    };
+    const m = mountApp(ChoyTree as any, { reactiveProps: true, props });
+    await flushPromises();
+    m.props.data = [{ __id: 'folder', __label: 'Folder next', __leafKnown: false }];
+    await flushPromises();
+    rejectFirst?.(new Error('stale load failed'));
+    await flushPromises();
+    const ss = m.setupState() as { getExpandedKeys: () => string[] };
+    expect(ss.getExpandedKeys()).toContain('folder');
+    m.unmount();
+  });
+
   test('action-slot Enter does not activate the tree row', async () => {
     const selected: string[] = [];
     const m = mountApp(ChoyTree as any, {
@@ -962,6 +1053,13 @@ describe('ChoyTree cascade selection', () => {
       preventDefault() {},
       target: button,
     });
+    ss.onTreeKeydown({
+      key: ' ',
+      preventDefault() {},
+      target: button,
+    });
+    button?.dispatchEvent(new Event('click', { bubbles: true }));
+    await nextTick();
     expect(selected).toEqual([]);
     m.unmount();
   });

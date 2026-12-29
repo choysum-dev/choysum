@@ -111,3 +111,84 @@ test('DocumentFormView fills the seeded folder name without replacing a later fo
     restoreSfc(ChoyFormView as any);
   }
 });
+
+test('DocumentFormView folder value click opens the library folder', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/document/documents/doc-1',
+      fullPath: '/document/documents/doc-1',
+      query: {},
+    },
+  });
+  const pushed: unknown[] = [];
+  router.push = async (to: unknown) => {
+    pushed.push(to);
+  };
+  const store = {
+    modelName: 'document.Document',
+    storeId: 'document-form-folder-click',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+
+  for (const Comp of stubTargets) stubPassthrough(Comp);
+  stubSfc(ChoyFormView as any, {
+    name: 'ChoyFormView',
+    setup(_: unknown, { slots, expose }: any) {
+      expose({ getFormData: () => ({}) });
+      return () => h('div', { 'data-stub': 'ChoyFormView' }, [slots.default?.(), slots.footer?.()]);
+    },
+  });
+  stubSfc(ChoyManyToOneField as any, {
+    name: 'ChoyManyToOneField',
+    emits: ['value-click'],
+    setup(_: unknown, { emit }: any) {
+      return () =>
+        h('div', [
+          h(
+            'button',
+            {
+              type: 'button',
+              'data-testid': 'folder-value',
+              onClick: (event: Event) => emit('value-click', { id: 'folder-9', event }),
+            },
+            'Folder',
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              'data-testid': 'folder-value-empty',
+              onClick: (event: Event) => emit('value-click', { id: '  ', event }),
+            },
+            'Empty',
+          ),
+        ]);
+    },
+  });
+
+  const mounted = mountApp(DocumentFormView as any, {
+    props: { store, recordId: 'doc-1' },
+    plugins: [pinia, router as any],
+  });
+  try {
+    await flushPromises();
+    (mounted.q('[data-testid="folder-value-empty"]') as HTMLElement | null)?.dispatchEvent(
+      new Event('click', { bubbles: true }),
+    );
+    await flushPromises();
+    expect(pushed).toEqual([]);
+    (mounted.q('[data-testid="folder-value"]') as HTMLElement | null)?.dispatchEvent(
+      new Event('click', { bubbles: true }),
+    );
+    await flushPromises();
+    expect(pushed).toEqual([{ path: '/document/documents', query: { folder: 'folder-9' } }]);
+  } finally {
+    mounted.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyFormView as any);
+    restoreSfc(ChoyManyToOneField as any);
+  }
+});

@@ -538,4 +538,56 @@ describe('ChoyModelTree mount', () => {
     expect(exposed.getExpandedKeys?.() || []).not.toContain('folder');
     mounted.unmount();
   });
+
+  test('ensurePath does not reopen an ancestor expanded then collapsed during load', async () => {
+    let release: ((rows: unknown[]) => void) | undefined;
+    restoreFactory = replaceStoreFactory('demo.Category', () => ({
+      fullModelName: 'demo.Category',
+      Search: async (condition: any) => {
+        const leaves: any[] = [];
+        const walk = (c: any) => {
+          if (Array.isArray(c) && typeof c[0] === 'string') leaves.push(c);
+          else if (c?.And) for (const part of c.And) walk(part);
+        };
+        walk(condition);
+        const parent = leaves.find((leaf) => leaf[0] === 'ParentId');
+        const idEq = leaves.find((leaf) => leaf[0] === 'Id' && leaf[1] === '=');
+        if (parent?.[1] === 'is') return [{ Id: 'folder', Name: 'Folder', ParentId: null }];
+        if (parent?.[1] === 'in') {
+          return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+        }
+        if (idEq?.[2] === 'child') {
+          return new Promise(resolve => {
+            release = resolve;
+          });
+        }
+        if (parent?.[1] === '=' && parent?.[2] === 'folder') {
+          return [{ Id: 'child', Name: 'Child', ParentId: 'folder' }];
+        }
+        return [];
+      },
+    }));
+    const mounted = mountApp(ChoyModelTree as any, {
+      props: {
+        model: 'demo.Category',
+        lazy: true,
+        selectedKey: 'child',
+      },
+    });
+    await flushPromises();
+    const exposed = mounted.root as {
+      getExpandedKeys?: () => string[];
+      setExpandedKeys?: (keys: string[]) => void;
+    };
+    expect(exposed.getExpandedKeys?.() || []).not.toContain('folder');
+    exposed.setExpandedKeys?.(['folder']);
+    await flushPromises();
+    exposed.setExpandedKeys?.([]);
+    await flushPromises();
+    release?.([{ Id: 'child', Name: 'Child', ParentId: 'folder' }]);
+    await flushPromises();
+    await flushPromises();
+    expect(exposed.getExpandedKeys?.() || []).not.toContain('folder');
+    mounted.unmount();
+  });
 });
