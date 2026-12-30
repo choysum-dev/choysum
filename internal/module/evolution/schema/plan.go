@@ -6,6 +6,8 @@ package schema
 import (
 	"fmt"
 	"strings"
+
+	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 )
 
 // buildPlan diffs desired vs live.
@@ -54,6 +56,18 @@ func buildPlan(moduleName string, desired DesiredSchema, live LiveSchema, dialec
 		desiredNames := map[string]struct{}{}
 		desiredIndexKeys := map[string]struct{}{}
 		consumedRenameFrom := map[string]struct{}{}
+		var deferredTermUnique []PlanOp
+		appendColumnIndexOps := func(col ColumnSpec, renamePending bool) {
+			for _, op := range indexOpsForColumn(table, col, live, rowCount, desiredIndexKeys, renamePending) {
+				if op.Kind == OpAddIndex && isTranslationTermUniqueCandidate(table, op.IndexName) {
+					if len(deferredTermUnique) == 0 {
+						deferredTermUnique = append(deferredTermUnique, op)
+					}
+					continue
+				}
+				plan.Ops = append(plan.Ops, op)
+			}
+		}
 
 		if err := validateRenameFromClaims(table, cols); err != nil {
 			return SchemaPlan{}, err
@@ -93,7 +107,7 @@ func buildPlan(moduleName string, desired DesiredSchema, live LiveSchema, dialec
 							Column: &diffCopy,
 						})
 					}
-					plan.Ops = append(plan.Ops, indexOpsForColumn(table, col, live, rowCount, desiredIndexKeys, false)...)
+					appendColumnIndexOps(col, false)
 					plan.Ops = append(plan.Ops, checkOpsForColumn(table, col, dialect, true)...)
 					continue
 				}
@@ -126,7 +140,7 @@ func buildPlan(moduleName string, desired DesiredSchema, live LiveSchema, dialec
 							Column: &diffCopy,
 						})
 					}
-					plan.Ops = append(plan.Ops, indexOpsForColumn(table, col, live, rowCount, desiredIndexKeys, true)...)
+					appendColumnIndexOps(col, true)
 					plan.Ops = append(plan.Ops, checkOpsForColumn(table, col, dialect, true)...)
 					continue
 				}
@@ -152,7 +166,7 @@ func buildPlan(moduleName string, desired DesiredSchema, live LiveSchema, dialec
 					Detail: detail,
 					Column: &colCopy,
 				})
-				plan.Ops = append(plan.Ops, indexOpsForColumn(table, col, live, rowCount, desiredIndexKeys, false)...)
+				appendColumnIndexOps(col, false)
 				plan.Ops = append(plan.Ops, checkOpsForColumn(table, col, dialect, true)...)
 				continue
 			}
@@ -169,9 +183,10 @@ func buildPlan(moduleName string, desired DesiredSchema, live LiveSchema, dialec
 				})
 			}
 
-			plan.Ops = append(plan.Ops, indexOpsForColumn(table, col, live, rowCount, desiredIndexKeys, false)...)
+			appendColumnIndexOps(col, false)
 			plan.Ops = append(plan.Ops, checkOpsForColumn(table, col, dialect, true)...)
 		}
+		plan.Ops = append(plan.Ops, deferredTermUnique...)
 
 		for name := range liveCols {
 			if _, ok := desiredNames[name]; ok {
@@ -303,6 +318,12 @@ func indexOpsForColumn(table string, col ColumnSpec, live LiveSchema, rowCount i
 	}
 	for _, cand := range candidates {
 		desiredIndexKeys[strings.ToLower(cand.Name)] = struct{}{}
+		if cand.Unique && isTranslationTermUniqueCandidate(table, cand.Name) {
+			if liveName, ok := liveTranslationTermUniqueIndexName(live, table); ok {
+				desiredIndexKeys[strings.ToLower(liveName)] = struct{}{}
+				continue
+			}
+		}
 		if liveHasIndex(live, table, cand.Name, cand.Unique) {
 			continue
 		}
@@ -409,7 +430,7 @@ func liveHasIndex(live LiveSchema, table, name string, wantUnique bool) bool {
 	}
 	for _, idx := range live.Indexes[table] {
 		if strings.EqualFold(strings.TrimSpace(idx.Name), name) {
-			if wantUnique && !idx.Unique {
+			if wantUnique && (!idx.Unique || idx.Partial) {
 				continue
 			}
 			return true
@@ -421,12 +442,41 @@ func liveHasIndex(live LiveSchema, table, name string, wantUnique bool) bool {
 		if !strings.EqualFold(strings.TrimSpace(idx.Columns[0]), name) {
 			continue
 		}
-		if wantUnique && !idx.Unique {
+		if wantUnique && (!idx.Unique || idx.Partial) {
 			continue
 		}
 		return true
 	}
 	return false
+}
+
+func isTranslationTermUniqueCandidate(table, name string) bool {
+	return i18nmodels.IsTranslationTermTable(table) &&
+		strings.EqualFold(strings.TrimSpace(name), i18nmodels.TranslationTermUniqueIndexName(table))
+}
+
+func liveTranslationTermUniqueIndexName(live LiveSchema, table string) (string, bool) {
+	if live.Indexes == nil {
+		return "", false
+	}
+	want := []string{"module", "lang", "scope", "src", "kind"}
+	for _, idx := range live.Indexes[table] {
+		if !idx.Unique || idx.Partial || len(idx.Columns) != len(want) {
+			continue
+		}
+		match := true
+		for i := range want {
+			got := strings.TrimSpace(idx.Columns[i])
+			if got == "" || !strings.EqualFold(got, want[i]) {
+				match = false
+				break
+			}
+		}
+		if match {
+			return strings.TrimSpace(idx.Name), true
+		}
+	}
+	return "", false
 }
 
 func indexCoveredByDesiredKey(idx LiveIndex, desiredIndexKeys map[string]struct{}) bool {

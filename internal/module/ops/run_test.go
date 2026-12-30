@@ -247,6 +247,11 @@ func TestRun_WithDemoRequestSetsLatch(t *testing.T) {
 	if err := o.Apply(context.Background(), ApplyRequest{Id: result.Id}); err != nil {
 		t.Fatalf("Apply: %v", err)
 	}
+	life.onInstall = func() {
+		if o.ResolveWithDemo(context.Background()) {
+			t.Fatal("latch must not be written before lifecycle")
+		}
+	}
 	if err := o.Run(context.Background(), RunRequest{Id: result.Id, WithDemo: true}); err != nil {
 		t.Fatalf("Run: %v", err)
 	}

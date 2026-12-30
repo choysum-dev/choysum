@@ -134,16 +134,16 @@ func (o *Ops) executeOperation(ctx context.Context, row *modmeta.ModuleOperation
 			return errors.New("ops: lifecycle service is required")
 		}
 		withDemo := requestWithDemo || o.ResolveWithDemo(ctx)
-		if requestWithDemo {
-			if err := o.SetWithDemo(ctx, true); err != nil {
-				return err
-			}
-			withDemo = true
-		}
 		names := affectedModuleNames(doc, row.ModuleName)
 		stampNames := mutatedInstallUpgradeNames(doc)
 		if err := o.runLifecycle(ctx, row.Action, row.ModuleName, withDemo, doc); err != nil {
 			return err
+		}
+		// Persist --with-demo after lifecycle so meta schema can create meta_app_setting first.
+		if requestWithDemo && (row.Action == ActionInstall || row.Action == ActionUpgrade) {
+			if err := o.SetWithDemo(ctx, true); err != nil {
+				return afterLifecycleCommit(err)
+			}
 		}
 		// Soft-fail only origin snapshot sync (network). Local installed projection and
 		// MaterializeCatalog read the DB only and must hard-fail after lifecycle success.

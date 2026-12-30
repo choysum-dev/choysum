@@ -797,9 +797,6 @@ func TestCoverage_SetWithDemoPropagatesOnRun(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("callback: %v", err)
 	}
-	if err := db.Migrator().DropTable(&metaAppSetting{}); err != nil {
-		t.Fatal(err)
-	}
 	err = o.Run(context.Background(), RunRequest{Id: result.Id, WithDemo: true})
 	if err == nil || !strings.Contains(err.Error(), "setting create fail") {
 		t.Fatalf("Run WithDemo latch err: %v", err)

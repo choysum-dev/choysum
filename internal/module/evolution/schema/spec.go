@@ -93,6 +93,7 @@ type LiveIndex struct {
 	Columns    []string
 	Unique     bool
 	PrimaryKey bool
+	Partial    bool
 }
 
 // LiveSchema is inspected live state for relevant tables.

@@ -26,8 +26,8 @@ func isDuplicateKeyError(err error) bool {
 const withDemoSettingKey = "modules.with_demo"
 
 // metaAppSetting is the Go-side row for meta_app_setting (C2/TS AppSetting shape).
-// Schema authority for this table is the meta module TS evolve path; Go only
-// creates the table when missing (bootstrap latch) and otherwise does DML only.
+// Schema authority for this table is the meta module TS evolve path; Go maps
+// existing columns and does DML only.
 type metaAppSetting struct {
 	pkgmeta.BaseModel `gorm:"embedded"`
 	Key               string `gorm:"column:key;type:varchar(255);not null;uniqueIndex"`
@@ -36,34 +36,20 @@ type metaAppSetting struct {
 
 func (metaAppSetting) TableName() string { return "meta_app_setting" }
 
-// metaAppSettingCreateTable creates the latch table; tests may stub it.
-var metaAppSettingCreateTable = func(m gorm.Migrator) error {
-	return m.CreateTable(&metaAppSetting{})
-}
-
-// ensureMetaAppSettingTable creates meta_app_setting only when absent.
-// Never AutoMigrate: altering an existing table (e.g. varchar→char on audit
-// uids) is owned by meta schema evolve / explicit migrations.
+// ensureMetaAppSettingTable requires an existing meta_app_setting table.
+// The meta module schema owns create/alter; Go must not CreateTable or AutoMigrate.
 func ensureMetaAppSettingTable(db *gorm.DB) error {
 	if db == nil {
 		return errors.New("ops: nil db")
 	}
-	m := db.Migrator()
-	if m.HasTable(&metaAppSetting{}) {
+	if db.Migrator().HasTable(&metaAppSetting{}) {
 		return nil
 	}
-	if err := metaAppSettingCreateTable(m); err != nil {
-		// Lost a create race with a concurrent writer; table now exists.
-		if m.HasTable(&metaAppSetting{}) {
-			return nil
-		}
-		return err
-	}
-	return nil
+	return errors.New("meta_app_setting is missing; install the meta module so its schema can create it")
 }
 
 // ResolveWithDemo reads meta_app_setting modules.with_demo; missing/invalid => false.
-// Does not create the table; read misses stay false until SetWithDemo (or meta install).
+// Does not create the table; read misses stay false until SetWithDemo after meta schema.
 func (o *Ops) ResolveWithDemo(ctx context.Context) bool {
 	if o == nil {
 		return false

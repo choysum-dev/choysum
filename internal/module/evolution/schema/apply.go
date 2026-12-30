@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode"
 
+	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/ettle/strcase"
 	"gorm.io/gorm"
@@ -16,6 +17,11 @@ import (
 
 // Overridable for tests that need to force post-AddColumn index failures.
 var ensureIndexesForColumnFn = ensureIndexesForColumn
+
+// Overridable so tests can force terminology unique-index ensure failures.
+var ensureTranslationTermUniqueIndexFn = func(db *gorm.DB, table string) error {
+	return i18nmodels.EnsureTranslationTermUniqueIndex(db, table)
+}
 
 // Overridable so tests can force DropIndex failures without a broken migrator.
 var dropIndexFn = func(db *gorm.DB, table, indexName, dialect string) error {
@@ -42,12 +48,21 @@ func applyPlan(runtimeScope scope.Scope, dialect string, plan SchemaPlan) error 
 		}
 		switch op.Kind {
 		case OpCreateTable, OpCreateJoinTable:
-			inst, err := structForCreateTable(op.Table, op.Columns, dialect)
+			cols := op.Columns
+			if dialect == "mysql" && i18nmodels.IsTranslationTermTable(op.Table) {
+				cols = withoutTranslationTermUniqueIndexTags(op.Table, op.Columns)
+			}
+			inst, err := structForCreateTable(op.Table, cols, dialect)
 			if err != nil {
 				return fmt.Errorf("build %s struct %s: %w", op.Kind, op.Table, err)
 			}
 			if err := db.Table(op.Table).Migrator().CreateTable(inst); err != nil {
 				return fmt.Errorf("%s %s: %w", op.Kind, op.Table, err)
+			}
+			if i18nmodels.IsTranslationTermTable(op.Table) {
+				if err := ensureTranslationTermUniqueIndexFn(db.DB, op.Table); err != nil {
+					return fmt.Errorf("ensure %s unique index: %w", op.Table, err)
+				}
 			}
 			if op.Kind == OpCreateJoinTable {
 				for _, col := range op.Columns {
@@ -86,7 +101,14 @@ func applyPlan(runtimeScope scope.Scope, dialect string, plan SchemaPlan) error 
 			if op.Column == nil {
 				return fmt.Errorf("add_index missing column for table %s", op.Table)
 			}
-			if err := ensureIndexesForColumnFn(db.DB, op.Table, *op.Column, dialect); err != nil {
+			col := *op.Column
+			// Ordinary per-column indexes must not create the composite terminology
+			// key; that unique is applied by its own deferred OpAddIndex.
+			if i18nmodels.IsTranslationTermTable(op.Table) &&
+				!strings.EqualFold(strings.TrimSpace(op.IndexName), i18nmodels.TranslationTermUniqueIndexName(op.Table)) {
+				col = stripTranslationTermUniqueIndex(op.Table, col)
+			}
+			if err := ensureIndexesForColumnFn(db.DB, op.Table, col, dialect); err != nil {
 				return fmt.Errorf("add index on %s.%s: %w", op.Table, op.Column.Name, err)
 			}
 		case OpEnsureCheck:
@@ -255,9 +277,61 @@ func ensureIndexesForDesired(db *gorm.DB, desired DesiredSchema, dialect string)
 	return nil
 }
 
+func withoutTranslationTermUniqueIndexTags(table string, cols []ColumnSpec) []ColumnSpec {
+	out := make([]ColumnSpec, len(cols))
+	copy(out, cols)
+	for i := range out {
+		out[i] = stripTranslationTermUniqueIndex(table, out[i])
+	}
+	return out
+}
+
+func columnHasTranslationTermUnique(table string, col ColumnSpec) bool {
+	if !i18nmodels.IsTranslationTermTable(table) {
+		return false
+	}
+	physical := i18nmodels.TranslationTermUniqueIndexName(table)
+	for _, name := range col.UniqueIndexNames {
+		if strings.EqualFold(name, physical) || strings.EqualFold(name, i18nmodels.TranslationTermUniqueIndexLogicalName) {
+			return true
+		}
+	}
+	return false
+}
+
+func stripTranslationTermUniqueIndex(table string, col ColumnSpec) ColumnSpec {
+	physical := i18nmodels.TranslationTermUniqueIndexName(table)
+	kept := make([]string, 0, len(col.UniqueIndexNames))
+	matched := false
+	for _, name := range col.UniqueIndexNames {
+		if strings.EqualFold(name, physical) || strings.EqualFold(name, i18nmodels.TranslationTermUniqueIndexLogicalName) {
+			matched = true
+			continue
+		}
+		kept = append(kept, name)
+	}
+	if !matched {
+		return col
+	}
+	col.UniqueIndexNames = kept
+	if len(kept) == 0 {
+		col.UniqueIndex = false
+	}
+	return col
+}
+
 func ensureIndexesForColumn(db *gorm.DB, table string, col ColumnSpec, dialect string) error {
 	if db == nil {
 		return nil
+	}
+	if columnHasTranslationTermUnique(table, col) {
+		if err := ensureTranslationTermUniqueIndexFn(db, table); err != nil {
+			return err
+		}
+		col = stripTranslationTermUniqueIndex(table, col)
+		if !col.Indexed && !col.UniqueIndex && !col.Unique {
+			return nil
+		}
 	}
 	if col.Trigram || strings.EqualFold(col.IndexName, translatedTrigramIndexKind) {
 		return nil
@@ -315,7 +389,9 @@ func ensureIndexesForColumn(db *gorm.DB, table string, col ColumnSpec, dialect s
 
 // liveIndexUniqueInfo reports the physical name and uniqueness of a live index matching
 // indexName (or single-column colName). found is false when no listable index matches.
-// When both unique and non-unique indexes match, the unique one is preferred.
+// Partial unique indexes are treated as non-unique so apply can replace them with a
+// full unique index. When both unique and non-unique indexes match, the unique one
+// is preferred.
 func liveIndexUniqueInfo(db *gorm.DB, table, indexName, colName string) (name string, unique, found bool, err error) {
 	indexes, err := getIndexes(db, table)
 	if err != nil {
@@ -332,7 +408,7 @@ func liveIndexUniqueInfo(db *gorm.DB, table, indexName, colName string) (name st
 			firstName = n
 			foundAny = true
 		}
-		if u, ok := idx.Unique(); ok && u {
+		if u, ok := idx.Unique(); ok && u && !indexLooksPartial(idx) {
 			return n, true, true, nil
 		}
 	}

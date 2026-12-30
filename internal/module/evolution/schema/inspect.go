@@ -72,10 +72,9 @@ func inspectTables(db *gorm.DB, tables []string) (LiveSchema, error) {
 			}
 			cols := make([]string, 0, len(idx.Columns()))
 			for _, col := range idx.Columns() {
-				col = strings.TrimSpace(col)
-				if col != "" {
-					cols = append(cols, col)
-				}
+				// Keep blank expression-column placeholders so a composite unique
+				// cannot shrink into a false terminology-key match.
+				cols = append(cols, strings.TrimSpace(col))
 			}
 			unique := false
 			if u, ok := idx.Unique(); ok {
@@ -90,6 +89,7 @@ func inspectTables(db *gorm.DB, tables []string) (LiveSchema, error) {
 				Columns:    cols,
 				Unique:     unique,
 				PrimaryKey: primaryKey,
+				Partial:    indexLooksPartial(idx),
 			})
 		}
 
@@ -132,7 +132,7 @@ func defaultGetIndexes(db *gorm.DB, table string) ([]gorm.Index, error) {
 // Overridable SQLite pragma scanners (tests inject failures and synthetic rows).
 var (
 	sqliteIndexListScan = func(db *gorm.DB, table string, dest any) error {
-		return db.Raw(`SELECT name, "unique" AS "unique", origin FROM pragma_index_list(?)`, table).Scan(dest).Error
+		return db.Raw(`SELECT name, "unique" AS "unique", origin, partial FROM pragma_index_list(?)`, table).Scan(dest).Error
 	}
 	sqliteIndexInfoScan = func(db *gorm.DB, indexName string, dest any) error {
 		return db.Raw(`SELECT name FROM pragma_index_info(?)`, indexName).Scan(dest).Error
@@ -140,9 +140,10 @@ var (
 )
 
 type sqliteIndexListRow struct {
-	Name   sql.NullString `gorm:"column:name"`
-	Unique bool           `gorm:"column:unique"`
-	Origin string         `gorm:"column:origin"`
+	Name    sql.NullString `gorm:"column:name"`
+	Unique  bool           `gorm:"column:unique"`
+	Origin  string         `gorm:"column:origin"`
+	Partial bool           `gorm:"column:partial"`
 }
 
 func sqliteGetIndexes(db *gorm.DB, table string) ([]gorm.Index, error) {
@@ -163,24 +164,28 @@ func sqliteGetIndexes(db *gorm.DB, table string) ([]gorm.Index, error) {
 		cols := make([]string, 0, len(colRows))
 		for _, col := range colRows {
 			if !col.Valid {
+				// Keep expression columns so they cannot be dropped into a false match.
+				cols = append(cols, "")
 				continue
 			}
-			c := strings.TrimSpace(col.String)
-			if c != "" {
-				cols = append(cols, c)
-			}
+			cols = append(cols, strings.TrimSpace(col.String))
 		}
 		// Prefer the unique flag from pragma_index_list; also treat origin "u"
 		// (UNIQUE constraint) and "pk" as unique so a failed/zero bool scan cannot
 		// hide sqlite_autoindex_* constraints and spuriously plan guarded add_index.
 		origin := strings.ToLower(strings.TrimSpace(row.Origin))
 		unique := row.Unique || origin == "u" || origin == "pk"
+		option := ""
+		if row.Partial {
+			option = "partial"
+		}
 		out = append(out, &gormmigrator.Index{
 			TableName:       table,
 			NameValue:       name,
 			ColumnList:      cols,
 			PrimaryKeyValue: sql.NullBool{Bool: origin == "pk", Valid: true},
 			UniqueValue:     sql.NullBool{Bool: unique, Valid: true},
+			OptionValue:     option,
 		})
 	}
 	return out, nil
@@ -198,6 +203,7 @@ SELECT
 	ci.relname AS index_name,
 	i.indisunique AS is_unique,
 	i.indisprimary AS is_primary,
+	i.indpred IS NOT NULL AS is_partial,
 	a.attname AS column_name,
 	k.ord AS column_ord
 FROM pg_index i
@@ -226,6 +232,7 @@ type postgresIndexRow struct {
 	IndexName  string `gorm:"column:index_name"`
 	IsUnique   bool   `gorm:"column:is_unique"`
 	IsPrimary  bool   `gorm:"column:is_primary"`
+	IsPartial  bool   `gorm:"column:is_partial"`
 	ColumnName string `gorm:"column:column_name"`
 	ColumnOrd  int    `gorm:"column:column_ord"`
 }
@@ -245,6 +252,7 @@ func postgresGetIndexes(db *gorm.DB, table string) ([]gorm.Index, error) {
 	type agg struct {
 		unique  bool
 		primary bool
+		partial bool
 		cols    []string
 	}
 	order := make([]string, 0)
@@ -256,12 +264,13 @@ func postgresGetIndexes(db *gorm.DB, table string) ([]gorm.Index, error) {
 		}
 		a := byName[name]
 		if a == nil {
-			a = &agg{unique: row.IsUnique, primary: row.IsPrimary}
+			a = &agg{unique: row.IsUnique, primary: row.IsPrimary, partial: row.IsPartial}
 			byName[name] = a
 			order = append(order, name)
 		} else {
 			a.unique = a.unique || row.IsUnique
 			a.primary = a.primary || row.IsPrimary
+			a.partial = a.partial || row.IsPartial
 		}
 		col := strings.TrimSpace(row.ColumnName)
 		if col != "" {
@@ -271,15 +280,28 @@ func postgresGetIndexes(db *gorm.DB, table string) ([]gorm.Index, error) {
 	out := make([]gorm.Index, 0, len(order))
 	for _, name := range order {
 		a := byName[name]
+		option := ""
+		if a.partial {
+			option = "partial"
+		}
 		out = append(out, &gormmigrator.Index{
 			TableName:       table,
 			NameValue:       name,
 			ColumnList:      append([]string(nil), a.cols...),
 			PrimaryKeyValue: sql.NullBool{Bool: a.primary, Valid: true},
 			UniqueValue:     sql.NullBool{Bool: a.unique || a.primary, Valid: true},
+			OptionValue:     option,
 		})
 	}
 	return out, nil
+}
+
+func indexLooksPartial(idx gorm.Index) bool {
+	if idx == nil {
+		return false
+	}
+	opt := strings.ToUpper(strings.TrimSpace(idx.Option()))
+	return opt == "PARTIAL" || strings.HasPrefix(opt, "WHERE ") || strings.Contains(opt, " WHERE ")
 }
 
 func liveColumnFromColumnType(ct gorm.ColumnType) (LiveColumn, bool) {

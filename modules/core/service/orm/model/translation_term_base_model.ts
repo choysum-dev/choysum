@@ -25,7 +25,6 @@ import {
   modulesFromRows,
 } from './_translation_term_cache';
 import type { ModelConstructor } from '../../../rpc/types';
-import { resolveChoysum } from '../../runtime/choysum_runtime';
 
 /** Minimal surface for `pool<TranslationTermModelCtor>('TranslationTerm')` typing. */
 export type TranslationTermModelCtor = ModelConstructor & {
@@ -67,8 +66,6 @@ const SOURCE_OVERRIDE = 'override';
 
 /** First 8 bytes hex of sha256(nil) — matches Go store.EmptyTermHash. */
 const EMPTY_TERM_HASH = 'e3b0c44298fc1c14';
-
-const ensuredUniqueIndexTables = new Set<string>();
 
 function fail(code: string, message: string): never {
   raiseDomainError('core', code, message);
@@ -236,46 +233,6 @@ function computeTermHash(
   return termHashHex8(new TextEncoder().encode(parts.join('')));
 }
 
-async function ensureTermUniqueIndex(ctor: ModelCtor): Promise<void> {
-  const meta = storeMeta(ctor);
-  const table = typeof meta.tableName === 'function' ? String(meta.tableName()) : String(meta.tableName || '');
-  if (!table || ensuredUniqueIndexTables.has(table)) return;
-
-  const dialect = String(resolveChoysum()?.db?.dialectName || 'sqlite').toLowerCase();
-  const indexName = `uq_${table}_key`;
-  let ddl = '';
-  if (dialect === 'postgres' || dialect === 'postgresql') {
-    ddl = `CREATE UNIQUE INDEX IF NOT EXISTS "${indexName}" ON "${table}" (module, lang, scope, src, kind)`;
-  } else if (dialect === 'mysql') {
-    ddl = `CREATE UNIQUE INDEX \`${indexName}\` ON \`${table}\` (module(64), lang, scope(255), src(255), kind)`;
-  } else {
-    ddl = `CREATE UNIQUE INDEX IF NOT EXISTS \`${indexName}\` ON \`${table}\` (module, lang, scope, src, kind)`;
-  }
-
-  try {
-    const db = resolveChoysum()?.db;
-    const exec = db?.execute;
-    // QuickJS bridge callables may not report typeof === 'function'; rely on presence + call.
-    if (exec != null && db != null) {
-      await exec.call(db, ddl, '[]');
-      ensuredUniqueIndexTables.add(table);
-    }
-  } catch (err) {
-    // MySQL lacks CREATE UNIQUE INDEX IF NOT EXISTS; duplicate-name failures mean
-    // the index already exists — cache it so we do not retry DDL on every call.
-    const msg = String((err as { message?: unknown } | null | undefined)?.message ?? err ?? '');
-    if (/duplicate|already exists|exists/i.test(msg)) {
-      ensuredUniqueIndexTables.add(table);
-    }
-    // Best-effort otherwise: uniqueness still enforced when writers collide.
-  }
-}
-
-/** Test-only: clear process-local unique-index DDL cache. */
-export function __resetTranslationTermUniqueIndexTablesForTest(): void {
-  ensuredUniqueIndexTables.clear();
-}
-
 /** Test-only: expose hash-key compare for branch coverage. */
 export function __compareTermHashKeysForTest(
   a: { module: string; scope: string; src: string; kind: string; value: string; source: string },
@@ -384,6 +341,7 @@ export default class TranslationTermBaseModel extends BaseModel {
     size: 255,
     notNull: true,
     index: true,
+    uniqueIndex: 'uq_translation_term_key',
     string: _lt('Module', { scope: 'core.model.TranslationTerm.fields' }),
   })
   Module!: string;
@@ -393,6 +351,7 @@ export default class TranslationTermBaseModel extends BaseModel {
     size: 32,
     notNull: true,
     index: true,
+    uniqueIndex: 'uq_translation_term_key',
     string: _lt('Language', { scope: 'core.model.TranslationTerm.fields' }),
     help: _lt('Language code such as zh_CN.', {
       scope: 'core.model.TranslationTerm.fields',
@@ -405,6 +364,7 @@ export default class TranslationTermBaseModel extends BaseModel {
     size: 512,
     notNull: true,
     index: true,
+    uniqueIndex: 'uq_translation_term_key',
     string: _lt('Scope', { scope: 'core.model.TranslationTerm.fields' }),
     help: _lt('Where this source text is used. The same wording in two places is stored as two terms.', {
       scope: 'core.model.TranslationTerm.fields',
@@ -415,6 +375,7 @@ export default class TranslationTermBaseModel extends BaseModel {
   @Field({
     type: 'text',
     notNull: true,
+    uniqueIndex: 'uq_translation_term_key',
     string: _lt('Source text', { scope: 'core.model.TranslationTerm.fields' }),
   })
   Src!: string;
@@ -434,6 +395,7 @@ export default class TranslationTermBaseModel extends BaseModel {
     size: 64,
     notNull: true,
     index: true,
+    uniqueIndex: 'uq_translation_term_key',
     // String literal required: parser stores @Field default as-is (identifiers are not resolved).
     default: 'literal',
     string: _lt('Kind', { scope: 'core.model.TranslationTerm.fields' }),
@@ -493,8 +455,6 @@ export default class TranslationTermBaseModel extends BaseModel {
         'TranslationTerm model must set softDelete: false so unique (module,lang,scope,src,kind) can be reused'
       );
     }
-
-    await ensureTermUniqueIndex(this);
 
     // Match Go TermStore: hash is language-wide; module_names only filters the payload.
     // Catalog-wide read for every caller (SPA language pack), not per-user scoped

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 
+	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
@@ -250,6 +251,11 @@ func (m *modelMigrator) MigrateSchema() error {
 		}
 		if err := applyTableTranslatedL2IndexesFn(m, tableName, model); err != nil {
 			return fmt.Errorf("migrate table %s translated L2 indexes: %w", tableName, err)
+		}
+		if i18nmodels.IsTranslationTermTable(tableName) {
+			if err := ensureTranslationTermUniqueIndexFn(m.runtimeScope.Session().DB, tableName); err != nil {
+				return fmt.Errorf("migrate table %s unique index: %w", tableName, err)
+			}
 		}
 	}
 

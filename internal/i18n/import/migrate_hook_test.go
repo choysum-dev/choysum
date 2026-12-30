@@ -5,20 +5,20 @@ package i18nimport
 
 import (
 	"context"
-	"errors"
 	"io"
 	"log/slog"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
 
-func TestMigrateTranslationTermTableIfMissingPropagatesMigrateError(t *testing.T) {
+func TestUpsertPackagedTermsFailsWhenUniqueIndexMissing(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "hook.db")), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
@@ -28,24 +28,25 @@ func TestMigrateTranslationTermTableIfMissingPropagatesMigrateError(t *testing.T
 		session: &scope.Session{DB: db},
 		logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
-
-	old := migrateTranslationTermTable
-	migrateTranslationTermTable = func(scope.Scope, string) error {
-		return errors.New("migrate auth_translation_term: forced")
+	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+		t.Fatalf("fixture migrate: %v", err)
 	}
-	t.Cleanup(func() { migrateTranslationTermTable = old })
+	indexName := i18nmodels.TranslationTermUniqueIndexName("auth_translation_term")
+	if err := db.Exec("DROP INDEX IF EXISTS `" + indexName + "`").Error; err != nil {
+		t.Fatalf("drop index: %v", err)
+	}
 
 	_, err = UpsertPackagedTerms(rs, nil, "auth", "auth", "zh_CN", []byte(`
 msgctxt "web/a@new"
 msgid "Hello"
 msgstr "你好"
 `))
-	if err == nil || !strings.Contains(err.Error(), "migrate auth_translation_term") {
-		t.Fatalf("expected migrate error, got %v", err)
+	if err == nil || !strings.Contains(err.Error(), "unique index") {
+		t.Fatalf("expected missing unique index error, got %v", err)
 	}
 }
 
-func TestUpsertPackagedTermsAutoMigratesMissingAuditUidColumns(t *testing.T) {
+func TestUpsertPackagedTermsDoesNotAutoMigrateMissingAuditUidColumns(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "drift.db")), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
@@ -69,32 +70,25 @@ CREATE TABLE audit_translation_term (
 )`).Error; err != nil {
 		t.Fatalf("create drift table: %v", err)
 	}
+	if err := db.Exec("CREATE UNIQUE INDEX `uq_audit_translation_term_key` ON `audit_translation_term` (module, lang, scope, src, kind)").Error; err != nil {
+		t.Fatalf("unique index: %v", err)
+	}
 	rs := &hookScope{
 		ctx:     context.Background(),
 		session: &scope.Session{DB: db},
 		logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
 
-	stats, err := UpsertPackagedTerms(rs, nil, "audit", "audit", "zh_CN", []byte(`
+	_, err = UpsertPackagedTerms(rs, nil, "audit", "audit", "zh_CN", []byte(`
 msgctxt "web/a@title"
 msgid "Hello"
 msgstr "你好"
 `))
-	if err != nil {
-		t.Fatalf("UpsertPackagedTerms on drifted table: %v", err)
+	if err == nil {
+		t.Fatal("expected import to fail on drifted table without AutoMigrate")
 	}
-	if stats == nil || stats.Upserted != 1 {
-		t.Fatalf("expected 1 upserted term, got %+v", stats)
-	}
-	if !db.Migrator().HasColumn("audit_translation_term", "created_uid") {
-		t.Fatal("expected AutoMigrate to add created_uid")
-	}
-	var count int64
-	if err := db.Table("audit_translation_term").Where("src = ?", "Hello").Count(&count).Error; err != nil {
-		t.Fatalf("count: %v", err)
-	}
-	if count != 1 {
-		t.Fatalf("expected 1 Hello row, got %d", count)
+	if db.Migrator().HasColumn("audit_translation_term", "created_uid") {
+		t.Fatal("import must not add created_uid")
 	}
 }
 

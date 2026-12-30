@@ -64,6 +64,12 @@ msgstr "你好"
 		t.Fatal(err)
 	}
 
+	if err := i18nmodels.MigrateTranslationTermTable(directScope, "auth"); err != nil {
+		t.Fatalf("fixture migrate direct: %v", err)
+	}
+	if err := i18nmodels.MigrateTranslationTermTable(runScope, "auth"); err != nil {
+		t.Fatalf("fixture migrate run: %v", err)
+	}
 	regDirect := store.RegistryFor(directScope)
 	if _, err := i18nimport.UpsertPackagedTerms(directScope, regDirect, "auth", "demo", "zh_CN", poBody); err != nil {
 		t.Fatalf("UpsertPackagedTerms: %v", err)

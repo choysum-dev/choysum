@@ -82,10 +82,8 @@ func ParsePoTerms(poText []byte) (terms []ParsedPoTerm, rejectedNoCtxt int, obso
 // Obsolete (#~) entries do not prune ordinary rows (D12a). Entries without msgctxt
 // are rejected and logged (D12c). Kind defaults to literal; `#. kind: <name>` overrides.
 //
-// Dual-track schema contract (TranslationTerm only among per-app platform stores):
-//   - MetaModel track: product ORM / UI / normal module upgrade column evolution.
-//   - Go import track: AutoMigrate the same Go TranslationTerm (full meta.BaseModel
-//     embed) then CreateInBatches — write contract is the Go struct, not a slim DTO.
+// The application TranslationTerm schema owns the physical table. Import only
+// writes rows and fails when the table or unique key is missing.
 func UpsertPackagedTerms(runtimeScope scope.Scope, reg *store.Registry, application, module, lang string, poText []byte) (*ImportStats, error) {
 	application = strings.TrimSpace(application)
 	module = strings.TrimSpace(module)
@@ -104,8 +102,8 @@ func UpsertPackagedTerms(runtimeScope scope.Scope, reg *store.Registry, applicat
 	stats.SkippedObsolete = obsolete
 
 	tableName := i18nmodels.TranslationTermTableName(application)
-	if migrateErr := ensureTranslationTermTable(runtimeScope, application); migrateErr != nil {
-		return stats, migrateErr
+	if err := i18nmodels.RequireTranslationTermTable(runtimeScope, application); err != nil {
+		return stats, err
 	}
 	logger := runtimeScope.Logger()
 	if logger == nil {
@@ -214,9 +212,6 @@ func UpsertPackagedTerms(runtimeScope scope.Scope, reg *store.Registry, applicat
 	return stats, nil
 }
 
-// Swapped in tests to force migrate failures without closing the DB.
-var migrateTranslationTermTable = i18nmodels.MigrateTranslationTermTable
-
 var listExistingModuleTermsFn = func(session *scope.Session, tableName, module, lang string) ([]i18nmodels.TranslationTerm, error) {
 	var existingRows []i18nmodels.TranslationTerm
 	err := session.Table(tableName).Where("module = ? AND lang = ?", module, lang).Find(&existingRows).Error
@@ -249,12 +244,6 @@ var poGetDomainForParse = func(poObj *gotext.Po) *gotext.Domain {
 
 var poCtxTranslationsFn = func(domain *gotext.Domain) map[string]map[string]*gotext.Translation {
 	return domain.GetCtxTranslations()
-}
-
-// ensureTranslationTermTable AutoMigrates {application}_translation_term so the
-// physical table matches Go TranslationTerm + meta.BaseModel before CreateInBatches.
-func ensureTranslationTermTable(runtimeScope scope.Scope, application string) error {
-	return migrateTranslationTermTable(runtimeScope, application)
 }
 
 func termLookupKey(scopeName, src, kind string) string {

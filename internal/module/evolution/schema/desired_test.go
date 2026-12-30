@@ -336,3 +336,46 @@ func TestBuildDesired_FiltersModels(t *testing.T) {
 		t.Fatalf("unexpected desired columns: %#v", desired.Tables)
 	}
 }
+
+func TestBuildDesired_TranslationTermUniqueIndexUsesTableName(t *testing.T) {
+	t.Parallel()
+	model := &meta.Model{
+		Name:       "TranslationTerm",
+		ModelTable: "auth_translation_term",
+		Fields: []*meta.Field{
+			newFieldWithOptions(t, "Module", `{"type":"varchar","size":255,"notNull":true,"index":true,"uniqueIndex":"uq_translation_term_key"}`),
+			newFieldWithOptions(t, "Lang", `{"type":"varchar","size":32,"notNull":true,"index":true,"uniqueIndex":"uq_translation_term_key"}`),
+			newFieldWithOptions(t, "Scope", `{"type":"varchar","size":512,"notNull":true,"index":true,"uniqueIndex":"uq_translation_term_key"}`),
+			newFieldWithOptions(t, "Src", `{"type":"text","notNull":true,"uniqueIndex":"uq_translation_term_key"}`),
+			newFieldWithOptions(t, "Kind", `{"type":"varchar","size":64,"notNull":true,"index":true,"uniqueIndex":"uq_translation_term_key"}`),
+		},
+	}
+	desired, err := buildDesired([]*meta.Model{model})
+	if err != nil {
+		t.Fatalf("buildDesired: %v", err)
+	}
+	cols := desired.Tables["auth_translation_term"]
+	if len(cols) != 5 {
+		t.Fatalf("cols=%#v", cols)
+	}
+	for _, col := range cols {
+		if !col.UniqueIndex || len(col.UniqueIndexNames) != 1 || col.UniqueIndexNames[0] != "uq_auth_translation_term_key" {
+			t.Fatalf("column %s unique index = %#v", col.Name, col)
+		}
+	}
+
+	model.Fields[0] = newFieldWithOptions(t, "Module", `{"type":"varchar","size":255,"notNull":true,"index":true,"uniqueIndex":"uq_translation_term_key uq_term_module_extra"}`)
+	desired, err = buildDesired([]*meta.Model{model})
+	if err != nil {
+		t.Fatalf("buildDesired extra unique: %v", err)
+	}
+	moduleCol := desired.Tables["auth_translation_term"][0]
+	if len(moduleCol.UniqueIndexNames) != 2 || moduleCol.UniqueIndexNames[0] != "uq_auth_translation_term_key" || moduleCol.UniqueIndexNames[1] != "uq_term_module_extra" {
+		t.Fatalf("expected preserved extra unique names, got %#v", moduleCol.UniqueIndexNames)
+	}
+
+	got := rewriteTranslationTermUniqueIndexNames([]string{"", "uq_term_module_extra", "UQ_TERM_MODULE_EXTRA"}, "uq_auth_translation_term_key")
+	if len(got) != 2 || got[0] != "uq_term_module_extra" || got[1] != "uq_auth_translation_term_key" {
+		t.Fatalf("rewrite names = %#v", got)
+	}
+}
