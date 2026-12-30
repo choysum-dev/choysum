@@ -135,8 +135,10 @@ function createEditor(options) {
       return chainApi;
     },
     commands: {
-      setContent: function (content, emitUpdate) {
+      setContent: function (content, options) {
         html = content == null ? '' : String(content);
+        var emitUpdate =
+          options && typeof options === 'object' ? options.emitUpdate !== false : true;
         if (emitUpdate) emit('update');
         return true;
       },

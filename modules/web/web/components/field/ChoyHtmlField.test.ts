@@ -7,6 +7,7 @@ import { flushPromises, mountApp } from '@/web/web/__tests__/mountApp';
 import { createUiModelStore } from '@/web/web/stores/uiModelStore';
 import * as tiptapVue from '@tiptap/vue-3';
 import ChoyHtmlField from './ChoyHtmlField.vue';
+import { sanitizeHtmlForClient } from './htmlHelpers';
 
 function makeBinding(value: string | null, isEditMode = false): UseField & { __value: { value: string | null } } {
   const current = ref(value);
@@ -115,6 +116,42 @@ describe('ChoyHtmlField', () => {
     expect(m.q('[data-anchor="choy.field-base"]')).toBeTruthy();
     expect(m.text()).toContain('Body');
     expect(store.getField('Body')).toBe('<p>Stored</p>');
+    m.unmount();
+  });
+
+  test('edit mode load does not rewrite the stored html value', async () => {
+    const binding = makeBinding('Hello', true);
+    const writes: Array<string | null> = [];
+    const current = binding.__value;
+    binding.asView = ((spec: { toView?: (raw: unknown) => unknown; fromView?: (v: unknown) => unknown }) => {
+      spec.toView?.(null);
+      spec.toView?.('<p>x</p>');
+      spec.fromView?.(null);
+      spec.fromView?.('<p>x</p>');
+      return {
+        fieldValue: () => ({
+          get value() {
+            return current.value;
+          },
+          set value(next: string | null) {
+            writes.push(next);
+            current.value = next;
+          },
+        }),
+        fieldValueOfRow: () => current,
+      };
+    }) as unknown as typeof binding.asView;
+    const m = mountApp(ChoyHtmlField as any, {
+      props: {
+        binding,
+        renderMode: 'form',
+      },
+    });
+    await flushPromises();
+    expect(writes).toEqual([]);
+    expect(binding.__value.value).toBe('Hello');
+    const stub = tiptapVue as { __feStubLastEditor?: { getHTML?: () => string } };
+    expect(stub.__feStubLastEditor?.getHTML?.()).toBe(sanitizeHtmlForClient('Hello'));
     m.unmount();
   });
 
