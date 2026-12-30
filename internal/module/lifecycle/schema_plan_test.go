@@ -6,9 +6,13 @@ package lifecycle
 import (
 	"context"
 	"log/slog"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
+	"github.com/choysum-dev/choysum/internal/module/evolution/schema"
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
@@ -130,6 +134,96 @@ func TestSchemaPlan_ReadOnlyModuleLookup(t *testing.T) {
 	if _, err := manager.SchemaPlan(context.Background(), "demo"); err == nil {
 		t.Fatal("expected closed-db error")
 	}
+}
+
+func TestSchemaPlan_MetaCatalogDependHasNoModuleDDL(t *testing.T) {
+	t.Parallel()
+	src := readMetaCatalogDependModelSource(t)
+	var autoMigrate *bool
+	if strings.Contains(src, "autoMigrate: false") {
+		disabled := false
+		autoMigrate = &disabled
+	}
+
+	db := newModuleSourceSnapshotSyncDB(t)
+	if err := db.AutoMigrate(modmeta.CatalogEntities()...); err != nil {
+		t.Fatalf("catalog bootstrap: %v", err)
+	}
+	if !db.Migrator().HasTable(&modmeta.ModuleCatalogDepend{}) {
+		t.Fatal("catalog AutoMigrate must create meta_module_catalog_depend")
+	}
+
+	mod := &meta.Module{Name: "meta", Status: meta.Installed, Version: "1.0.0"}
+	if err := db.Create(mod).Error; err != nil {
+		t.Fatalf("seed meta module: %v", err)
+	}
+	decls := []*meta.Model{{
+		Name:        "MetaModuleCatalogDepend",
+		Path:        "modules/meta/service/models/module_catalog_depend.ts",
+		Application: "meta",
+		ModelTable:  "meta_module_catalog_depend",
+		ModuleId:    mod.Id,
+		AutoMigrate: autoMigrate,
+		Fields: []*meta.Field{
+			catalogDependPlanField(t, "ModuleId"),
+			catalogDependPlanField(t, "DependId"),
+		},
+	}}
+	if _, err := modmeta.ReplaceModuleDeclarations(db, mod.Id.String, decls); err != nil {
+		t.Fatalf("declarations: %v", err)
+	}
+	if err := db.Migrator().DropTable(&modmeta.ModuleCatalogDepend{}); err != nil {
+		t.Fatalf("drop depend table: %v", err)
+	}
+
+	runtimeScope := newModuleSourceSnapshotSyncScope(t.TempDir(), db)
+	plan, err := NewModuleManager(runtimeScope, nil).SchemaPlan(context.Background(), "meta")
+	if err != nil {
+		t.Fatalf("SchemaPlan meta: %v", err)
+	}
+	for _, op := range plan.Ops {
+		if op.Table != "meta_module_catalog_depend" {
+			continue
+		}
+		if op.Kind == schema.OpCreateTable || op.Kind == schema.OpAddColumn || op.Kind == schema.OpCreateJoinTable {
+			t.Fatalf("meta schema plan must not DDL catalog depend table: %+v", op)
+		}
+	}
+	if db.Migrator().HasTable(&modmeta.ModuleCatalogDepend{}) {
+		t.Fatal("SchemaPlan must not recreate meta_module_catalog_depend")
+	}
+}
+
+func catalogDependPlanField(t *testing.T, name string) *meta.Field {
+	t.Helper()
+	field := &meta.Field{Name: name}
+	if err := field.SetResolvedSpec(&meta.FieldResolvedSpec{
+		FieldName: name,
+		Structural: meta.FieldStructuralSpec{
+			Name: name, FieldType: "ManyToOne",
+		},
+		Migration: meta.FieldMigrationDecision{
+			ShouldCreateColumn: true, ResolvedColumnType: "char", StorageKind: "physical",
+		},
+	}); err != nil {
+		t.Fatalf("resolved spec %s: %v", name, err)
+	}
+	return field
+}
+
+func readMetaCatalogDependModelSource(t *testing.T) string {
+	t.Helper()
+	_, thisFile, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("runtime.Caller failed")
+	}
+	root := filepath.Clean(filepath.Join(filepath.Dir(thisFile), "..", "..", ".."))
+	path := filepath.Join(root, "modules", "meta", "service", "models", "module_catalog_depend.ts")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	return string(data)
 }
 
 func TestService_SchemaPlanDelegates(t *testing.T) {

@@ -7,10 +7,12 @@ import MetaModuleCatalog from './module_catalog';
 
 /**
  * Join row for MetaModuleCatalog self-ManyToMany Depends / Dependents.
+ * Catalog AutoMigrate owns the table; this model only maps it.
  * Pure FK pair; softDelete false so unlink physically removes the edge.
  */
 @Model('MetaModuleCatalogDepend', {
   tableName: 'meta_module_catalog_depend',
+  autoMigrate: false,
   softDelete: false,
 })
 export default class MetaModuleCatalogDepend extends BaseModel {

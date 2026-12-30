@@ -804,18 +804,16 @@ func (o *Ops) refreshCatalogDependents(ctx context.Context) error {
 	})
 }
 
-// ensureModuleCatalogDependTable creates meta_module_catalog_depend when absent
-// (e.g. load-demo / materialize before meta schema evolve has run in tests).
-// Never AutoMigrate: schema authority remains the meta TS evolve path.
+// ensureModuleCatalogDependTable requires meta_module_catalog_depend to already exist.
+// Catalog bootstrap AutoMigrate owns DDL for this table; materialize never creates it.
 func ensureModuleCatalogDependTable(db *gorm.DB) error {
 	if db == nil {
 		return errors.New("ops: nil db")
 	}
-	m := db.Migrator()
-	if m.HasTable(&modmeta.ModuleCatalogDepend{}) {
+	if db.Migrator().HasTable(&modmeta.ModuleCatalogDepend{}) {
 		return nil
 	}
-	return m.CreateTable(&modmeta.ModuleCatalogDepend{})
+	return errors.New("meta_module_catalog_depend table is missing; catalog bootstrap must create it")
 }
 
 // replaceCatalogDependsEdges rewrites meta_module_catalog_depend from DependsJson names.

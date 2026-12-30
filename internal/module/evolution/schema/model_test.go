@@ -107,6 +107,41 @@ func TestMigrateSchema_TaskJobExecutionOwnedByModuleModel(t *testing.T) {
 	}
 }
 
+func TestPlanSchema_MetaCatalogDependAutoMigrateFalseSkipsDDL(t *testing.T) {
+	t.Parallel()
+	runtimeScope := newSchemaTestScope(t)
+	disabled := false
+	join := &meta.Model{
+		Application: "meta",
+		Name:        "MetaModuleCatalogDepend",
+		Path:        "meta/module_catalog_depend.ts",
+		ModelTable:  "meta_module_catalog_depend",
+		AutoMigrate: &disabled,
+		Fields: []*meta.Field{
+			newFieldWithOptions(t, "ModuleId", `{"type":"ManyToOne","notNull":true,"index":true,"relation":{"targetModel":"meta.MetaModuleCatalog"}}`),
+			newFieldWithOptions(t, "DependId", `{"type":"ManyToOne","notNull":true,"index":true,"relation":{"targetModel":"meta.MetaModuleCatalog"}}`),
+		},
+	}
+	if err := runtimeScope.Session().Migrator().DropTable("meta_module_catalog_depend"); err != nil {
+		t.Fatalf("drop catalog depend table: %v", err)
+	}
+	plan, err := newModelMigrator(runtimeScope, &meta.Module{Name: "meta"}, []*meta.Model{join}).PlanSchema()
+	if err != nil {
+		t.Fatalf("PlanSchema() error = %v", err)
+	}
+	for _, op := range plan.Ops {
+		if op.Table != "meta_module_catalog_depend" {
+			continue
+		}
+		if op.Kind == OpCreateTable || op.Kind == OpAddColumn || op.Kind == OpCreateJoinTable {
+			t.Fatalf("meta_module_catalog_depend must not be planned by module schema: %+v", op)
+		}
+	}
+	if runtimeScope.Session().Migrator().HasTable("meta_module_catalog_depend") {
+		t.Fatal("PlanSchema must not recreate meta_module_catalog_depend")
+	}
+}
+
 func TestModelMigratorErrorPaths(t *testing.T) {
 	t.Parallel()
 	t.Run("field metadata errors bubble up", func(t *testing.T) {
