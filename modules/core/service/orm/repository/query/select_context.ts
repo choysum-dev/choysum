@@ -24,7 +24,9 @@ export function makeSelectCtx(db: DbLike, getDialect: () => string, builder: unk
 
   const resolveMetaAndTable = (model: ModelCtor<BaseModel>) => {
     const meta = MetadataStorage.instance.getModelMetadata(model);
-    return { meta, table: meta.tableName() };
+    // Self-joins alias the current table (`table__rel_ParentId`); keep $sql.field on that alias.
+    const table = meta.type === curMeta.type ? selfTable : meta.tableName();
+    return { meta, table };
   };
 
   const buildManyToOnePathSubquery = (rootTable: string, rootMeta: ModelMetadata, segments: string[]): SelectExpressionValue => {

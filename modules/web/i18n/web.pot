@@ -256,8 +256,8 @@ msgctxt "web/components/field/ChoyBigintField"
 msgid "Must not be less than %s"
 msgstr ""
 
-#: web/components/field/ChoyBinaryField.vue:115
-#: web/components/field/ChoyBinaryField.vue:207
+#: web/components/field/ChoyBinaryField.vue:118
+#: web/components/field/ChoyBinaryField.vue:210
 msgctxt "web/components/field/ChoyBinaryField"
 msgid "Document module is not installed; file upload is unavailable."
 msgstr ""
@@ -268,7 +268,7 @@ msgctxt "web/components/field/ChoyBinaryField"
 msgid "Download"
 msgstr ""
 
-#: web/components/field/ChoyBinaryField.vue:134
+#: web/components/field/ChoyBinaryField.vue:137
 msgctxt "web/components/field/ChoyBinaryField"
 msgid "Drop file here or click to upload"
 msgstr ""
@@ -279,17 +279,17 @@ msgctxt "web/components/field/ChoyBinaryField"
 msgid "Remove"
 msgstr ""
 
-#: web/components/field/ChoyBinaryField.vue:136
+#: web/components/field/ChoyBinaryField.vue:139
 msgctxt "web/components/field/ChoyBinaryField"
 msgid "Replace file"
 msgstr ""
 
-#: web/components/field/ChoyBinaryField.vue:181
+#: web/components/field/ChoyBinaryField.vue:184
 msgctxt "web/components/field/ChoyBinaryField"
 msgid "Selected file type is not allowed."
 msgstr ""
 
-#: web/components/field/ChoyBinaryField.vue:132
+#: web/components/field/ChoyBinaryField.vue:135
 msgctxt "web/components/field/ChoyBinaryField"
 msgid "Upload file"
 msgstr ""
@@ -697,7 +697,7 @@ msgctxt "web/components/field/ChoyManyToManyIdsField"
 msgid "Select related items"
 msgstr ""
 
-#: web/components/field/ChoyManyToManyIdsTagsField.vue:69
+#: web/components/field/ChoyManyToManyIdsTagsField.vue:66
 msgctxt "web/components/field/ChoyManyToManyIdsTagsField"
 msgid "Cancel"
 msgstr ""
@@ -712,7 +712,7 @@ msgctxt "web/components/field/ChoyManyToManyIdsTagsField"
 msgid "Create failed"
 msgstr ""
 
-#: web/components/field/ChoyManyToManyIdsTagsField.vue:70
+#: web/components/field/ChoyManyToManyIdsTagsField.vue:67
 msgctxt "web/components/field/ChoyManyToManyIdsTagsField"
 msgid "OK"
 msgstr ""
@@ -747,7 +747,7 @@ msgctxt "web/components/field/ChoyManyToManyKanbanField"
 msgid "Untitled"
 msgstr ""
 
-#: web/components/field/ChoyManyToManyTagsField.vue:69
+#: web/components/field/ChoyManyToManyTagsField.vue:66
 msgctxt "web/components/field/ChoyManyToManyTagsField"
 msgid "Cancel"
 msgstr ""
@@ -762,7 +762,7 @@ msgctxt "web/components/field/ChoyManyToManyTagsField"
 msgid "Create failed"
 msgstr ""
 
-#: web/components/field/ChoyManyToManyTagsField.vue:70
+#: web/components/field/ChoyManyToManyTagsField.vue:67
 msgctxt "web/components/field/ChoyManyToManyTagsField"
 msgid "OK"
 msgstr ""
@@ -1712,7 +1712,7 @@ msgctxt "web/components/layout/ChoyGuestMobileNav"
 msgid "Menu"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:546
+#: web/components/layout/ChoyMessagePanel.vue:584
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s h ago"
 msgstr ""
@@ -1722,12 +1722,12 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s members"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:545
+#: web/components/layout/ChoyMessagePanel.vue:583
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s min ago"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:256
+#: web/components/layout/ChoyMessagePanel.vue:257
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "%s unread"
 msgstr ""
@@ -1767,7 +1767,7 @@ msgid "Cancel"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:137
-#: web/components/layout/ChoyMessagePanel.vue:237
+#: web/components/layout/ChoyMessagePanel.vue:238
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Channel"
 msgstr ""
@@ -1818,7 +1818,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Conversation"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:1246
+#: web/components/layout/ChoyMessagePanel.vue:1284
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Conversation is not available"
 msgstr ""
@@ -1833,7 +1833,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Creating…"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:235
+#: web/components/layout/ChoyMessagePanel.vue:236
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Direct"
 msgstr ""
@@ -1845,7 +1845,7 @@ msgid "Filter conversations…"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:144
-#: web/components/layout/ChoyMessagePanel.vue:236
+#: web/components/layout/ChoyMessagePanel.vue:237
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Group"
 msgstr ""
@@ -1856,7 +1856,7 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Invite"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:544
+#: web/components/layout/ChoyMessagePanel.vue:582
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Just now"
 msgstr ""
@@ -1902,7 +1902,7 @@ msgid "Members"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:15
-#: web/components/layout/ChoyMessagePanel.vue:255
+#: web/components/layout/ChoyMessagePanel.vue:256
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Messages"
 msgstr ""
@@ -1948,7 +1948,7 @@ msgid "No members"
 msgstr ""
 
 #: web/components/layout/ChoyMessagePanel.vue:282
-#: web/components/layout/ChoyMessagePanel.vue:925
+#: web/components/layout/ChoyMessagePanel.vue:963
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "No messages yet"
 msgstr ""
@@ -2017,8 +2017,8 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Type a name or username to find a teammate"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:603
-#: web/components/layout/ChoyMessagePanel.vue:916
+#: web/components/layout/ChoyMessagePanel.vue:641
+#: web/components/layout/ChoyMessagePanel.vue:954
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "Unknown"
 msgstr ""
@@ -2042,17 +2042,17 @@ msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "You cannot start a chat with yourself"
 msgstr ""
 
-#: web/components/layout/ChoyMessagePanel.vue:928
+#: web/components/layout/ChoyMessagePanel.vue:966
 msgctxt "web/components/layout/ChoyMessagePanel"
 msgid "You: "
 msgstr ""
 
-#: web/components/layout/ChoyModelTree.vue:75
+#: web/components/layout/ChoyModelTree.vue:87
 msgctxt "web/components/layout/ChoyModelTree"
 msgid "All"
 msgstr ""
 
-#: web/components/layout/ChoyModelTree.vue:74
+#: web/components/layout/ChoyModelTree.vue:86
 msgctxt "web/components/layout/ChoyModelTree"
 msgid "No data"
 msgstr ""
@@ -2108,22 +2108,27 @@ msgctxt "web/components/layout/ChoySidebarNav"
 msgid "No menus available"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:146
+#: web/components/layout/ChoyTree.vue:152
 msgctxt "web/components/layout/ChoyTree"
 msgid "Collapse"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:145
+#: web/components/layout/ChoyTree.vue:151
 msgctxt "web/components/layout/ChoyTree"
 msgid "Expand"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:144
+#: web/components/layout/ChoyTree.vue:562
+msgctxt "web/components/layout/ChoyTree"
+msgid "Failed to load"
+msgstr ""
+
+#: web/components/layout/ChoyTree.vue:150
 msgctxt "web/components/layout/ChoyTree"
 msgid "Loading…"
 msgstr ""
 
-#: web/components/layout/ChoyTree.vue:143
+#: web/components/layout/ChoyTree.vue:149
 msgctxt "web/components/layout/ChoyTree"
 msgid "No data"
 msgstr ""
@@ -2669,18 +2674,18 @@ msgctxt "web/components/view/ListView"
 msgid "Discard"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:446
+#: web/components/view/ChoyListView.vue:452
 msgctxt "web/components/view/ListView"
 msgid "Editing was discarded because the row is no longer visible."
 msgstr ""
 
 #: web/components/view/ChoyListView.vue:2
-#: web/components/view/ChoyListView.vue:823
+#: web/components/view/ChoyListView.vue:829
 msgctxt "web/components/view/ListView"
 msgid "Failed to load list"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:512
+#: web/components/view/ChoyListView.vue:518
 msgctxt "web/components/view/ListView"
 msgid "Failed to refresh after reorder"
 msgstr ""
@@ -2690,7 +2695,7 @@ msgctxt "web/components/view/ListView"
 msgid "Failed to refresh list"
 msgstr ""
 
-#: web/components/view/ChoyListView.vue:512
+#: web/components/view/ChoyListView.vue:518
 msgctxt "web/components/view/ListView"
 msgid "Failed to reorder rows"
 msgstr ""

@@ -106,6 +106,43 @@ test('repository select context resolves scalar/select fields and path existence
   });
 });
 
+test('repository select context qualifies current-model fields with the self-join alias', () => {
+  class DemoModel {
+    sqlDisplayName() {
+      return (this as any).$sql.field(DemoModel as any, 'Name');
+    }
+  }
+
+  const demoMeta = {
+    type: DemoModel,
+    tableName: () => 'demo_table',
+    fields: new Map([
+      ['Name', { column: { name: 'Name' } }],
+      ['DisplayName', {}],
+    ]),
+    sqlComputeHandlers: new Map([['DisplayName', { field: 'DisplayName', method: 'sqlDisplayName' }]]),
+  } as any;
+
+  const builder = {
+    ref(value: string) {
+      return `ref:${value}`;
+    },
+    fn: {},
+  };
+
+  const db = {
+    selectFrom(table: string) {
+      return { table };
+    },
+  };
+
+  withFakeMetadata(new Map([[DemoModel, demoMeta]]), () => {
+    const ctx = makeSelectCtx(db as any, () => 'postgres', builder as any, 'demo_table__rel_ParentId', demoMeta);
+    expect(ctx.field(DemoModel as any, 'Name') as any).toBe('ref:demo_table__rel_ParentId.Name');
+    expect(ctx.field(DemoModel as any, 'DisplayName') as any).toBe('ref:demo_table__rel_ParentId.Name');
+  });
+});
+
 test('repository select context builds many2one path subqueries without pulling root table into join scope', () => {
   class DemoModel {}
   class OwnerModel {}

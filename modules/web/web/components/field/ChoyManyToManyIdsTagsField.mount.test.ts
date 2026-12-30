@@ -849,6 +849,8 @@ describe('ChoyManyToManyIdsTagsField patch coverage', () => {
     );
     await flushPromises();
     await nextTick();
+    const displayTags = Array.from(m.el.querySelectorAll('.choy-m2m-tags__tag') || []);
+    expect(displayTags.some((el: any) => String(el.className).includes('choy-m2m-tags__tag--primary'))).toBe(true);
     (m.q('.choy-m2m-tags__tag-hit') as HTMLElement).click();
     expect(onTagClick.calls.length).toBe(1);
     m.unmount();

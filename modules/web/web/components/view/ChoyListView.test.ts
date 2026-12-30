@@ -233,6 +233,57 @@ describe('ListView', () => {
     unmount();
   });
 
+  test('keepChromeOnSelection keeps Search and New while rows are selected', async () => {
+    const { plugins } = buildPageMountGlobal();
+    const searchView = defineComponent({
+      setup: () => () => h('div', { 'data-testid': 'list-search' }, 'Search'),
+    });
+    const findNew = (el: HTMLElement) =>
+      Array.from(el.querySelectorAll('button')).find(button => (button.textContent || '').includes('New'));
+
+    const hidden = mountApp(ChoyListView as any, {
+      props: {
+        store: makeStore(),
+        showPaginate: false,
+        showRefresh: false,
+        deleteAction: true,
+        createTo: '/partner/new',
+        searchView,
+        actionIds: { create: 'test.action.create', delete: 'test.action.delete' },
+        canAction: () => true,
+      },
+      plugins,
+    });
+    await flushPromises();
+    hidden.root.onSelectionChange([{ Id: 'r1' }]);
+    await flushPromises();
+    expect(hidden.q('[data-testid=list-search]')).toBeNull();
+    expect(findNew(hidden.el)).toBeUndefined();
+    hidden.unmount();
+
+    const kept = mountApp(ChoyListView as any, {
+      props: {
+        store: makeStore(),
+        showPaginate: false,
+        showRefresh: false,
+        deleteAction: true,
+        createTo: '/partner/new',
+        searchView,
+        keepChromeOnSelection: true,
+        actionIds: { create: 'test.action.create', delete: 'test.action.delete' },
+        canAction: () => true,
+      },
+      plugins,
+    });
+    await flushPromises();
+    kept.root.onSelectionChange([{ Id: 'r1' }]);
+    await flushPromises();
+    expect(kept.q('[data-testid=list-selection-actions]')).not.toBeNull();
+    expect(kept.q('[data-testid=list-search]')).not.toBeNull();
+    expect(findNew(kept.el)).toBeTruthy();
+    kept.unmount();
+  });
+
   test('selection tray separator shows when Delete and selection-actions slot are present', async () => {
     const { plugins } = buildPageMountGlobal();
     const { unmount, root, q } = mountApp(ChoyListView as any, {

@@ -39,6 +39,9 @@ export const documentRoutes: RouteRecordRaw[] = [
       'document.action.document_restore',
       'document.action.document_copy',
       'document.action.document_open_detail',
+      'document.action.folder_create',
+      'document.action.folder_edit',
+      'document.action.folder_delete',
     ],
     requires: [
       { model: 'document.Document', method: 'Search' },
@@ -81,6 +84,32 @@ export const documentRoutes: RouteRecordRaw[] = [
     requires: [{ model: 'document.Document', method: 'Browse' }],
     defaultRoles: ['auth.user', 'auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'document.Document' },
+  }),
+  defineRoute('document.route.document_trash', {
+    sequence: 4,
+    title: _lt('Trash'),
+    path: 'document/trash',
+    name: 'DocumentTrash',
+    component: () => import('../pages/DocumentTrash.vue'),
+    actions: [
+      'document.action.document_restore',
+      'document.action.document_open_detail',
+      'document.action.document_delete',
+    ],
+    requires: [
+      { model: 'document.Document', method: 'Search' },
+      { model: 'document.Document', method: 'Count' },
+      { model: 'document.Document', method: 'ReadGroup' },
+      { model: 'document.Document', method: 'ReadGroupCount' },
+    ],
+    defaultRoles: ['auth.user', 'auth.admin'],
+    meta: {
+      requiresAuth: true,
+      pageKind: 'collection',
+      model: 'document.Document',
+      viewKind: 'list',
+      modelRouteScope: { library: 'trash' },
+    },
   }),
   defineRoute('document.route.folder_list', {
     sequence: 4,
