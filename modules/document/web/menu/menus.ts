@@ -17,22 +17,35 @@ export const documentMenus: MenuItem[] = [
     defaultRoles: ['auth.user', 'auth.admin'],
     children: [
       defineMenu('document.menu.document_list', {
-        title: _lt('Documents'),
+        title: _lt('Library'),
         path: '/document/documents',
         sequence: 10,
         defaultRoles: ['auth.user', 'auth.admin'],
       }),
-      defineMenu('document.menu.folder_list', {
-        title: _lt('Folders'),
-        path: '/document/folders',
+      defineMenu('document.menu.trash', {
+        title: _lt('Trash'),
+        path: '/document/trash',
         sequence: 20,
         defaultRoles: ['auth.user', 'auth.admin'],
       }),
-      defineMenu('document.menu.tag_list', {
-        title: _lt('Tags'),
-        path: '/document/tags',
+      defineMenu('document.menu.config', {
+        title: _lt('Configuration'),
         sequence: 30,
         defaultRoles: ['auth.user', 'auth.admin'],
+        children: [
+          defineMenu('document.menu.folder_list', {
+            title: _lt('Folders'),
+            path: '/document/folders',
+            sequence: 10,
+            defaultRoles: ['auth.user', 'auth.admin'],
+          }),
+          defineMenu('document.menu.tag_list', {
+            title: _lt('Tags'),
+            path: '/document/tags',
+            sequence: 20,
+            defaultRoles: ['auth.user', 'auth.admin'],
+          }),
+        ],
       }),
     ],
   }),

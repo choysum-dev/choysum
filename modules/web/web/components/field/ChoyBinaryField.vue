@@ -78,7 +78,7 @@ SPDX-License-Identifier: Apache-2.0
         :open-href="resolveDownloadUrl(fieldValue().value)"
         :download-file-name="resolveFileName(fieldValue().value)"
         :table="isTableRenderMode(slotRenderMode)"
-        table-class="max-w-36"
+        :table-class="tableClass"
         :upload-label="uploadButtonText"
         :drop-label="uploadDropLabel"
         :replace-label="replaceButtonText"
@@ -184,6 +184,8 @@ const props = withDefaults(
     /** Compact chrome (default); false uses the taller drag-area empty state. */
     compact?: boolean;
     disabled?: boolean;
+    /** Table display max-width class. Default keeps compact attachment columns. */
+    tableClass?: string;
     renderMode?: 'auto' | 'form' | 'table' | 'inline';
     showInlineError?: boolean;
     /** collapse | reserve | overlay; forwarded to ChoyFieldBase. */
@@ -203,6 +205,7 @@ const props = withDefaults(
     drag: true,
     compact: true,
     disabled: false,
+    tableClass: 'max-w-36',
     renderMode: 'auto',
     showInlineError: false,
   }
