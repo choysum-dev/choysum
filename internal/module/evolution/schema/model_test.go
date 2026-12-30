@@ -500,6 +500,22 @@ func TestColumnSpecFromFieldEdgeCases(t *testing.T) {
 	})
 }
 
+func translationTermIndexedTestModel(t *testing.T, app, table string) *meta.Model {
+	t.Helper()
+	model := translationTermTestModel(t, app, table)
+	model.Fields = []*meta.Field{
+		newFieldWithOptions(t, "Application", `{"type":"varchar","size":255,"notNull":true,"indexed":true}`),
+		newFieldWithOptions(t, "Module", `{"type":"varchar","size":255,"notNull":true,"indexed":true,"uniqueIndex":"uq_translation_term_key"}`),
+		newFieldWithOptions(t, "Lang", `{"type":"varchar","size":32,"notNull":true,"indexed":true,"uniqueIndex":"uq_translation_term_key"}`),
+		newFieldWithOptions(t, "Scope", `{"type":"varchar","size":512,"notNull":true,"indexed":true,"uniqueIndex":"uq_translation_term_key"}`),
+		newFieldWithOptions(t, "Src", `{"type":"text","notNull":true,"uniqueIndex":"uq_translation_term_key"}`),
+		newFieldWithOptions(t, "Value", `{"type":"text"}`),
+		newFieldWithOptions(t, "Kind", `{"type":"varchar","size":64,"notNull":true,"indexed":true,"uniqueIndex":"uq_translation_term_key"}`),
+		newFieldWithOptions(t, "Source", `{"type":"varchar","size":32,"notNull":true}`),
+	}
+	return model
+}
+
 func TestMigrateSchema_TranslationTermAddsMissingKindBeforeUnique(t *testing.T) {
 	t.Parallel()
 	runtimeScope := newSchemaTestScope(t)
@@ -514,13 +530,13 @@ func TestMigrateSchema_TranslationTermAddsMissingKindBeforeUnique(t *testing.T) 
 	)`).Error; err != nil {
 		t.Fatalf("create incomplete table: %v", err)
 	}
-	model := translationTermTestModel(t, "auth", "auth_translation_term")
+	model := translationTermIndexedTestModel(t, "auth", "auth_translation_term")
 	migrator := newModelMigrator(runtimeScope, &meta.Module{Name: "auth"}, []*meta.Model{model})
 	plan, err := migrator.PlanSchema()
 	if err != nil {
 		t.Fatalf("PlanSchema: %v", err)
 	}
-	kindAt, uniqueAt := -1, -1
+	kindAt, uniqueAt, ordinaryAt := -1, -1, -1
 	for i, op := range plan.Ops {
 		if op.Kind == OpAddColumn && op.Column != nil && op.Column.Name == "kind" {
 			kindAt = i
@@ -528,9 +544,15 @@ func TestMigrateSchema_TranslationTermAddsMissingKindBeforeUnique(t *testing.T) 
 		if op.Kind == OpAddIndex && op.IndexName == "uq_auth_translation_term_key" && uniqueAt < 0 {
 			uniqueAt = i
 		}
+		if op.Kind == OpAddIndex && op.Column != nil && op.Column.Name == "module" && op.IndexName != "uq_auth_translation_term_key" && ordinaryAt < 0 {
+			ordinaryAt = i
+		}
 	}
 	if kindAt < 0 || uniqueAt < 0 || kindAt > uniqueAt {
 		t.Fatalf("kind add_column must precede unique add_index, kindAt=%d uniqueAt=%d ops=%#v", kindAt, uniqueAt, plan.Ops)
+	}
+	if ordinaryAt < 0 || ordinaryAt > kindAt {
+		t.Fatalf("ordinary module index is expected before kind add, ordinaryAt=%d kindAt=%d ops=%#v", ordinaryAt, kindAt, plan.Ops)
 	}
 	if err := migrator.MigrateSchema(); err != nil {
 		t.Fatalf("MigrateSchema missing kind: %v", err)

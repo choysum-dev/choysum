@@ -101,7 +101,14 @@ func applyPlan(runtimeScope scope.Scope, dialect string, plan SchemaPlan) error 
 			if op.Column == nil {
 				return fmt.Errorf("add_index missing column for table %s", op.Table)
 			}
-			if err := ensureIndexesForColumnFn(db.DB, op.Table, *op.Column, dialect); err != nil {
+			col := *op.Column
+			// Ordinary per-column indexes must not create the composite terminology
+			// key; that unique is applied by its own deferred OpAddIndex.
+			if i18nmodels.IsTranslationTermTable(op.Table) &&
+				!strings.EqualFold(strings.TrimSpace(op.IndexName), i18nmodels.TranslationTermUniqueIndexName(op.Table)) {
+				col = stripTranslationTermUniqueIndex(op.Table, col)
+			}
+			if err := ensureIndexesForColumnFn(db.DB, op.Table, col, dialect); err != nil {
 				return fmt.Errorf("add index on %s.%s: %w", op.Table, op.Column.Name, err)
 			}
 		case OpEnsureCheck:
