@@ -36,7 +36,7 @@ type GRPCWebServer struct {
 	registry       registry.Registry     // Grpc Service registry
 	authenticator  auth.Authenticator    // Server authenticator.
 	jsExecutor     jsexecutor.JsExecutor // Runtime JS executor.
-	// jsExecutorAuthenticator records whether jsExecutor was built with auth.
+	// jsExecutorAuthenticator is the authenticator bound into jsExecutor.
 	jsExecutorAuthenticator auth.Authenticator
 	proxy                   *grpcweb.WrappedGrpcServer // gRPC-Web proxy
 	server                  *grpc.Server               // gRPC server

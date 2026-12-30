@@ -5,6 +5,7 @@ package server
 
 import (
 	"context"
+	"log/slog"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -195,9 +196,27 @@ func TestStartAuthRuntimeInitializesAfterAuthSchemaExists(t *testing.T) {
 }
 
 func TestDeferAuthRuntimeUntilSchemaIgnoresResolveErrors(t *testing.T) {
-	srv := &GRPCWebServer{runtimeScope: &noSessionServerScope{serverTestScope: newRichServerTestScope(t)}}
+	var nilServer *GRPCWebServer
+	if nilServer.deferAuthRuntimeUntilSchema() {
+		t.Fatal("nil server must not defer auth runtime")
+	}
+
+	srv := &GRPCWebServer{}
+	if srv.deferAuthRuntimeUntilSchema() {
+		t.Fatal("nil runtime scope must not defer auth runtime")
+	}
+
+	srv.runtimeScope = &noSessionServerScope{serverTestScope: newRichServerTestScope(t)}
 	if srv.deferAuthRuntimeUntilSchema() {
 		t.Fatal("resolve errors must not defer auth runtime")
+	}
+
+	nilLoggerScope := &nilLoggerAuthRuntimeScope{
+		noSessionServerScope: &noSessionServerScope{serverTestScope: newRichServerTestScope(t)},
+	}
+	srv.runtimeScope = nilLoggerScope
+	if srv.deferAuthRuntimeUntilSchema() {
+		t.Fatal("resolve errors with a nil logger must not defer auth runtime")
 	}
 
 	runtimeScope, db := newAuthRuntimeDBScope(t)
@@ -207,3 +226,9 @@ func TestDeferAuthRuntimeUntilSchemaIgnoresResolveErrors(t *testing.T) {
 		t.Fatal("installed auth must not defer auth runtime")
 	}
 }
+
+type nilLoggerAuthRuntimeScope struct {
+	*noSessionServerScope
+}
+
+func (s *nilLoggerAuthRuntimeScope) Logger() *slog.Logger { return nil }

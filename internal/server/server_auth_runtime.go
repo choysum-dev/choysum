@@ -52,7 +52,13 @@ func (s *GRPCWebServer) deferAuthRuntimeUntilSchema() bool {
 		return false
 	}
 	phase, err := provision.Resolve(s.runtimeScope)
-	return err == nil && phase == provision.PhaseEmpty
+	if err != nil {
+		if s.runtimeScope.Logger() != nil {
+			s.runtimeScope.Logger().Warn("failed to resolve provision phase; not deferring auth runtime", "error", err)
+		}
+		return false
+	}
+	return phase == provision.PhaseEmpty
 }
 
 func (r authRuntimeSetupResult) logFields() []any {
