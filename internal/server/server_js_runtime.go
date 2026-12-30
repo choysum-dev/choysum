@@ -16,15 +16,22 @@ func (s *GRPCWebServer) JSExecutor() jsexecutor.JsExecutor {
 }
 
 func (s *GRPCWebServer) ensureJsExecutor(reload bool) error {
-	if reload && s.jsExecutor != nil {
+	if reload && s.jsExecutor != nil && s.jsExecutorAuthenticator == s.authenticator {
 		return nil
 	}
-	if !reload || s.jsExecutor == nil {
+	if !reload || s.jsExecutor == nil || s.jsExecutorAuthenticator != s.authenticator {
 		executor, err := jsexecutor.NewRuntimeExecutor(s.runtimeScope, s.authenticator)
 		if err != nil {
 			return xfmt.Errorf("Failed to create runtime executor: %w", err)
 		}
+		if reload && s.jsExecutor != nil {
+			if stopErr := s.jsExecutor.Stop(); stopErr != nil {
+				_ = executor.Stop()
+				return xfmt.Errorf("Failed to stop js executor: %w", stopErr)
+			}
+		}
 		s.jsExecutor = executor
+		s.jsExecutorAuthenticator = s.authenticator
 	}
 	return nil
 }

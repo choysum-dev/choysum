@@ -152,6 +152,25 @@ func newDatabaseTestScope(session *scope.Session) *databaseTestScope {
 	}
 }
 
+func precreateAuthTokenTable(t *testing.T, session *scope.Session) {
+	t.Helper()
+	if session == nil {
+		t.Fatal("session is required to create auth_token")
+	}
+	if err := session.Migrator().CreateTable(&revokedTokenRecord{}); err != nil {
+		t.Fatalf("precreate auth_token table: %v", err)
+	}
+}
+
+func authTokenTableSQL(t *testing.T, session *scope.Session) string {
+	t.Helper()
+	var sqlText string
+	if err := session.Raw(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'auth_token'`).Scan(&sqlText).Error; err != nil {
+		t.Fatalf("read auth_token schema: %v", err)
+	}
+	return sqlText
+}
+
 func TestDatabaseDriverRegistrationAndStoreLifecycle(t *testing.T) {
 	factory, ok := revocation.GetDriver("database")
 	if !ok || factory == nil {
@@ -159,6 +178,7 @@ func TestDatabaseDriverRegistrationAndStoreLifecycle(t *testing.T) {
 	}
 
 	session := newDatabaseTestSession(t, "registration.db")
+	precreateAuthTokenTable(t, session)
 	runtimeScope := newDatabaseTestScope(session)
 	store, err := NewDatabaseStore(runtimeScope)
 	if err != nil {
@@ -170,10 +190,10 @@ func TestDatabaseDriverRegistrationAndStoreLifecycle(t *testing.T) {
 		t.Fatalf("unexpected table name: %q", (revokedTokenRecord{}).TableName())
 	}
 	if !session.Migrator().HasTable("auth_token") {
-		t.Fatal("expected auth_token table to be auto-created")
+		t.Fatal("expected fixture to create auth_token")
 	}
 	if !session.Migrator().HasColumn("auth_token", "created_uid") {
-		t.Fatal("expected missing auth_token table to be created with DesiredSchema columns")
+		t.Fatal("expected fixture auth_token table to include DesiredSchema columns")
 	}
 	if err := store.Close(); err != nil {
 		t.Fatalf("Close() error = %v", err)
@@ -181,8 +201,9 @@ func TestDatabaseDriverRegistrationAndStoreLifecycle(t *testing.T) {
 }
 
 func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) {
-	t.Run("bootstraps auth_token table via requires-new seam", func(t *testing.T) {
+	t.Run("checks existing auth_token table via requires-new seam", func(t *testing.T) {
 		session := newDatabaseTestSession(t, "bootstrap.db")
+		precreateAuthTokenTable(t, session)
 		propagations := make([]scope.Propagation, 0, 4)
 		runtimeScope := newDatabaseTestScope(session)
 		runtimeScope.props = &propagations
@@ -194,10 +215,40 @@ func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) 
 		defer store.Close()
 
 		if len(propagations) == 0 {
-			t.Fatal("expected bootstrap to record transaction propagation")
+			t.Fatal("expected init to record transaction propagation")
 		}
 		if got := propagations[0]; got != scope.PropagationRequiresNew {
-			t.Fatalf("bootstrap propagation = %q, want requires_new", got)
+			t.Fatalf("init propagation = %q, want requires_new", got)
+		}
+	})
+
+	t.Run("fails when auth_token table is missing", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "missing.db")
+		_, err := NewDatabaseStore(newDatabaseTestScope(session))
+		if err == nil || !autherrors.IsAuthError(err, autherrors.ErrRevocationStoreFailed) {
+			t.Fatalf("expected revocation store init failure, got %v", err)
+		}
+		if !strings.Contains(err.Error(), "install the auth module") {
+			t.Fatalf("expected missing-table error to point at installing auth, got %v", err)
+		}
+		if session.Migrator().HasTable("auth_token") {
+			t.Fatal("store init must not create auth_token")
+		}
+	})
+
+	t.Run("does not change schema of an existing auth_token table", func(t *testing.T) {
+		session := newDatabaseTestSession(t, "zero-ddl.db")
+		precreateAuthTokenTable(t, session)
+		before := authTokenTableSQL(t, session)
+
+		store, err := NewDatabaseStore(newDatabaseTestScope(session))
+		if err != nil {
+			t.Fatalf("NewDatabaseStore() error = %v", err)
+		}
+		defer store.Close()
+
+		if after := authTokenTableSQL(t, session); after != before {
+			t.Fatalf("store init changed auth_token schema:\nbefore: %s\nafter: %s", before, after)
 		}
 	})
 
@@ -439,6 +490,7 @@ func TestNewDatabaseStoreUsesExistingTableAndSurfacesInitFailures(t *testing.T) 
 
 func TestDatabaseStoreCRUDAndCleanup(t *testing.T) {
 	session := newDatabaseTestSession(t, "crud.db")
+	precreateAuthTokenTable(t, session)
 	runtimeScope := newDatabaseTestScope(session)
 	storeIface, err := NewDatabaseStore(runtimeScope)
 	if err != nil {

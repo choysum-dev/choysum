@@ -189,7 +189,7 @@ func defaultNewHarnessService(runtimeScope scope.Scope, name string, jsExec jsex
 }
 
 func defaultNewQuickJSAuthenticator(runtimeScope scope.Scope) (auth.Authenticator, error) {
-	return auth.NewAuthenticator(runtimeScope)
+	return newUnitTestAuthenticator(runtimeScope)
 }
 
 func defaultNewUnitAppInstaller(runtimeScope scope.Scope, jsExec jsexecutor.JsExecutor) unitAppInstaller {
@@ -304,7 +304,7 @@ func startInProcessGrpcHarness(ctx context.Context, runtimeScope scope.Scope) (*
 
 	// Authenticator (optional).
 	if runtimeOpts.authEnabled {
-		authenticator, err := auth.NewAuthenticator(runtimeScope)
+		authenticator, err := newUnitTestAuthenticator(runtimeScope)
 		if err != nil {
 			h.Close()
 			return nil, err

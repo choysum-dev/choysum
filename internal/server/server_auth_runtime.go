@@ -4,11 +4,22 @@
 package server
 
 import (
+	"errors"
+
 	"github.com/choysum-dev/choysum/internal/server/middleware/auth/grpcauth"
 	"github.com/choysum-dev/choysum/internal/server/middleware/auth/setupgate"
 	"github.com/choysum-dev/choysum/pkg/auth"
+	"github.com/choysum-dev/choysum/pkg/meta"
+	"github.com/choysum-dev/choysum/pkg/scope"
 	xfmt "golang.org/x/exp/errors/fmt"
 	"google.golang.org/grpc"
+	"gorm.io/gorm"
+)
+
+const (
+	authTokenTableName  = "auth_token"
+	metaModuleTableName = "meta_module"
+	authModuleName      = "auth"
 )
 
 type authRuntimeSetupResult struct {
@@ -25,6 +36,15 @@ func (s *GRPCWebServer) startAuthRuntime(opts runtimeOptions) authRuntimeSetupRe
 		return result
 	}
 
+	// Empty workspaces start JWT before auth is installed. Defer store init
+	// until the post-install restart, when the module creates auth_token.
+	if s.deferAuthRuntimeUntilSchema() {
+		if s.runtimeScope != nil && s.runtimeScope.Logger() != nil {
+			s.runtimeScope.Logger().Info("auth runtime deferred until auth module schema is ready")
+		}
+		return result
+	}
+
 	authenticator, err := auth.NewAuthenticator(s.runtimeScope)
 	if err != nil {
 		result.Degraded = true
@@ -35,6 +55,64 @@ func (s *GRPCWebServer) startAuthRuntime(opts runtimeOptions) authRuntimeSetupRe
 	s.authenticator = authenticator
 	result.Configured = true
 	return result
+}
+
+func (s *GRPCWebServer) deferAuthRuntimeUntilSchema() bool {
+	if s == nil || s.runtimeScope == nil {
+		return false
+	}
+	deferInit, err := shouldDeferAuthRuntime(s.runtimeScope)
+	if err != nil {
+		if s.runtimeScope.Logger() != nil {
+			s.runtimeScope.Logger().Warn("failed to inspect auth schema; not deferring auth runtime", "error", err)
+		}
+		return false
+	}
+	return deferInit
+}
+
+// shouldDeferAuthRuntime defers JWT init only when auth is not installed and
+// auth_token is missing. An existing token table, or an installed auth module,
+// must start the authenticator (or fail closed) instead of skipping it.
+func shouldDeferAuthRuntime(runtimeScope scope.Scope) (bool, error) {
+	if runtimeScope == nil {
+		return false, errors.New("scope is not available")
+	}
+	session := runtimeScope.Session()
+	hasTokenTable, err := sessionHasTable(session, authTokenTableName)
+	if err != nil {
+		return false, err
+	}
+	if hasTokenTable {
+		return false, nil
+	}
+	installed, err := authModuleInstalled(session)
+	if err != nil {
+		return false, err
+	}
+	return !installed, nil
+}
+
+func sessionHasTable(session *scope.Session, table string) (bool, error) {
+	if session == nil || session.DB == nil {
+		return false, errors.New("database session is not available")
+	}
+	return session.Migrator().HasTable(table), nil
+}
+
+func authModuleInstalled(session *scope.Session) (bool, error) {
+	if !session.Migrator().HasTable(metaModuleTableName) {
+		return false, nil
+	}
+	var mod meta.Module
+	err := session.Select("id", "status").Where("name = ?", authModuleName).Take(&mod).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return mod.Status == meta.Installed, nil
 }
 
 func (r authRuntimeSetupResult) logFields() []any {
@@ -55,7 +133,22 @@ func (s *GRPCWebServer) applyAuthGRPCInterceptors(unaryInterceptors []grpc.Unary
 	setupStream := setupgate.StreamInterceptor(s.runtimeScope)
 
 	if s.authenticator == nil {
-		// Still gate session-establishing RPCs when auth runtime is unavailable.
+		if s.resolvedRuntimeOptions().authEnabled {
+			// Auth is on but the authenticator is missing: reject non-public RPCs,
+			// including client-supplied nonzero depth.
+			unary = append(
+				[]grpc.UnaryServerInterceptor{
+					grpcauth.UnavailableUnaryInterceptorFromConfig(s.runtimeScope),
+					setupUnary,
+				},
+				unary...,
+			)
+			return unary, chainStreamServer(
+				grpcauth.UnavailableStreamInterceptorFromConfig(s.runtimeScope),
+				setupStream,
+			)
+		}
+		// Still gate session-establishing RPCs when auth runtime is off.
 		unary = append([]grpc.UnaryServerInterceptor{setupUnary}, unary...)
 		return unary, setupStream
 	}

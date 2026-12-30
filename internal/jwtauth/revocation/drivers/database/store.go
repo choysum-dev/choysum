@@ -70,9 +70,8 @@ type DatabaseStore struct {
 // revokedTokenRecord is the revocation-store view of auth_token.
 //
 // Column names, types, and nullability must match auth.Token + BaseModel
-// DesiredSchema. The JWT store may create this table when it is missing so
-// the authenticator can start before the auth module migrator runs. Once the
-// table exists, column changes belong to the schema migrator.
+// DesiredSchema. The auth module schema owns the table; this store maps
+// existing columns and must not create or migrate them.
 type revokedTokenRecord struct {
 	ID               string         `gorm:"column:id;type:char(20);primaryKey"`
 	CreatedAt        time.Time      `gorm:"column:created_at;index"`
@@ -126,141 +125,6 @@ var authTokenStoreColumns = []string{
 	"revoked_at",
 	"revocation_reason",
 	"expires_at",
-}
-
-func createAuthTokenTableIfMissing(session *scope.Session, tableName string) error {
-	if session == nil {
-		return fmt.Errorf("database session is unavailable")
-	}
-	migrator := session.Migrator()
-	if databaseStoreTableExists(migrator, tableName) {
-		return nil
-	}
-	// CreateTable, unlike AutoMigrate, does not alter a table that appears
-	// between the existence check and DDL.
-	if err := migrator.CreateTable(&revokedTokenRecord{}); err != nil {
-		if databaseStoreTableExists(migrator, tableName) && authTokenHasTokenIDUniqueIndex(session, tableName) {
-			return nil
-		}
-		return err
-	}
-	return nil
-}
-
-func authTokenHasTokenIDUniqueIndex(session *scope.Session, tableName string) bool {
-	if session == nil || session.DB == nil {
-		return false
-	}
-	switch strings.ToLower(strings.TrimSpace(authTokenDialectName(session.DB))) {
-	case "sqlite", "sqlite3":
-		// GORM GetIndexes omits UNIQUE-constraint indexes and does not report partial indexes.
-		return authTokenSQLiteHasTokenIDUnique(session.DB, tableName)
-	case "postgres", "postgresql":
-		// GORM GetIndexes reports unique indexes without whether they are partial.
-		return authTokenPostgresHasTokenIDUnique(session.DB, tableName)
-	default:
-		migrator := session.Migrator()
-		indexes, err := migrator.GetIndexes(tableName)
-		if err != nil {
-			indexes, err = migrator.GetIndexes(&revokedTokenRecord{})
-		}
-		return err == nil && authTokenIndexesHaveTokenIDUnique(indexes)
-	}
-}
-
-func authTokenIndexesHaveTokenIDUnique(indexes []gorm.Index) bool {
-	for _, idx := range indexes {
-		if idx == nil {
-			continue
-		}
-		unique, ok := idx.Unique()
-		if !ok || !unique {
-			continue
-		}
-		cols := idx.Columns()
-		if len(cols) == 1 && strings.EqualFold(strings.TrimSpace(cols[0]), "token_id") {
-			return true
-		}
-	}
-	return false
-}
-
-func authTokenSQLiteHasTokenIDUnique(db *gorm.DB, tableName string) bool {
-	if db == nil {
-		return false
-	}
-	type indexListRow struct {
-		Name    string
-		Unique  int
-		Origin  string
-		Partial int
-	}
-	var rows []indexListRow
-	if err := db.Raw(`SELECT name, "unique" AS "unique", origin, partial FROM pragma_index_list(?)`, tableName).Scan(&rows).Error; err != nil {
-		return false
-	}
-	for _, row := range rows {
-		if row.Partial != 0 {
-			continue
-		}
-		origin := strings.ToLower(strings.TrimSpace(row.Origin))
-		if row.Unique == 0 && origin != "u" && origin != "pk" {
-			continue
-		}
-		var cols []string
-		_ = db.Raw(`SELECT name FROM pragma_index_info(?)`, row.Name).Scan(&cols).Error
-		if len(cols) == 1 && strings.EqualFold(strings.TrimSpace(cols[0]), "token_id") {
-			return true
-		}
-	}
-	return false
-}
-
-type authTokenIndexColumn struct {
-	IndexName  string `gorm:"column:index_name"`
-	ColumnName string `gorm:"column:column_name"`
-}
-
-func defaultAuthTokenPostgresUniqueColumns(db *gorm.DB, tableName string) ([]authTokenIndexColumn, error) {
-	var rows []authTokenIndexColumn
-	err := db.Raw(`
-SELECT ci.relname AS index_name, a.attname AS column_name
-FROM pg_index i
-JOIN pg_class t ON t.oid = i.indrelid
-JOIN pg_class ci ON ci.oid = i.indexrelid
-JOIN pg_namespace n ON n.oid = t.relnamespace
-JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = ANY (i.indkey)
-WHERE t.relname = ?
-  AND n.nspname = current_schema()
-  AND i.indisunique
-  AND i.indpred IS NULL
-  AND a.attnum > 0
-`, tableName).Scan(&rows).Error
-	return rows, err
-}
-
-func authTokenPostgresHasTokenIDUnique(db *gorm.DB, tableName string) bool {
-	if db == nil {
-		return false
-	}
-	rows, err := authTokenPostgresUniqueColumns(db, tableName)
-	if err != nil {
-		return false
-	}
-	return authTokenIndexColumnsHaveTokenIDUnique(rows)
-}
-
-func authTokenIndexColumnsHaveTokenIDUnique(rows []authTokenIndexColumn) bool {
-	byIndex := make(map[string][]string, len(rows))
-	for _, row := range rows {
-		byIndex[row.IndexName] = append(byIndex[row.IndexName], row.ColumnName)
-	}
-	for _, cols := range byIndex {
-		if len(cols) == 1 && strings.EqualFold(strings.TrimSpace(cols[0]), "token_id") {
-			return true
-		}
-	}
-	return false
 }
 
 func ensureAuthTokenStoreColumns(session *scope.Session, tableName string) error {
@@ -413,22 +277,22 @@ func NewDatabaseStore(runtimeScope scope.Scope) (revocation.Store, error) {
 		cancel:       cancel,
 	}
 
-	// Create auth_token when missing. Existing tables are owned by the schema migrator.
+	// Existing auth_token is owned by the auth module schema. The store only
+	// checks required columns and types; it never creates or migrates the table.
 	txRoot := runtimeScope.WithContext(runtimeScope.Context())
 	if err := txRoot.Transactor().RequiresNew(txRoot.Context(), func(txScope scope.Scope, _ scope.Transaction) error {
-		migrator := txScope.Session().Migrator()
-		// Create auth_token only when it is missing. An existing table is owned
-		// by the schema migrator; the store must not AutoMigrate column changes.
-		if err := createAuthTokenTableIfMissing(txScope.Session(), tableName); err != nil {
-			return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "failed to create revocation store table")
+		session := txScope.Session()
+		if session == nil {
+			return autherrors.NewAuthError(autherrors.ErrRevocationStoreFailed, "database session is unavailable")
 		}
+		migrator := session.Migrator()
 		if !databaseStoreTableExists(migrator, tableName) {
-			return autherrors.NewAuthError(autherrors.ErrRevocationStoreFailed, "failed to create revocation store table")
+			return autherrors.NewAuthError(autherrors.ErrRevocationStoreFailed, "auth_token table is missing; install the auth module so its schema can create it")
 		}
-		if err := ensureAuthTokenStoreColumns(txScope.Session(), tableName); err != nil {
+		if err := ensureAuthTokenStoreColumns(session, tableName); err != nil {
 			return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "revocation store table is missing required columns")
 		}
-		if err := ensureAuthTokenStoreColumnTypes(txScope.Session(), tableName); err != nil {
+		if err := ensureAuthTokenStoreColumnTypes(session, tableName); err != nil {
 			return autherrors.WrapAuthError(err, autherrors.ErrRevocationStoreFailed, "revocation store table has incompatible id columns")
 		}
 		return nil
@@ -533,15 +397,6 @@ func (s *DatabaseStore) RevokeToken(ctx context.Context, tokenID string, userID 
 		return nil
 	})
 }
-
-func defaultAuthTokenDialectName(db *gorm.DB) string {
-	return db.Dialector.Name()
-}
-
-var (
-	authTokenDialectName           = defaultAuthTokenDialectName
-	authTokenPostgresUniqueColumns = defaultAuthTokenPostgresUniqueColumns
-)
 
 func (s *DatabaseStore) RevokeAllUserTokens(ctx context.Context, userID string, exceptTokenID string, reason string) (int, error) {
 	if !revocation.IsValidUserID(userID) {

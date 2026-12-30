@@ -34,6 +34,18 @@ func TestRevokedTokenRecordMatchesAuthTokenSchema(t *testing.T) {
 	if diff := compareAuthTokenColumns(recordCols, tokenCols); diff != "" {
 		t.Fatalf("revokedTokenRecord and auth.Token schema differ:\n%s", diff)
 	}
+
+	tokenSrc := readRepoFile(t, filepath.Join("modules", "auth", "service", "models", "token.ts"))
+	if !tokenFieldIsUnique(tokenSrc, "TokenId") {
+		t.Fatal("auth.Token.TokenId must stay unique so token_id uniqueness matches revokedTokenRecord")
+	}
+	tokenIDField, ok := reflect.TypeOf(revokedTokenRecord{}).FieldByName("TokenID")
+	if !ok {
+		t.Fatal("revokedTokenRecord is missing TokenID")
+	}
+	if !gormTagHas(tokenIDField.Tag.Get("gorm"), "uniqueIndex") && !gormTagHas(tokenIDField.Tag.Get("gorm"), "unique") {
+		t.Fatal("revokedTokenRecord.TokenID must declare a unique index")
+	}
 }
 
 func revokedTokenRecordColumns(t *testing.T) map[string]authTokenColumn {
@@ -179,6 +191,30 @@ func parseModelFields(t *testing.T, src string) []parsedModelField {
 			notNull:    decoratorBoolOption(options, "notNull"),
 			primaryKey: decoratorBoolOption(options, "primaryKey"),
 		})
+		searchFrom = close + 1
+	}
+}
+
+func tokenFieldIsUnique(src, fieldName string) bool {
+	searchFrom := 0
+	for {
+		idx := strings.Index(src[searchFrom:], "@Field(")
+		if idx < 0 {
+			return false
+		}
+		idx += searchFrom
+		open := strings.Index(src[idx:], "{")
+		if open < 0 {
+			return false
+		}
+		open += idx
+		close, ok := matchingBrace(src, open)
+		if !ok {
+			return false
+		}
+		if fieldNameAfterDecorator(src[close+1:]) == fieldName {
+			return decoratorBoolOption(src[open:close+1], "unique")
+		}
 		searchFrom = close + 1
 	}
 }
