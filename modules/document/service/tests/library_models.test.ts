@@ -305,6 +305,34 @@ test('DocumentTag rejects a tag from another company', async () => {
   });
 });
 
+test('Document Search matches FileName from the bound attachment', async () => {
+  await withLibraryScope(async companyId => {
+    await withDocumentOwnerAuth(async () => {
+      const named = await Document.Create({ Name: uid('doc-filename-search') } as any, ['Id', 'Name'] as any);
+      const other = await Document.Create({ Name: uid('doc-filename-other') } as any, ['Id'] as any);
+      const id = String((named as any).Id);
+      const otherId = String((other as any).Id);
+      const contentId = await createLibraryFileContent(companyId);
+      await bindDocumentFile(id, contentId);
+      await Attachment.UpdateById(contentId, { DisplayFileName: 'verify-upload.txt' } as any, ['Id'] as any);
+
+      const byFile = await Document.Search(
+        { And: [['FileName', 'ilike', '%verify-upload%']] },
+        { fields: ['Id', 'FileName'], limit: 20 },
+      );
+      expect(byFile.map(row => String(row.Id || ''))).toContain(id);
+      expect(byFile.map(row => String(row.Id || ''))).not.toContain(otherId);
+      expect(String(byFile.find(row => String(row.Id || '') === id)?.FileName || '')).toBe('verify-upload.txt');
+
+      const byName = await Document.Search(
+        { And: [['Name', 'ilike', `%${String((named as any).Name || '')}%`]] },
+        { fields: ['Id'], limit: 5 },
+      );
+      expect(byName.map(row => String(row.Id || ''))).toContain(id);
+    });
+  });
+});
+
 test('Document Delete snapshots tags and keeps File attached through Restore', async () => {
   await withLibraryScope(async companyId => {
     await withDocumentOwnerAuth(async () => {

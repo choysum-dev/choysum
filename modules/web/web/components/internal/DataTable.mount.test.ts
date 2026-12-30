@@ -1,12 +1,12 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ColumnDef } from '@tanstack/vue-table';
 import { ref } from 'vue';
 
 import { flushPromises, fnRecorder, mountApp } from '@/web/web/__tests__/mountApp';
 import { LIST_HANDLE_API_KEY } from '@/web/web/composables/useListHandleReorder';
 import DataTable from './DataTable.vue';
+import type { DataTableColumnDef } from './dataTableFeatures';
 
 type Row = { Id: string; Name: string };
 
@@ -22,7 +22,7 @@ function mockHandleApi(opts?: { enabled?: boolean; dragging?: number | null; ove
   };
 }
 
-const columns: ColumnDef<Row, unknown>[] = [
+const columns: DataTableColumnDef<Row, unknown>[] = [
   { accessorKey: 'Name', header: 'Name', cell: (ctx) => String(ctx.getValue() ?? '') },
 ];
 
@@ -57,7 +57,7 @@ describe('DataTable chrome', () => {
   });
 
   test('widthSpec capped produces minmax px tracks and keeps hard columns fixed', async () => {
-    const mixed: ColumnDef<Row, unknown>[] = [
+    const mixed: DataTableColumnDef<Row, unknown>[] = [
       {
         id: 'sel',
         header: '',
@@ -97,7 +97,7 @@ describe('DataTable chrome', () => {
   });
 
   test('column meta.align end applies justify-end on header and body cells', async () => {
-    const numericColumns: ColumnDef<Row, unknown>[] = [
+    const numericColumns: DataTableColumnDef<Row, unknown>[] = [
       {
         accessorKey: 'Name',
         header: 'Amount',
@@ -126,7 +126,7 @@ describe('DataTable chrome', () => {
   });
 
   test('meta.headerInteractive renders header in a div instead of a sort button', async () => {
-    const interactiveColumns: ColumnDef<Row, unknown>[] = [
+    const interactiveColumns: DataTableColumnDef<Row, unknown>[] = [
       {
         accessorKey: 'Name',
         header: () => 'Map Name',
@@ -285,7 +285,7 @@ describe('DataTable chrome', () => {
       remain?: number;
       Name?: string;
     };
-    const groupColumns: ColumnDef<GroupRow, unknown>[] = [
+    const groupColumns: DataTableColumnDef<GroupRow, unknown>[] = [
       {
         id: '__index__',
         header: '#',
@@ -405,14 +405,14 @@ describe('DataTable chrome', () => {
   });
 
   test('controlled sorting restores when sorted column returns', async () => {
-    const amountCol: ColumnDef<Row, unknown> = {
+    const amountCol: DataTableColumnDef<Row, unknown> = {
       accessorKey: 'Name',
       id: 'Name',
       header: 'Name',
       cell: (ctx) => String(ctx.getValue() ?? ''),
       enableSorting: true,
     };
-    const otherCol: ColumnDef<Row, unknown> = {
+    const otherCol: DataTableColumnDef<Row, unknown> = {
       accessorKey: 'Id',
       id: 'Id',
       header: 'Id',
@@ -676,7 +676,7 @@ describe('DataTable virtualize', () => {
   });
 
   test('column resize pointer drag emits start/move/end and cleans up on blur', async () => {
-    const resizableColumns: ColumnDef<Row, unknown>[] = [
+    const resizableColumns: DataTableColumnDef<Row, unknown>[] = [
       {
         id: 'Name',
         accessorKey: 'Name',
@@ -818,7 +818,7 @@ describe('DataTable virtualize', () => {
   });
 
   test('trackWidthMode fit-max pins table track width from capped max', async () => {
-    const cols: ColumnDef<Row, unknown>[] = [
+    const cols: DataTableColumnDef<Row, unknown>[] = [
       {
         accessorKey: 'Name',
         header: 'Name',
@@ -853,7 +853,7 @@ describe('DataTable virtualize', () => {
     const prevDir = document.documentElement.dir;
     document.documentElement.dir = 'rtl';
     try {
-      const cols: ColumnDef<Row, unknown>[] = [
+      const cols: DataTableColumnDef<Row, unknown>[] = [
         {
           id: 'Name',
           accessorKey: 'Name',
@@ -919,7 +919,7 @@ describe('DataTable virtualize', () => {
   });
 
   test('header and body horizontal scrollLeft stay locked', async () => {
-    const wideColumns: ColumnDef<Row, unknown>[] = [
+    const wideColumns: DataTableColumnDef<Row, unknown>[] = [
       {
         accessorKey: 'Name',
         header: 'Name',

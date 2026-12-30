@@ -324,3 +324,51 @@ test('query executor binary/image descriptor decode > skips enrichment when Atta
   });
 });
 
+test('query executor binary/image descriptor enrich > retokens existing preview and download urls', async () => {
+  setTokenProvider({
+    getToken: async () => 'preview-token',
+    refreshToken: async () => true,
+    shouldRefreshToken: async () => true,
+  });
+  const store = {
+    fullModelName: 'demo.Asset',
+    metadata: { fields: {
+      Cover: { type: 'image' },
+    } },
+  } as any;
+  const rows = [
+    {
+      Id: 'RID-urls',
+      Cover: {
+        attachmentId: 'bind-cover',
+        previewUrl: '/_document/attachments/bind-cover/content',
+        downloadUrl: '/_document/attachments/bind-cover/content',
+      },
+    },
+  ];
+  __decodeBinaryImageFieldsForTest(store, rows);
+  await __enrichBinaryImageDescriptorsForTest(store, rows, {
+    createModelStore: (modelName: string) => {
+      if (modelName === 'document.Attachment') {
+        return {
+          BatchDescribe: async () => ({
+            Items: [
+              {
+                AttachmentId: 'bind-cover',
+                Descriptor: {
+                  FileName: 'cover.jpg',
+                  MimeType: 'image/jpeg',
+                  DownloadUrl: '/_document/attachments/bind-cover/content',
+                },
+              },
+            ],
+          }),
+        } as any;
+      }
+      throw new Error(`unexpected model: ${modelName}`);
+    },
+  } as any);
+  expect(String((rows[0] as any)?.Cover?.previewUrl || '')).toContain('token=preview-token');
+  expect(String((rows[0] as any)?.Cover?.downloadUrl || '')).toContain('token=preview-token');
+});
+

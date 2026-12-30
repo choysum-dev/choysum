@@ -102,6 +102,16 @@ SPDX-License-Identifier: Apache-2.0
               {{ row.label }}
             </slot>
           </div>
+          <div
+            v-if="$slots.actions"
+            class="choy-tree__actions shrink-0"
+            data-slot="tree-node-actions"
+            @click.stop
+            @dblclick.stop
+            @keydown.stop
+          >
+            <slot name="actions" :node="toTreeNodeProxy(row)" :data="row.data" />
+          </div>
           <span
             v-if="row.loadingChildren"
             class="choy-tree__node-loading shrink-0 text-xs text-muted-foreground"
@@ -120,6 +130,7 @@ import { ChevronRight } from 'lucide-vue-next';
 import { cn, type ClassValue } from '../../lib/utils';
 import Checkbox from '../vendor/ui/checkbox/Checkbox.vue';
 import { createTranslate } from '@/web/web/i18n';
+import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 
 export type ChoyTreeMode = 'select' | 'check';
 /** `default` is compact form/dialog chrome; `nav` is lighter collection-tree chrome. */
@@ -168,6 +179,7 @@ type CheckboxDisplayState = boolean | 'indeterminate';
 type TreeKeyEvent = {
   key: string;
   preventDefault?: () => void;
+  target?: EventTarget | null;
 };
 
 defineOptions({ name: 'ChoyTree' });
@@ -184,6 +196,8 @@ const { _t } = createTranslate('web', { scope: 'web/components/layout/ChoyTree' 
  *
  * Keyboard: Tab enters a treeitem; arrows move / expand / collapse; Enter selects a selectable node
  * or toggles a folder. Changing selectedKey expands that node's ancestor path.
+ * Lazy mode loads children when a node expands, when expanded keys are restored, and
+ * when a selected path is revealed. Already-expanded nodes with unknown children still load.
  * Collapse still hides a selected descendant.
  * Selectable defaults to every node; folders skip selectedKey and toggle expand on row click.
  */
@@ -246,6 +260,8 @@ const emit = defineEmits<{
   select: [data: any, node: ChoyTreeNodeProxy, event: MouseEvent];
   'node-click': [data: any, node: ChoyTreeNodeProxy, treeNode: null, event: MouseEvent];
   'node-dblclick': [data: any, node: ChoyTreeNodeProxy, treeNode: null, event: MouseEvent];
+  /** Current expanded node keys after expand, collapse, or `setExpandedKeys`. */
+  'expand-change': [keys: string[]];
 }>();
 
 const rootEl = ref<HTMLElement | null>(null);
@@ -305,8 +321,9 @@ function rowClass(row: VisibleRow): Record<string, boolean> {
     props.mode === 'select' && isNodeSelectable(row.data) && row.key === selectedKey.value;
   if (navDensity.value) {
     return {
-      'h-7 rounded-sm hover:bg-muted/60': true,
-      'bg-muted/70 font-medium': selected,
+      'h-7 rounded-sm': true,
+      'hover:bg-muted/50': !selected,
+      'bg-muted font-medium text-foreground hover:bg-muted': selected,
     };
   }
   return {
@@ -322,6 +339,15 @@ const checkedSet = reactive(new Set<string>());
 const loadingChildKeys = reactive(new Set<string>());
 /** Children injected by lazy `load` when the host has not written them onto `data` yet. */
 const lazyChildren = ref<Record<string, any[]>>({});
+const childLoadInflight = new Map<string, Promise<void>>();
+const failedChildKeys = new Set<string>();
+let hydrateQueue: Promise<void> = Promise.resolve();
+/** True while `defaultExpandAll` should keep opening newly loaded lazy parents. */
+let allowExpandAll = false;
+/** Bumped on collapse / explicit key replace so a stale selected-path reveal cannot reopen nodes. */
+let revealEpoch = 0;
+/** Bumped when `data` is replaced so a stale lazy load cannot rewrite expansion. */
+let dataEpoch = 0;
 
 function nodeKeyOf(data: any): string {
   const raw = data?.[keyField.value];
@@ -362,8 +388,11 @@ function collectKeys(nodes: any[] | undefined, out: string[]): void {
 
 /** Collapse a node and keep focus on it even when the selected descendant is hidden. */
 function collapseKey(key: string): void {
+  allowExpandAll = false;
+  revealEpoch += 1;
   expandedSet.delete(key);
   focusRow(key);
+  notifyExpanded();
 }
 
 function findPath(
@@ -435,44 +464,99 @@ function collectHalfCheckedKeys(nodes: any[] | undefined, out: string[]): void {
   }
 }
 
+function expandedKeysSnapshot(): string[] {
+  return [...expandedSet];
+}
+
+function notifyExpanded(): void {
+  emit('expand-change', expandedKeysSnapshot());
+}
+
+function getExpandedKeys(): string[] {
+  return expandedKeysSnapshot();
+}
+
+/** Replace the expanded set with `keys` and leave other nodes collapsed. */
+function replaceExpandedKeys(keys: string[]): void {
+  const want = new Set((keys || []).map(raw => String(raw || '').trim()).filter(Boolean));
+  for (const key of [...expandedSet]) {
+    if (!want.has(key)) expandedSet.delete(key);
+  }
+  for (const key of want) expandedSet.add(key);
+}
+
+function setExpandedKeys(keys: string[]): void {
+  allowExpandAll = false;
+  revealEpoch += 1;
+  replaceExpandedKeys(keys);
+  notifyExpanded();
+  void hydrateExpanded();
+}
+
 function expandAllFromData(): void {
   const keys: string[] = [];
   collectKeys(props.data, keys);
-  expandedSet.clear();
-  for (const k of keys) expandedSet.add(k);
+  replaceExpandedKeys(keys);
 }
 
 /** Expand the caller-supplied keys without opening the rest of the tree. */
 function applyDefaultExpandedKeys(): void {
-  for (const raw of props.defaultExpandedKeys || []) {
-    const key = String(raw || '').trim();
-    if (key) expandedSet.add(key);
-  }
+  replaceExpandedKeys(props.defaultExpandedKeys || []);
 }
 
 async function revealSelectedPath(target: string): Promise<void> {
   const key = String(target || '').trim();
   if (!key) return;
+  const epoch = revealEpoch;
+  await hydrateExpanded();
+  if (epoch !== revealEpoch) return;
   const path = findPath(props.data, key, []);
   if (!path || path.length < 2) return;
   for (let i = 0; i < path.length - 1; i += 1) {
+    if (epoch !== revealEpoch) return;
     const node = path[i]!;
     await expandKey(node.key, node.data, node.level);
   }
 }
 
+function applyExpandDefaults(): void {
+  allowExpandAll = !!props.defaultExpandAll;
+  if (props.defaultExpandAll) {
+    expandAllFromData();
+  } else {
+    applyDefaultExpandedKeys();
+  }
+}
+
+async function applyExpandDefaultsAndHydrate(revealSelected: boolean): Promise<void> {
+  const epoch = revealEpoch;
+  applyExpandDefaults();
+  await hydrateExpanded();
+  if (revealSelected && epoch === revealEpoch) {
+    await revealSelectedPath(String(selectedKey.value || ''));
+  }
+}
+
 watch(
-  () => [props.data, props.defaultExpandAll, props.defaultExpandedKeys] as const,
+  () => props.data,
   () => {
+    dataEpoch += 1;
+    failedChildKeys.clear();
     lazyChildren.value = {};
-    if (props.defaultExpandAll) {
-      expandAllFromData();
-    } else {
-      applyDefaultExpandedKeys();
-    }
-    void revealSelectedPath(String(selectedKey.value || ''));
+    childLoadInflight.clear();
+    loadingChildKeys.clear();
+    hydrateQueue = Promise.resolve();
+    void applyExpandDefaultsAndHydrate(true);
   },
-  { immediate: true, deep: true },
+  { immediate: true },
+);
+
+watch(
+  () => [props.defaultExpandAll, props.defaultExpandedKeys] as const,
+  () => {
+    void applyExpandDefaultsAndHydrate(false);
+  },
+  { deep: true },
 );
 
 watch(
@@ -543,8 +627,10 @@ function toTreeNodeProxy(row: VisibleRow): ChoyTreeNodeProxy {
       return expandedSet.has(row.key);
     },
     set expanded(v: boolean) {
-      if (v) expandedSet.add(row.key);
-      else collapseKey(row.key);
+      if (v) {
+        expandedSet.add(row.key);
+        notifyExpanded();
+      } else collapseKey(row.key);
     },
     expand: () => {
       void expandKey(row.key, row.data, row.level);
@@ -555,38 +641,107 @@ function toTreeNodeProxy(row: VisibleRow): ChoyTreeNodeProxy {
   };
 }
 
-async function expandKey(key: string, data: any, level: number): Promise<void> {
-  if (expandedSet.has(key)) return;
-  expandedSet.add(key);
-
+async function ensureChildrenLoaded(key: string, data: any, level: number): Promise<void> {
   const existing = childrenOf(data);
   if (Array.isArray(existing)) return;
   if (!props.lazy || typeof props.load !== 'function') {
     return;
   }
-  if (loadingChildKeys.has(key)) return;
-
-  loadingChildKeys.add(key);
-  try {
-    const proxy = {
-      level,
-      data,
-      expanded: true,
-      expand: () => {},
-      collapse: () => {
-        collapseKey(key);
-      },
-    } satisfies ChoyTreeNodeProxy;
-    const children = await new Promise<any[]>((resolve) => {
-      void Promise.resolve(props.load!(proxy, (rows) => resolve(Array.isArray(rows) ? rows : [])));
-    });
-    lazyChildren.value = { ...lazyChildren.value, [key]: children };
-    if (data && typeof data === 'object' && !Array.isArray(data[childrenKey.value])) {
-      data[childrenKey.value] = children;
-    }
-  } finally {
-    loadingChildKeys.delete(key);
+  const pending = childLoadInflight.get(key);
+  if (pending) {
+    await pending;
+    return;
   }
+
+  const epoch = dataEpoch;
+  const task = (async () => {
+    loadingChildKeys.add(key);
+    try {
+      const proxy = {
+        level,
+        data,
+        expanded: true,
+        expand: () => {},
+        collapse: () => {
+          collapseKey(key);
+        },
+      } satisfies ChoyTreeNodeProxy;
+      const children = await new Promise<any[]>((resolve, reject) => {
+        try {
+          void Promise.resolve(props.load!(proxy, (rows) => resolve(Array.isArray(rows) ? rows : []))).catch(
+            reject,
+          );
+        } catch (error) {
+          reject(error);
+        }
+      });
+      if (epoch !== dataEpoch) return;
+      failedChildKeys.delete(key);
+      lazyChildren.value = { ...lazyChildren.value, [key]: children };
+      if (data && typeof data === 'object' && !Array.isArray(data[childrenKey.value])) {
+        data[childrenKey.value] = children;
+      }
+    } catch {
+      if (epoch !== dataEpoch) return;
+      failedChildKeys.add(key);
+      collapseFailedLoad(key);
+      ChoyMessage.error(_t('Failed to load'));
+    } finally {
+      if (epoch === dataEpoch) {
+        loadingChildKeys.delete(key);
+        childLoadInflight.delete(key);
+      }
+    }
+  })();
+  childLoadInflight.set(key, task);
+  await task;
+}
+
+async function expandKey(key: string, data: any, level: number): Promise<void> {
+  failedChildKeys.delete(key);
+  if (!expandedSet.has(key)) {
+    expandedSet.add(key);
+    notifyExpanded();
+  }
+  await ensureChildrenLoaded(key, data, level);
+  await hydrateExpanded();
+}
+
+/** Load children for expanded lazy nodes; expand-all keeps walking newly loaded parents. */
+async function hydrateExpandedNow(): Promise<void> {
+  const epoch = dataEpoch;
+  for (let pass = 0; pass < 40; pass += 1) {
+    if (epoch !== dataEpoch) return;
+    let progressed = false;
+    const walk = async (nodes: any[] | undefined, level: number): Promise<void> => {
+      if (!Array.isArray(nodes)) return;
+      for (const data of nodes) {
+        if (epoch !== dataEpoch) return;
+        const key = nodeKeyOf(data);
+        if (!key) continue;
+        if (failedChildKeys.has(key)) continue;
+        if (allowExpandAll && props.defaultExpandAll && !isLeafOf(data) && !expandedSet.has(key)) {
+          expandedSet.add(key);
+          progressed = true;
+        }
+        if (!expandedSet.has(key)) continue;
+        const before = childrenOf(data);
+        if (props.lazy && !Array.isArray(before)) {
+          await ensureChildrenLoaded(key, data, level);
+          progressed = true;
+        }
+        await walk(childrenOf(data), level + 1);
+      }
+    };
+    await walk(props.data, 1);
+    if (!props.defaultExpandAll || !progressed) return;
+  }
+}
+
+function hydrateExpanded(): Promise<void> {
+  const run = hydrateQueue.then(() => hydrateExpandedNow());
+  hydrateQueue = run.catch(() => {});
+  return run;
 }
 
 function toggleExpanded(key: string): void {
@@ -616,6 +771,58 @@ function focusRow(key: string): void {
   void nextTick(() => {
     rowElement(key)?.focus();
   });
+}
+
+function nodeContains(root: unknown, node: unknown): boolean {
+  let current = node as { parentNode?: unknown; parentElement?: unknown } | null;
+  while (current) {
+    if (current === root) return true;
+    current = (current.parentNode || current.parentElement || null) as typeof current;
+  }
+  return false;
+}
+
+function rowKeyOfNode(node: unknown): string {
+  let current = node as {
+    getAttribute?: (name: string) => string | null;
+    parentNode?: unknown;
+    parentElement?: unknown;
+  } | null;
+  while (current) {
+    const key = typeof current.getAttribute === 'function' ? current.getAttribute('data-node-key') : '';
+    if (key) return key;
+    current = (current.parentNode || current.parentElement || null) as typeof current;
+  }
+  return '';
+}
+
+function focusIsInSubtree(key: string): boolean {
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  const row = rowElement(key);
+  if (row && active && nodeContains(row, active)) return true;
+  const body = typeof document !== 'undefined' ? document.body : null;
+  const root = rootEl.value;
+  if (active && active !== body) {
+    if (!root || !nodeContains(root, active)) return false;
+    const holderKey = rowKeyOfNode(active);
+    if (!holderKey) return false;
+    if (holderKey === key) return true;
+    const path = findPath(props.data, holderKey, []);
+    return Boolean(path?.some(item => item.key === key));
+  }
+  const focused = focusedKey.value;
+  if (!focused) return false;
+  if (focused === key) return true;
+  const path = findPath(props.data, focused, []);
+  return Boolean(path?.some(item => item.key === key));
+}
+
+/** Collapse a failed lazy node without turning off expand-all or stealing unrelated focus. */
+function collapseFailedLoad(key: string): void {
+  const restoreFocus = focusIsInSubtree(key);
+  expandedSet.delete(key);
+  notifyExpanded();
+  if (restoreFocus) focusRow(key);
 }
 
 function currentRow(): VisibleRow | undefined {
@@ -672,6 +879,10 @@ function activateRow(row: VisibleRow): void {
 }
 
 function onTreeKeydown(event: TreeKeyEvent): void {
+  const target = event.target as { closest?: (selector: string) => unknown } | null | undefined;
+  if (target && typeof target.closest === 'function' && target.closest('[data-slot="tree-node-actions"]')) {
+    return;
+  }
   const rows = visibleRows.value;
   if (!rows.length) return;
   const row = currentRow();
@@ -826,6 +1037,8 @@ defineExpose({
   setCheckedKeys,
   getCheckedKeys,
   getHalfCheckedKeys,
+  getExpandedKeys,
+  setExpandedKeys,
 });
 </script>
 
@@ -867,10 +1080,10 @@ defineExpose({
 }
 .choy-tree--nav .choy-tree__item:focus-visible > .choy-tree__row {
   outline: none;
-  background-color: color-mix(in oklab, var(--color-muted, var(--muted)) 60%, transparent);
+  background-color: color-mix(in oklab, var(--color-muted, var(--muted)) 50%, transparent);
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-ring, var(--ring)) 50%, transparent);
 }
 .choy-tree--nav .choy-tree__item[aria-selected='true']:focus-visible > .choy-tree__row {
-  background-color: color-mix(in oklab, var(--color-muted, var(--muted)) 70%, transparent);
+  background-color: color-mix(in oklab, var(--color-primary, var(--primary)) 15%, transparent);
 }
 </style>
