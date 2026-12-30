@@ -4,9 +4,10 @@ description: >-
   Decide who owns Choysum table DDL and how TS models map existing tables.
   Use when adding or changing AutoMigrate, CreateTable, SchemaPlan,
   CatalogEntities, @Model autoMigrate/readonly, catalog mappings, AppSetting
-  or TranslationTerm schema, JWT/auth_token checks, task_job_execution DML,
-  lock-lease bootstrap, e2e or unit fixtures that seed catalog rows, or a
-  Settings ledger over a Go-owned table.
+  or TranslationTerm schema, JWT/auth_token checks, empty-workspace JWT defer,
+  auth runtime fail-closed, task_job_execution DML, lock-lease bootstrap, e2e
+  or unit fixtures that seed catalog rows or a test-only auth_token table, or
+  a Settings ledger over a Go-owned table.
 ---
 
 # Schema authority
@@ -32,7 +33,7 @@ runtime table creation legal.
 | Business models (default `@Model`) | TS SchemaPlan apply | Leave `autoMigrate` default. |
 | `{app}_app_setting` | That app’s SchemaPlan | `@Model('AppSetting')`. Runtime Set must not `CreateTable`. |
 | `{app}_translation_term` | SchemaPlan, including unique `(module, lang, scope, src, kind)` | Import / lifecycle use `RequireTranslationTermTable`. |
-| `auth_token` | Auth module SchemaPlan | `@Model('Token')`. JWT store checks required columns on the existing table. |
+| `auth_token` | Auth module SchemaPlan | `@Model('Token')`. JWT store checks required columns on the existing table. See JWT runtime below. |
 | `task_job_execution` | Task module SchemaPlan | Task `@Model('JobExecution')`. Go worker / GC map the table for DML only. |
 | `meta_lock_lease` | Catalog AutoMigrate (`OpsEntities`) **and** `provision/lease.go` | No TS model. Provision may AutoMigrate because init can run before catalog bootstrap. Do not add a third creator. |
 | `meta_schema_snapshot` | Catalog AutoMigrate (`OpsEntities`) | No TS model. Map later only with `autoMigrate: false`. |
@@ -93,6 +94,32 @@ DDL ownership.
 - E2e `seedModuleIndexForE2E` fails when `meta_module_source_snapshot` is
   missing; it must not AutoMigrate catalog tables.
 
+## JWT / `auth_token` runtime
+
+`auth` SchemaPlan owns `auth_token`. The JWT store maps the table and checks
+required columns; it must not `CreateTable` or AutoMigrate.
+
+`choysum run` can start before `auth` is installed:
+
+- Defer authenticator init **only** when `auth` is not installed **and**
+  `auth_token` is missing.
+- Do **not** defer from `provision.Resolve` `PhaseEmpty` alone. That phase
+  also covers `auth` installed with incomplete schema, such as a missing
+  `auth_app_setting` table.
+- If `auth_token` already exists, start the authenticator even when `auth`
+  is not marked installed.
+- If `auth` is installed and `auth_token` is missing, do not defer.
+  `NewAuthenticator` must fail and name installing `auth`.
+- Schema inspection errors must not defer.
+
+When auth is enabled and the authenticator cannot be created, reject
+non-public gRPC and HTTP requests. Do not omit the auth interceptor and rely
+on a later identity check: clients can send nonzero `x-choysum-depth`.
+System methods, depth-0 anonymous entry methods, internal-key preferred
+methods, and HTTP excluded paths (`/`, `/web/`, health, setup status) stay
+reachable. Nested in-process RPCs may skip identity re-check only after
+inbound auth has already run.
+
 ## Tests and e2e
 
 - `*_test.go` and `internal/i18n/termfixture` may AutoMigrate fixture tables.
@@ -110,6 +137,10 @@ DDL ownership.
 - Meta unit tests that Create `MetaUiResource*` may use
   `withCatalogFixtureWrite` only inside the sequential QuickJS harness, and
   must restore `readonly` in `finally`.
+- Go unit shards that enable JWT without installing `auth` may create
+  `auth_token` through `internal/testing/backend`. Production JWT store code
+  must not create the table. If `auth` is already installed, tests must not
+  paper over a missing `auth_token`.
 
 ## Settings ledgers
 
@@ -133,8 +164,11 @@ Menu / route details:
 - [ ] SchemaPlan skip: readonly or autoMigrate: false
 - [ ] readonly only when TS has no production ORM write
 - [ ] Missing table fails; runtime does not create it
+- [ ] JWT defer only when auth is not installed and auth_token is missing
+- [ ] Auth enabled + missing authenticator fail-closes non-public requests
 - [ ] Tests that materialize catalog include meta_module_catalog_depend
 - [ ] Tests/e2e do not ORM-insert readonly catalog rows
+- [ ] Unit JWT fixtures create auth_token only when auth is not installed
 - [ ] Guard allowlist updated if a production AutoMigrate site truly changed
 ```
 

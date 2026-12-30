@@ -113,7 +113,7 @@ catalog rows, and do not AutoMigrate catalog tables from e2e seed
 
 ## Does not own
 
-- Table DDL owners, catalog `readonly` fixture rules → [`schema-authority`](../../schema-authority/SKILL.md)
+- Table DDL owners, catalog `readonly` fixture rules, unit `auth_token` fixtures → [`schema-authority`](../../schema-authority/SKILL.md)
 - Full Constraint/CRUD/authz product rules → [model-and-imd](./model-and-imd.md)
 - Which methods may be public RPC → [service-api](./service-api.md)
 - Where RR/RFR/RMA JSON lands → [initdata](./initdata.md)

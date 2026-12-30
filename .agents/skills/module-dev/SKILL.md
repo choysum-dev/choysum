@@ -35,7 +35,7 @@ the reference that owns the question.
 | Bootstrap / demo / authz seeds | [initdata](./references/initdata.md) | `data/` / `demo/` / RR / RFR / RMA; auth vs domain ownership; **verb/RMA/Restore alignment** |
 | Web resources + XPath | [web-resources](./references/web-resources.md) | Prefer `Choy*`; **model UI surface** (Settings vs top-level app menu vs nested / none); **Action → menu → router → page → view → field → dialog**; restore pairing; Form **`ChoyComments`**; nested O2M/M2M display open; **field help visibility**; shells (Login/Setup/guard); XPath; sandbox exemplar |
 | i18n + tests | [i18n-and-tests](./references/i18n-and-tests.md) | Strings; unit/e2e placement; **BE + FE coverage expectations**; `choysum test …` |
-| Table DDL / catalog mapping | [`schema-authority`](../schema-authority/SKILL.md) | `autoMigrate` / `readonly`; Go vs SchemaPlan owner; fixture seed of catalog rows |
+| Table DDL / catalog mapping | [`schema-authority`](../schema-authority/SKILL.md) | `autoMigrate` / `readonly`; Go vs SchemaPlan owner; JWT/`auth_token` runtime; fixture seed of catalog rows |
 
 ## Checklist (new or extending a module)
 
