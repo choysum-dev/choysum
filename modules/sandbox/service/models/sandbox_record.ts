@@ -194,10 +194,15 @@ export default class SandboxRecord extends MessageThreadModel {
 
   /**
    * Copy State into Progress when create omits Progress, so a non-draft State
-   * is not rejected against the Progress column default.
+   * is not rejected against the Progress column default. Null, undefined, and
+   * empty Progress count as omitted.
    */
   static override async DefaultGet(value: any): Promise<any> {
-    const omittedProgress = value == null || !Object.prototype.hasOwnProperty.call(value, 'Progress');
+    const omittedProgress =
+      value == null ||
+      !Object.prototype.hasOwnProperty.call(value, 'Progress') ||
+      value.Progress == null ||
+      value.Progress === '';
     const next = (await super.DefaultGet(value)) as Record<string, unknown>;
     if (omittedProgress) {
       next.Progress = String(next.State || 'draft');

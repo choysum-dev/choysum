@@ -71,6 +71,7 @@ export default class SandboxLine extends BaseModel {
 
   /**
    * Clamp Quantity into 1…999 and drop fractional parts before persist.
+   * Non-finite values become 1.
    */
   @Constraint<SandboxLine>(['Quantity'])
   clampQuantity() {

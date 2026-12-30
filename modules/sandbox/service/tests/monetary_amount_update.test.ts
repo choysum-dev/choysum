@@ -30,8 +30,6 @@ test('sandbox.SandboxRecord Update Amount with existing CurrencyId does not requ
     expect(String(refreshed.Amount)).toBe(nextAmount);
     expect(refreshed.CurrencyId).toBeTruthy();
   } finally {
-    if (previous != null) {
-      await SandboxRecord.UpdateById(id, { Amount: previous } as any);
-    }
+    await SandboxRecord.UpdateById(id, { Amount: previous ?? null } as any);
   }
 });

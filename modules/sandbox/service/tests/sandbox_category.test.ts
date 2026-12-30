@@ -9,7 +9,7 @@ function uid(prefix: string): string {
   return `${prefix}_${token}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 40);
 }
 
-async function expectRejected(fn: () => Promise<unknown>): Promise<void> {
+async function expectRejected(fn: () => Promise<unknown>, messagePart: string): Promise<void> {
   let caught: unknown;
   try {
     await fn();
@@ -17,6 +17,15 @@ async function expectRejected(fn: () => Promise<unknown>): Promise<void> {
     caught = err;
   }
   expect(caught).toBeDefined();
+  const err = caught as { code?: string; message?: string; metadata?: Record<string, string> };
+  expect(String(err.message || '').toLowerCase()).toContain(messagePart.toLowerCase());
+  const cause = String(err.metadata?.causeCode || '');
+  const code = String(err.code || '');
+  if (cause) {
+    expect(cause).toBe('INVALID_ARGUMENT');
+  } else if (code) {
+    expect(code === 'INVALID_ARGUMENT' || code === 'validation_failed').toBe(true);
+  }
 }
 
 test('SandboxCategory metadata sets parentField ParentId and injects ParentPath', () => {
@@ -38,11 +47,18 @@ test('SandboxCategory rejects self-parent, missing parent, and cycles', async ()
   const childId = String((child as { Id?: string }).Id || '').trim();
 
   try {
-    await expectRejected(() => SandboxCategory.UpdateById(rootId, { ParentId: rootId } as any));
-    await expectRejected(() =>
-      SandboxCategory.UpdateById(rootId, { ParentId: 'missing-category-id' } as any),
+    await expectRejected(
+      () => SandboxCategory.UpdateById(rootId, { ParentId: rootId } as any),
+      'own parent',
     );
-    await expectRejected(() => SandboxCategory.UpdateById(rootId, { ParentId: childId } as any));
+    await expectRejected(
+      () => SandboxCategory.UpdateById(rootId, { ParentId: 'missing-category-id' } as any),
+      'not found',
+    );
+    await expectRejected(
+      () => SandboxCategory.UpdateById(rootId, { ParentId: childId } as any),
+      'cycle',
+    );
 
     const descendants = await SandboxCategory.Search(['Id', 'child_of', rootId] as any, {
       fields: ['Id'],
@@ -78,7 +94,7 @@ test('SandboxCategory cycle check walks soft-deleted ancestors', async () => {
     await SandboxCategory.DeleteById(aId);
     await SandboxCategory.DeleteById(sId);
     expect(await SandboxCategory.RestoreById(aId)).toBe(1);
-    await expectRejected(() => SandboxCategory.UpdateById(bId, { ParentId: aId } as any));
+    await expectRejected(() => SandboxCategory.UpdateById(bId, { ParentId: aId } as any), 'cycle');
   } finally {
     await SandboxCategory.RestoreById(sId).catch(() => undefined);
     await SandboxCategory.DeleteById(aId).catch(() => undefined);

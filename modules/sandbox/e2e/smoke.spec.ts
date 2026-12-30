@@ -39,13 +39,29 @@ test('sandbox smoke: open SAMPLE, edit Title, save', async () => {
   const nextTitle = `Kitchen-sink Sample ${Date.now()}`;
   await title.fill(nextTitle);
   await title.press('Tab');
+  // Title uses idle buffer (~360ms); Tab should commit, and idle flush is the fallback.
+  await expect
+    .poll(async () => {
+      return page.evaluate((want: string) => {
+        const inputs = Array.from(document.querySelectorAll('#fld-Title')) as HTMLInputElement[];
+        return inputs.some(el => String(el.value || '') === String(want || ''));
+      }, nextTitle);
+    }, { timeout: 10_000 })
+    .toBe(true);
   await save.click();
   await expect(page.getByTestId('form-primary-edit')).toBeVisible({ timeout: 30_000 });
-  // getByText matches the first direct-text node; truncated Title cells can win and stay "hidden".
+  await expect(page.locator('.choy-page__loading-mask')).toHaveCount(0, { timeout: 30_000 });
+  // textContent keeps the full Title; CSS truncate can hide the unique suffix from innerText.
   const sheetTitle = page.getByTestId('choy-form-sheet-title');
-  await expect
-    .poll(async () => String((await sheetTitle.innerText()) || '').includes(nextTitle), {
-      timeout: 20_000,
-    })
-    .toBe(true);
+  let shown = '';
+  try {
+    await expect
+      .poll(async () => {
+        shown = String((await sheetTitle.textContent()) || '');
+        return shown.includes(nextTitle);
+      }, { timeout: 20_000 })
+      .toBe(true);
+  } catch (err) {
+    throw new Error(`sheet title after save did not include ${nextTitle}: ${shown || String(err)}`);
+  }
 });
