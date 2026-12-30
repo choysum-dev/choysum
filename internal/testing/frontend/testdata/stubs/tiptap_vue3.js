@@ -138,7 +138,11 @@ function createEditor(options) {
       setContent: function (content, options) {
         html = content == null ? '' : String(content);
         var emitUpdate =
-          options && typeof options === 'object' ? options.emitUpdate !== false : !!options;
+          options === undefined
+            ? true
+            : options && typeof options === 'object'
+              ? options.emitUpdate !== false
+              : !!options;
         if (emitUpdate) emit('update');
         return true;
       },
