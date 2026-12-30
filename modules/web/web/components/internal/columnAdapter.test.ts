@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { h, isVNode } from 'vue';
 import {
   columnsToColumnDefs,
   FALLBACK_COLUMN_SIZE,
@@ -48,6 +49,29 @@ describe('columnsToColumnDefs', () => {
     setTableColumnMeta(col, { headerInteractive: true });
     const defs = columnsToColumnDefs([col]);
     expect((defs[0].meta as { headerInteractive?: boolean }).headerInteractive).toBe(true);
+  });
+
+  test('wraps slot VNode arrays so header and cell renderers stay paintable', () => {
+    const col: Column = {
+      key: 'Name',
+      dataKey: 'Name',
+      title: 'Name',
+      headerCellRenderer: () => [h('span', null, 'Slot header')],
+      cellRenderer: () => [h('span', null, 'Slot cell')],
+    };
+    const defs = columnsToColumnDefs([{ ...col, dataKey: 'Name' }]);
+    const header = defs[0].header;
+    const cell = defs[0].cell;
+    expect(typeof header).toBe('function');
+    expect(typeof cell).toBe('function');
+    const headerOut = (header as () => unknown)();
+    const cellOut = (cell as (info: { row: { original: Record<string, unknown>; index: number } }) => unknown)({
+      row: { original: { Name: 'alpha' }, index: 0 },
+    });
+    expect(Array.isArray(headerOut)).toBe(false);
+    expect(Array.isArray(cellOut)).toBe(false);
+    expect(isVNode(headerOut)).toBe(true);
+    expect(isVNode(cellOut)).toBe(true);
   });
 
   test('orderListTableColumns puts selection, handle, index, group label first', () => {
