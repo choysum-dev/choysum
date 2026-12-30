@@ -159,4 +159,44 @@ describe('useOnchange controller flush residuals', () => {
       disposeOnchange(store);
     }
   });
+
+  test('reschedules paths queued while an Onchange RPC is in flight', async () => {
+    let releaseFirst: (() => void) | undefined;
+    const firstGate = new Promise<void>(resolve => {
+      releaseFirst = resolve;
+    });
+    const onchange = fnRecorder(async () => {
+      if (onchange.calls.length === 1) await firstGate;
+      return { value: {}, messages: [] };
+    });
+    const store = makeStore(onchange);
+    try {
+      const draft = ref({ Id: '1', Name: 'A', Amount: 1 });
+      const ctrl = getOnchangeController(store, 'CtrlFlushDuringRpc', {
+        getRoot: () => draft.value,
+        debounceMs: 40,
+      });
+
+      const firstFlush = ctrl.markChanged('Name', { flush: true });
+      await waitUntil(() => onchange.calls.length === 1);
+      expect(ctrl.running.value).toBe(true);
+
+      await ctrl.markChanged('Amount');
+      await ctrl.flush();
+      expect(ctrl.hasPending()).toBe(true);
+      expect(onchange.calls.length).toBe(1);
+
+      await sleep(60);
+      expect(onchange.calls.length).toBe(1);
+
+      releaseFirst?.();
+      await firstFlush;
+      await waitUntil(() => onchange.calls.length === 2, 1500);
+      expect(onchange.calls[1]?.[1]).toContain('Amount');
+      expect(ctrl.hasPending()).toBe(false);
+    } finally {
+      releaseFirst?.();
+      disposeOnchange(store);
+    }
+  });
 });

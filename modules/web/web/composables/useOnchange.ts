@@ -778,6 +778,8 @@ function createAutoOnchangeController(store: ModelStore<any>, opts?: CreateOncha
     } finally {
       applying = false;
       running.value = false;
+      // Edits queued while this RPC ran stay in pending after flush() cancels the debounce.
+      if (pending.value.size) schedule(false);
     }
   }
 
