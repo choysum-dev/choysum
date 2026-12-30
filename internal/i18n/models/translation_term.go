@@ -12,6 +12,12 @@ import (
 	"gorm.io/gorm"
 )
 
+var translationTermUniqueColumns = []string{"module", "lang", "scope", "src", "kind"}
+
+var translationTermGetIndexes = func(db *gorm.DB, tableName string) ([]gorm.Index, error) {
+	return db.Migrator().GetIndexes(tableName)
+}
+
 const (
 	// KindLiteral is the default term kind (source literal; ≠ programming type).
 	KindLiteral = "literal"
@@ -151,9 +157,6 @@ func EnsureTranslationTermUniqueIndex(db *gorm.DB, tableName string) error {
 		return nil
 	}
 	indexName := TranslationTermUniqueIndexName(tableName)
-	if db.Migrator().HasIndex(tableName, indexName) {
-		return nil
-	}
 	ok, err := translationTermUniqueIndexPresent(db, tableName)
 	if err != nil {
 		return err
@@ -169,15 +172,10 @@ func translationTermUniqueIndexPresent(db *gorm.DB, tableName string) (bool, err
 	if db == nil {
 		return false, fmt.Errorf("database is nil")
 	}
-	indexName := TranslationTermUniqueIndexName(tableName)
-	if db.Migrator().HasIndex(tableName, indexName) {
-		return true, nil
-	}
-	indexes, err := db.Migrator().GetIndexes(tableName)
+	indexes, err := translationTermGetIndexes(db, tableName)
 	if err != nil {
 		return false, err
 	}
-	want := []string{"module", "lang", "scope", "src", "kind"}
 	for _, idx := range indexes {
 		if idx == nil {
 			continue
@@ -186,11 +184,56 @@ func translationTermUniqueIndexPresent(db *gorm.DB, tableName string) (bool, err
 		if !ok || !unique {
 			continue
 		}
-		if uniqueIndexColumnsMatch(idx.Columns(), want) {
-			return true, nil
+		if !uniqueIndexColumnsMatch(idx.Columns(), translationTermUniqueColumns) {
+			continue
 		}
+		partial, err := translationTermIndexIsPartial(db, tableName, idx.Name(), idx.Option())
+		if err != nil {
+			return false, err
+		}
+		if partial {
+			continue
+		}
+		return true, nil
 	}
 	return false, nil
+}
+
+func translationTermIndexIsPartial(db *gorm.DB, tableName, indexName, option string) (bool, error) {
+	if translationTermIndexOptionIsPartial(option) {
+		return true, nil
+	}
+	if db == nil || db.Config == nil || db.Dialector == nil {
+		return false, nil
+	}
+	tableName = strings.TrimSpace(tableName)
+	indexName = strings.TrimSpace(indexName)
+	if tableName == "" || indexName == "" {
+		return false, nil
+	}
+	switch strings.ToLower(strings.TrimSpace(db.Dialector.Name())) {
+	case "sqlite":
+		var partial bool
+		err := db.Raw(`SELECT partial FROM pragma_index_list(?) WHERE name = ?`, tableName, indexName).Scan(&partial).Error
+		return partial, err
+	case "postgres", "postgresql":
+		var partial bool
+		err := db.Raw(`
+SELECT i.indpred IS NOT NULL
+FROM pg_index i
+JOIN pg_class idx ON idx.oid = i.indexrelid
+JOIN pg_class tbl ON tbl.oid = i.indrelid
+JOIN pg_namespace n ON n.oid = tbl.relnamespace
+WHERE tbl.relname = ? AND idx.relname = ? AND n.nspname = current_schema()`, tableName, indexName).Scan(&partial).Error
+		return partial, err
+	default:
+		return false, nil
+	}
+}
+
+func translationTermIndexOptionIsPartial(option string) bool {
+	opt := strings.ToUpper(strings.TrimSpace(option))
+	return opt == "PARTIAL" || strings.HasPrefix(opt, "WHERE ") || strings.Contains(opt, " WHERE ")
 }
 
 func uniqueIndexColumnsMatch(got, want []string) bool {

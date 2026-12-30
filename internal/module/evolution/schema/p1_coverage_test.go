@@ -93,6 +93,24 @@ func TestLiveHasIndexBranches(t *testing.T) {
 	if liveHasIndex(composite, "t", "code", true) {
 		t.Fatal("composite unique index must not satisfy single-column unique lookup")
 	}
+	partial := LiveSchema{Indexes: map[string][]LiveIndex{
+		"t": {{Name: "idx_partial", Columns: []string{"code"}, Unique: true, Partial: true}},
+	}}
+	if liveHasIndex(partial, "t", "idx_partial", true) {
+		t.Fatal("partial unique must not satisfy unique lookup")
+	}
+	if liveHasIndex(partial, "t", "code", true) {
+		t.Fatal("partial unique column fallback must not satisfy unique lookup")
+	}
+	if _, ok := liveTranslationTermUniqueIndexName(LiveSchema{}, "auth_translation_term"); ok {
+		t.Fatal("nil indexes")
+	}
+	mismatch := LiveSchema{Indexes: map[string][]LiveIndex{
+		"auth_translation_term": {{Name: "legacy", Columns: []string{"module", "lang", "scope", "src", "other"}, Unique: true}},
+	}}
+	if _, ok := liveTranslationTermUniqueIndexName(mismatch, "auth_translation_term"); ok {
+		t.Fatal("column mismatch must not count as terminology unique")
+	}
 	if !indexCoveredByDesiredKey(LiveIndex{Columns: []string{"Code"}}, map[string]struct{}{"code": {}}) {
 		t.Fatal("covered")
 	}
@@ -212,6 +230,9 @@ func TestDefaultGetIndexes_NonSQLiteAndSQLiteBranches(t *testing.T) {
 	if err := db.Exec(`CREATE INDEX idx_cov_name ON idx_cov (name)`).Error; err != nil {
 		t.Fatal(err)
 	}
+	if err := db.Exec(`CREATE UNIQUE INDEX idx_cov_partial ON idx_cov (name) WHERE name <> ''`).Error; err != nil {
+		t.Fatal(err)
+	}
 
 	// Non-sqlite / non-postgres dialector name uses Migrator().GetIndexes while
 	// keeping a real sqlite migrator (postgres has its own catalog path).
@@ -236,10 +257,20 @@ func TestDefaultGetIndexes_NonSQLiteAndSQLiteBranches(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sqliteGetIndexes: %v", err)
 	}
+	foundPartial := false
 	for _, idx := range sqliteIndexes {
 		if strings.TrimSpace(idx.Name()) == "" {
 			t.Fatal("unexpected empty index name")
 		}
+		if idx.Name() == "idx_cov_partial" {
+			foundPartial = true
+			if !indexLooksPartial(idx) {
+				t.Fatal("sqlite partial unique must be marked partial")
+			}
+		}
+	}
+	if !foundPartial {
+		t.Fatal("expected sqlite partial index")
 	}
 
 	origList := sqliteIndexListScan
@@ -371,6 +402,9 @@ func TestPostgresGetIndexes_IncludesUniqueConstraints(t *testing.T) {
 	if !strings.Contains(sqlBody, "i.indisvalid") {
 		t.Fatal("expected indisvalid filter in postgresIndexScan SQL")
 	}
+	if !strings.Contains(sqlBody, "i.indpred IS NOT NULL") {
+		t.Fatal("expected partial-index predicate in postgresIndexScan SQL")
+	}
 
 	if _, err := postgresGetIndexes(nil, "auth_user"); err == nil || !strings.Contains(err.Error(), "nil") {
 		t.Fatalf("nil db: %v", err)
@@ -397,7 +431,7 @@ func TestPostgresGetIndexes_IncludesUniqueConstraints(t *testing.T) {
 			{IndexName: "idx_auth_user_company_id", IsUnique: false, ColumnName: "company_id", ColumnOrd: 1},
 			// Composite unique keeps column order from ColumnOrd scan order.
 			{IndexName: "uq_pair", IsUnique: true, ColumnName: "a", ColumnOrd: 1},
-			{IndexName: "uq_pair", IsUnique: true, ColumnName: "b", ColumnOrd: 2},
+			{IndexName: "uq_pair", IsUnique: true, IsPartial: true, ColumnName: "b", ColumnOrd: 2},
 			// Later rows OR unique/primary onto an existing aggregate; blank column skipped.
 			{IndexName: "uq_pair", IsUnique: false, IsPrimary: true, ColumnName: "  ", ColumnOrd: 3},
 		}
@@ -427,6 +461,12 @@ func TestPostgresGetIndexes_IncludesUniqueConstraints(t *testing.T) {
 	}
 	if got := byName["uq_pair"].Columns(); len(got) != 2 || got[0] != "a" || got[1] != "b" {
 		t.Fatalf("composite cols = %#v", got)
+	}
+	if !indexLooksPartial(byName["uq_pair"]) {
+		t.Fatal("partial postgres unique must surface Option")
+	}
+	if indexLooksPartial(nil) {
+		t.Fatal("nil index is not partial")
 	}
 	pkPair, pkPairOK := byName["uq_pair"].PrimaryKey()
 	if !pkPairOK || !pkPair {

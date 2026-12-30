@@ -5,6 +5,7 @@ package models
 
 import (
 	"context"
+	"database/sql"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -16,6 +17,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	gormmigrator "gorm.io/gorm/migrator"
 )
 
 type testScope struct {
@@ -301,3 +303,218 @@ func TestRequireTranslationTermTableOKAfterFixtureMigrate(t *testing.T) {
 		t.Fatalf("require after fixture: %v", err)
 	}
 }
+
+func TestRequireTranslationTermTableGuards(t *testing.T) {
+	if err := RequireTranslationTermTable(newTestScope(t), "auth-web"); err == nil || !strings.Contains(err.Error(), "invalid application name") {
+		t.Fatalf("expected invalid application, got %v", err)
+	}
+	if err := RequireTranslationTermTable(&testScope{}, "auth"); err == nil || !strings.Contains(err.Error(), "missing runtime session") {
+		t.Fatalf("expected missing session, got %v", err)
+	}
+	if err := RequireTranslationTermTable(nil, ""); err != nil {
+		t.Fatalf("empty application should skip: %v", err)
+	}
+
+	rs := newTestScope(t)
+	if err := rs.Session().Exec(`CREATE TABLE auth_translation_term (module text, lang text, scope text, src text, kind text, source text)`).Error; err != nil {
+		t.Fatalf("create table: %v", err)
+	}
+	err := RequireTranslationTermTable(rs, "auth")
+	if err == nil || !strings.Contains(err.Error(), "unique index") {
+		t.Fatalf("expected missing unique index, got %v", err)
+	}
+
+	if err := rs.Session().Exec(`CREATE UNIQUE INDEX legacy_term_key ON auth_translation_term (module, lang, scope, src, kind)`).Error; err != nil {
+		t.Fatalf("legacy unique: %v", err)
+	}
+	if err := RequireTranslationTermTable(rs, "auth"); err != nil {
+		t.Fatalf("equivalent unique under another name should pass: %v", err)
+	}
+
+	if err := rs.Session().Exec(`DROP INDEX legacy_term_key`).Error; err != nil {
+		t.Fatalf("drop legacy: %v", err)
+	}
+	if err := rs.Session().Exec(`CREATE UNIQUE INDEX partial_term_key ON auth_translation_term (module, lang, scope, src, kind) WHERE source = 'override'`).Error; err != nil {
+		t.Fatalf("partial unique: %v", err)
+	}
+	err = RequireTranslationTermTable(rs, "auth")
+	if err == nil || !strings.Contains(err.Error(), "unique index") {
+		t.Fatalf("partial unique must not satisfy require, got %v", err)
+	}
+
+	sqlDB, err := rs.Session().DB.DB()
+	if err != nil {
+		t.Fatalf("db.DB: %v", err)
+	}
+	if err := sqlDB.Close(); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+	err = RequireTranslationTermTable(rs, "auth")
+	if err == nil {
+		t.Fatal("expected require to fail on closed db")
+	}
+
+	rs2 := newTestScope(t)
+	if err := MigrateTranslationTermTable(rs2, "auth"); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	origGet := translationTermGetIndexes
+	t.Cleanup(func() { translationTermGetIndexes = origGet })
+	translationTermGetIndexes = func(*gorm.DB, string) ([]gorm.Index, error) {
+		return nil, errString("forced index list")
+	}
+	err = RequireTranslationTermTable(rs2, "auth")
+	if err == nil || !strings.Contains(err.Error(), "inspect") {
+		t.Fatalf("expected inspect wrap, got %v", err)
+	}
+	translationTermGetIndexes = func(*gorm.DB, string) ([]gorm.Index, error) {
+		return []gorm.Index{nil}, nil
+	}
+	err = RequireTranslationTermTable(rs2, "auth")
+	if err == nil || !strings.Contains(err.Error(), "unique index") {
+		t.Fatalf("nil index entries must not satisfy require, got %v", err)
+	}
+}
+
+func TestEnsureTranslationTermUniqueIndexGuards(t *testing.T) {
+	if err := EnsureTranslationTermUniqueIndex(nil, "auth_translation_term"); err == nil || !strings.Contains(err.Error(), "database is nil") {
+		t.Fatalf("nil db: %v", err)
+	}
+	rs := newTestScope(t)
+	if err := EnsureTranslationTermUniqueIndex(rs.Session().DB, "  "); err != nil {
+		t.Fatalf("empty table: %v", err)
+	}
+	origGet := translationTermGetIndexes
+	t.Cleanup(func() { translationTermGetIndexes = origGet })
+	translationTermGetIndexes = func(*gorm.DB, string) ([]gorm.Index, error) {
+		return nil, errString("forced present")
+	}
+	if err := EnsureTranslationTermUniqueIndex(rs.Session().DB, "auth_translation_term"); err == nil || !strings.Contains(err.Error(), "forced present") {
+		t.Fatalf("expected present error from ensure, got %v", err)
+	}
+	translationTermGetIndexes = origGet
+	ok, err := translationTermUniqueIndexPresent(nil, "auth_translation_term")
+	if err == nil || ok || !strings.Contains(err.Error(), "database is nil") {
+		t.Fatalf("present nil db = (%v, %v)", ok, err)
+	}
+
+	if err := MigrateTranslationTermTable(rs, "auth"); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	indexName := TranslationTermUniqueIndexName("auth_translation_term")
+	if err := rs.Session().Exec("DROP INDEX IF EXISTS `" + indexName + "`").Error; err != nil {
+		t.Fatalf("drop canonical: %v", err)
+	}
+	if err := rs.Session().Exec(`CREATE UNIQUE INDEX legacy_term_key ON auth_translation_term (module, lang, scope, src, kind)`).Error; err != nil {
+		t.Fatalf("legacy unique: %v", err)
+	}
+	if err := EnsureTranslationTermUniqueIndex(rs.Session().DB, "auth_translation_term"); err != nil {
+		t.Fatalf("ensure with equivalent name: %v", err)
+	}
+	if rs.Session().Migrator().HasIndex("auth_translation_term", indexName) {
+		t.Fatal("ensure must not create a second unique when an equivalent full key exists")
+	}
+
+	if err := rs.Session().Exec(`DROP INDEX legacy_term_key`).Error; err != nil {
+		t.Fatalf("drop legacy: %v", err)
+	}
+	if err := rs.Session().Exec(`CREATE UNIQUE INDEX ` + indexName + ` ON auth_translation_term (module, lang, scope, src, kind) WHERE source = 'override'`).Error; err != nil {
+		t.Fatalf("partial canonical: %v", err)
+	}
+	if err := EnsureTranslationTermUniqueIndex(rs.Session().DB, "auth_translation_term"); err == nil {
+		t.Fatal("expected ensure to fail when the canonical name is a partial index")
+	}
+}
+
+func TestUniqueIndexColumnsMatch(t *testing.T) {
+	want := []string{"module", "lang", "scope", "src", "kind"}
+	if uniqueIndexColumnsMatch([]string{"module"}, want) {
+		t.Fatal("length mismatch")
+	}
+	if uniqueIndexColumnsMatch([]string{"module", "lang", "scope", "src", "other"}, want) {
+		t.Fatal("column mismatch")
+	}
+	if !uniqueIndexColumnsMatch([]string{"Module", "LANG", "scope", "src", "kind"}, want) {
+		t.Fatal("case-insensitive match")
+	}
+}
+
+func TestIsTranslationTermTable(t *testing.T) {
+	if !IsTranslationTermTable("Auth_Translation_Term") {
+		t.Fatal("expected suffix match")
+	}
+	if IsTranslationTermTable("auth_user") {
+		t.Fatal("non terminology table")
+	}
+}
+
+func TestTranslationTermIndexOptionIsPartial(t *testing.T) {
+	if !translationTermIndexOptionIsPartial("partial") || !translationTermIndexOptionIsPartial("WHERE source = 'override'") {
+		t.Fatal("expected partial option")
+	}
+	if translationTermIndexOptionIsPartial("") {
+		t.Fatal("empty option is not partial")
+	}
+	rs := newTestScope(t)
+	partial, err := translationTermIndexIsPartial(rs.Session().DB, "", "idx", "")
+	if err != nil || partial {
+		t.Fatalf("empty names = (%v, %v)", partial, err)
+	}
+	partial, err = translationTermIndexIsPartial(nil, "t", "idx", "partial")
+	if err != nil || !partial {
+		t.Fatalf("option short-circuit = (%v, %v)", partial, err)
+	}
+	partial, err = translationTermIndexIsPartial(nil, "t", "idx", "")
+	if err != nil || partial {
+		t.Fatalf("nil db = (%v, %v)", partial, err)
+	}
+	partial, err = translationTermIndexIsPartial(&gorm.DB{}, "t", "idx", "")
+	if err != nil || partial {
+		t.Fatalf("nil dialector = (%v, %v)", partial, err)
+	}
+
+	db := rs.Session().DB
+	orig := db.Dialector
+	db.Dialector = namedDialector{Dialector: orig, name: "postgres"}
+	_, err = translationTermIndexIsPartial(db, "auth_translation_term", "idx", "")
+	db.Dialector = orig
+	if err == nil {
+		t.Fatal("expected postgres partial probe to fail on sqlite")
+	}
+	db.Dialector = namedDialector{Dialector: orig, name: "mysql"}
+	partial, err = translationTermIndexIsPartial(db, "auth_translation_term", "idx", "")
+	db.Dialector = orig
+	if err != nil || partial {
+		t.Fatalf("mysql partial probe = (%v, %v)", partial, err)
+	}
+
+	if err := rs.Session().Exec(`CREATE TABLE auth_translation_term (module text, lang text, scope text, src text, kind text)`).Error; err != nil {
+		t.Fatalf("create table: %v", err)
+	}
+	origGet := translationTermGetIndexes
+	t.Cleanup(func() { translationTermGetIndexes = origGet })
+	translationTermGetIndexes = func(*gorm.DB, string) ([]gorm.Index, error) {
+		return []gorm.Index{&gormmigrator.Index{
+			NameValue:   "legacy_term_key",
+			ColumnList:  []string{"module", "lang", "scope", "src", "kind"},
+			UniqueValue: sql.NullBool{Bool: true, Valid: true},
+		}}, nil
+	}
+	db.Dialector = namedDialector{Dialector: orig, name: "postgres"}
+	_, err = translationTermUniqueIndexPresent(db, "auth_translation_term")
+	db.Dialector = orig
+	if err == nil {
+		t.Fatal("expected partial probe error to surface from present()")
+	}
+}
+
+type errString string
+
+func (e errString) Error() string { return string(e) }
+
+type namedDialector struct {
+	gorm.Dialector
+	name string
+}
+
+func (d namedDialector) Name() string { return d.name }

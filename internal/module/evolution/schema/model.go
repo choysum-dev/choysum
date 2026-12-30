@@ -253,7 +253,7 @@ func (m *modelMigrator) MigrateSchema() error {
 			return fmt.Errorf("migrate table %s translated L2 indexes: %w", tableName, err)
 		}
 		if i18nmodels.IsTranslationTermTable(tableName) {
-			if err := i18nmodels.EnsureTranslationTermUniqueIndex(m.runtimeScope.Session().DB, tableName); err != nil {
+			if err := ensureTranslationTermUniqueIndexFn(m.runtimeScope.Session().DB, tableName); err != nil {
 				return fmt.Errorf("migrate table %s unique index: %w", tableName, err)
 			}
 		}

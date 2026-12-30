@@ -78,11 +78,37 @@ func qualifyTranslationTermUniqueIndexes(desired DesiredSchema) {
 			switch strings.ToLower(cols[i].Name) {
 			case "module", "lang", "scope", "src", "kind":
 				cols[i].UniqueIndex = true
-				cols[i].UniqueIndexNames = []string{name}
+				cols[i].UniqueIndexNames = rewriteTranslationTermUniqueIndexNames(cols[i].UniqueIndexNames, name)
 			}
 		}
 		desired.Tables[table] = cols
 	}
+}
+
+func rewriteTranslationTermUniqueIndexNames(names []string, physical string) []string {
+	out := make([]string, 0, len(names)+1)
+	seen := map[string]struct{}{}
+	replaced := false
+	for _, name := range names {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		if strings.EqualFold(name, i18nmodels.TranslationTermUniqueIndexLogicalName) || strings.EqualFold(name, physical) {
+			name = physical
+			replaced = true
+		}
+		key := strings.ToLower(name)
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+		out = append(out, name)
+	}
+	if !replaced {
+		out = append(out, physical)
+	}
+	return out
 }
 
 func columnSpecsEquivalent(a, b ColumnSpec) bool {
