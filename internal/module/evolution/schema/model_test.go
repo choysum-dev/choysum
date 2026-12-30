@@ -60,6 +60,53 @@ func TestModelMigratorRuntimePaths(t *testing.T) {
 	}
 }
 
+func TestMigrateSchema_TaskJobExecutionOwnedByModuleModel(t *testing.T) {
+	t.Parallel()
+	runtimeScope := newSchemaTestScope(t)
+	model := &meta.Model{
+		Application: "task",
+		Name:        "JobExecution",
+		Path:        "task/execution.ts",
+		ModelTable:  "task_job_execution",
+		Fields: []*meta.Field{
+			newFieldWithOptions(t, "Id", `{"type":"char","size":20}`),
+			newFieldWithOptions(t, "JobId", `{"type":"ManyToOneId","size":64,"notNull":true,"unique":true,"relation":{"targetModel":"task.Job"}}`),
+			newFieldWithOptions(t, "Status", `{"type":"selection","size":32,"index":true}`),
+		},
+	}
+	if err := newModelMigrator(runtimeScope, &meta.Module{Name: "task"}, []*meta.Model{model}).MigrateSchema(); err != nil {
+		t.Fatalf("MigrateSchema() error = %v", err)
+	}
+	if !runtimeScope.Session().Migrator().HasTable("task_job_execution") {
+		t.Fatal("expected task module schema to create task_job_execution")
+	}
+	if !runtimeScope.Session().Migrator().HasColumn("task_job_execution", "id") {
+		t.Fatal("expected task_job_execution.id")
+	}
+	if !runtimeScope.Session().Migrator().HasColumn("task_job_execution", "job_id") {
+		t.Fatal("expected task_job_execution.job_id")
+	}
+	indexes, err := getIndexes(runtimeScope.Session().DB, "task_job_execution")
+	if err != nil {
+		t.Fatalf("getIndexes() error = %v", err)
+	}
+	uniqueJobId := false
+	for _, idx := range indexes {
+		if idx == nil {
+			continue
+		}
+		unique, ok := idx.Unique()
+		cols := idx.Columns()
+		if ok && unique && len(cols) == 1 && cols[0] == "job_id" {
+			uniqueJobId = true
+			break
+		}
+	}
+	if !uniqueJobId {
+		t.Fatalf("expected UNIQUE index on job_id, indexes=%#v", indexes)
+	}
+}
+
 func TestModelMigratorErrorPaths(t *testing.T) {
 	t.Parallel()
 	t.Run("field metadata errors bubble up", func(t *testing.T) {
@@ -201,7 +248,7 @@ func TestColumnSpecFromFieldEdgeCases(t *testing.T) {
 	})
 }
 
-func TestMigrateSchema_EnsureTaskJobExecutionTableFailure(t *testing.T) {
+func TestMigrateSchema_ClosedDatabaseFailure(t *testing.T) {
 	t.Parallel()
 	runtimeScope := newSchemaTestScope(t)
 	db, _ := runtimeScope.Session().DB.DB()
