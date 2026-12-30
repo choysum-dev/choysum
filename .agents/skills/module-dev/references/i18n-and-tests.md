@@ -85,6 +85,10 @@ Prefer tests that lock:
 Do not require one file per layer — extend `resourceWiring`, `*.mount.test.ts`, or
 `*.behavior.test.ts` next to the unit. Same ban on campaign tokens in filenames.
 
+When a frontend library major changes call signatures, update the matching
+stub under `internal/testing/frontend/testdata/stubs/` in the same change
+([`js-peer`](../../js-peer/SKILL.md)).
+
 ## E2E content (what to cover)
 
 Module e2e is for **browser smoke through real chrome**, not a second unit
@@ -96,10 +100,14 @@ suite. Prefer:
 | Soft-delete → trash filter → Restore when the product exposes it | Authz cache invalidate spies |
 | One Settings / dialog path if the module owns it (optional) | Pixel-perfect layout; vendor/ui internals |
 | ResourceIds / routes that users actually click | Worker `Execute*` paths |
+| Messages panel chats / channels / comments when the module owns those surfaces | Dual-account flows in two tabs of the **same** browser profile (cookies share one session). Use isolated profiles or sequential logout/login. |
 
 Keep fixtures minimal and deterministic under `e2e/`; declare specs in
 `choysum.e2e`. Prefer stable `data-testid` / roles over brittle CSS selectors
 ([web-resources](./web-resources.md)).
+E2e fixtures insert through ORM `Create`. Do not fixture-insert `@Model({ readonly: true })`
+catalog rows, and do not AutoMigrate catalog tables from e2e seed
+([`schema-authority`](../../schema-authority/SKILL.md)).
 
 ## Wiring + e2e notes
 
@@ -110,6 +118,7 @@ Keep fixtures minimal and deterministic under `e2e/`; declare specs in
 
 ## Does not own
 
+- Table DDL owners, catalog `readonly` fixture rules, unit `auth_token` fixtures → [`schema-authority`](../../schema-authority/SKILL.md)
 - Full Constraint/CRUD/authz product rules → [model-and-imd](./model-and-imd.md)
 - Which methods may be public RPC → [service-api](./service-api.md)
 - Where RR/RFR/RMA JSON lands → [initdata](./initdata.md)

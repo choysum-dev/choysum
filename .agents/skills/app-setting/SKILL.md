@@ -22,6 +22,8 @@ Do not treat gitignored draft trees as the source of these rules.
 ## What AppSetting is
 
 - Per-application Key/Value store: `@Model('AppSetting', { softDelete: false })`.
+  The `{app}_app_setting` table is SchemaPlan-owned. Runtime Get/Set must not
+  `CreateTable` when it is missing; see [`schema-authority`](../schema-authority/SKILL.md).
 - Admin UI: Settings → Parameters → `/web/web/app-settings/<app>` (raw Key/Value).
   Do **not** invent a parallel settings app. A curated Settings page is optional
   product work, not a prerequisite for a key to exist.
@@ -167,4 +169,5 @@ self-registration is off, hide the login link and redirect `/register` → `/log
 
 ## Related skills
 
+- [`schema-authority`](../schema-authority/SKILL.md) — AppSetting table DDL owner; Set must not CreateTable
 - [`module-dev`](../module-dev/SKILL.md) — Parameters menu/route wiring, bootstrap ownership, Service RPC shape

@@ -140,7 +140,7 @@ For application `X`, list:
 | Independent collection | Settings → `{app}` **or** a top-level app menu (one place only) | Collection + record routes; List + Form; create route when Create is a product verb |
 | Nested only | None | Parent Form hosts an O2M/M2M dialog Form. Exemplars: `PartnerContact`, `SandboxLine`, `BankAccount` |
 | No dedicated UI | None | Join/chip, raw tables, worker/ledger rows, RPC-only or parent-widget models. Exemplars: `SandboxRecordTag`, `auth.RoleInheritance`, `task.JobExecution`, document internals, meta raw |
-| No web entry | None | Module has no `entryPoints.web` (for example `document`). Host-injected catalogs do not create a Settings folder for that application. |
+| No web entry | None | Module has no `entryPoints.web` (for example `core`). Host-injected catalogs do not create a Settings folder for that application, except `core.TranslationTerm`, which `web` hosts under Settings → `core` → Translations. |
 
 Same-application extenders usually omit copied parent List/Form pages and
 use XPath plus supporting nested views ([module-layout](./module-layout.md)).
@@ -169,7 +169,8 @@ Put here:
 - Admin technical browsers and ledgers when the application has **no**
   top-level business menu: `audit.RecordEvent`, message technical lists,
   `task.Schedule` / `task.Job` / `task.DataTransferJob`,
-  `meta.MetaModelData` (External IDs), `web.UserFilter`,
+  `meta.MetaModelData` (External IDs), `meta.MetaModuleSourceSnapshot`
+  (Source Snapshots), `web.UserFilter`,
   `web.ExportTemplate`
 - `core`: Translations only (hosted by web)
 
@@ -195,7 +196,9 @@ rows that users or admins open to do that app’s job.
 Put here:
 
 - Business master data and document collections: Partner, Company, Address,
-  SandboxRecord, SandboxTag, base currency / country / sequence / UoM, …
+  SandboxRecord, SandboxTag, Documents Library / Trash, and
+  Documents → Configuration → Folders / Tags,
+  base currency / country / sequence / UoM, …
 - Admin collections that **are** the app’s product duty: auth Users, Roles,
   Access Rules, Sessions, Tokens; meta Modules Catalog
 - Companion ledgers that sit next to a primary collection:
@@ -220,9 +223,10 @@ Admin-only is not enough to move a primary work surface into Settings.
 When the host injects the model **and** the application has `entryPoints.web`,
 wire Settings entries and reuse web platform List/Form components. Do not
 hand-write parallel SFCs. Other modules must not host another application's
-catalogs. A service-only application such as `document` is exempt until it
-declares `entryPoints.web`. `task` hosts its own Settings catalogs and job
-ledgers.
+catalogs. A service-only application such as `core` is exempt until it
+declares `entryPoints.web`. `document` and `task` host their own Settings
+catalogs. `document` also keeps storage-plane browsers under Settings →
+`document`.
 
 | Model | Settings child | Routes |
 | --- | --- | --- |
@@ -241,6 +245,11 @@ Key inventory for Parameters: [`app-setting`](../../app-setting/SKILL.md).
 - Append-only history that is inspection-only: List + Form with
   `view-mode="display"`; no create route; omit copy. Exemplar: audit
   `RecordEvent`
+- Catalog diagnostic ledgers: same display-only Form, omit mutating action
+  ids, Settings mount only
+  ([`schema-authority`](../../schema-authority/SKILL.md)). Source Snapshots
+  keep model `readonly`. External IDs keep `MetaModelData` writable for
+  `EnsureImportExternalId`; the Form still stays display-only.
 - Token or secret models keep the Form verbs the product supports. Use a
   display-only Form only when the row is inspection-only. An editable
   management field such as `auth.Token` `Revoked` stays on the Form with
@@ -500,6 +509,19 @@ Chrome mode (props / emits without `store`+`prop`) is for tests and rare hosts;
 prefer field mode for product Forms. Exemplars: `PartnerFormView.vue`,
 `SandboxRecordFormView.vue`.
 
+### Messages panel (`ChoyMessagePanel`)
+
+The host top-bar panel is `ChoyMessagePanel`. Title copy is **Messages**.
+Domain modules must not fork a second chat / inbox shell.
+
+| Topic | Norm |
+| --- | --- |
+| Sections | `panelSection` is `chats` \| `channels` \| `comments`. Keep those keys. |
+| Deep links | Query keys are `messageChannel` / `messagePeer`. Do not revive `chat` / `chatPeer`. |
+| Caps | `caps.message` shows the trigger. `caps.channels` requires `message.Channel` + `message.ChannelMember`. Without channels, hide Chats / Channels and do not dial channel lifecycle RPCs. |
+| Unread badge | The shell and section badges count unread **threads** (DM + channel/group sessions + comment discussions), not unread message totals. A session is unread when it has a last message, `LastSeenMessageId` is not that message, and the last author is not the signed-in user. |
+| Row detail | Per-session unread **message** counts, if added later, belong on the session row — not on the shell badge. |
+
 ### XPath + Form anchors
 
 Extend with **static**
@@ -608,7 +630,7 @@ settings app. Per-model menu placement: [Model UI surface](#model-ui-surface).
 | Translations / terminology | Settings → `{app}` → terminology list | Required when `TranslationTerm` is injected. `core` is Translations only |
 | Property definitions / field defaults | Settings → `{app}` entries + platform list / create / detail | Required when those models are injected. Keep under Settings |
 | Message / followers / subtypes | Depend on `message`; model `extends MessageThreadModel`; Form embeds `<ChoyComments :store prop="Comments" />` | Do not fork message List/Form into the domain module; see **Form comments** above |
-| Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)) |
+| Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)). Library and Trash are top-level Documents entries. Folders and Tags hang under Documents → Configuration. Attachments, Upload Sessions, and Stored Contents stay Settings → `document` display browsers. |
 | Audit browsers | Settings → `audit` technical browser; read-only Form `view-mode="display"` | Exemplar: audit `RecordEventFormView`. No top-level Audit app menu |
 
 Initdata for platform isomorphic packs stays under the ownership rules in
@@ -637,6 +659,7 @@ For Login / Register / Setup, guards, AppShell, and session stores — still pre
 | Module stores | Session / identity / `setActionAclChecker` live in the agreed auth store (`web/stores/`). Domain CRUD pages keep using `createModelStore` on the page — see optional-dirs table above. |
 | Permission UX | Ordinary CRUD: ambient `canAction`. Local gates only for seed locks, `canOpenDetail`, workflow. Hide vs disable follows product; do not fake ACL with `createTo=false`. |
 | Auth dialogs | SetPassword / ChangePassword / Preferences: layer-6 pattern + dedicated verbs (`SetPassword`, `ChangePassword`, …). |
+| Leftover session | If init Browse or permission load is Unauthenticated, drop local tokens and send the shell to login. Revalidate the live session before message-panel reconnect Search / Subscribe. Match rejection from structured Unauthenticated status, not loose error text. A stale revalidation must not clear a newer login. Ordinary Browse failures are not session rejection. |
 
 ---
 
@@ -653,8 +676,8 @@ For Login / Register / Setup, guards, AppShell, and session stores — still pre
 | 4 View | Three gates; SearchView placement; Kanban/Chart field mapping; Form sheet skeleton (SheetHeader, untitled primary section, tabs, audit last); `title-prop`; `ChoyComments` only with MessageThread; static XPath |
 | 5 Field | Choy*Field; no second schema; contract-row locks; i18n scope ↔ path; nested relation display open (omit = model index; ACL/line `:detail-to="false"`; no Form `router.push`) |
 | 6 Dialog | Dialog stack + embedded Form + dedicated submit; `data-testid`; no Update side-channel for secrets |
-| Shells / extenders | Guard vs ACL vs roles; Setup/Login thin; no shell fork; extenders = XPath + supporting views, not parent pages |
-| Platform hooks | Inventory each injected catalog and technical browser; judge Settings vs top-level app menu; wire catalogs under Settings; chatter/attachments via platform hosts; Copy/import match model + ACL |
+| Shells / extenders | Guard vs ACL vs roles; Setup/Login thin; no shell fork; leftover Unauthenticated drops tokens; extenders = XPath + supporting views, not parent pages |
+| Platform hooks | Inventory each injected catalog and technical browser; judge Settings vs top-level app menu; wire catalogs under Settings; chatter/attachments via platform hosts; Messages panel keeps thread-count unread badges; Copy/import match model + ACL |
 
 ### Review output
 

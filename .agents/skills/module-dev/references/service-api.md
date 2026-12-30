@@ -91,6 +91,25 @@ import Thing from '@/other/service/models/thing'; // value-import across applica
 | Tests | Unit the worker path with an internal/sudo style harness; add a **negative** ACL test if the method remains discoverable. |
 | Lookup | Worker `Execute*` loads the ledger by the queued `JobId` from worker context. When that FK is the contract, keep transfer keys off the job payload. |
 | Done when | Enqueue returning ids is not completion. Wait until the Job ends and the ledger progress / report are written. |
+| System jobs | Job-token identity stays login-equivalent and grant-based. Do **not** put every active company onto `auth.user_choybot` grants. TaskWorker applies `ApplySystemExecutionPolicy` and stamps all active companies onto the **execution** `ctx` only. |
+
+### System-scheduled jobs
+
+`auth.user_choybot` is a non-login system principal with no role grants, so
+its job token has empty `activeCompanyId` / `enabledCompanyIds`. That is
+intentional.
+
+- Keep `LookupUserIdentitySnapshot` grant-based. Leave the system user's
+  identity snapshot company-empty.
+- After confirming the scheduler is the system user, TaskWorker runs
+  `ApplySystemExecutionPolicy` (`sudo`, `companyMode=skip`,
+  `fieldRuleMode=skip`) and stamps every active company onto the execution
+  ctx. Identity metadata is not rewritten.
+- Company-isolated workers such as `document.Attachment/RunGarbageCollection`
+  keep company filters (`withDocumentGcWorkflow`). `companyMode=skip`
+  unfilters reads, but write-scope still needs `ctx.enabledCompanyIds`.
+- If company listing fails because the session/DB is missing, fail the job
+  retryably. A missing `base_company` table may still yield an empty list.
 
 ## Platform Go callers of Service RPC
 
@@ -198,6 +217,7 @@ Per model:
 | Internal third args | Are install-only / trusted-hash knobs off the public RPC signature? |
 | Cross-app (P8) | Same logical model ⇒ same `choysum.application` (IMD); different app ⇒ dial / `createServiceByModel`, not value-import |
 | Workers (P5) | `Execute*` / cleaners off interactive roles and menus; negative ACL if still discoverable |
+| System jobs | Grant-based job-token identity; stamp active companies onto execution ctx; do not grant `choybot` every company |
 | Go hub → TS Service | PascalCase enqueue args; `AuthRPCContext` (`identity.userId`); Worker lookup by queued `JobId` |
 
 ## Review output

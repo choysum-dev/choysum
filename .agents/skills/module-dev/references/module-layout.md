@@ -16,6 +16,9 @@ put JS packages in `dependencies` or `devDependencies`.
 same pin. Other shared packages use the same range string in every module
 that declares them; this shared-range rule excludes `vue`.
 
+Peer upgrades, runtime pin vs caret float, coupled TipTap majors, and FE
+stub alignment: [`js-peer`](../../js-peer/SKILL.md).
+
 ## `choysum` keys
 
 Declared under `package.json` → `"choysum": { … }`:
@@ -53,10 +56,11 @@ Examples mirror `choysum.depends` as declared in each module’s `package.json`
 | `partner` | `partner` | `core`, `base`, `auth`, `document`, `message` | yes (`entryPoints.web`) |
 | `partner_bank` | `partner` (same app; IMD extend) | `partner`, `base`, `auth` | yes |
 | `task` | `task` | `core` | yes (`entryPoints.web`; Settings ledgers) |
+| `document` | `document` | `core`, `base`, `task`, `auth`, `audit` | yes (`entryPoints.web`; library + Settings storage browsers) |
 
 ## Directory trees
 
-### Service-only (e.g. `document`)
+### Service-only (e.g. `core`)
 
 ```text
 modules/<name>/
@@ -71,7 +75,7 @@ modules/<name>/
     └── tests/            # BE unit tests
 ```
 
-### Service + web (e.g. `partner` / `sandbox`)
+### Service + web (e.g. `partner` / `sandbox` / `document`)
 
 ```text
 modules/<name>/
