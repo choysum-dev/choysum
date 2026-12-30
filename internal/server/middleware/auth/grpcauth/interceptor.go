@@ -172,6 +172,56 @@ func firstNonBlankMetadataValue(values []string) string {
 	return middleware.FirstNonBlankMetadataValue(values)
 }
 
+func unavailableAuthStatus() error {
+	return status.Error(codes.Unauthenticated, "authentication is unavailable")
+}
+
+func (i *AuthInterceptor) skipUnaryAuth(ctx context.Context, fullMethod string) bool {
+	if middleware.IsMethodExcluded(fullMethod, systemAuthSkipMethods) {
+		return true
+	}
+	// Internal service identity (mTLS/internal key) for selected methods.
+	// A Bearer token still wins so host key presence cannot rewrite a user session.
+	if middleware.IsMethodExcluded(fullMethod, internalAuthPreferredMethods) {
+		if authorizeInternalCallerWithOptions(ctx, i.runtimeOpts) && !hasAuthorizationHeader(ctx, i.headerName) {
+			return true
+		}
+	}
+	// Entry-derived anonymous methods apply to inbound (depth=0) requests only.
+	if getDepthFromIncomingMetadata(ctx) == 0 {
+		return middleware.IsMethodExcluded(fullMethod, i.entryAuthSkipMethods)
+	}
+	return false
+}
+
+func (i *AuthInterceptor) skipStreamAuth(ctx context.Context, fullMethod string) bool {
+	if middleware.IsMethodExcluded(fullMethod, systemAuthSkipMethods) {
+		return true
+	}
+	if getDepthFromIncomingMetadata(ctx) == 0 {
+		return middleware.IsMethodExcluded(fullMethod, i.entryAuthSkipMethods)
+	}
+	return false
+}
+
+func (i *AuthInterceptor) unavailableUnaryInterceptor() grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
+		if i.skipUnaryAuth(ctx, info.FullMethod) {
+			return handler(ctx, req)
+		}
+		return nil, unavailableAuthStatus()
+	}
+}
+
+func (i *AuthInterceptor) unavailableStreamInterceptor() grpc.StreamServerInterceptor {
+	return func(srv interface{}, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+		if i.skipStreamAuth(ss.Context(), info.FullMethod) {
+			return handler(srv, ss)
+		}
+		return unavailableAuthStatus()
+	}
+}
+
 // UnaryInterceptor creates a unary RPC interceptor.
 func (i *AuthInterceptor) UnaryInterceptor() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
@@ -180,24 +230,8 @@ func (i *AuthInterceptor) UnaryInterceptor() grpc.UnaryServerInterceptor {
 			return handler(ctx, req)
 		}
 
-		// System methods are always allowed without authentication.
-		if middleware.IsMethodExcluded(info.FullMethod, systemAuthSkipMethods) {
+		if i.skipUnaryAuth(ctx, info.FullMethod) {
 			return handler(ctx, req)
-		}
-
-		// Internal service identity (mTLS/internal key) for selected methods.
-		// A Bearer token still wins so host key presence cannot rewrite a user session.
-		if middleware.IsMethodExcluded(info.FullMethod, internalAuthPreferredMethods) {
-			if authorizeInternalCallerWithOptions(ctx, i.runtimeOpts) && !hasAuthorizationHeader(ctx, i.headerName) {
-				return handler(ctx, req)
-			}
-		}
-
-		// Entry-derived anonymous methods apply to inbound (depth=0) requests only.
-		if getDepthFromIncomingMetadata(ctx) == 0 {
-			if middleware.IsMethodExcluded(info.FullMethod, i.entryAuthSkipMethods) {
-				return handler(ctx, req)
-			}
 		}
 
 		// Read metadata.
@@ -239,16 +273,8 @@ func (i *AuthInterceptor) StreamInterceptor() grpc.StreamServerInterceptor {
 			return handler(srv, ss)
 		}
 
-		// System methods are always allowed without authentication.
-		if middleware.IsMethodExcluded(info.FullMethod, systemAuthSkipMethods) {
+		if i.skipStreamAuth(ss.Context(), info.FullMethod) {
 			return handler(srv, ss)
-		}
-
-		// Entry-derived anonymous methods apply to inbound (depth=0) requests only.
-		if getDepthFromIncomingMetadata(ss.Context()) == 0 {
-			if middleware.IsMethodExcluded(info.FullMethod, i.entryAuthSkipMethods) {
-				return handler(srv, ss)
-			}
 		}
 
 		// Read metadata from context.
@@ -359,4 +385,41 @@ func StreamInterceptorFromConfig(runtimeScope scope.Scope, authenticator auth.Au
 	opts = append(opts, WithHeaderName("authorization"))
 
 	return NewAuthInterceptor(runtimeScope, authenticator, opts...).StreamInterceptor()
+}
+
+func authInterceptorOptionsFromConfig(runtimeOpts runtimeOptions) []Option {
+	opts := []Option{}
+	if len(runtimeOpts.entryAuthSkipMethods) > 0 {
+		opts = append(opts, WithEntryAuthSkipMethods(runtimeOpts.entryAuthSkipMethods...))
+	}
+	opts = append(opts, WithHeaderName("authorization"))
+	return opts
+}
+
+func grpcAuthEnabled(runtimeOpts runtimeOptions) bool {
+	return runtimeOpts.authEnabled && runtimeOpts.grpcAuthentication
+}
+
+// UnavailableUnaryInterceptorFromConfig rejects non-public unary RPCs when auth
+// is enabled and the authenticator cannot be created.
+func UnavailableUnaryInterceptorFromConfig(runtimeScope scope.Scope) grpc.UnaryServerInterceptor {
+	runtimeOpts := runtimeOptionsFromScope(runtimeScope)
+	if !grpcAuthEnabled(runtimeOpts) {
+		return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
+			return handler(ctx, req)
+		}
+	}
+	return NewAuthInterceptor(runtimeScope, nil, authInterceptorOptionsFromConfig(runtimeOpts)...).unavailableUnaryInterceptor()
+}
+
+// UnavailableStreamInterceptorFromConfig rejects non-public streaming RPCs when
+// auth is enabled and the authenticator cannot be created.
+func UnavailableStreamInterceptorFromConfig(runtimeScope scope.Scope) grpc.StreamServerInterceptor {
+	runtimeOpts := runtimeOptionsFromScope(runtimeScope)
+	if !grpcAuthEnabled(runtimeOpts) {
+		return func(srv interface{}, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+			return handler(srv, ss)
+		}
+	}
+	return NewAuthInterceptor(runtimeScope, nil, authInterceptorOptionsFromConfig(runtimeOpts)...).unavailableStreamInterceptor()
 }

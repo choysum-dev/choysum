@@ -146,8 +146,8 @@ func TestServerMoreInterceptorsAndTelemetry(t *testing.T) {
 	if srv.jsExecutor != executor {
 		t.Fatal("expected setupAuthInterceptors error path to leave js executor ownership unchanged")
 	}
-	if srv.authenticator != nil || stream == nil || len(unary) != 2 {
-		t.Fatalf("expected setupgate without authenticator on auth error, got authenticator=%v stream=%v unary=%d", srv.authenticator != nil, stream != nil, len(unary))
+	if srv.authenticator != nil || stream == nil || len(unary) != 3 {
+		t.Fatalf("expected fail-closed auth+setupgate without authenticator on auth error, got authenticator=%v stream=%v unary=%d", srv.authenticator != nil, stream != nil, len(unary))
 	}
 
 	runtimeScope.cfg.Auth.Type = "jwt"
@@ -285,6 +285,8 @@ func (s *nilLoggerServerScope) Logger() *slog.Logger { return nil }
 
 func TestServerMoreHTTPAndProtocolRouterPaths(t *testing.T) {
 	runtimeScope := newRichServerTestScope(t)
+	// This fixture exercises mux routing without an authenticator.
+	runtimeScope.cfg.Auth.HttpAuth.Enabled = false
 	startSrv := &GRPCWebServer{
 		runtimeScope: runtimeScope,
 		address:      &resolver.Address{Addr: "127.0.0.1:0"},

@@ -23,6 +23,7 @@ import (
 
 type protocolRouterScope struct {
 	logger *slog.Logger
+	cfg    *config.Config
 }
 
 func (s *protocolRouterScope) Run(func(scope.Scope) error) error { return nil }
@@ -35,7 +36,7 @@ func (s *protocolRouterScope) WithContext(context.Context) scope.Scope {
 }
 func (s *protocolRouterScope) Context() context.Context { return context.Background() }
 func (s *protocolRouterScope) Logger() *slog.Logger     { return s.logger }
-func (s *protocolRouterScope) Config() *config.Config   { return nil }
+func (s *protocolRouterScope) Config() *config.Config   { return s.cfg }
 func (s *protocolRouterScope) FactoryInput() scope.FactoryInput {
 	return scopetest.FactoryInputFromConfig(s.Config())
 }
@@ -140,6 +141,41 @@ func TestProtocolRouterGRPCRequest(t *testing.T) {
 	}
 	if got := rr.Header().Get("Grpc-Status"); got != "12" {
 		t.Fatalf("Grpc-Status = %q, want 12 (Unimplemented)", got)
+	}
+}
+
+func TestProtocolRouterFailClosesHTTPWhenAuthenticatorMissing(t *testing.T) {
+	t.Parallel()
+	cfg := &config.Config{Auth: config.NewDefaultAuthConfig()}
+	runtimeScope := &protocolRouterScope{
+		logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		cfg:    cfg,
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/secure", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
+	handler := NewProtocolRouter(ProtocolRouterOptions{
+		RuntimeScope:    runtimeScope,
+		Mux:             mux,
+		GRPCServer:      grpc.NewServer(),
+		AuthEnabled:     true,
+		HTTPAuthEnabled: true,
+	})
+
+	secure := httptest.NewRecorder()
+	handler.ServeHTTP(secure, httptest.NewRequest(http.MethodGet, "/secure", nil))
+	if secure.Code != http.StatusUnauthorized {
+		t.Fatalf("protected path status = %d, want 401", secure.Code)
+	}
+
+	public := httptest.NewRecorder()
+	handler.ServeHTTP(public, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if public.Code != http.StatusNoContent {
+		t.Fatalf("excluded path status = %d, want 204", public.Code)
 	}
 }
 

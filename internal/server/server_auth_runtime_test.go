@@ -195,7 +195,7 @@ func TestStartAuthRuntimeInitializesAfterAuthSchemaExists(t *testing.T) {
 	}
 }
 
-func TestDeferAuthRuntimeUntilSchemaIgnoresResolveErrors(t *testing.T) {
+func TestDeferAuthRuntimeUntilSchemaIgnoresSchemaErrors(t *testing.T) {
 	var nilServer *GRPCWebServer
 	if nilServer.deferAuthRuntimeUntilSchema() {
 		t.Fatal("nil server must not defer auth runtime")
@@ -206,9 +206,13 @@ func TestDeferAuthRuntimeUntilSchemaIgnoresResolveErrors(t *testing.T) {
 		t.Fatal("nil runtime scope must not defer auth runtime")
 	}
 
+	if _, err := shouldDeferAuthRuntime(nil); err == nil {
+		t.Fatal("nil scope must report a schema inspection error")
+	}
+
 	srv.runtimeScope = &noSessionServerScope{serverTestScope: newRichServerTestScope(t)}
 	if srv.deferAuthRuntimeUntilSchema() {
-		t.Fatal("resolve errors must not defer auth runtime")
+		t.Fatal("schema inspection errors must not defer auth runtime")
 	}
 
 	nilLoggerScope := &nilLoggerAuthRuntimeScope{
@@ -216,14 +220,78 @@ func TestDeferAuthRuntimeUntilSchemaIgnoresResolveErrors(t *testing.T) {
 	}
 	srv.runtimeScope = nilLoggerScope
 	if srv.deferAuthRuntimeUntilSchema() {
-		t.Fatal("resolve errors with a nil logger must not defer auth runtime")
+		t.Fatal("schema inspection errors with a nil logger must not defer auth runtime")
 	}
 
 	runtimeScope, db := newAuthRuntimeDBScope(t)
+	runtimeScope.session = &scope.Session{}
+	srv.runtimeScope = runtimeScope
+	if srv.deferAuthRuntimeUntilSchema() {
+		t.Fatal("a nil database handle must not defer auth runtime")
+	}
+
+	runtimeScope, db = newAuthRuntimeDBScope(t)
 	markAuthInstalled(t, db)
 	srv.runtimeScope = runtimeScope
 	if srv.deferAuthRuntimeUntilSchema() {
 		t.Fatal("installed auth must not defer auth runtime")
+	}
+}
+
+func TestStartAuthRuntimeDoesNotDeferWhenAuthTokenExists(t *testing.T) {
+	runtimeScope, db := newAuthRuntimeDBScope(t)
+	createCompatibleAuthTokenTable(t, db)
+	srv := &GRPCWebServer{runtimeScope: runtimeScope}
+	t.Cleanup(func() {
+		_ = srv.stopAuthRuntime()
+	})
+
+	result := srv.startAuthRuntime(srv.resolvedRuntimeOptions())
+	assertAuthRuntimeSetupResult(t, result, true, true, false, false, "auth_token present without auth module")
+	if srv.authenticator == nil {
+		t.Fatal("expected authenticator when auth_token already exists")
+	}
+}
+
+func TestStartAuthRuntimeFailsWhenAuthInstalledMissingAppSetting(t *testing.T) {
+	runtimeScope, db := newAuthRuntimeDBScope(t)
+	if err := db.AutoMigrate(&meta.Module{}); err != nil {
+		t.Fatalf("migrate meta_module: %v", err)
+	}
+	if err := db.Create(&meta.Module{Name: "auth", Status: meta.Installed, Version: "1.0.0"}).Error; err != nil {
+		t.Fatalf("insert auth module: %v", err)
+	}
+	srv := &GRPCWebServer{runtimeScope: runtimeScope}
+
+	result := srv.startAuthRuntime(srv.resolvedRuntimeOptions())
+	assertAuthRuntimeSetupResult(t, result, true, false, true, true, "installed auth missing auth_app_setting")
+	if srv.authenticator != nil {
+		t.Fatal("expected missing schema to leave authenticator unset")
+	}
+	if srv.deferAuthRuntimeUntilSchema() {
+		t.Fatal("installed auth must not defer just because auth_app_setting is missing")
+	}
+}
+
+func TestDeferAuthRuntimeUntilSchemaWhenModuleTableHasNoAuthRow(t *testing.T) {
+	runtimeScope, db := newAuthRuntimeDBScope(t)
+	if err := db.AutoMigrate(&meta.Module{}); err != nil {
+		t.Fatalf("migrate meta_module: %v", err)
+	}
+	srv := &GRPCWebServer{runtimeScope: runtimeScope}
+	if !srv.deferAuthRuntimeUntilSchema() {
+		t.Fatal("missing auth module row and auth_token should defer auth runtime")
+	}
+}
+
+func TestDeferAuthRuntimeUntilSchemaOnMalformedModuleTable(t *testing.T) {
+	runtimeScope, db := newAuthRuntimeDBScope(t)
+	if err := db.Exec(`CREATE TABLE meta_module (id TEXT)`).Error; err != nil {
+		t.Fatalf("create malformed meta_module: %v", err)
+	}
+	srv := &GRPCWebServer{runtimeScope: runtimeScope}
+	if srv.deferAuthRuntimeUntilSchema() {
+		t.Fatal("module table query errors must not defer auth runtime")
 	}
 }
 

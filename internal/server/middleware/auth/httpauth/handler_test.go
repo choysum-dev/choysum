@@ -146,9 +146,16 @@ func TestHandlerBypassesWhenAuthenticatorNilOrPathExcluded(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	rec := httptest.NewRecorder()
-	NewAuthHandler(runtimeScope, nil).Handler(next).ServeHTTP(rec, req)
+	NewAuthHandler(runtimeScope, nil, WithExcludePaths("/healthz")).Handler(next).ServeHTTP(rec, req)
 	if called != 1 || rec.Code != http.StatusNoContent {
-		t.Fatalf("expected nil authenticator to bypass, called=%d code=%d", called, rec.Code)
+		t.Fatalf("expected excluded path to bypass a nil authenticator, called=%d code=%d", called, rec.Code)
+	}
+
+	called = 0
+	rec = httptest.NewRecorder()
+	NewAuthHandler(runtimeScope, nil).Handler(next).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/resource", nil))
+	if called != 0 || rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected nil authenticator to reject a protected path, called=%d code=%d body=%q", called, rec.Code, rec.Body.String())
 	}
 
 	called = 0
@@ -279,28 +286,40 @@ func TestAuthHandlerFromConfigReturnsPassthroughWhenDisabled(t *testing.T) {
 		}
 	})
 
-	t.Run("passes through when authenticator or http auth config is missing", func(t *testing.T) {
+	t.Run("passes through when http auth config is missing", func(t *testing.T) {
 		runtimeScope := newHTTPAuthScope()
 		runtimeScope.cfg.Auth.HttpAuth = nil
+		nextCalled := 0
+		rec := httptest.NewRecorder()
+		AuthHandlerFromConfig(runtimeScope, fakeAuthenticator{})(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			nextCalled++
+			w.WriteHeader(http.StatusNoContent)
+		})).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/any", nil))
+		if nextCalled != 1 || rec.Code != http.StatusNoContent {
+			t.Fatalf("expected passthrough, called=%d code=%d", nextCalled, rec.Code)
+		}
+	})
 
-		for _, tc := range []struct {
-			name          string
-			authenticator auth.Authenticator
-		}{
-			{name: "nil authenticator", authenticator: nil},
-			{name: "nil http auth config", authenticator: fakeAuthenticator{}},
-		} {
-			t.Run(tc.name, func(t *testing.T) {
-				nextCalled := 0
-				rec := httptest.NewRecorder()
-				AuthHandlerFromConfig(runtimeScope, tc.authenticator)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-					nextCalled++
-					w.WriteHeader(http.StatusNoContent)
-				})).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/any", nil))
-				if nextCalled != 1 || rec.Code != http.StatusNoContent {
-					t.Fatalf("expected passthrough, called=%d code=%d", nextCalled, rec.Code)
-				}
-			})
+	t.Run("rejects protected paths when authenticator is missing", func(t *testing.T) {
+		runtimeScope := newHTTPAuthScope()
+		nextCalled := 0
+		rec := httptest.NewRecorder()
+		AuthHandlerFromConfig(runtimeScope, nil)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			nextCalled++
+			w.WriteHeader(http.StatusNoContent)
+		})).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/any", nil))
+		if nextCalled != 0 || rec.Code != http.StatusUnauthorized {
+			t.Fatalf("expected fail-closed HTTP auth, called=%d code=%d", nextCalled, rec.Code)
+		}
+
+		nextCalled = 0
+		rec = httptest.NewRecorder()
+		AuthHandlerFromConfig(runtimeScope, nil)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			nextCalled++
+			w.WriteHeader(http.StatusNoContent)
+		})).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+		if nextCalled != 1 || rec.Code != http.StatusNoContent {
+			t.Fatalf("expected excluded path to stay public, called=%d code=%d", nextCalled, rec.Code)
 		}
 	})
 }

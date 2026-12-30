@@ -61,7 +61,7 @@ func NewProtocolRouter(opts ProtocolRouterOptions) http.Handler {
 		opts.RuntimeScope.Logger().Debug("csrf protection enabled")
 	}
 
-	if opts.Authenticator != nil && opts.AuthEnabled && opts.HTTPAuthEnabled {
+	if opts.AuthEnabled && opts.HTTPAuthEnabled {
 		httpHandler = httpauth.AuthHandlerFromConfig(opts.RuntimeScope, opts.Authenticator)(httpHandler)
 	}
 

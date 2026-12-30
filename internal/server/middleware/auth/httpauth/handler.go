@@ -70,15 +70,15 @@ func (h *AuthHandler) extractToken(r *http.Request) (string, error) {
 // Handler returns the middleware handler.
 func (h *AuthHandler) Handler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Skip authentication when the authenticator is nil.
-		if h.authenticator == nil {
+		// Check whether the path is excluded.
+		if middleware.IsPathExcluded(r.URL.Path, h.excludePaths, h.excludeRegex) {
 			next.ServeHTTP(w, r)
 			return
 		}
 
-		// Check whether the path is excluded.
-		if middleware.IsPathExcluded(r.URL.Path, h.excludePaths, h.excludeRegex) {
-			next.ServeHTTP(w, r)
+		// Auth is configured but the authenticator is missing: reject non-public paths.
+		if h.authenticator == nil {
+			h.errorHandler(w, r, autherrors.NewAuthError(autherrors.ErrConfigurationError, "authentication is unavailable"))
 			return
 		}
 
@@ -124,7 +124,7 @@ func AuthHandlerFunc(runtimeScope scope.Scope, authenticator auth.Authenticator)
 // AuthHandlerFromConfig creates HTTP auth middleware from config.
 func AuthHandlerFromConfig(runtimeScope scope.Scope, authenticator auth.Authenticator) func(next http.Handler) http.Handler {
 	runtimeOpts := runtimeOptionsFromScope(runtimeScope)
-	if authenticator == nil || !runtimeOpts.enabled || runtimeOpts.httpAuth == nil {
+	if !runtimeOpts.enabled || runtimeOpts.httpAuth == nil {
 		// Return a no-op middleware.
 		return func(next http.Handler) http.Handler { return next }
 	}
