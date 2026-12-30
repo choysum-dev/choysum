@@ -466,7 +466,8 @@ func liveTranslationTermUniqueIndexName(live LiveSchema, table string) (string, 
 		}
 		match := true
 		for i := range want {
-			if !strings.EqualFold(strings.TrimSpace(idx.Columns[i]), want[i]) {
+			got := strings.TrimSpace(idx.Columns[i])
+			if got == "" || !strings.EqualFold(got, want[i]) {
 				match = false
 				break
 			}

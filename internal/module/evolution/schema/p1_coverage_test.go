@@ -111,6 +111,12 @@ func TestLiveHasIndexBranches(t *testing.T) {
 	if _, ok := liveTranslationTermUniqueIndexName(mismatch, "auth_translation_term"); ok {
 		t.Fatal("column mismatch must not count as terminology unique")
 	}
+	blank := LiveSchema{Indexes: map[string][]LiveIndex{
+		"auth_translation_term": {{Name: "expr", Columns: []string{"module", "lang", "scope", "src", ""}, Unique: true}},
+	}}
+	if _, ok := liveTranslationTermUniqueIndexName(blank, "auth_translation_term"); ok {
+		t.Fatal("blank expression column must not count as terminology unique")
+	}
 	if !indexCoveredByDesiredKey(LiveIndex{Columns: []string{"Code"}}, map[string]struct{}{"code": {}}) {
 		t.Fatal("covered")
 	}

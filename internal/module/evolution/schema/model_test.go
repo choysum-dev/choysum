@@ -543,6 +543,28 @@ func TestMigrateSchema_TranslationTermAddsMissingKindBeforeUnique(t *testing.T) 
 	}
 }
 
+func TestMigrateSchema_TranslationTermExpressionUniqueDoesNotSatisfy(t *testing.T) {
+	t.Parallel()
+	runtimeScope := newSchemaTestScope(t)
+	models := []*meta.Model{translationTermTestModel(t, "auth", "auth_translation_term")}
+	migrator := newModelMigrator(runtimeScope, &meta.Module{Name: "auth"}, models)
+	if err := migrator.MigrateSchema(); err != nil {
+		t.Fatalf("MigrateSchema: %v", err)
+	}
+	if err := runtimeScope.Session().Exec("DROP INDEX IF EXISTS `uq_auth_translation_term_key`").Error; err != nil {
+		t.Fatalf("drop canonical: %v", err)
+	}
+	if err := runtimeScope.Session().Exec(`CREATE UNIQUE INDEX expr_term_key ON auth_translation_term (module, lang, scope, src, kind, lower(src))`).Error; err != nil {
+		t.Fatalf("expression unique: %v", err)
+	}
+	if err := migrator.MigrateSchema(); err != nil {
+		t.Fatalf("empty table should recreate five-column unique: %v", err)
+	}
+	if !runtimeScope.Session().Migrator().HasIndex("auth_translation_term", "uq_auth_translation_term_key") {
+		t.Fatal("expression unique must not satisfy the terminology key")
+	}
+}
+
 func TestMigrateSchema_ClosedDatabaseFailure(t *testing.T) {
 	t.Parallel()
 	runtimeScope := newSchemaTestScope(t)

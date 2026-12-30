@@ -709,6 +709,9 @@ func TestSQLiteGetIndexes_NullColumnNames(t *testing.T) {
 	for _, idx := range live.Indexes["expr_idx_tbl"] {
 		if strings.EqualFold(idx.Name, "idx_expr_payload") {
 			found = true
+			if len(idx.Columns) != 1 || strings.TrimSpace(idx.Columns[0]) != "" {
+				t.Fatalf("expression index must keep a blank column placeholder, got %#v", idx.Columns)
+			}
 		}
 	}
 	if !found {

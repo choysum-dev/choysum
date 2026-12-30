@@ -72,10 +72,9 @@ func inspectTables(db *gorm.DB, tables []string) (LiveSchema, error) {
 			}
 			cols := make([]string, 0, len(idx.Columns()))
 			for _, col := range idx.Columns() {
-				col = strings.TrimSpace(col)
-				if col != "" {
-					cols = append(cols, col)
-				}
+				// Keep blank expression-column placeholders so a composite unique
+				// cannot shrink into a false terminology-key match.
+				cols = append(cols, strings.TrimSpace(col))
 			}
 			unique := false
 			if u, ok := idx.Unique(); ok {
@@ -165,12 +164,11 @@ func sqliteGetIndexes(db *gorm.DB, table string) ([]gorm.Index, error) {
 		cols := make([]string, 0, len(colRows))
 		for _, col := range colRows {
 			if !col.Valid {
+				// Keep expression columns so they cannot be dropped into a false match.
+				cols = append(cols, "")
 				continue
 			}
-			c := strings.TrimSpace(col.String)
-			if c != "" {
-				cols = append(cols, c)
-			}
+			cols = append(cols, strings.TrimSpace(col.String))
 		}
 		// Prefer the unique flag from pragma_index_list; also treat origin "u"
 		// (UNIQUE constraint) and "pk" as unique so a failed/zero bool scan cannot
