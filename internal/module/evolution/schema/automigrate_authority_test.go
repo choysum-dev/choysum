@@ -4,6 +4,7 @@
 package schema
 
 import (
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -65,7 +66,7 @@ func TestProductionAutoMigrateStaysOnAuthorityAllowlist(t *testing.T) {
 		}
 		calls, parseErr := productionCalls(path, src)
 		if parseErr != nil {
-			return parseErr
+			return fmt.Errorf("parse %s: %w", rel, parseErr)
 		}
 		allowed, allowedFile := productionAutoMigrateAllowlist[rel]
 		if allowedFile && len(calls.autoMigrate) != allowed.calls {
@@ -160,7 +161,7 @@ func productionCalls(path string, src []byte) (productionCallScan, error) {
 		if !ok {
 			return true
 		}
-		switch fun := call.Fun.(type) {
+		switch fun := unwrapCallFun(call.Fun).(type) {
 		case *ast.SelectorExpr:
 			if fun.Sel != nil && fun.Sel.Name == "AutoMigrate" {
 				scan.autoMigrate = append(scan.autoMigrate, autoMigrateArgNames(call))
@@ -179,6 +180,21 @@ func productionCalls(path string, src []byte) (productionCallScan, error) {
 		return true
 	})
 	return scan, nil
+}
+
+func unwrapCallFun(expr ast.Expr) ast.Expr {
+	for {
+		switch e := expr.(type) {
+		case *ast.ParenExpr:
+			expr = e.X
+		case *ast.IndexExpr:
+			expr = e.X
+		case *ast.IndexListExpr:
+			expr = e.X
+		default:
+			return expr
+		}
+	}
 }
 
 func autoMigrateArgNames(call *ast.CallExpr) []string {
@@ -215,6 +231,28 @@ func exprName(expr ast.Expr) string {
 		return exprName(e.Elt)
 	}
 	return ""
+}
+
+func TestProductionCallsRecordsWrappedAutoMigrate(t *testing.T) {
+	src := []byte(`package p
+func f(db any) {
+	(AutoMigrate)(&T{})
+	AutoMigrate[int](&T{})
+	db.AutoMigrate[int, string](&T{})
+	(db).AutoMigrate(&T{})
+	(MigrateTranslationTermTable)(db)
+}
+`)
+	scan, err := productionCalls("wrapped.go", src)
+	if err != nil {
+		t.Fatalf("parse wrapped calls: %v", err)
+	}
+	if len(scan.autoMigrate) != 4 {
+		t.Fatalf("autoMigrate calls = %d, want 4", len(scan.autoMigrate))
+	}
+	if !scan.migrateTranslationTerm {
+		t.Fatal("wrapped MigrateTranslationTermTable call was not recorded")
+	}
 }
 
 func repoRootFromThisFile(t *testing.T) string {
