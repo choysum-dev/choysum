@@ -8,6 +8,7 @@ import MetaModule from './module';
 @Model('MetaComponent', {
   tableName: 'meta_component',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaComponent extends BaseModel {
   @Field({ type: 'varchar', size: 255, notNull: true, string: _lt('Name', { scope: 'meta.model.MetaComponent.fields' }) })

@@ -34,6 +34,7 @@ type EffectiveOnchangeQueryOptions = {
 @Model('MetaModel', {
   tableName: 'meta_model',
   autoMigrate: false,
+  readonly: true,
   orderBy: { field: 'Id', order: 'asc' },
 })
 /**

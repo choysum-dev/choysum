@@ -56,6 +56,8 @@ test('meta resource wiring: catalog/show/operation routes declare §6.3 actions'
 
   expect(getRouteActionsFromMeta(byName.MetaModelDataList?.meta as any)).toEqual([]);
   expect(getRouteActionsFromMeta(byName.MetaModelDataDetail?.meta as any)).toEqual([]);
+  expect(getRouteActionsFromMeta(byName.MetaModuleSourceSnapshotList?.meta as any)).toEqual([]);
+  expect(getRouteActionsFromMeta(byName.MetaModuleSourceSnapshotDetail?.meta as any)).toEqual([]);
 });
 
 test('meta resource wiring: Modules app root exposes Catalog leaf at /meta/modules', () => {

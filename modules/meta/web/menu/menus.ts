@@ -11,6 +11,7 @@ const { _lt } = createTranslate('meta', { scope: 'web/menu/menus' });
 /**
  * Settings → meta: Parameters then platform catalogs. External IDs is the
  * Owner=meta MetaModelData admin ledger (read-only List/Form; not per-app).
+ * Source Snapshots is the catalog source ledger (read-only List/Form).
  */
 export const metaSettingsAppMenu: MenuItem = defineMenu('meta.menu.settings_app', {
   // Settings app row is the application id; do not wrap in _lt.
@@ -47,6 +48,12 @@ export const metaSettingsAppMenu: MenuItem = defineMenu('meta.menu.settings_app'
       title: _lt('External IDs'),
       path: '/web/external-ids',
       sequence: 60,
+      defaultRoles: ['auth.admin'],
+    }),
+    defineMenu('meta.menu.source_snapshots', {
+      title: _lt('Source Snapshots'),
+      path: '/web/source-snapshots',
+      sequence: 70,
       defaultRoles: ['auth.admin'],
     }),
   ],

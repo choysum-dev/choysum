@@ -8,6 +8,7 @@ import MetaDecorator from './decorator';
 @Model('MetaArgument', {
   tableName: 'meta_argument',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaArgument extends BaseModel {
   @Field({ type: 'varchar', string: _lt('Type', { scope: 'meta.model.MetaArgument.fields' }) })

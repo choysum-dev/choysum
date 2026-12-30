@@ -12,6 +12,7 @@ import (
 	"time"
 
 	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
@@ -81,7 +82,7 @@ func TestRegistryWarmRuntimeCache(t *testing.T) {
 	)`).Error; err != nil {
 		t.Fatalf("create base_language: %v", err)
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure term table: %v", err)
 	}
 	if err := db.Exec(
@@ -231,7 +232,7 @@ func TestWarmRuntimeCacheNilAndErrorPaths(t *testing.T) {
 	if err := db.Exec(`INSERT INTO base_language (id, code) VALUES ('1','zh_CN')`).Error; err != nil {
 		t.Fatalf("seed language: %v", err)
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure term table: %v", err)
 	}
 	reg := NewRegistry(rs)
@@ -291,7 +292,7 @@ func TestWarmRuntimeCacheNilCtxAndCancelPaths(t *testing.T) {
 	if err := db.Exec(`INSERT INTO base_language (id, code) VALUES ('1','zh_CN')`).Error; err != nil {
 		t.Fatalf("seed language: %v", err)
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure term table: %v", err)
 	}
 

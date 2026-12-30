@@ -13,8 +13,8 @@ import (
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/defaultscope"
-	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	"github.com/choysum-dev/choysum/internal/import/plan"
 	initdataplan "github.com/choysum-dev/choysum/internal/import/plan/initdata"
 	planstub "github.com/choysum-dev/choysum/internal/import/plan/stub"
@@ -42,7 +42,7 @@ func newWriterTestScope(t *testing.T) scope.Scope {
 	if sqlDB, err := runtimeScope.Session().DB.DB(); err == nil {
 		t.Cleanup(func() { _ = sqlDB.Close() })
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(runtimeScope, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(runtimeScope, "auth"); err != nil {
 		t.Fatalf("fixture migrate auth translation term: %v", err)
 	}
 	return runtimeScope

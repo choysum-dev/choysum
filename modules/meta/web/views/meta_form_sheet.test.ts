@@ -15,6 +15,7 @@ import {
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
+  ChoyJsonField,
   ChoyManyToManyField,
   ChoyManyToOneField,
   ChoySection,
@@ -33,6 +34,7 @@ import {
   type MountAppResult,
 } from '@/web/web/__tests__/mountApp';
 import MetaModelDataFormView from './MetaModelDataFormView.vue';
+import MetaModuleSourceSnapshotFormView from './MetaModuleSourceSnapshotFormView.vue';
 import ModuleCatalogFormView from './ModuleCatalogFormView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
@@ -125,6 +127,69 @@ test('MetaModelDataFormView identity hosts DisplayName and audit tab', async () 
       mounted.qa('[data-stub=ChoyVarcharField]').some(el => el.getAttribute('data-prop') === 'DisplayName'),
     ).toBe(true);
     expect(mounted.q('[data-testid=meta-model-data-form-audit-tab]')).not.toBeNull();
+    expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('MetaModuleSourceSnapshotFormView identity hosts DisplayName and audit tab', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: { path: '/web/source-snapshots/1', fullPath: '/web/source-snapshots/1', params: { id: '1' } },
+  });
+  const store = {
+    modelName: 'meta.MetaModuleSourceSnapshot',
+    storeId: 'meta-module-source-snapshot-form-sheet',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+  const stubTargets = [
+    ChoyGrid,
+    ChoyCol,
+    ChoySection,
+    ChoyBooleanField,
+    ChoyDatetimeField,
+    ChoyJsonField,
+    ChoyTabs,
+    ChoyTab,
+    ChoyTextField,
+  ] as any[];
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'titleProp'],
+      setup(props: any, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView', 'data-title-prop': props.titleProp }, slots.default?.({ viewMode: 'display' }));
+      },
+    });
+
+    mounted = mountApp(MetaModuleSourceSnapshotFormView as any, {
+      props: { store, recordId: '1' },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    expect(mounted.q('[data-testid=meta-module-source-snapshot-form-identity]')).not.toBeNull();
+    expect(mounted.q('[data-stub=ChoyFormView]')?.getAttribute('data-title-prop')).toBe('DisplayName');
+    expect(
+      mounted.qa('[data-stub=ChoyVarcharField]').some(el => el.getAttribute('data-prop') === 'DisplayName'),
+    ).toBe(true);
+    expect(mounted.q('[data-testid=meta-module-source-snapshot-form-audit-tab]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
 
     mounted.unmount();

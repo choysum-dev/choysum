@@ -31,6 +31,20 @@ import (
 	"gorm.io/gorm"
 )
 
+func migrateE2ESourceSnapshotTable(t *testing.T, configPath string) {
+	t.Helper()
+	rs, _, err := newE2ERuntimeScope(context.Background(), configPath)
+	if err != nil {
+		t.Fatalf("open e2e scope: %v", err)
+	}
+	if rs == nil || rs.Session() == nil || rs.Session().DB == nil {
+		t.Fatal("missing e2e db session")
+	}
+	if err := rs.Session().DB.AutoMigrate(&modmeta.ModuleSourceSnapshot{}); err != nil {
+		t.Fatalf("auto migrate source snapshot fixture: %v", err)
+	}
+}
+
 func writeTempE2EConfig(t *testing.T, modulesPath string) string {
 	t.Helper()
 	runDir := t.TempDir()
@@ -985,6 +999,7 @@ func TestInstallForE2EAndSeedModuleIndexRuntimeBranches(t *testing.T) {
 		"auth": {DirName: "auth"},
 		"tmp":  {DirName: "tmp"},
 	}
+	migrateE2ESourceSnapshotTable(t, configPath)
 	err = seedModuleIndexForE2E(context.Background(), configPath, manifests)
 	if err != nil {
 		t.Fatalf("seedModuleIndexForE2E error: %v", err)
@@ -1005,17 +1020,21 @@ func TestSeedModuleIndexForE2EMissingDBSession(t *testing.T) {
 	}
 }
 
-func TestSeedModuleIndexForE2EAutoMigrateError(t *testing.T) {
+func TestSeedModuleIndexForE2EMissingTable(t *testing.T) {
 	oldHook := newE2ERuntimeScopeHook
 	defer func() { newE2ERuntimeScopeHook = oldHook }()
 
+	db, err := gorm.Open(sqlite.Open(filepath.Join(t.TempDir(), "missing-source-snapshot.db")), &gorm.Config{})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
 	newE2ERuntimeScopeHook = func(ctx context.Context, configPath string) (scope.Scope, e2eRuntimeOptions, error) {
-		return &brokenAutoMigrateE2EScope{}, e2eRuntimeOptions{modulesPath: filepath.Join(t.TempDir(), "modules")}, nil
+		return &fixedDBE2EScope{db: db}, e2eRuntimeOptions{modulesPath: filepath.Join(t.TempDir(), "modules")}, nil
 	}
 
-	err := seedModuleIndexForE2E(context.Background(), writeTempE2EConfig(t, t.TempDir()), map[string]*sourceModulePackage{})
-	if err == nil || !strings.Contains(err.Error(), "auto-migrate modmeta.ModuleSourceSnapshot") {
-		t.Fatalf("seedModuleIndexForE2E() error = %v, want auto-migrate failure", err)
+	err = seedModuleIndexForE2E(context.Background(), writeTempE2EConfig(t, t.TempDir()), map[string]*sourceModulePackage{})
+	if err == nil || !strings.Contains(err.Error(), "meta_module_source_snapshot is missing") {
+		t.Fatalf("seedModuleIndexForE2E() error = %v, want missing source snapshot table", err)
 	}
 }
 
@@ -1083,45 +1102,6 @@ func (t fixedDBE2ETransactor) RequiresNew(ctx context.Context, fn scope.TxFunc) 
 	return scope.ErrRequiresNewUnsupported
 }
 func (t fixedDBE2ETransactor) Nested(ctx context.Context, fn scope.TxFunc) error {
-	return scope.ErrNestedUnsupported
-}
-
-type brokenAutoMigrateE2EScope struct{}
-
-func (s *brokenAutoMigrateE2EScope) Run(fn func(scope.Scope) error) error { return fn(s) }
-func (s *brokenAutoMigrateE2EScope) Transactor() scope.Transactor {
-	return brokenAutoMigrateE2ETransactor{}
-}
-func (s *brokenAutoMigrateE2EScope) WithContext(ctx context.Context) scope.Scope { return s }
-func (s *brokenAutoMigrateE2EScope) Context() context.Context                    { return context.Background() }
-func (s *brokenAutoMigrateE2EScope) Logger() *slog.Logger                        { return slog.Default() }
-func (s *brokenAutoMigrateE2EScope) Session() *scope.Session {
-	db, err := gorm.Open(sqlite.Open(filepath.Join(os.TempDir(), "broken-e2e-automigrate.db")), &gorm.Config{})
-	if err != nil {
-		panic(err)
-	}
-	sqlDB, err := db.DB()
-	if err != nil {
-		panic(err)
-	}
-	if err := sqlDB.Close(); err != nil {
-		panic(err)
-	}
-	return &scope.Session{DB: db}
-}
-
-type brokenAutoMigrateE2ETransactor struct{}
-
-func (brokenAutoMigrateE2ETransactor) Do(ctx context.Context, opts scope.TransactionOptions, fn scope.TxFunc) error {
-	return fn(&brokenAutoMigrateE2EScope{}, nil)
-}
-func (brokenAutoMigrateE2ETransactor) Required(ctx context.Context, fn scope.TxFunc) error {
-	return fn(&brokenAutoMigrateE2EScope{}, nil)
-}
-func (brokenAutoMigrateE2ETransactor) RequiresNew(ctx context.Context, fn scope.TxFunc) error {
-	return scope.ErrRequiresNewUnsupported
-}
-func (brokenAutoMigrateE2ETransactor) Nested(ctx context.Context, fn scope.TxFunc) error {
 	return scope.ErrNestedUnsupported
 }
 

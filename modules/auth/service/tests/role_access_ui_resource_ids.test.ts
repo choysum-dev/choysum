@@ -8,17 +8,14 @@ import RoleMethodAccess from '@/auth/service/models/role_method_access';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaApplicationModel from '@/meta/service/models/application';
 import type MetaUiResourceModel from '@/meta/service/models/ui_resource';
-import type MetaUiResourceMenuRouteModel from '@/meta/service/models/ui_resource_menu_route';
-import type MetaUiResourceRouteActionModel from '@/meta/service/models/ui_resource_route_action';
 import {
   META_FIXTURE_RECORD_RULE_ALLOW,
   META_FIXTURE_RECORD_RULE_ALLOW_UI_MUTATE,
 } from './_meta_fixture_allow';
+import { seedCatalogMenuRoute, seedCatalogRouteAction, seedCatalogUiResource } from './_catalog_fixture_write';
 
 const MetaApplication = createServiceByModel<typeof MetaApplicationModel>('meta.MetaApplication');
 const MetaUiResource = createServiceByModel<typeof MetaUiResourceModel>('meta.MetaUiResource');
-const MetaUiResourceMenuRoute = createServiceByModel<typeof MetaUiResourceMenuRouteModel>('meta.MetaUiResourceMenuRoute');
-const MetaUiResourceRouteAction = createServiceByModel<typeof MetaUiResourceRouteActionModel>('meta.MetaUiResourceRouteAction');
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -136,18 +133,15 @@ async function createUiResource(input: {
   parentId?: string | null;
   sequence?: number;
 }): Promise<string> {
-  const row = await MetaUiResource.Create(
-    {
-      Name: input.resourceId,
-      Type: input.type,
-      ParentId: input.parentId ? ({ Id: input.parentId } as any) : null,
-      Sequence: Number.isFinite(input.sequence) ? Number(input.sequence) : undefined,
-      Requires: [],
-      MetaApplicationId: input.irApplicationId ?? null,
-      Module: 'auth',
-    } as any,
-    ['Id'] as any
-  );
+  const row = await seedCatalogUiResource({
+    Name: input.resourceId,
+    Type: input.type,
+    ParentId: input.parentId ?? null,
+    Sequence: Number.isFinite(input.sequence) ? Number(input.sequence) : undefined,
+    Requires: [],
+    MetaApplicationId: input.irApplicationId ?? null,
+    Module: 'auth',
+  });
 
   const id = String((row as any)?.Id || '').trim();
   if (!id) throw new Error(`MetaUiResource create failed: ${input.resourceId}`);
@@ -155,23 +149,11 @@ async function createUiResource(input: {
 }
 
 async function createMenuRouteRelation(menuUiResourceId: string, routeUiResourceId: string): Promise<void> {
-  await MetaUiResourceMenuRoute.Create(
-    {
-      MenuUiResourceId: { Id: menuUiResourceId } as any,
-      RouteUiResourceId: { Id: routeUiResourceId } as any,
-    } as any,
-    ['Id'] as any
-  );
+  await seedCatalogMenuRoute(menuUiResourceId, routeUiResourceId);
 }
 
 async function createRouteActionRelation(routeUiResourceId: string, actionUiResourceId: string): Promise<void> {
-  await MetaUiResourceRouteAction.Create(
-    {
-      RouteUiResourceId: { Id: routeUiResourceId } as any,
-      ActionUiResourceId: { Id: actionUiResourceId } as any,
-    } as any,
-    ['Id'] as any
-  );
+  await seedCatalogRouteAction(routeUiResourceId, actionUiResourceId);
 }
 
 async function getUiResourceParentPath(id: string): Promise<string> {

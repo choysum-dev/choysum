@@ -12,8 +12,6 @@ import RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaServiceModel from '@/meta/service/models/service';
 import type MetaUiResourceModel from '@/meta/service/models/ui_resource';
-import type MetaUiResourceMenuRouteModel from '@/meta/service/models/ui_resource_menu_route';
-import type MetaUiResourceRouteActionModel from '@/meta/service/models/ui_resource_route_action';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { dropBootstrapUserGrant } from './_request_context_fixtures';
 import {
@@ -21,11 +19,10 @@ import {
   META_FIXTURE_RECORD_RULE_ALLOW_UI_MUTATE,
 } from './_meta_fixture_allow';
 import { metaApplicationId, metaModelId } from './_meta_ids';
+import { seedCatalogMenuRoute, seedCatalogRouteAction, seedCatalogUiResource } from './_catalog_fixture_write';
 
 const MetaService = createServiceByModel<typeof MetaServiceModel>('meta.MetaService');
 const MetaUiResource = createServiceByModel<typeof MetaUiResourceModel>('meta.MetaUiResource');
-const MetaUiResourceMenuRoute = createServiceByModel<typeof MetaUiResourceMenuRouteModel>('meta.MetaUiResourceMenuRoute');
-const MetaUiResourceRouteAction = createServiceByModel<typeof MetaUiResourceRouteActionModel>('meta.MetaUiResourceRouteAction');
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -225,17 +222,14 @@ async function createUiResource(input: {
 }): Promise<void> {
   await withPermissionGraphBypass(async () => {
     const parentDbId = input.parentId ? await resolveUiResourceDbId(input.parentId) : null;
-    await MetaUiResource.Create(
-      {
-        Name: input.resourceId,
-        Type: input.type,
-        ParentId: parentDbId ? ({ Id: parentDbId } as any) : null,
-        Requires: input.requires ?? [],
-        MetaApplicationId: input.MetaApplicationId ?? null,
-        Module: input.module ?? 'auth',
-      } as any,
-      ['Id'] as any
-    );
+    await seedCatalogUiResource({
+      Name: input.resourceId,
+      Type: input.type,
+      ParentId: parentDbId,
+      Requires: input.requires ?? [],
+      MetaApplicationId: input.MetaApplicationId ?? null,
+      Module: input.module ?? 'auth',
+    });
   });
 }
 
@@ -308,13 +302,7 @@ async function createMenuRouteRelation(input: { menuResourceId: string; routeRes
     const menuId = await resolveUiResourceDbId(input.menuResourceId);
     const routeId = await resolveUiResourceDbId(input.routeResourceId);
 
-    await MetaUiResourceMenuRoute.Create(
-      {
-        MenuUiResourceId: { Id: menuId } as any,
-        RouteUiResourceId: { Id: routeId } as any,
-      } as any,
-      ['Id'] as any
-    );
+    await seedCatalogMenuRoute(menuId, routeId);
   });
 }
 
@@ -323,13 +311,7 @@ async function createRouteActionRelation(input: { routeResourceId: string; actio
     const routeId = await resolveUiResourceDbId(input.routeResourceId);
     const actionId = await resolveUiResourceDbId(input.actionResourceId);
 
-    await MetaUiResourceRouteAction.Create(
-      {
-        RouteUiResourceId: { Id: routeId } as any,
-        ActionUiResourceId: { Id: actionId } as any,
-      } as any,
-      ['Id'] as any
-    );
+    await seedCatalogRouteAction(routeId, actionId);
   });
 }
 

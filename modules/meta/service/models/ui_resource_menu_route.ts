@@ -8,6 +8,7 @@ import MetaUiResource from './ui_resource';
 @Model('MetaUiResourceMenuRoute', {
   tableName: 'meta_ui_resource_menu_route',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaUiResourceMenuRoute extends BaseModel {
   @Field({

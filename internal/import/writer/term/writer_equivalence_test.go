@@ -15,6 +15,7 @@ import (
 	i18nimport "github.com/choysum-dev/choysum/internal/i18n/import"
 	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	_ "github.com/choysum-dev/choysum/internal/import/runner"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/config"
@@ -64,10 +65,10 @@ msgstr "你好"
 		t.Fatal(err)
 	}
 
-	if err := i18nmodels.MigrateTranslationTermTable(directScope, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(directScope, "auth"); err != nil {
 		t.Fatalf("fixture migrate direct: %v", err)
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(runScope, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(runScope, "auth"); err != nil {
 		t.Fatalf("fixture migrate run: %v", err)
 	}
 	regDirect := store.RegistryFor(directScope)

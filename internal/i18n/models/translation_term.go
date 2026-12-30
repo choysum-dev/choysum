@@ -262,32 +262,6 @@ func TranslationTermUniqueIndexName(tableName string) string {
 	return "uq_" + tableName + "_key"
 }
 
-// MigrateTranslationTermTable AutoMigrates {application}_translation_term and
-// ensures the unique index. Test fixtures use this helper; production import
-// and lifecycle terminology must not call it.
-func MigrateTranslationTermTable(runtimeScope scope.Scope, application string) error {
-	application = strings.TrimSpace(application)
-	if application == "" {
-		return nil
-	}
-	if !ValidApplicationIdentifier(application) {
-		return fmt.Errorf("invalid application name: %q", application)
-	}
-	if runtimeScope == nil || runtimeScope.Session() == nil {
-		return nil
-	}
-
-	tableName := TranslationTermTableName(application)
-	db := runtimeScope.Session().Table(tableName)
-	if err := db.AutoMigrate(&TranslationTerm{}); err != nil {
-		return fmt.Errorf("migrate %s: %w", tableName, err)
-	}
-	if err := EnsureTranslationTermUniqueIndex(runtimeScope.Session().DB, tableName); err != nil {
-		return fmt.Errorf("migrate %s unique index: %w", tableName, err)
-	}
-	return nil
-}
-
 // RequireTranslationTermTable fails when the terminology table or unique key is missing.
 // Callers must complete the application module schema first; this check never issues DDL.
 func RequireTranslationTermTable(runtimeScope scope.Scope, application string) error {

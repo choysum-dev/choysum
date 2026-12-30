@@ -9,6 +9,7 @@ import MetaDecoratorRaw from './decorator_raw';
 @Model('MetaFieldRaw', {
   tableName: 'meta_raw_field',
   autoMigrate: false,
+  readonly: true,
   orderBy: { field: 'Id', order: 'asc' },
 })
 export default class MetaFieldRaw extends BaseModel {

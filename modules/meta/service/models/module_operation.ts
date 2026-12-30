@@ -180,6 +180,7 @@ function getModuleManagementBridge() {
   return root.moduleManagement;
 }
 
+// Writable mapping: RequestSync and operation apply update Status/JobId via ORM.
 @Model('MetaModuleOperation', {
   tableName: 'meta_module_operation',
   autoMigrate: false,

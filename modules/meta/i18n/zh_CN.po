@@ -1,1167 +1,1227 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/application.ts:28
+#: service/models/application.ts:29
 msgctxt "meta.model.MetaApplication.fields"
 msgid "Modules"
 msgstr "模块"
 
-#: service/models/application.ts:13
+#: service/models/application.ts:14
 msgctxt "meta.model.MetaApplication.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/application.ts:19
+#: service/models/application.ts:20
 msgctxt "meta.model.MetaApplication.fields"
 msgid "Proto Directory"
 msgstr "Proto 目录"
 
-#: service/models/application.ts:22
+#: service/models/application.ts:23
 msgctxt "meta.model.MetaApplication.fields"
 msgid "Proto File"
 msgstr "Proto 文件"
 
-#: service/models/application.ts:16
+#: service/models/application.ts:17
 msgctxt "meta.model.MetaApplication.fields"
 msgid "Revision"
 msgstr "修订"
 
-#: service/models/argument.ts:25
+#: service/models/argument.ts:26
 msgctxt "meta.model.MetaArgument.fields"
 msgid "Decorator"
 msgstr "装饰器"
 
-#: service/models/argument.ts:22
+#: service/models/argument.ts:23
 msgctxt "meta.model.MetaArgument.fields"
 msgid "Module Spec Path"
 msgstr "模块规格路径"
 
-#: service/models/argument.ts:19
+#: service/models/argument.ts:20
 msgctxt "meta.model.MetaArgument.fields"
 msgid "Reference Ident"
 msgstr "引用标识"
 
-#: service/models/argument.ts:13
+#: service/models/argument.ts:14
 msgctxt "meta.model.MetaArgument.fields"
 msgid "Type"
 msgstr "类型"
 
-#: service/models/argument.ts:16
+#: service/models/argument.ts:17
 msgctxt "meta.model.MetaArgument.fields"
 msgid "Value"
 msgstr "值"
 
-#: service/models/argument_raw.ts:19
+#: service/models/argument_raw.ts:20
 msgctxt "meta.model.MetaArgumentRaw.fields"
 msgid "Decorator"
 msgstr "装饰器"
 
-#: service/models/argument_raw.ts:13
+#: service/models/argument_raw.ts:14
 msgctxt "meta.model.MetaArgumentRaw.fields"
 msgid "Type"
 msgstr "类型"
 
-#: service/models/argument_raw.ts:16
+#: service/models/argument_raw.ts:17
 msgctxt "meta.model.MetaArgumentRaw.fields"
 msgid "Value"
 msgstr "值"
 
-#: service/models/component.ts:22
+#: service/models/component.ts:23
 msgctxt "meta.model.MetaComponent.fields"
 msgid "Extends"
 msgstr "扩展"
 
-#: service/models/component.ts:25
+#: service/models/component.ts:26
 msgctxt "meta.model.MetaComponent.fields"
 msgid "Module"
 msgstr "模块"
 
-#: service/models/component.ts:13
+#: service/models/component.ts:14
 msgctxt "meta.model.MetaComponent.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/component.ts:16
+#: service/models/component.ts:17
 msgctxt "meta.model.MetaComponent.fields"
 msgid "Path"
 msgstr "路径"
 
-#: service/models/component.ts:19
+#: service/models/component.ts:20
 msgctxt "meta.model.MetaComponent.fields"
 msgid "Raw Extends"
 msgstr "原始扩展"
 
-#: service/models/decorator.ts:41
+#: service/models/decorator.ts:42
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Arguments"
 msgstr "参数"
 
-#: service/models/decorator.ts:35
+#: service/models/decorator.ts:36
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Component"
 msgstr "组件"
 
-#: service/models/decorator.ts:32
+#: service/models/decorator.ts:33
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Field"
 msgstr "字段"
 
-#: service/models/decorator.ts:26
+#: service/models/decorator.ts:27
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/decorator.ts:20
+#: service/models/decorator.ts:21
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Module Spec Path"
 msgstr "模块规格路径"
 
-#: service/models/decorator.ts:17
+#: service/models/decorator.ts:18
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/decorator.ts:23
+#: service/models/decorator.ts:24
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Reference Ident"
 msgstr "引用标识"
 
-#: service/models/decorator.ts:29
+#: service/models/decorator.ts:30
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Service"
 msgstr "服务"
 
-#: service/models/decorator_raw.ts:31
+#: service/models/decorator_raw.ts:32
 msgctxt "meta.model.MetaDecoratorRaw.fields"
 msgid "Arguments"
 msgstr "参数"
 
-#: service/models/decorator_raw.ts:25
+#: service/models/decorator_raw.ts:26
 msgctxt "meta.model.MetaDecoratorRaw.fields"
 msgid "Field"
 msgstr "字段"
 
-#: service/models/decorator_raw.ts:19
+#: service/models/decorator_raw.ts:20
 msgctxt "meta.model.MetaDecoratorRaw.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/decorator_raw.ts:16
+#: service/models/decorator_raw.ts:17
 msgctxt "meta.model.MetaDecoratorRaw.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/decorator_raw.ts:22
+#: service/models/decorator_raw.ts:23
 msgctxt "meta.model.MetaDecoratorRaw.fields"
 msgid "Service"
 msgstr "服务"
 
-#: service/models/field.ts:69
+#: service/models/field.ts:70
 msgctxt "meta.model.MetaField.fields"
 msgid "Accessibility Modifier"
 msgstr "可访问性修饰符"
 
-#: service/models/field.ts:96
+#: service/models/field.ts:97
 msgctxt "meta.model.MetaField.fields"
 msgid "Currency Field"
 msgstr "货币字段"
 
-#: service/models/field.ts:108
+#: service/models/field.ts:109
 msgctxt "meta.model.MetaField.fields"
 msgid "Decorators"
 msgstr "装饰器"
 
-#: service/models/field.ts:27
+#: service/models/field.ts:28
 msgctxt "meta.model.MetaField.fields"
 msgid "Field Type"
 msgstr "字段类型"
 
-#: service/models/field.ts:78
+#: service/models/field.ts:79
 msgctxt "meta.model.MetaField.fields"
 msgid "Indexed"
 msgstr "已索引"
 
-#: service/models/field.ts:102
+#: service/models/field.ts:103
 msgctxt "meta.model.MetaField.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/field.ts:66
+#: service/models/field.ts:67
 msgctxt "meta.model.MetaField.fields"
 msgid "Module Spec Path"
 msgstr "模块规格路径"
 
-#: service/models/field.ts:15
+#: service/models/field.ts:16
 msgctxt "meta.model.MetaField.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/field.ts:24
+#: service/models/field.ts:25
 msgctxt "meta.model.MetaField.fields"
 msgid "Origin Model Path"
 msgstr "来源模型路径"
 
-#: service/models/field.ts:87
+#: service/models/field.ts:88
 msgctxt "meta.model.MetaField.fields"
 msgid "Precision"
 msgstr "精度"
 
-#: service/models/field.ts:75
+#: service/models/field.ts:76
 msgctxt "meta.model.MetaField.fields"
 msgid "Readonly"
 msgstr "只读"
 
-#: service/models/field.ts:63
+#: service/models/field.ts:64
 msgctxt "meta.model.MetaField.fields"
 msgid "Reference Ident"
 msgstr "引用标识"
 
-#: service/models/field.ts:30
+#: service/models/field.ts:31
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation"
 msgstr "关联"
 
-#: service/models/field.ts:36
+#: service/models/field.ts:37
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Filter"
 msgstr "关联过滤"
 
-#: service/models/field.ts:39
+#: service/models/field.ts:40
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Inverse Field"
 msgstr "反向关联字段"
 
-#: service/models/field.ts:48
+#: service/models/field.ts:49
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Inverse Join Field"
 msgstr "反向关联连接字段"
 
-#: service/models/field.ts:45
+#: service/models/field.ts:46
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Join Field"
 msgstr "关联连接字段"
 
-#: service/models/field.ts:42
+#: service/models/field.ts:43
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Join Model"
 msgstr "关联连接模型"
 
-#: service/models/field.ts:33
+#: service/models/field.ts:34
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Model"
 msgstr "关联模型"
 
-#: service/models/field.ts:51
+#: service/models/field.ts:52
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Model Parent Field"
 msgstr "关联模型父字段"
 
-#: service/models/field.ts:81
+#: service/models/field.ts:82
 msgctxt "meta.model.MetaField.fields"
 msgid "Required"
 msgstr "必填"
 
-#: service/models/field.ts:99
+#: service/models/field.ts:100
 msgctxt "meta.model.MetaField.fields"
 msgid "Round"
 msgstr "舍入"
 
-#: service/models/field.ts:90
+#: service/models/field.ts:91
 msgctxt "meta.model.MetaField.fields"
 msgid "Scale"
 msgstr "小数位"
 
-#: service/models/field.ts:93
+#: service/models/field.ts:94
 msgctxt "meta.model.MetaField.fields"
 msgid "Scale Field"
 msgstr "小数位字段"
 
-#: service/models/field.ts:54
+#: service/models/field.ts:55
 msgctxt "meta.model.MetaField.fields"
 msgid "Selection"
 msgstr "选择项"
 
-#: service/models/field.ts:84
+#: service/models/field.ts:85
 msgctxt "meta.model.MetaField.fields"
 msgid "Size"
 msgstr "大小"
 
-#: service/models/field.ts:72
+#: service/models/field.ts:73
 msgctxt "meta.model.MetaField.fields"
 msgid "Static"
 msgstr "静态"
 
-#: service/models/field.ts:18
+#: service/models/field.ts:19
 msgctxt "meta.model.MetaField.fields"
 msgid "TS Type Annotation"
 msgstr "TS 类型注解"
 
-#: service/models/field.ts:21
+#: service/models/field.ts:22
 msgctxt "meta.model.MetaField.fields"
 msgid "TS Type Reference"
 msgstr "TS 类型引用"
 
-#: service/models/field.ts:57
+#: service/models/field.ts:58
 msgctxt "meta.model.MetaField.fields"
 msgid "Title"
 msgstr "称谓"
 
-#: service/models/field.ts:60
+#: service/models/field.ts:61
 msgctxt "meta.model.MetaField.fields"
 msgid "Title Text"
 msgstr "标题文本"
 
-#: service/models/field_raw.ts:33
+#: service/models/field_raw.ts:34
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "Decorators"
 msgstr "装饰器"
 
-#: service/models/field_raw.ts:24
+#: service/models/field_raw.ts:25
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "Field Type"
 msgstr "字段类型"
 
-#: service/models/field_raw.ts:27
+#: service/models/field_raw.ts:28
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/field_raw.ts:15
+#: service/models/field_raw.ts:16
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/field_raw.ts:21
+#: service/models/field_raw.ts:22
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "Origin Model Path"
 msgstr "来源模型路径"
 
-#: service/models/field_raw.ts:18
+#: service/models/field_raw.ts:19
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "TS Type Annotation"
 msgstr "TS 类型注解"
 
-#: service/models/model.ts:60
+#: service/models/model.ts:61
 msgctxt "meta.model.MetaModel.fields"
 msgid "Abstract"
 msgstr "抽象"
 
-#: service/models/model.ts:51
+#: service/models/model.ts:52
 msgctxt "meta.model.MetaModel.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/model.ts:63
+#: service/models/model.ts:64
 msgctxt "meta.model.MetaModel.fields"
 msgid "Auto Migrate"
 msgstr "自动迁移"
 
-#: service/models/model.ts:54
+#: service/models/model.ts:55
 msgctxt "meta.model.MetaModel.fields"
 msgid "Class Name"
 msgstr "类名"
 
-#: service/models/model.ts:75
+#: service/models/model.ts:76
 msgctxt "meta.model.MetaModel.fields"
 msgid "Company Field"
 msgstr "公司字段"
 
-#: service/models/model.ts:85
+#: service/models/model.ts:86
 msgctxt "meta.model.MetaModel.fields"
 msgid "Decorators"
 msgstr "装饰器"
 
-#: service/models/model.ts:72
+#: service/models/model.ts:73
 msgctxt "meta.model.MetaModel.fields"
 msgid "Extends"
 msgstr "扩展"
 
-#: service/models/model.ts:99
+#: service/models/model.ts:100
 msgctxt "meta.model.MetaModel.fields"
 msgid "Fields"
 msgstr "字段"
 
-#: service/models/model.ts:78
+#: service/models/model.ts:79
 msgctxt "meta.model.MetaModel.fields"
 msgid "Module"
 msgstr "模块"
 
-#: service/models/model.ts:45
+#: service/models/model.ts:46
 msgctxt "meta.model.MetaModel.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/model.ts:48
+#: service/models/model.ts:49
 msgctxt "meta.model.MetaModel.fields"
 msgid "Path"
 msgstr "路径"
 
-#: service/models/model.ts:69
+#: service/models/model.ts:70
 msgctxt "meta.model.MetaModel.fields"
 msgid "Raw Extends"
 msgstr "原始扩展"
 
-#: service/models/model.ts:66
+#: service/models/model.ts:67
 msgctxt "meta.model.MetaModel.fields"
 msgid "Readonly"
 msgstr "只读"
 
-#: service/models/model.ts:92
+#: service/models/model.ts:93
 msgctxt "meta.model.MetaModel.fields"
 msgid "Services"
 msgstr "服务"
 
-#: service/models/model.ts:57
+#: service/models/model.ts:58
 msgctxt "meta.model.MetaModel.fields"
 msgid "Table Name"
 msgstr "表名"
 
-#: service/models/model_data.ts:66
+#: service/models/model_data.ts:67
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/model_data.ts:57
+#: service/models/model_data.ts:58
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/model_data.ts:76
+#: service/models/model_data.ts:77
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/model_data.ts:79
+#: service/models/model_data.ts:80
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Model Name"
 msgstr "模型名"
 
-#: service/models/model_data.ts:69
+#: service/models/model_data.ts:70
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Module"
 msgstr "模块"
 
-#: service/models/model_data.ts:72
+#: service/models/model_data.ts:73
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/model_data.ts:85
+#: service/models/model_data.ts:86
 msgctxt "meta.model.MetaModelData.fields"
 msgid "No Update"
 msgstr "禁止更新"
 
-#: service/models/model_data.ts:82
+#: service/models/model_data.ts:83
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Resource Id"
 msgstr "资源 ID"
 
-#: service/models/model_raw.ts:36
+#: service/models/model_raw.ts:37
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Abstract"
 msgstr "抽象"
 
-#: service/models/model_raw.ts:27
+#: service/models/model_raw.ts:28
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/model_raw.ts:39
+#: service/models/model_raw.ts:40
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Auto Migrate"
 msgstr "自动迁移"
 
-#: service/models/model_raw.ts:30
+#: service/models/model_raw.ts:31
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Class Name"
 msgstr "类名"
 
-#: service/models/model_raw.ts:51
+#: service/models/model_raw.ts:52
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Company Field"
 msgstr "公司字段"
 
-#: service/models/model_raw.ts:65
+#: service/models/model_raw.ts:66
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Decorators"
 msgstr "装饰器"
 
-#: service/models/model_raw.ts:48
+#: service/models/model_raw.ts:49
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Extends"
 msgstr "扩展"
 
-#: service/models/model_raw.ts:79
+#: service/models/model_raw.ts:80
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Fields"
 msgstr "字段"
 
-#: service/models/model_raw.ts:58
+#: service/models/model_raw.ts:59
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Module"
 msgstr "模块"
 
-#: service/models/model_raw.ts:21
+#: service/models/model_raw.ts:22
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/model_raw.ts:24
+#: service/models/model_raw.ts:25
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Path"
 msgstr "路径"
 
-#: service/models/model_raw.ts:45
+#: service/models/model_raw.ts:46
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Raw Extends"
 msgstr "原始扩展"
 
-#: service/models/model_raw.ts:42
+#: service/models/model_raw.ts:43
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Readonly"
 msgstr "只读"
 
-#: service/models/model_raw.ts:72
+#: service/models/model_raw.ts:73
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Services"
 msgstr "服务"
 
-#: service/models/model_raw.ts:33
+#: service/models/model_raw.ts:34
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Table Name"
 msgstr "表名"
 
-#: service/models/module.ts:34 service/models/module.ts:73
+#: service/models/module.ts:35 service/models/module.ts:74
 msgctxt "meta.model.MetaModule.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/module.ts:52
+#: service/models/module.ts:53
 msgctxt "meta.model.MetaModule.fields"
 msgid "Author"
 msgstr "作者"
 
-#: service/models/module.ts:70
+#: service/models/module.ts:71
 msgctxt "meta.model.MetaModule.fields"
 msgid "Category"
 msgstr "类别"
 
-#: service/models/module.ts:86
+#: service/models/module.ts:87
 msgctxt "meta.model.MetaModule.fields"
 msgid "Components"
 msgstr "组件"
 
-#: service/models/module.ts:46
+#: service/models/module.ts:47
 msgctxt "meta.model.MetaModule.fields"
 msgid "Dependencies"
 msgstr "依赖"
 
-#: service/models/module.ts:31
+#: service/models/module.ts:32
 msgctxt "meta.model.MetaModule.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/module.ts:37
+#: service/models/module.ts:38
 msgctxt "meta.model.MetaModule.fields"
 msgid "Entry Points"
 msgstr "入口点"
 
-#: service/models/module.ts:49
+#: service/models/module.ts:50
 msgctxt "meta.model.MetaModule.fields"
 msgid "External Dependencies"
 msgstr "外部依赖"
 
-#: service/models/module.ts:58
+#: service/models/module.ts:59
 msgctxt "meta.model.MetaModule.fields"
 msgid "Homepage"
 msgstr "主页"
 
-#: service/models/module.ts:55
+#: service/models/module.ts:56
 msgctxt "meta.model.MetaModule.fields"
 msgid "License"
 msgstr "许可证"
 
-#: service/models/module.ts:79
+#: service/models/module.ts:80
 msgctxt "meta.model.MetaModule.fields"
 msgid "Models"
 msgstr "模型"
 
-#: service/models/module.ts:16
+#: service/models/module.ts:17
 msgctxt "meta.model.MetaModule.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/module.ts:64
+#: service/models/module.ts:65
 msgctxt "meta.model.MetaModule.fields"
 msgid "Path"
 msgstr "路径"
 
-#: service/models/module.ts:61
+#: service/models/module.ts:62
 msgctxt "meta.model.MetaModule.fields"
 msgid "Repository"
 msgstr "仓库"
 
-#: service/models/module.ts:43
+#: service/models/module.ts:44
 msgctxt "meta.model.MetaModule.fields"
 msgid "Service Entry Point"
 msgstr "服务入口"
 
-#: service/models/module.ts:19
+#: service/models/module.ts:20
 msgctxt "meta.model.MetaModule.fields"
 msgid "Short Description"
 msgstr "简短描述"
 
-#: service/models/module.ts:67
+#: service/models/module.ts:68
 msgctxt "meta.model.MetaModule.fields"
 msgid "Status"
 msgstr "状态"
 
-#: service/models/module.ts:28
+#: service/models/module.ts:29
 msgctxt "meta.model.MetaModule.fields"
 msgid "Summary"
 msgstr "摘要"
 
-#: service/models/module.ts:25
+#: service/models/module.ts:26
 msgctxt "meta.model.MetaModule.fields"
 msgid "Tarball"
 msgstr "安装包"
 
-#: service/models/module.ts:93
+#: service/models/module.ts:94
 msgctxt "meta.model.MetaModule.fields"
 msgid "UI Resources"
 msgstr "界面资源"
 
-#: service/models/module.ts:22
+#: service/models/module.ts:23
 msgctxt "meta.model.MetaModule.fields"
 msgid "Version"
 msgstr "版本"
 
-#: service/models/module.ts:40
+#: service/models/module.ts:41
 msgctxt "meta.model.MetaModule.fields"
 msgid "Web Entry Point"
 msgstr "Web 入口"
 
-#: service/models/module_catalog.ts:154
+#: service/models/module_catalog.ts:155
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Active Operation"
 msgstr "进行中操作"
 
-#: service/models/module_catalog.ts:68
+#: service/models/module_catalog.ts:69
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/module_catalog.ts:71
+#: service/models/module_catalog.ts:72
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Author"
 msgstr "作者"
 
-#: service/models/module_catalog.ts:98
+#: service/models/module_catalog.ts:99
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Available"
 msgstr "可用"
 
-#: service/models/module_catalog.ts:65
+#: service/models/module_catalog.ts:66
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Category"
 msgstr "类别"
 
-#: service/models/module_catalog.ts:148
+#: service/models/module_catalog.ts:149
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Demo Loaded"
 msgstr "已加载演示"
 
-#: service/models/module_catalog.ts:141
+#: service/models/module_catalog.ts:142
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Dependents"
 msgstr "被依赖方"
 
-#: service/models/module_catalog.ts:116
+#: service/models/module_catalog.ts:117
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Dependents JSON"
 msgstr "被依赖方 JSON"
 
-#: service/models/module_catalog.ts:128
+#: service/models/module_catalog.ts:129
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Depends"
 msgstr "依赖"
 
-#: service/models/module_catalog.ts:113
+#: service/models/module_catalog.ts:114
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Depends JSON"
 msgstr "依赖 JSON"
 
-#: service/models/module_catalog.ts:62
+#: service/models/module_catalog.ts:63
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/module_catalog.ts:47
+#: service/models/module_catalog.ts:48
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/module_catalog.ts:145
+#: service/models/module_catalog.ts:146
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Has Demo"
 msgstr "含演示数据"
 
-#: service/models/module_catalog.ts:83
+#: service/models/module_catalog.ts:84
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed"
 msgstr "已安装"
 
-#: service/models/module_catalog.ts:89
+#: service/models/module_catalog.ts:90
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed / Upgraded At"
 msgstr "安装/升级时间"
 
-#: service/models/module_catalog.ts:86
+#: service/models/module_catalog.ts:87
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed Version"
 msgstr "已装版本"
 
-#: service/models/module_catalog.ts:151
+#: service/models/module_catalog.ts:152
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Last Sync At"
 msgstr "最近同步"
 
-#: service/models/module_catalog.ts:74
+#: service/models/module_catalog.ts:75
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "License"
 msgstr "许可证"
 
-#: service/models/module_catalog.ts:104
+#: service/models/module_catalog.ts:105
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Local Path"
 msgstr "本地路径"
 
-#: service/models/module_catalog.ts:77
+#: service/models/module_catalog.ts:78
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Local Version"
 msgstr "本地版本"
 
-#: service/models/module_catalog.ts:56
+#: service/models/module_catalog.ts:57
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Module Name"
 msgstr "模块名"
 
-#: service/models/module_catalog.ts:95
+#: service/models/module_catalog.ts:96
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Newer Than Local"
 msgstr "仓库版本新于本地"
 
-#: service/models/module_catalog.ts:107
+#: service/models/module_catalog.ts:108
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Package"
 msgstr "仓库包名"
 
-#: service/models/module_catalog.ts:110
+#: service/models/module_catalog.ts:111
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Tarball"
 msgstr "仓库包地址"
 
-#: service/models/module_catalog.ts:80
+#: service/models/module_catalog.ts:81
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Version"
 msgstr "仓库版本"
 
-#: service/models/module_catalog.ts:59
+#: service/models/module_catalog.ts:60
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Summary"
 msgstr "摘要"
 
-#: service/models/module_catalog.ts:101
+#: service/models/module_catalog.ts:102
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Unavailable Reason"
 msgstr "不可用原因"
 
-#: service/models/module_catalog.ts:92
+#: service/models/module_catalog.ts:93
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Update Available"
 msgstr "有可用更新"
 
-#: service/models/module_catalog_depend.ts:33
+#: service/models/module_catalog_depend.ts:36
 msgctxt "meta.model.MetaModuleCatalogDepend.fields"
 msgid "Depend"
 msgstr "依赖"
 
-#: service/models/module_catalog_depend.ts:23
+#: service/models/module_catalog_depend.ts:26
 msgctxt "meta.model.MetaModuleCatalogDepend.fields"
 msgid "Module"
 msgstr "模块"
 
-#: service/models/module_migration.ts:25
+#: service/models/module_migration.ts:26
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Checksum"
 msgstr "校验和"
 
-#: service/models/module_migration.ts:37
+#: service/models/module_migration.ts:38
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Error"
 msgstr "错误"
 
-#: service/models/module_migration.ts:34
+#: service/models/module_migration.ts:35
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Finished At"
 msgstr "结束时间"
 
-#: service/models/module_migration.ts:43
+#: service/models/module_migration.ts:44
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Job"
 msgstr "任务"
 
-#: service/models/module_migration.ts:13
+#: service/models/module_migration.ts:14
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Module Name"
 msgstr "模块名"
 
-#: service/models/module_migration.ts:19
+#: service/models/module_migration.ts:20
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Phase"
 msgstr "阶段"
 
-#: service/models/module_migration.ts:22
+#: service/models/module_migration.ts:23
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Script"
 msgstr "脚本"
 
-#: service/models/module_migration.ts:31
+#: service/models/module_migration.ts:32
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Started At"
 msgstr "开始时间"
 
-#: service/models/module_migration.ts:28
+#: service/models/module_migration.ts:29
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Status"
 msgstr "状态"
 
-#: service/models/module_migration.ts:40
+#: service/models/module_migration.ts:41
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Trace ID"
 msgstr "追踪 ID"
 
-#: service/models/module_migration.ts:16
+#: service/models/module_migration.ts:17
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Version"
 msgstr "版本"
 
-#: service/models/module_operation.ts:188
+#: service/models/module_operation.ts:189
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Action"
 msgstr "动作"
 
-#: service/models/module_operation.ts:206
+#: service/models/module_operation.ts:207
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Error Code"
 msgstr "错误码"
 
-#: service/models/module_operation.ts:203
+#: service/models/module_operation.ts:204
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Error Domain"
 msgstr "错误域"
 
-#: service/models/module_operation.ts:209
+#: service/models/module_operation.ts:210
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Error Message"
 msgstr "错误信息"
 
-#: service/models/module_operation.ts:227
+#: service/models/module_operation.ts:228
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Finished At"
 msgstr "结束时间"
 
-#: service/models/module_operation.ts:221
+#: service/models/module_operation.ts:222
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Job"
 msgstr "任务"
 
-#: service/models/module_operation.ts:191
+#: service/models/module_operation.ts:192
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Module Name"
 msgstr "模块名"
 
-#: service/models/module_operation.ts:218
+#: service/models/module_operation.ts:219
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Operator"
 msgstr "操作人"
 
-#: service/models/module_operation.ts:200
+#: service/models/module_operation.ts:201
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Phase"
 msgstr "阶段"
 
-#: service/models/module_operation.ts:194
+#: service/models/module_operation.ts:195
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Plan"
 msgstr "计划"
 
-#: service/models/module_operation.ts:215
+#: service/models/module_operation.ts:216
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Reload Failed"
 msgstr "重载失败"
 
-#: service/models/module_operation.ts:212
+#: service/models/module_operation.ts:213
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Reload Triggered"
 msgstr "已触发重载"
 
-#: service/models/module_operation.ts:224
+#: service/models/module_operation.ts:225
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Started At"
 msgstr "开始时间"
 
-#: service/models/module_operation.ts:197
+#: service/models/module_operation.ts:198
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Status"
 msgstr "状态"
 
-#: service/models/parameter.ts:13
+#: service/models/module_source_snapshot.ts:42
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Available"
+msgstr "可用"
+
+#: service/models/module_source_snapshot.ts:24
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Display Name"
+msgstr "显示名称"
+
+#: service/models/module_source_snapshot.ts:57
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Last Batch Sync At"
+msgstr "最近批量同步"
+
+#: service/models/module_source_snapshot.ts:63
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Last Error"
+msgstr "最近错误"
+
+#: service/models/module_source_snapshot.ts:54
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Last Sync At"
+msgstr "最近同步"
+
+#: service/models/module_source_snapshot.ts:51
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Local Path"
+msgstr "本地路径"
+
+#: service/models/module_source_snapshot.ts:48
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Manifest"
+msgstr "清单"
+
+#: service/models/module_source_snapshot.ts:33
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Module Name"
+msgstr "模块名"
+
+#: service/models/module_source_snapshot.ts:39
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Source Ref"
+msgstr "来源引用"
+
+#: service/models/module_source_snapshot.ts:36
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Source Type"
+msgstr "来源类型"
+
+#: service/models/module_source_snapshot.ts:60
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Sync Revision"
+msgstr "同步修订"
+
+#: service/models/module_source_snapshot.ts:45
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Version"
+msgstr "版本"
+
+#: service/models/parameter.ts:14
 msgctxt "meta.model.MetaParameter.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/parameter.ts:19
+#: service/models/parameter.ts:20
 msgctxt "meta.model.MetaParameter.fields"
 msgid "Protobuf Type"
 msgstr "Protobuf 类型"
 
-#: service/models/parameter.ts:22
+#: service/models/parameter.ts:23
 msgctxt "meta.model.MetaParameter.fields"
 msgid "Service"
 msgstr "服务"
 
-#: service/models/parameter.ts:16
+#: service/models/parameter.ts:17
 msgctxt "meta.model.MetaParameter.fields"
 msgid "TS Type Annotation"
 msgstr "TS 类型注解"
 
-#: service/models/parameter_raw.ts:13
+#: service/models/parameter_raw.ts:14
 msgctxt "meta.model.MetaParameterRaw.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/parameter_raw.ts:16
+#: service/models/parameter_raw.ts:17
 msgctxt "meta.model.MetaParameterRaw.fields"
 msgid "Service"
 msgstr "服务"
 
-#: service/models/service.ts:23
+#: service/models/service.ts:24
 msgctxt "meta.model.MetaService.fields"
 msgid "Accessibility Modifier"
 msgstr "可访问性修饰符"
 
-#: service/models/service.ts:55
+#: service/models/service.ts:56
 msgctxt "meta.model.MetaService.fields"
 msgid "Decorators"
 msgstr "装饰器"
 
-#: service/models/service.ts:35
+#: service/models/service.ts:36
 msgctxt "meta.model.MetaService.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/service.ts:17
+#: service/models/service.ts:18
 msgctxt "meta.model.MetaService.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/service.ts:20
+#: service/models/service.ts:21
 msgctxt "meta.model.MetaService.fields"
 msgid "Origin Model Path"
 msgstr "来源模型路径"
 
-#: service/models/service.ts:48
+#: service/models/service.ts:49
 msgctxt "meta.model.MetaService.fields"
 msgid "Parameters"
 msgstr "参数"
 
-#: service/models/service.ts:29
+#: service/models/service.ts:30
 msgctxt "meta.model.MetaService.fields"
 msgid "Protobuf Type"
 msgstr "Protobuf 类型"
 
-#: service/models/service.ts:32
+#: service/models/service.ts:33
 msgctxt "meta.model.MetaService.fields"
 msgid "Static"
 msgstr "静态"
 
-#: service/models/service.ts:26
+#: service/models/service.ts:27
 msgctxt "meta.model.MetaService.fields"
 msgid "TS Type Annotation"
 msgstr "TS 类型注解"
 
-#: service/models/service.ts:41
+#: service/models/service.ts:42
 msgctxt "meta.model.MetaService.fields"
 msgid "Type Parameters"
 msgstr "类型参数"
 
-#: service/models/service_raw.ts:23
+#: service/models/service_raw.ts:24
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Accessibility Modifier"
 msgstr "可访问性修饰符"
 
-#: service/models/service_raw.ts:49
+#: service/models/service_raw.ts:50
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Decorators"
 msgstr "装饰器"
 
-#: service/models/service_raw.ts:29
+#: service/models/service_raw.ts:30
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Model"
 msgstr "模型"
 
-#: service/models/service_raw.ts:17
+#: service/models/service_raw.ts:18
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/service_raw.ts:20
+#: service/models/service_raw.ts:21
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Origin Model Path"
 msgstr "来源模型路径"
 
-#: service/models/service_raw.ts:42
+#: service/models/service_raw.ts:43
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Parameters"
 msgstr "参数"
 
-#: service/models/service_raw.ts:26
+#: service/models/service_raw.ts:27
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Static"
 msgstr "静态"
 
-#: service/models/service_raw.ts:35
+#: service/models/service_raw.ts:36
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Type Parameters"
 msgstr "类型参数"
 
-#: service/models/type_parameter.ts:16
+#: service/models/type_parameter.ts:17
 msgctxt "meta.model.MetaTypeParameter.fields"
 msgid "Module Spec Path"
 msgstr "模块规格路径"
 
-#: service/models/type_parameter.ts:13
+#: service/models/type_parameter.ts:14
 msgctxt "meta.model.MetaTypeParameter.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/type_parameter.ts:19
+#: service/models/type_parameter.ts:20
 msgctxt "meta.model.MetaTypeParameter.fields"
 msgid "Reference Ident"
 msgstr "引用标识"
 
-#: service/models/type_parameter.ts:22
+#: service/models/type_parameter.ts:23
 msgctxt "meta.model.MetaTypeParameter.fields"
 msgid "Service"
 msgstr "服务"
 
-#: service/models/type_parameter_raw.ts:13
+#: service/models/type_parameter_raw.ts:14
 msgctxt "meta.model.MetaTypeParameterRaw.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/type_parameter_raw.ts:16
+#: service/models/type_parameter_raw.ts:17
 msgctxt "meta.model.MetaTypeParameterRaw.fields"
 msgid "Service"
 msgstr "服务"
 
-#: service/models/ui_resource.ts:146
+#: service/models/ui_resource.ts:147
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Application"
 msgstr "应用"
 
-#: service/models/ui_resource.ts:162
+#: service/models/ui_resource.ts:163
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Children"
 msgstr "下级"
 
-#: service/models/ui_resource.ts:138
+#: service/models/ui_resource.ts:139
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Default Roles"
 msgstr "默认角色"
 
-#: service/models/ui_resource.ts:67
+#: service/models/ui_resource.ts:68
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/ui_resource.ts:155 service/models/ui_resource.ts:93
+#: service/models/ui_resource.ts:156 service/models/ui_resource.ts:94
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Module"
 msgstr "模块"
 
-#: service/models/ui_resource.ts:58
+#: service/models/ui_resource.ts:59
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/ui_resource.ts:104
+#: service/models/ui_resource.ts:105
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Parent"
 msgstr "上级"
 
-#: service/models/ui_resource.ts:112
+#: service/models/ui_resource.ts:113
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Parent Path"
 msgstr "父路径"
 
-#: service/models/ui_resource.ts:96
+#: service/models/ui_resource.ts:97
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Path"
 msgstr "路径"
 
-#: service/models/ui_resource.ts:90
+#: service/models/ui_resource.ts:91
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Requires"
 msgstr "依赖要求"
 
-#: service/models/ui_resource.ts:87
+#: service/models/ui_resource.ts:88
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Sequence"
 msgstr "序列"
 
-#: service/models/ui_resource.ts:81
+#: service/models/ui_resource.ts:82
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Title"
 msgstr "称谓"
 
-#: service/models/ui_resource.ts:84
+#: service/models/ui_resource.ts:85
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Title Text"
 msgstr "标题文本"
 
-#: service/models/ui_resource.ts:78
+#: service/models/ui_resource.ts:79
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Type"
 msgstr "类型"
 
-#: service/models/ui_resource.ts:135
+#: service/models/ui_resource.ts:136
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "UI Path"
 msgstr "界面路径"
 
-#: service/models/ui_resource_menu_route.ts:18
+#: service/models/ui_resource_menu_route.ts:19
 msgctxt "meta.model.MetaUiResourceMenuRoute.fields"
 msgid "Menu"
 msgstr "菜单"
 
-#: service/models/ui_resource_menu_route.ts:27
+#: service/models/ui_resource_menu_route.ts:28
 msgctxt "meta.model.MetaUiResourceMenuRoute.fields"
 msgid "Route"
 msgstr "路由"
 
-#: service/models/ui_resource_route_action.ts:27
+#: service/models/ui_resource_route_action.ts:28
 msgctxt "meta.model.MetaUiResourceRouteAction.fields"
 msgid "Action"
 msgstr "动作"
 
-#: service/models/ui_resource_route_action.ts:18
+#: service/models/ui_resource_route_action.ts:19
 msgctxt "meta.model.MetaUiResourceRouteAction.fields"
 msgid "Route"
 msgstr "路由"
 
-#: service/models/model_data.ts:96
+#: service/models/model_data.ts:97
 msgctxt "service/models/model_data"
 msgid "external id %s not found"
 msgstr "未找到外部 ID %s"
@@ -1181,77 +1241,77 @@ msgctxt "service/models/model_data"
 msgid "external id key must not have empty module or name"
 msgstr "外部 ID 键的 module 与 name 均不能为空"
 
-#: service/models/model_data.ts:179
+#: service/models/model_data.ts:180
 msgctxt "service/models/model_data"
 msgid "model %s is not registered"
 msgstr "模型 %s 未注册"
 
-#: service/models/model_data.ts:128 service/models/model_data.ts:138
+#: service/models/model_data.ts:129 service/models/model_data.ts:139
 msgctxt "service/models/model_data"
 msgid "model must be application.Model"
 msgstr "模型必须为 application.Model"
 
-#: service/models/model_data.ts:121
+#: service/models/model_data.ts:122
 msgctxt "service/models/model_data"
 msgid "res id is required"
 msgstr "需要提供 res id"
 
-#: service/models/module_catalog.ts:248
+#: service/models/module_catalog.ts:249
 msgctxt "service/models/module_catalog"
 msgid "enqueue returned empty job id"
 msgstr "入队返回空任务 ID"
 
-#: service/models/module_catalog.ts:220
+#: service/models/module_catalog.ts:221
 msgctxt "service/models/module_catalog"
 msgid "sync apply failed"
 msgstr "同步应用失败"
 
-#: service/models/module_catalog.ts:184
+#: service/models/module_catalog.ts:185
 msgctxt "service/models/module_catalog"
 msgid "sync operation timed out"
 msgstr "同步操作超时"
 
-#: service/models/module_catalog.ts:198
+#: service/models/module_catalog.ts:199
 msgctxt "service/models/module_catalog"
 msgid "sync plan failed"
 msgstr "同步计划失败"
 
-#: service/models/module_catalog.ts:202
+#: service/models/module_catalog.ts:203
 msgctxt "service/models/module_catalog"
 msgid "sync plan returned empty id"
 msgstr "同步计划返回空 ID"
 
-#: service/models/module_operation.ts:234
+#: service/models/module_operation.ts:235
 msgctxt "service/models/module_operation"
 msgid "action must be install, upgrade, or uninstall"
 msgstr "操作必须是 install、upgrade 或 uninstall"
 
-#: service/models/module_operation.ts:314
+#: service/models/module_operation.ts:315
 msgctxt "service/models/module_operation"
 msgid "apply failed"
 msgstr "应用失败"
 
-#: service/models/module_operation.ts:344
+#: service/models/module_operation.ts:345
 msgctxt "service/models/module_operation"
 msgid "enqueue returned empty job id"
 msgstr "入队返回空任务 ID"
 
-#: service/models/module_operation.ts:283
+#: service/models/module_operation.ts:284
 msgctxt "service/models/module_operation"
 msgid "load demo failed"
 msgstr "加载演示数据失败"
 
-#: service/models/module_operation.ts:238
+#: service/models/module_operation.ts:239
 msgctxt "service/models/module_operation"
 msgid "moduleName cannot be empty"
 msgstr "moduleName 不能为空"
 
-#: service/models/module_operation.ts:295 service/models/module_operation.ts:357
+#: service/models/module_operation.ts:296 service/models/module_operation.ts:358
 msgctxt "service/models/module_operation"
 msgid "operation id cannot be empty"
 msgstr "操作 ID 不能为空"
 
-#: service/models/module_operation.ts:393
+#: service/models/module_operation.ts:394
 msgctxt "service/models/module_operation"
 msgid "operation not found"
 msgstr "未找到操作"
@@ -1266,12 +1326,12 @@ msgctxt "service/models/module_operation"
 msgid "plan returned empty id"
 msgstr "计划返回空 ID"
 
-#: service/models/module_operation.ts:367
+#: service/models/module_operation.ts:368
 msgctxt "service/models/module_operation"
 msgid "run failed"
 msgstr "执行失败"
 
-#: service/models/ui_resource.ts:127
+#: service/models/ui_resource.ts:128
 msgctxt "service/models/ui_resource"
 msgid "Cycle detected: %s cannot be assigned under one of its descendants"
 msgstr "检测到循环：%s 不能挂到其子孙节点下"
@@ -1501,37 +1561,42 @@ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
 msgid "registry"
 msgstr "仓库"
 
-#: web/menu/menus.ts:64
+#: web/menu/menus.ts:71
 msgctxt "web/menu/menus"
 msgid "Catalog"
 msgstr "模块目录"
 
-#: web/menu/menus.ts:47
+#: web/menu/menus.ts:48
 msgctxt "web/menu/menus"
 msgid "External IDs"
 msgstr "外部 ID"
 
-#: web/menu/menus.ts:41
+#: web/menu/menus.ts:42
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/menu/menus.ts:58
+#: web/menu/menus.ts:65
 msgctxt "web/menu/menus"
 msgid "Modules"
 msgstr "模块"
 
-#: web/menu/menus.ts:23
+#: web/menu/menus.ts:24
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:35
+#: web/menu/menus.ts:36
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/menu/menus.ts:29
+#: web/menu/menus.ts:54
+msgctxt "web/menu/menus"
+msgid "Source Snapshots"
+msgstr "来源快照"
+
+#: web/menu/menus.ts:30
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
@@ -1540,6 +1605,11 @@ msgstr "翻译"
 msgctxt "web/pages/MetaModelDataList"
 msgid "External IDs"
 msgstr "外部 ID"
+
+#: web/pages/meta_module_source_snapshot_list_page.ts:30
+msgctxt "web/pages/MetaModuleSourceSnapshotList"
+msgid "Source Snapshots"
+msgstr "来源快照"
 
 #: web/pages/ModuleCatalog.vue:3
 msgctxt "web/pages/ModuleCatalog"
@@ -1571,7 +1641,7 @@ msgctxt "web/route/routes"
 msgid "External IDs"
 msgstr "外部 ID"
 
-#: web/route/routes.ts:254
+#: web/route/routes.ts:277
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr "字段默认值"
@@ -1596,22 +1666,22 @@ msgctxt "web/route/routes"
 msgid "Module Operation"
 msgstr "模块操作"
 
-#: web/route/routes.ts:239
+#: web/route/routes.ts:262
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr "新建字段默认值"
 
-#: web/route/routes.ts:271
+#: web/route/routes.ts:294
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr "新建参数"
 
-#: web/route/routes.ts:207
+#: web/route/routes.ts:230
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr "新建属性定义"
 
-#: web/route/routes.ts:286
+#: web/route/routes.ts:309
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr "参数"
@@ -1621,7 +1691,7 @@ msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:222
+#: web/route/routes.ts:245
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr "属性定义"
@@ -1631,7 +1701,17 @@ msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:303
+#: web/route/routes.ts:219
+msgctxt "web/route/routes"
+msgid "Source Snapshot"
+msgstr "来源快照"
+
+#: web/route/routes.ts:208
+msgctxt "web/route/routes"
+msgid "Source Snapshots"
+msgstr "来源快照"
+
+#: web/route/routes.ts:326
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr "翻译详情"
@@ -1710,6 +1790,96 @@ msgstr "禁止更新"
 msgctxt "web/views/MetaModelDataListView"
 msgid "Resource Id"
 msgstr "资源 ID"
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:28
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Available"
+msgstr "可用"
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:43
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Last Batch Sync At"
+msgstr "最近批量同步"
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:46
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Last Error"
+msgstr "最近错误"
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:40
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Last Sync At"
+msgstr "最近同步"
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:37
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Local Path"
+msgstr "本地路径"
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:49
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Manifest"
+msgstr "清单"
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:19
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Module Name"
+msgstr "模块名"
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:25
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Source Ref"
+msgstr "来源引用"
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:22
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Source Type"
+msgstr "来源类型"
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:34
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Sync Revision"
+msgstr "同步修订"
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:31
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Version"
+msgstr "版本"
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:11
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Available"
+msgstr "可用"
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:14
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Last Error"
+msgstr "最近错误"
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:13
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Last Sync At"
+msgstr "最近同步"
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:8
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Module Name"
+msgstr "模块名"
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:10
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Source Ref"
+msgstr "来源引用"
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:9
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Source Type"
+msgstr "来源类型"
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:12
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Version"
+msgstr "版本"
 
 #: web/views/ModuleCatalogFormView.vue:163
 msgctxt "web/views/ModuleCatalogFormView"

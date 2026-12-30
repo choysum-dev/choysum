@@ -23,30 +23,6 @@ var execDDL = func(db *gorm.DB, sql string) error {
 	return db.Exec(sql).Error
 }
 
-// ensureDualStoreTables creates raw + effective catalog tables (idempotent)
-// and ensures the live (application, name) unique index on meta_model (SPL12).
-func ensureDualStoreTables(db *gorm.DB) error {
-	if db == nil {
-		return fmt.Errorf("db is nil")
-	}
-	ents := append([]any{
-		&pkgmeta.Model{},
-		&pkgmeta.Field{},
-		&pkgmeta.Service{},
-		&pkgmeta.TypeParameter{},
-		&pkgmeta.Parameter{},
-		&pkgmeta.Decorator{},
-		&pkgmeta.Argument{},
-	}, DualStoreRawEntities()...)
-	if err := db.AutoMigrate(ents...); err != nil {
-		return fmt.Errorf("ensure dual-store catalog tables: %w", err)
-	}
-	if err := ensureEffectiveAppNameUniqueIndex(db); err != nil {
-		return err
-	}
-	return nil
-}
-
 // EnsureEffectiveAppNameUniqueIndex enforces one live effective row per (application, name).
 // Safe to call repeatedly after recomputes; call only when live duplicates are gone.
 // Catalog AutoMigrate alone does not create this index — call after migrating CatalogEntities.

@@ -17,6 +17,7 @@ import (
 	i18nimport "github.com/choysum-dev/choysum/internal/i18n/import"
 	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	"github.com/choysum-dev/choysum/internal/import/runner"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/config"
@@ -51,7 +52,7 @@ func newI18nTestScopeWithModulesPath(t *testing.T, modulesPath string) scope.Sco
 		t.Cleanup(func() { _ = sqlDB.Close() })
 	}
 	for _, app := range []string{"auth", "core"} {
-		if err := i18nmodels.MigrateTranslationTermTable(runtimeScope, app); err != nil {
+		if err := termfixture.MigrateTranslationTermTable(runtimeScope, app); err != nil {
 			t.Fatalf("fixture migrate %s translation term: %v", app, err)
 		}
 	}
@@ -231,7 +232,7 @@ msgstr "你好"
 func TestImportModuleTerminologyPurgesStaleSchemeACoreRows(t *testing.T) {
 	t.Parallel()
 	rs := newI18nTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	if err := rs.Session().Table("auth_translation_term").Create(&i18nmodels.TranslationTerm{
@@ -294,7 +295,7 @@ func TestDeleteModuleTerminologyMissingSession(t *testing.T) {
 func TestDeleteModuleTerminologyCoreModule(t *testing.T) {
 	t.Parallel()
 	rs := newI18nTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "core"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "core"); err != nil {
 		t.Fatal(err)
 	}
 	if err := rs.Session().Table("core_translation_term").Create(&i18nmodels.TranslationTerm{

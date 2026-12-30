@@ -22,19 +22,14 @@ import {
   type AuthzCatalogResource,
   type RpcRequireTarget,
 } from '@/auth/service/models/_role_save_authz';
-import type MetaUiResourceModel from '@/meta/service/models/ui_resource';
-import type MetaUiResourceMenuRouteModel from '@/meta/service/models/ui_resource_menu_route';
 import type MetaServiceModel from '@/meta/service/models/service';
 import {
   META_FIXTURE_RECORD_RULE_ALLOW,
   META_FIXTURE_RECORD_RULE_ALLOW_UI_MUTATE,
 } from './_meta_fixture_allow';
 import { metaModelId } from './_meta_ids';
+import { seedCatalogMenuRoute, seedCatalogUiResource } from './_catalog_fixture_write';
 
-const MetaUiResource = createServiceByModel<typeof MetaUiResourceModel>('meta.MetaUiResource');
-const MetaUiResourceMenuRoute = createServiceByModel<typeof MetaUiResourceMenuRouteModel>(
-  'meta.MetaUiResourceMenuRoute',
-);
 const MetaService = createServiceByModel<typeof MetaServiceModel>('meta.MetaService');
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
@@ -357,17 +352,14 @@ async function createUiResource(input: {
   parentId?: string | null;
   requires?: string[];
 }): Promise<string> {
-  const row = await MetaUiResource.Create(
-    {
-      Name: input.name,
-      Type: input.type,
-      ParentId: input.parentId ? ({ Id: input.parentId } as any) : null,
-      Requires: input.requires || [],
-      MetaApplicationId: null,
-      Module: 'auth',
-    } as any,
-    ['Id'] as any,
-  );
+  const row = await seedCatalogUiResource({
+    Name: input.name,
+    Type: input.type,
+    ParentId: input.parentId ?? null,
+    Requires: input.requires || [],
+    MetaApplicationId: null,
+    Module: 'auth',
+  });
   const id = String((row as any)?.Id || '').trim();
   if (!id) throw new Error(`MetaUiResource create failed: ${input.name}`);
   return id;
@@ -447,13 +439,7 @@ async function createCatalogFixture(): Promise<CatalogFixture> {
     type: 'ROUTE',
     requires: ['rpc:/auth.User/Search'],
   });
-  await MetaUiResourceMenuRoute.Create(
-    {
-      MenuUiResourceId: { Id: childMenuId } as any,
-      RouteUiResourceId: { Id: routeId } as any,
-    } as any,
-    ['Id'] as any,
-  );
+  await seedCatalogMenuRoute(childMenuId, routeId);
   return {
     parentMenuId,
     childMenuId,

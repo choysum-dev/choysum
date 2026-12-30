@@ -8,15 +8,14 @@ import RoleMethodAccess from '@/auth/service/models/role_method_access';
 import RoleUiResource from '@/auth/service/models/role_ui_resource';
 import { createServiceByModel } from '@/core/service/rpc';
 import type MetaServiceModel from '@/meta/service/models/service';
-import type MetaUiResourceModel from '@/meta/service/models/ui_resource';
 import { metaApplicationId, metaModelId } from './_meta_ids';
 import {
   META_FIXTURE_RECORD_RULE_ALLOW,
   META_FIXTURE_RECORD_RULE_ALLOW_UI_MUTATE,
 } from './_meta_fixture_allow';
+import { seedCatalogUiResource } from './_catalog_fixture_write';
 
 const MetaService = createServiceByModel<typeof MetaServiceModel>('meta.MetaService');
-const MetaUiResource = createServiceByModel<typeof MetaUiResourceModel>('meta.MetaUiResource');
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -170,16 +169,13 @@ async function createUiResource(input: {
   requires?: string[];
   irApplicationId?: string | null;
 }): Promise<string> {
-  const row = await MetaUiResource.Create(
-    {
-      Name: input.resourceId,
-      Type: input.type,
-      Requires: input.requires ?? [],
-      MetaApplicationId: input.irApplicationId ?? null,
-      Module: 'auth',
-    } as any,
-    ['Id'] as any
-  );
+  const row = await seedCatalogUiResource({
+    Name: input.resourceId,
+    Type: input.type,
+    Requires: input.requires ?? [],
+    MetaApplicationId: input.irApplicationId ?? null,
+    Module: 'auth',
+  });
 
   const id = String((row as any)?.Id || '').trim();
   if (!id) throw new Error(`MetaUiResource create failed: ${input.resourceId}`);

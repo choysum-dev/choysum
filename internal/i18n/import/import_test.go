@@ -8,6 +8,7 @@ import (
 	i18nimport "github.com/choysum-dev/choysum/internal/i18n/import"
 	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
@@ -99,7 +100,7 @@ msgstr "你好"
 
 func TestUpsertPackagedTermsMsgctxtOverrideAndObsolete(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	table := rs.Session().Table("auth_translation_term")
@@ -189,7 +190,7 @@ msgstr "新的"
 
 func TestDeleteModuleTerms(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	table := rs.Session().Table("auth_translation_term")
@@ -220,7 +221,7 @@ func TestDeleteModuleTerms(t *testing.T) {
 
 func TestUpsertPackagedTermsMultilineMsgstr(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	poText := []byte(`
@@ -251,7 +252,7 @@ msgstr ""
 
 func TestUpsertPackagedTermsKindFromExtractedComment(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	poText := []byte(`
@@ -331,7 +332,7 @@ msgstr "你好"
 
 func TestUpsertPackagedTermsPurgesOnlyRetiredS7Kinds(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	table := rs.Session().Table("auth_translation_term")
@@ -444,7 +445,7 @@ msgstr "不应保留"
 
 func TestUpsertPackagedTermsUsesCallerTransaction(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	table := rs.Session().Table("auth_translation_term")
@@ -521,10 +522,10 @@ msgstr "新的"
 
 func TestUpsertPackagedTermsCoreAndImportModuleI18nDir(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "core"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "core"); err != nil {
 		t.Fatal(err)
 	}
 	reg := store.NewRegistry(rs)
@@ -576,7 +577,7 @@ msgstr "你好"
 
 func TestUpsertPackagedTermsUpdatesExistingPackaged(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	if err := rs.Session().Table("auth_translation_term").Create(&i18nmodels.TranslationTerm{
@@ -676,7 +677,7 @@ func TestImportModuleI18nDir_MissingDirNoOp(t *testing.T) {
 
 func TestImportModuleI18nDir_MultiLanguage(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	reg := store.NewRegistry(rs)

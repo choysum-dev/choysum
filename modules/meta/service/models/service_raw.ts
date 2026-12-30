@@ -11,6 +11,7 @@ import MetaTypeParameterRaw from './type_parameter_raw';
 @Model('MetaServiceRaw', {
   tableName: 'meta_raw_service',
   autoMigrate: false,
+  readonly: true,
   orderBy: { field: 'Id', order: 'asc' },
 })
 export default class MetaServiceRaw extends BaseModel {

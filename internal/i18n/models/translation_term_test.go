@@ -69,6 +69,28 @@ func newTestScope(t *testing.T) *testScope {
 	}
 }
 
+func migrateTranslationTermTableForTest(runtimeScope scope.Scope, application string) error {
+	application = strings.TrimSpace(application)
+	if application == "" {
+		return nil
+	}
+	if !ValidApplicationIdentifier(application) {
+		return fmt.Errorf("invalid application name: %q", application)
+	}
+	if runtimeScope == nil || runtimeScope.Session() == nil {
+		return nil
+	}
+	tableName := TranslationTermTableName(application)
+	db := runtimeScope.Session().Table(tableName)
+	if err := db.AutoMigrate(&TranslationTerm{}); err != nil {
+		return fmt.Errorf("migrate %s: %w", tableName, err)
+	}
+	if err := EnsureTranslationTermUniqueIndex(runtimeScope.Session().DB, tableName); err != nil {
+		return fmt.Errorf("migrate %s unique index: %w", tableName, err)
+	}
+	return nil
+}
+
 func TestTranslationTermTableName(t *testing.T) {
 	if got := TranslationTermTableName("auth"); got != "auth_translation_term" {
 		t.Fatalf("TranslationTermTableName(auth) = %q", got)
@@ -88,7 +110,7 @@ func TestValidApplicationIdentifier(t *testing.T) {
 
 func TestMigrateTranslationTermTableRejectsUnsafeApplication(t *testing.T) {
 	rs := newTestScope(t)
-	err := MigrateTranslationTermTable(rs, `auth"; drop table users; --`)
+	err := migrateTranslationTermTableForTest(rs, `auth"; drop table users; --`)
 	if err == nil || !strings.Contains(err.Error(), "invalid application name") {
 		t.Fatalf("expected invalid application name error, got %v", err)
 	}
@@ -100,29 +122,29 @@ func TestMigrateTranslationTermTableRejectsUnsafeApplication(t *testing.T) {
 func TestMigrateTranslationTermTableSkipsEmpty(t *testing.T) {
 	rs := newTestScope(t)
 
-	if err := MigrateTranslationTermTable(rs, "core"); err != nil {
-		t.Fatalf("MigrateTranslationTermTable(core): %v", err)
+	if err := migrateTranslationTermTableForTest(rs, "core"); err != nil {
+		t.Fatalf("migrateTranslationTermTableForTest(core): %v", err)
 	}
 	if !rs.Session().Migrator().HasTable("core_translation_term") {
 		t.Fatal("expected core_translation_term table")
 	}
 
-	if err := MigrateTranslationTermTable(rs, ""); err != nil {
-		t.Fatalf("MigrateTranslationTermTable(\"\"): %v", err)
+	if err := migrateTranslationTermTableForTest(rs, ""); err != nil {
+		t.Fatalf("migrateTranslationTermTableForTest(\"\"): %v", err)
 	}
-	if err := MigrateTranslationTermTable(nil, "auth"); err != nil {
-		t.Fatalf("MigrateTranslationTermTable(nil scope): %v", err)
+	if err := migrateTranslationTermTableForTest(nil, "auth"); err != nil {
+		t.Fatalf("migrateTranslationTermTableForTest(nil scope): %v", err)
 	}
-	if err := MigrateTranslationTermTable(&testScope{}, "auth"); err != nil {
-		t.Fatalf("MigrateTranslationTermTable(nil session): %v", err)
+	if err := migrateTranslationTermTableForTest(&testScope{}, "auth"); err != nil {
+		t.Fatalf("migrateTranslationTermTableForTest(nil session): %v", err)
 	}
 }
 
 func TestMigrateTranslationTermTableCreatesAuthTable(t *testing.T) {
 	rs := newTestScope(t)
 
-	if err := MigrateTranslationTermTable(rs, "auth"); err != nil {
-		t.Fatalf("MigrateTranslationTermTable(auth): %v", err)
+	if err := migrateTranslationTermTableForTest(rs, "auth"); err != nil {
+		t.Fatalf("migrateTranslationTermTableForTest(auth): %v", err)
 	}
 	if !rs.Session().Migrator().HasTable("auth_translation_term") {
 		t.Fatal("expected auth_translation_term table")
@@ -131,8 +153,8 @@ func TestMigrateTranslationTermTableCreatesAuthTable(t *testing.T) {
 		t.Fatal("ensure auth must not create core_translation_term")
 	}
 
-	if err := MigrateTranslationTermTable(rs, "auth"); err != nil {
-		t.Fatalf("MigrateTranslationTermTable(auth) second call: %v", err)
+	if err := migrateTranslationTermTableForTest(rs, "auth"); err != nil {
+		t.Fatalf("migrateTranslationTermTableForTest(auth) second call: %v", err)
 	}
 }
 
@@ -174,7 +196,7 @@ func TestMigrateTranslationTermTableAutoMigrateError(t *testing.T) {
 	if err := sqlDB.Close(); err != nil {
 		t.Fatalf("close: %v", err)
 	}
-	err = MigrateTranslationTermTable(rs, "auth")
+	err = migrateTranslationTermTableForTest(rs, "auth")
 	if err == nil || !strings.Contains(err.Error(), "migrate auth_translation_term") {
 		t.Fatalf("expected AutoMigrate wrap, got %v", err)
 	}
@@ -188,7 +210,7 @@ func TestMigrateTranslationTermTableUniqueIndexError(t *testing.T) {
 	}
 	// PRAGMA query_only is per-connection; pin the pool so migrate reuses it.
 	sqlDB.SetMaxOpenConns(1)
-	if err := MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := migrateTranslationTermTableForTest(rs, "auth"); err != nil {
 		t.Fatalf("initial migrate: %v", err)
 	}
 	indexName := TranslationTermUniqueIndexName("auth_translation_term")
@@ -198,7 +220,7 @@ func TestMigrateTranslationTermTableUniqueIndexError(t *testing.T) {
 	if err := rs.Session().Exec("PRAGMA query_only = ON").Error; err != nil {
 		t.Fatalf("query_only: %v", err)
 	}
-	err = MigrateTranslationTermTable(rs, "auth")
+	err = migrateTranslationTermTableForTest(rs, "auth")
 	if err == nil || !strings.Contains(err.Error(), "unique index") {
 		t.Fatalf("expected unique index wrap, got %v", err)
 	}
@@ -208,8 +230,8 @@ func TestMigrateTranslationTermTableMultiApp(t *testing.T) {
 	rs := newTestScope(t)
 
 	for _, app := range []string{"auth", "web"} {
-		if err := MigrateTranslationTermTable(rs, app); err != nil {
-			t.Fatalf("MigrateTranslationTermTable(%s): %v", app, err)
+		if err := migrateTranslationTermTableForTest(rs, app); err != nil {
+			t.Fatalf("migrateTranslationTermTableForTest(%s): %v", app, err)
 		}
 	}
 	if !rs.Session().Migrator().HasTable("auth_translation_term") || !rs.Session().Migrator().HasTable("web_translation_term") {
@@ -219,7 +241,7 @@ func TestMigrateTranslationTermTableMultiApp(t *testing.T) {
 
 func TestTranslationTermUniqueKeyAndApplicationColumn(t *testing.T) {
 	rs := newTestScope(t)
-	if err := MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := migrateTranslationTermTableForTest(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 
@@ -275,7 +297,7 @@ func TestMigrateTranslationTermTableDoesNotRegisterModel(t *testing.T) {
 	if err := rs.Session().AutoMigrate(&meta.Model{}); err != nil {
 		t.Fatalf("migrate Model: %v", err)
 	}
-	if err := MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := migrateTranslationTermTableForTest(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 
@@ -301,7 +323,7 @@ func TestRequireTranslationTermTableFailsWhenMissing(t *testing.T) {
 
 func TestRequireTranslationTermTableOKAfterFixtureMigrate(t *testing.T) {
 	rs := newTestScope(t)
-	if err := MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := migrateTranslationTermTableForTest(rs, "auth"); err != nil {
 		t.Fatalf("fixture migrate: %v", err)
 	}
 	if err := RequireTranslationTermTable(rs, "auth"); err != nil {
@@ -360,7 +382,7 @@ func TestRequireTranslationTermTableGuards(t *testing.T) {
 	}
 
 	rs2 := newTestScope(t)
-	if err := MigrateTranslationTermTable(rs2, "auth"); err != nil {
+	if err := migrateTranslationTermTableForTest(rs2, "auth"); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	origGet := translationTermGetIndexes
@@ -403,7 +425,7 @@ func TestEnsureTranslationTermUniqueIndexGuards(t *testing.T) {
 		t.Fatalf("present nil db = (%v, %v)", ok, err)
 	}
 
-	if err := MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := migrateTranslationTermTableForTest(rs, "auth"); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	indexName := TranslationTermUniqueIndexName("auth_translation_term")
@@ -550,7 +572,7 @@ func TestSQLiteTranslationTermIndexesTolerateExpressionAndConstraint(t *testing.
 		t.Fatalf("nil db: %v", err)
 	}
 	plain := newTestScope(t)
-	if err := MigrateTranslationTermTable(plain, "auth"); err != nil {
+	if err := migrateTranslationTermTableForTest(plain, "auth"); err != nil {
 		t.Fatalf("plain migrate: %v", err)
 	}
 	db := plain.Session().DB

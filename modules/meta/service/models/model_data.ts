@@ -41,6 +41,7 @@ export function parseMetaModelDataKey(xmlId: string): { module: string; name: st
 /**
  * Runtime facade over host table `meta_model_data` (Odoo `ir.model.data`).
  * Business code resolves stable `module.name` keys via dial; loaders still write via host Go.
+ * Writable: EnsureImportExternalId creates `import.<resId>` rows through ORM.
  */
 @Model('MetaModelData', {
   tableName: 'meta_model_data',

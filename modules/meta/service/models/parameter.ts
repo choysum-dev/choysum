@@ -8,6 +8,7 @@ import MetaService from './service';
 @Model('MetaParameter', {
   tableName: 'meta_parameter',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaParameter extends BaseModel {
   @Field({ type: 'varchar', size: 255, notNull: true, string: _lt('Name', { scope: 'meta.model.MetaParameter.fields' }) })
