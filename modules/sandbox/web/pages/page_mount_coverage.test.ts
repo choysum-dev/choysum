@@ -9,6 +9,8 @@ import SandboxRecordKanban from './SandboxRecordKanban.vue';
 import SandboxRecordChart from './SandboxRecordChart.vue';
 import SandboxTag from './SandboxTag.vue';
 import SandboxTagList from './SandboxTagList.vue';
+import SandboxCategory from './SandboxCategory.vue';
+import SandboxCategoryList from './SandboxCategoryList.vue';
 import { sandboxMenus, sandboxSettingsAppMenu } from '../menu/menus';
 
 const pages: Array<[string, any, string]> = [
@@ -18,6 +20,8 @@ const pages: Array<[string, any, string]> = [
   ['SandboxRecord', SandboxRecord, '/sandbox/records/1'],
   ['SandboxTagList', SandboxTagList, '/sandbox/tags'],
   ['SandboxTag', SandboxTag, '/sandbox/tags/new'],
+  ['SandboxCategoryList', SandboxCategoryList, '/sandbox/categories'],
+  ['SandboxCategory', SandboxCategory, '/sandbox/categories/new'],
 ];
 
 test('sandbox page mount: every ChoyPage host mounts under choysumMount', async () => {
@@ -53,6 +57,9 @@ test('sandbox menus: root declares an icon and leaves stay text-only', () => {
   expect(sandboxMenus[0]!.children?.some(child => child.id === 'sandbox.menu.tags' && child.path === '/sandbox/tags')).toBe(
     true
   );
+  expect(
+    sandboxMenus[0]!.children?.some(child => child.id === 'sandbox.menu.categories' && child.path === '/sandbox/categories')
+  ).toBe(true);
 });
 
 test('sandbox Settings menu links Property Definitions to the shared web path', () => {

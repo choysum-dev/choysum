@@ -25,7 +25,6 @@ SPDX-License-Identifier: Apache-2.0
                 :store="formStore"
                 prop="DemoFlag"
                 :label="_t('Demo flag')"
-                :help="_t('Turn sandbox demo mode on or off.')"
                 widget="switch"
               />
               <ChoyVarcharField
@@ -33,7 +32,6 @@ SPDX-License-Identifier: Apache-2.0
                 :store="formStore"
                 prop="DemoLabel"
                 :label="_t('Demo label')"
-                :help="_t('Short label shown with sandbox demo mode.')"
               />
             </ChoyCol>
           </ChoyGrid>

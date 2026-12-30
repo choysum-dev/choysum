@@ -148,6 +148,7 @@ const viewSwitcherOptions = computed<ChoyViewSwitcherOption[]>(() => [
   { value: 'chart', label: _t('Chart View') },
 ]);
 
+/** Map a State lane key to the Draft / Open / Done label. */
 function laneLabel(lane: Pick<ChoyKanbanLane, 'key' | 'label'> | Lane): string {
   const key = String((lane as Lane).key ?? (lane as ChoyKanbanLane).key ?? '');
   const label = String((lane as Lane).label ?? (lane as ChoyKanbanLane).label ?? '');
@@ -158,6 +159,7 @@ function laneLabel(lane: Pick<ChoyKanbanLane, 'key' | 'label'> | Lane): string {
   return label || raw || _t('All');
 }
 
+/** Build a kanban card from a sandbox record row. */
 function rowToCard(row: unknown, index: number, laneKey: string): ChoyKanbanCard {
   const payload =
     row && typeof row === 'object' ? (row as Record<string, unknown>) : ({} as Record<string, unknown>);
@@ -170,12 +172,14 @@ function rowToCard(row: unknown, index: number, laneKey: string): ChoyKanbanCard
   };
 }
 
+/** Resolve the persisted record id for a kanban move. */
 function resolveMoveRecordId(cards: ReadonlyArray<ChoyKanbanCard>, moveCardId: string): string {
   const hit = cards.find(c => String(c.id) === String(moveCardId));
   const payload = (hit?.payload || {}) as Record<string, unknown>;
   return String(payload.Id ?? moveCardId ?? '').trim();
 }
 
+/** Read the row payload from a kanban card. */
 function cardPayload(card: ChoyKanbanCard | Record<string, unknown>): Record<string, unknown> {
   if (card && typeof card === 'object' && 'payload' in card) {
     const p = (card as ChoyKanbanCard).payload;
@@ -184,23 +188,28 @@ function cardPayload(card: ChoyKanbanCard | Record<string, unknown>): Record<str
   return card && typeof card === 'object' ? (card as Record<string, unknown>) : {};
 }
 
+/** Card title from Title, NameChar, or Code. */
 function cardTitle(card: ChoyKanbanCard): string {
   const r = cardPayload(card);
   return String(r.Title || r.NameChar || r.Code || card.title || '').trim() || _t('Untitled');
 }
 
+/** Card code subtitle. */
 function cardCode(card: ChoyKanbanCard): string {
   return String(cardPayload(card).Code || '').trim();
 }
 
+/** Card sequence subtitle. */
 function cardSequence(card: ChoyKanbanCard): string {
   return String(cardPayload(card).Sequence ?? '');
 }
 
+/** Whether the card row is active. */
 function cardIsActive(card: ChoyKanbanCard): boolean {
   return cardPayload(card).IsActive !== false;
 }
 
+/** Card category label. */
 function cardCategory(card: ChoyKanbanCard): string {
   const cat = cardPayload(card).CategoryId as { Name?: string } | undefined;
   return String(cat?.Name || '').trim();
@@ -211,6 +220,7 @@ type KanbanActionError = {
   error: Error;
 };
 
+/** Surface kanban load/search failures. */
 function onActionError({ action, error }: KanbanActionError) {
   if (action === 'load-more') {
     ChoyMessage.error(_t('Failed to load more'));

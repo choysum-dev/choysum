@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { getRouteActionsFromMeta } from '@/core/web/resource';
-import { sandboxSettingsAppMenu } from '../menu/menus';
+import { sandboxMenus, sandboxSettingsAppMenu } from '../menu/menus';
 import { sandboxRoutes } from '../route/routes';
+import { categoryActions } from '../views/sandbox_category_actions';
 import { sandboxRecordActions, sandboxRecordOpenDetailAction } from '../views/sandbox_record_actions';
 import { sandboxTagActions } from '../views/sandbox_tag_actions';
 
@@ -24,6 +25,14 @@ const tagActions = [
   'sandbox.action.sandbox_tag_copy',
 ];
 
+const categoryRouteActions = [
+  'sandbox.action.sandbox_category_create',
+  'sandbox.action.sandbox_category_edit',
+  'sandbox.action.sandbox_category_delete',
+  'sandbox.action.sandbox_category_restore',
+  'sandbox.action.sandbox_category_copy',
+];
+
 test('sandbox resource wiring: each record route declares expected actions', () => {
   const byName = Object.fromEntries(sandboxRoutes.map(route => [String(route.name), route]));
 
@@ -36,6 +45,23 @@ test('sandbox resource wiring: each record route declares expected actions', () 
   ]) {
     expect(getRouteActionsFromMeta(byName[name]?.meta as any)).toEqual(recordActions);
   }
+});
+
+test('sandbox resource wiring: category list/create/detail routes declare expected actions', () => {
+  const byName = Object.fromEntries(sandboxRoutes.map(route => [String(route.name), route]));
+
+  for (const name of ['SandboxCategoryList', 'SandboxCategoryCreate', 'SandboxCategoryDetail']) {
+    expect(getRouteActionsFromMeta(byName[name]?.meta as any)).toEqual(categoryRouteActions);
+  }
+  expect(byName.SandboxCategoryList?.path).toBe('sandbox/categories');
+  expect(byName.SandboxCategoryList?.meta).toMatchObject({
+    viewKind: 'list',
+    defaultGroups: [],
+    pageKind: 'collection',
+    model: 'sandbox.SandboxCategory',
+  });
+  expect(byName.SandboxCategoryCreate?.path).toBe('sandbox/categories/new');
+  expect(byName.SandboxCategoryDetail?.path).toBe('sandbox/categories/:id');
 });
 
 test('sandbox resource wiring: tag list/create/detail routes declare expected actions', () => {
@@ -70,6 +96,21 @@ test('sandbox resource wiring: shared sandbox_tag_actions matches route actions'
   expect(sandboxTagActions.copy).toBe('sandbox.action.sandbox_tag_copy');
   expect(sandboxTagActions.delete).toBe('sandbox.action.sandbox_tag_delete');
   expect(sandboxTagActions.restore).toBe('sandbox.action.sandbox_tag_restore');
+});
+
+test('sandbox resource wiring: shared categoryActions matches route actions', () => {
+  expect(categoryActions.create).toBe('sandbox.action.sandbox_category_create');
+  expect(categoryActions.edit).toBe('sandbox.action.sandbox_category_edit');
+  expect(categoryActions.copy).toBe('sandbox.action.sandbox_category_copy');
+  expect(categoryActions.delete).toBe('sandbox.action.sandbox_category_delete');
+  expect(categoryActions.restore).toBe('sandbox.action.sandbox_category_restore');
+});
+
+test('sandbox resource wiring: top-level menus keep stable collection paths', () => {
+  const children = sandboxMenus[0]?.children || [];
+  expect(children.find(child => child.id === 'sandbox.menu.records')?.path).toBe('/sandbox/records');
+  expect(children.find(child => child.id === 'sandbox.menu.categories')?.path).toBe('/sandbox/categories');
+  expect(children.find(child => child.id === 'sandbox.menu.tags')?.path).toBe('/sandbox/tags');
 });
 
 test('sandbox resource wiring: list/kanban/chart routes expose view switcher meta', () => {

@@ -3,10 +3,12 @@
 
 import { Compute, Decimal, Field, Model } from '@/core/service';
 import MessageThreadModel from '@/core/service/mixins/message_thread_model';
+import { Constraint, type ConstraintContext } from '@/core/service/api/constraint';
 import { Onchange } from '@/core/service/api/onchange';
 import type Currency from '@/base/service/models/currency';
 import type Company from '@/base/service/models/company';
-import { _lt } from '../i18n';
+import { _lt, _t } from '../i18n';
+import { GrpcCode, SandboxErrCode, throwSandboxError } from '../error';
 import SandboxCategory from './sandbox_category';
 import SandboxLine from './sandbox_line';
 import SandboxRecordCategory from './sandbox_record_category';
@@ -31,19 +33,17 @@ const CATEGORY_NOTE_PREFIX = 'Category: ';
  */
 @Model('SandboxRecord')
 export default class SandboxRecord extends MessageThreadModel {
-  // --- identity / required ---
+  /** Short required name stored as char. */
   @Field({
     type: 'char',
     size: 64,
     notNull: true,
     tracking: true,
     string: _lt('Char Name', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Dedicated char column (not varchar) for FieldsGet/Search coverage.', {
-      scope: 'sandbox.model.SandboxRecord.fields',
-    }),
   })
   NameChar: string;
 
+  /** Translatable title shown as the form heading. */
   @Field({
     type: 'varchar',
     size: 120,
@@ -52,12 +52,13 @@ export default class SandboxRecord extends MessageThreadModel {
     tracking: true,
     index: 'trigram',
     string: _lt('Title', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Translatable varchar; use the translation action on the field.', {
+    help: _lt('Title can be translated per language.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   Title: string;
 
+  /** Unique record code. */
   @Field({
     type: 'varchar',
     size: 40,
@@ -66,10 +67,13 @@ export default class SandboxRecord extends MessageThreadModel {
     tracking: true,
     index: true,
     string: _lt('Code', { scope: 'sandbox.model.SandboxRecord.fields' }),
+    help: _lt('Unique even among deleted records.', {
+      scope: 'sandbox.model.SandboxRecord.fields',
+    }),
   })
   Code: string;
 
-  // --- text / html ---
+  /** Optional translatable notes. */
   @Field({
     type: 'text',
     translate: true,
@@ -77,35 +81,39 @@ export default class SandboxRecord extends MessageThreadModel {
   })
   Notes?: string;
 
+  /** Optional HTML body. */
   @Field({
     type: 'html',
     string: _lt('Body HTML', { scope: 'sandbox.model.SandboxRecord.fields' }),
   })
   BodyHtml?: string;
 
-  // --- numbers ---
+  /** Integer that cannot be negative. */
   @Field({
     type: 'int',
     default: () => 0,
     string: _lt('Int Value', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Onchange: negative values raise a field error (inline; can block save).', {
+    help: _lt('Must be zero or positive.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   IntValue?: number;
 
+  /** Optional 64-bit integer. */
   @Field({
     type: 'bigint',
     string: _lt('Bigint Value', { scope: 'sandbox.model.SandboxRecord.fields' }),
   })
   BigintValue?: string | number;
 
+  /** Optional floating-point number. */
   @Field({
     type: 'number',
     string: _lt('Number Value', { scope: 'sandbox.model.SandboxRecord.fields' }),
   })
   NumberValue?: number;
 
+  /** Optional decimal with scale 4. */
   @Field({
     type: 'decimal',
     scale: 4,
@@ -113,6 +121,7 @@ export default class SandboxRecord extends MessageThreadModel {
   })
   DecimalValue?: Decimal;
 
+  /** Currency used by Amount. */
   @Field<Currency>({
     type: 'ManyToOneId',
     relation: { targetModel: 'base.Currency' },
@@ -120,36 +129,39 @@ export default class SandboxRecord extends MessageThreadModel {
     size: 20,
     index: true,
     string: _lt('Currency', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Onchange: clearing currency clears Amount; setting currency with empty Amount sets 10.', {
+    help: _lt('Required when Amount is set.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   CurrencyId?: string;
 
+  /** Monetary amount in CurrencyId. */
   @Field({
     type: 'monetary',
-    // Flat currencyField is accepted at runtime; public FieldOptions overload lags the decorator bag.
+    // FieldOptions defaults to BaseModel, so CurrencyId is not in the public overload.
     // @ts-expect-error currencyField is validated against this model at Model() load
     currencyField: 'CurrencyId',
     string: _lt('Amount', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Onchange with Currency: cleared when currency is empty; defaults to 10 when currency is set and amount is empty.', {
+    help: _lt('Amount is stored in the selected currency.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   Amount?: Decimal;
 
+  /** Whether the record is active. */
   @Field({
     type: 'boolean',
     notNull: true,
     default: () => true,
     tracking: true,
     string: _lt('Active', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Onchange: toggles Category/Tags domain; inactive widens pickers to include inactive rows.', {
+    help: _lt('Inactive records keep their rows. When active, Category and Tags pickers show active rows only.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   IsActive: boolean;
 
+  /** List and kanban order. */
   @Field({
     type: 'int',
     notNull: true,
@@ -159,26 +171,28 @@ export default class SandboxRecord extends MessageThreadModel {
   })
   Sequence: number;
 
-  // --- temporal ---
+  /** Optional calendar date. */
   @Field({
     type: 'date',
     string: _lt('Date Value', { scope: 'sandbox.model.SandboxRecord.fields' }),
   })
   DateValue?: Date | string;
 
+  /** Optional timestamp. */
   @Field({
     type: 'datetime',
     string: _lt('Datetime Value', { scope: 'sandbox.model.SandboxRecord.fields' }),
   })
   DatetimeValue?: Date | string;
 
+  /** Optional time of day. */
   @Field({
     type: 'time',
     string: _lt('Time Value', { scope: 'sandbox.model.SandboxRecord.fields' }),
   })
   TimeValue?: Date | string;
 
-  // --- choice ---
+  /** Workflow state. */
   @Field({
     type: 'selection',
     selection: () => [...RECORD_STATES],
@@ -188,12 +202,13 @@ export default class SandboxRecord extends MessageThreadModel {
     tracking: true,
     index: true,
     string: _lt('State', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Onchange: copies into Progress and disables invalid Progress options.', {
+    help: _lt('Keep Progress on the same value as State.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   State: string;
 
+  /** Progress mirror of State. */
   @Field({
     type: 'selection',
     selection: () => [...RECORD_STATES],
@@ -201,49 +216,53 @@ export default class SandboxRecord extends MessageThreadModel {
     notNull: true,
     default: () => 'draft',
     string: _lt('Progress', { scope: 'sandbox.model.SandboxRecord.fields' }),
+    help: _lt('Must stay equal to State.', {
+      scope: 'sandbox.model.SandboxRecord.fields',
+    }),
   })
   Progress: string;
 
-  // --- binary / image / json / properties ---
+  /** Optional binary attachment. */
   @Field({
     type: 'binary',
     string: _lt('Attachment', { scope: 'sandbox.model.SandboxRecord.fields' }),
   })
   Attachment?: string;
 
+  /** Optional image. */
   @Field({
     type: 'image',
     string: _lt('Image', { scope: 'sandbox.model.SandboxRecord.fields' }),
   })
   Image?: string;
 
+  /** Optional JSON object payload. */
   @Field({
     type: 'jsonobject',
     string: _lt('JSON Payload', { scope: 'sandbox.model.SandboxRecord.fields' }),
   })
   JsonPayload?: Record<string, unknown>;
 
+  /** App-level properties bag. */
   @Field({
     type: 'properties',
     string: _lt('Properties', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('App-level properties container (no parent definition field).', {
-      scope: 'sandbox.model.SandboxRecord.fields',
-    }),
   })
   Properties?: Record<string, unknown>;
 
-  // --- depth: company-dependent (not combined with translate) ---
+  /** Per-company varchar stored against the session company. */
   @Field({
     type: 'varchar',
     size: 200,
     companyDependent: true,
     string: _lt('Company Note', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Per-company varchar; Category onchange may write "Category: …" here for hand tests.', {
+    help: _lt('Stored for the current company, independent of the Company field.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   CompanyNote?: string;
 
+  /** Optional company reference; not row ownership. */
   @Field<Company>({
     type: 'ManyToOneId',
     relation: { targetModel: 'base.Company' },
@@ -251,22 +270,26 @@ export default class SandboxRecord extends MessageThreadModel {
     size: 20,
     index: true,
     string: _lt('Company', { scope: 'sandbox.model.SandboxRecord.fields' }),
+    help: _lt('Optional company reference. Company Note still follows the session company.', {
+      scope: 'sandbox.model.SandboxRecord.fields',
+    }),
   })
   CompanyId?: string;
 
-  // --- relations ---
+  /** Primary category ManyToOne. */
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => SandboxCategory },
     condition: ['IsActive', '=', true],
     index: true,
     string: _lt('Category', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Static domain is active-only; IsActive onchange can widen it. Category onchange writes CompanyNote.', {
+    help: _lt('Default picker lists active categories only.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   CategoryId?: SandboxCategory;
 
+  /** Related category name. */
   @Field({
     type: 'varchar',
     size: 100,
@@ -275,6 +298,7 @@ export default class SandboxRecord extends MessageThreadModel {
   })
   readonly CategoryName?: string;
 
+  /** Same-app ManyToOneId to category. */
   @Field<SandboxCategory>({
     type: 'ManyToOneId',
     relation: { targetModel: 'sandbox.SandboxCategory' },
@@ -284,6 +308,7 @@ export default class SandboxRecord extends MessageThreadModel {
   })
   CategoryRefId?: string;
 
+  /** ManyToMany tags with a list widget. */
   @Field({
     type: 'ManyToMany',
     relation: {
@@ -297,6 +322,7 @@ export default class SandboxRecord extends MessageThreadModel {
   })
   Tags?: SandboxTag[];
 
+  /** ManyToMany tags with a chips widget. */
   @Field({
     type: 'ManyToMany',
     relation: {
@@ -307,12 +333,10 @@ export default class SandboxRecord extends MessageThreadModel {
     },
     condition: ['IsActive', '=', true],
     string: _lt('Tag Chips', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Same-app ManyToMany bound with the Tags widget in Form.', {
-      scope: 'sandbox.model.SandboxRecord.fields',
-    }),
   })
   TagChips?: SandboxTag[];
 
+  /** ManyToMany categories with a tree widget. */
   @Field({
     type: 'ManyToMany',
     relation: {
@@ -323,43 +347,35 @@ export default class SandboxRecord extends MessageThreadModel {
     },
     condition: ['IsActive', '=', true],
     string: _lt('Categories', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Same-app ManyToMany bound with the Tree widget in Form.', {
-      scope: 'sandbox.model.SandboxRecord.fields',
-    }),
   })
   Categories?: SandboxCategory[];
 
+  /** ManyToManyIds tag projection. */
   @Field<SandboxTag>({
     type: 'ManyToManyIds',
     relation: { targetModel: 'sandbox.SandboxTag' },
     string: _lt('Tag Refs', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('ManyToManyIds bound with the Tags widget in Form.', {
-      scope: 'sandbox.model.SandboxRecord.fields',
-    }),
   })
   TagRefIds?: string[];
 
+  /** ManyToManyIds tag table projection. */
   @Field<SandboxTag>({
     type: 'ManyToManyIds',
     relation: { targetModel: 'sandbox.SandboxTag' },
     string: _lt('Tag Ref Table', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('ManyToManyIds bound with the list/table widget in Form.', {
-      scope: 'sandbox.model.SandboxRecord.fields',
-    }),
   })
   TagTableRefIds?: string[];
 
+  /** ManyToManyIds category path projection. */
   @Field<SandboxCategory>({
     type: 'ManyToManyIds',
     relation: { targetModel: 'sandbox.SandboxCategory' },
     condition: ['IsActive', '=', true],
     string: _lt('Category Path', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('ManyToManyIds bound with the tree widget in Form.', {
-      scope: 'sandbox.model.SandboxRecord.fields',
-    }),
   })
   CategoryPathIds?: string[];
 
+  /** Child lines. */
   @Field({
     type: 'OneToMany',
     relation: { targetModel: () => SandboxLine, inverseField: 'RecordId' },
@@ -367,33 +383,37 @@ export default class SandboxRecord extends MessageThreadModel {
   })
   Lines?: SandboxLine[];
 
+  /** Computed count of persisted lines. */
   @Field({
     type: 'int',
     readonly: true,
     string: _lt('Line Count', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Computed from Lines; not edited by hand.', {
+    help: _lt('Counted from saved Lines.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   readonly LineCount?: number;
 
+  /** Count persisted Lines. */
   @Compute<SandboxRecord>('LineCount', { deps: ['Lines.Id'], store: false })
   computeLineCount() {
     return (this.Lines || []).filter(line => !!line?.Id).length;
   }
 
+  /** First line by Sequence then Id. */
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => SandboxLine },
     index: true,
     readonly: true,
     string: _lt('Primary Line', { scope: 'sandbox.model.SandboxRecord.fields' }),
-    help: _lt('Computed: first line by Sequence then Id.', {
+    help: _lt('First saved line by Sequence, then Id.', {
       scope: 'sandbox.model.SandboxRecord.fields',
     }),
   })
   readonly PrimaryLineId?: SandboxLine;
 
+  /** Pick the first persisted line by Sequence then Id. */
   @Compute<SandboxRecord>('PrimaryLineId', {
     deps: ['Lines.Id', 'Lines.Name', 'Lines.Sequence'],
     store: false,
@@ -409,7 +429,47 @@ export default class SandboxRecord extends MessageThreadModel {
     return lines[0];
   }
 
-  // --- kitchen-sink @Onchange demos (value / condition / selection / messages) ---
+  /**
+   * Reject a negative IntValue on Create and Update.
+   */
+  @Constraint<SandboxRecord>(['IntValue'])
+  assertIntValueNonNegative() {
+    if (this.IntValue == null) return;
+    const n = Number(this.IntValue);
+    if (Number.isFinite(n) && n < 0) {
+      throwSandboxError(
+        SandboxErrCode.INVALID_ARGUMENT,
+        _t('Int Value must be zero or positive.'),
+        GrpcCode.InvalidArgument,
+        { field: 'IntValue' },
+      );
+    }
+  }
+
+  /**
+   * Keep Progress aligned with State. A State-only patch copies into Progress;
+   * writing both values or Progress alone rejects a mismatch.
+   */
+  @Constraint<SandboxRecord>(['State', 'Progress'])
+  static syncStateAndProgress(record: SandboxRecord, ctx: ConstraintContext<SandboxRecord>) {
+    const state = String(record.State || 'draft');
+    const progress = String(record.Progress || 'draft');
+    const stateChanged = ctx.changedFields.has('State');
+    const progressChanged = ctx.changedFields.has('Progress');
+    if (stateChanged && !progressChanged) {
+      record.Progress = state;
+      (ctx.values as { Progress?: string }).Progress = state;
+      return;
+    }
+    if (progress !== state) {
+      throwSandboxError(
+        SandboxErrCode.INVALID_ARGUMENT,
+        _t('Progress must match State.'),
+        GrpcCode.InvalidArgument,
+        { field: 'Progress' },
+      );
+    }
+  }
 
   /**
    * Narrow or widen Category/Tags pickers from Active; warn when inactive.
@@ -430,7 +490,7 @@ export default class SandboxRecord extends MessageThreadModel {
             messages: [
               {
                 level: 'warn' as const,
-                message: 'Inactive record: Category/Tags pickers also include inactive rows.',
+                message: _t('Inactive record: Category/Tags pickers also include inactive rows.'),
               },
             ],
           }),
@@ -456,7 +516,7 @@ export default class SandboxRecord extends MessageThreadModel {
       messages = [
         {
           level: 'warn',
-          message: 'Record marked done; Progress is locked to done.',
+          message: _t('Record marked done; Progress is locked to done.'),
         },
       ];
     }
@@ -506,7 +566,7 @@ export default class SandboxRecord extends MessageThreadModel {
   }
 
   /**
-   * Field-scoped hard error for kitchen-sink (inline fieldErrors; skips value patch).
+   * Field-scoped hard error for a negative IntValue (inline fieldErrors; skips value patch).
    */
   @Onchange<SandboxRecord>('IntValue')
   OnchangeIntValue() {
@@ -517,7 +577,7 @@ export default class SandboxRecord extends MessageThreadModel {
           {
             level: 'error' as const,
             field: 'IntValue' as const,
-            message: 'Int Value must be zero or positive.',
+            message: _t('Int Value must be zero or positive.'),
           },
         ],
       };

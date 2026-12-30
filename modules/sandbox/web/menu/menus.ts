@@ -4,6 +4,12 @@
 import type { MenuItem } from '@/core/web/menu';
 import { defineMenu } from '@/core/web/resource';
 import { FlaskConical } from 'lucide-vue-next';
+import {
+  sandboxCategoriesMenuTitle,
+  sandboxRecordsMenuTitle,
+  sandboxRootMenuTitle,
+  sandboxTagsMenuTitle,
+} from './titles';
 
 import { createTranslate } from '@/web/web/i18n';
 
@@ -52,22 +58,28 @@ export const sandboxSettingsAppMenu: MenuItem = defineMenu('sandbox.menu.setting
 
 export const sandboxMenus: MenuItem[] = [
   defineMenu('sandbox.menu.root', {
-    title: _lt('Sandbox'),
+    title: sandboxRootMenuTitle,
     sequence: 90,
     // Lab flask: field playground / kitchen-sink experiments (distinct from meta's Boxes).
     icon: FlaskConical,
     defaultRoles: ['auth.admin'],
     children: [
       defineMenu('sandbox.menu.records', {
-        title: _lt('Field Kitchen Sink'),
+        title: sandboxRecordsMenuTitle,
         path: '/sandbox/records',
         sequence: 10,
         defaultRoles: ['auth.admin'],
       }),
-      defineMenu('sandbox.menu.tags', {
-        title: _lt('Tags'),
-        path: '/sandbox/tags',
+      defineMenu('sandbox.menu.categories', {
+        title: sandboxCategoriesMenuTitle,
+        path: '/sandbox/categories',
         sequence: 20,
+        defaultRoles: ['auth.admin'],
+      }),
+      defineMenu('sandbox.menu.tags', {
+        title: sandboxTagsMenuTitle,
+        path: '/sandbox/tags',
+        sequence: 30,
         defaultRoles: ['auth.admin'],
       }),
     ],

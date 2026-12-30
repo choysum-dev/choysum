@@ -12,9 +12,10 @@ import SandboxTag from './sandbox_tag';
  */
 @Model('SandboxRecordTagChip', { softDelete: false })
 export default class SandboxRecordTagChip extends BaseModel {
+  /** Linked record. Physical delete of the record removes the join row. */
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => SandboxRecord },
+    relation: { targetModel: () => SandboxRecord, onDelete: 'CASCADE' },
     notNull: true,
     index: true,
     uniqueIndex: 'uidx_sandbox_record_tag_chip',
@@ -22,9 +23,10 @@ export default class SandboxRecordTagChip extends BaseModel {
   })
   RecordId: SandboxRecord;
 
+  /** Linked tag. Physical delete of the tag removes the join row. */
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => SandboxTag },
+    relation: { targetModel: () => SandboxTag, onDelete: 'CASCADE' },
     notNull: true,
     index: true,
     uniqueIndex: 'uidx_sandbox_record_tag_chip',

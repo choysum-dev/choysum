@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Field, Model } from '@/core/service';
+import { Constraint } from '@/core/service/api/constraint';
 import { Onchange } from '@/core/service/api/onchange';
 import { _lt } from '../i18n';
 import SandboxRecord from './sandbox_record';
@@ -12,9 +13,10 @@ const LINE_STATES = [
   { value: 'done', label: 'Done' },
 ] as const;
 
-/** OneToMany line for subtable and Kanban hand tests. */
+/** OneToMany line belonging to a sandbox record. */
 @Model('SandboxLine')
 export default class SandboxLine extends BaseModel {
+  /** Parent record. Physical delete of the record removes the line. */
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => SandboxRecord, onDelete: 'CASCADE' },
@@ -24,6 +26,7 @@ export default class SandboxLine extends BaseModel {
   })
   RecordId: SandboxRecord;
 
+  /** Line display name. */
   @Field({
     type: 'varchar',
     size: 120,
@@ -32,17 +35,19 @@ export default class SandboxLine extends BaseModel {
   })
   Name: string;
 
+  /** Quantity stored after write-path clamping. */
   @Field({
     type: 'int',
     notNull: true,
     default: () => 1,
     string: _lt('Quantity', { scope: 'sandbox.model.SandboxLine.fields' }),
-    help: _lt('Onchange silently clamps Quantity to 1…999 (no toast).', {
+    help: _lt('Saved values are kept between 1 and 999.', {
       scope: 'sandbox.model.SandboxLine.fields',
     }),
   })
   Quantity: number;
 
+  /** Line workflow state. */
   @Field({
     type: 'selection',
     selection: () => [...LINE_STATES],
@@ -54,6 +59,7 @@ export default class SandboxLine extends BaseModel {
   })
   State: string;
 
+  /** Display order within the parent record. */
   @Field({
     type: 'int',
     notNull: true,
@@ -64,10 +70,10 @@ export default class SandboxLine extends BaseModel {
   Sequence: number;
 
   /**
-   * Silently clamp Quantity to 1…999 (correction without notification).
+   * Clamp Quantity into 1…999 and drop fractional parts before persist.
    */
-  @Onchange<SandboxLine>('Quantity')
-  OnchangeQuantity() {
+  @Constraint<SandboxLine>(['Quantity'])
+  clampQuantity() {
     const raw = Number(this.Quantity);
     const qty = Number.isFinite(raw) ? Math.trunc(raw) : 1;
     if (qty < 1) {
@@ -79,5 +85,13 @@ export default class SandboxLine extends BaseModel {
       return;
     }
     this.Quantity = qty;
+  }
+
+  /**
+   * Silently clamp Quantity to 1…999 (correction without notification).
+   */
+  @Onchange<SandboxLine>('Quantity')
+  OnchangeQuantity() {
+    this.clampQuantity();
   }
 }

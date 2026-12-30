@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createTranslate } from '@/core/service/i18n';
-import { sandboxRecordsMenuTitle, sandboxRootMenuTitle } from '../menu/titles';
+import {
+  sandboxCategoriesMenuTitle,
+  sandboxRecordsMenuTitle,
+  sandboxRootMenuTitle,
+  sandboxTagsMenuTitle,
+} from '../menu/titles';
 import { sandboxRoutes } from '../route/routes';
 
 const listRouteTitle = createTranslate('sandbox', { scope: 'web/route/routes' })._lt('Sandbox Record List');
@@ -21,11 +26,16 @@ const settingsRouteTitle = createTranslate('sandbox', { scope: 'web/route/routes
 const tagListRouteTitle = createTranslate('sandbox', { scope: 'web/route/routes' })._lt(
   'Sandbox Tag List'
 );
+const categoryListRouteTitle = createTranslate('sandbox', { scope: 'web/route/routes' })._lt(
+  'Sandbox Category List'
+);
 
 test('sandbox menu titles: titles.ts registers shared TermReferences', () => {
   expect(sandboxRootMenuTitle.src).toBe('Sandbox');
   expect(sandboxRootMenuTitle.module).toBe('sandbox');
   expect(sandboxRecordsMenuTitle.src).toBe('Field Kitchen Sink');
+  expect(sandboxCategoriesMenuTitle.src).toBe('Categories');
+  expect(sandboxTagsMenuTitle.src).toBe('Tags');
 });
 
 test('sandbox route titles: list route pins pageTitleText', () => {
@@ -61,6 +71,13 @@ test('sandbox route titles: Settings page pins pageTitleText', () => {
   expect(route).toBeTruthy();
   expect(route.meta?.pageTitle).toBe('Settings: sandbox');
   expect(route.meta?.pageTitleText).toEqual(settingsRouteTitle);
+});
+
+test('sandbox route titles: category list pins pageTitleText', () => {
+  const route = sandboxRoutes.find(r => r.name === 'SandboxCategoryList') as any;
+  expect(route).toBeTruthy();
+  expect(route.meta?.pageTitle).toBe('Sandbox Category List');
+  expect(route.meta?.pageTitleText).toEqual(categoryListRouteTitle);
 });
 
 test('sandbox route titles: tag list pins pageTitleText', () => {

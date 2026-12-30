@@ -13,17 +13,25 @@ test('sandbox.SandboxRecord Amount metadata exposes currencyField CurrencyId', (
 });
 
 test('sandbox.SandboxRecord Update Amount with existing CurrencyId does not require currency in patch', async () => {
-  const row = await SandboxRecord.Search([], {
+  const rows = await SandboxRecord.Search(['Code', '=', 'SAMPLE'] as any, {
     fields: ['Id', 'Amount', 'CurrencyId'],
-    limit: 5,
-  });
-  const record = row.find(r => r.CurrencyId != null && r.CurrencyId !== '');
+    limit: 1,
+  } as any);
+  const record = rows[0];
   expect(record).toBeTruthy();
+  expect(record!.CurrencyId).toBeTruthy();
 
+  const id = String(record!.Id);
+  const previous = record!.Amount;
   const nextAmount = '12.34';
-  await SandboxRecord.UpdateById(String(record!.Id), { Amount: nextAmount } as any);
-
-  const refreshed = await SandboxRecord.Browse(String(record!.Id), ['Amount', 'CurrencyId']);
-  expect(String(refreshed.Amount)).toBe(nextAmount);
-  expect(refreshed.CurrencyId).toBeTruthy();
+  try {
+    await SandboxRecord.UpdateById(id, { Amount: nextAmount } as any);
+    const refreshed = await SandboxRecord.Browse(id, ['Amount', 'CurrencyId']);
+    expect(String(refreshed.Amount)).toBe(nextAmount);
+    expect(refreshed.CurrencyId).toBeTruthy();
+  } finally {
+    if (previous != null) {
+      await SandboxRecord.UpdateById(id, { Amount: previous } as any);
+    }
+  }
 });

@@ -7,3 +7,5 @@ const { _lt } = createTranslate('sandbox', { scope: 'web/menu/titles' });
 
 export const sandboxRootMenuTitle = _lt('Sandbox');
 export const sandboxRecordsMenuTitle = _lt('Field Kitchen Sink');
+export const sandboxCategoriesMenuTitle = _lt('Categories');
+export const sandboxTagsMenuTitle = _lt('Tags');

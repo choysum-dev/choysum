@@ -12,9 +12,10 @@ import SandboxRecord from './sandbox_record';
  */
 @Model('SandboxRecordCategory', { softDelete: false })
 export default class SandboxRecordCategory extends BaseModel {
+  /** Linked record. Physical delete of the record removes the join row. */
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => SandboxRecord },
+    relation: { targetModel: () => SandboxRecord, onDelete: 'CASCADE' },
     notNull: true,
     index: true,
     uniqueIndex: 'uidx_sandbox_record_category',
@@ -22,9 +23,10 @@ export default class SandboxRecordCategory extends BaseModel {
   })
   RecordId: SandboxRecord;
 
+  /** Linked category. Physical delete of the category removes the join row. */
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => SandboxCategory },
+    relation: { targetModel: () => SandboxCategory, onDelete: 'CASCADE' },
     notNull: true,
     index: true,
     uniqueIndex: 'uidx_sandbox_record_category',

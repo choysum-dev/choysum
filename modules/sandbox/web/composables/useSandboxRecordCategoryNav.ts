@@ -29,19 +29,23 @@ export function useSandboxRecordCategoryNav(treeRef: Ref<CategoryTreeExpose | nu
     return condition({ And: [['CategoryId', 'in', ids]] });
   });
 
+  /** True when the current route still owns this nav instance. */
   function isOwnerRoute(): boolean {
     return normalizeChoyViewRoutePath(String(route.path || '')) === ownerPath;
   }
 
+  /** Category id from the route query, or empty. */
   function queryCategoryId(): string {
     const raw = route.query.category;
     return String((Array.isArray(raw) ? raw[0] : raw) || '').trim();
   }
 
+  /** Selected tree key from the query, defaulting to all. */
   function selectedKeyFromQuery(): string {
     return queryCategoryId() || 'all';
   }
 
+  /** Load descendant category ids for the selected tree key. */
   async function refreshSubtree(key: string): Promise<void> {
     if (!key || key === 'all') {
       subtreeIds.value = [];
@@ -78,10 +82,12 @@ export function useSandboxRecordCategoryNav(treeRef: Ref<CategoryTreeExpose | nu
     }
   }
 
+  /** Apply subtree ids from a tree select event. */
   function onSelect(_data: unknown, info: { key: string; subtreeIds: string[] }): void {
     subtreeIds.value = Array.isArray(info?.subtreeIds) ? info.subtreeIds : [];
   }
 
+  /** Write the selected category id into the route query. */
   function syncCategoryQuery(id: string): void {
     if (!isOwnerRoute()) return;
     const want = !id || id === 'all' ? '' : id;
@@ -92,6 +98,7 @@ export function useSandboxRecordCategoryNav(treeRef: Ref<CategoryTreeExpose | nu
     void router.replace({ path: route.path, query: next as any });
   }
 
+  /** Copy the query category id into selectedKey. */
   function adoptQueryCategory(): void {
     if (!isOwnerRoute()) return;
     const next = selectedKeyFromQuery();

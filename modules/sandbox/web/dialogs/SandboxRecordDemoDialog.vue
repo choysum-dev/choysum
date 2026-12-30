@@ -136,6 +136,7 @@ const visible = computed({
   set: v => emit('update:modelValue', v),
 });
 
+/** Close the demo dialog. */
 function close(): void {
   visible.value = false;
 }
@@ -151,6 +152,7 @@ const {
   saving,
 });
 
+/** Clear the demo note when the dialog opens. */
 function resetNote(): void {
   formStore.setField('Note', '');
 }
@@ -164,6 +166,7 @@ watch(
   { immediate: true },
 );
 
+/** Confirm the demo note without persisting a record write. */
 async function onSubmit(ctx: { formData: Record<string, unknown> }) {
   const formData = ctx.formData || {};
   const note = String(formData.Note ?? '').trim();

@@ -462,24 +462,29 @@ const { canAction } = usePermission();
 
 const canWriteRecord = computed(() => canAction(sandboxRecordActions.edit));
 
+/** Normalize State/Progress into draft | open | done. */
 function resolveWorkflowState(formData: Partial<SandboxRecord> | undefined): WorkflowState {
   const raw = String(formData?.State ?? formData?.Progress ?? 'draft').trim() || 'draft';
   if (raw === 'open' || raw === 'done') return raw;
   return 'draft';
 }
 
+/** Show Mark Open when the saved record is still draft. */
 function showMarkOpen(formData: Partial<SandboxRecord> | undefined, slotRecordId: string | undefined): boolean {
   return canWriteRecord.value && !!String(slotRecordId || '').trim() && resolveWorkflowState(formData) === 'draft';
 }
 
+/** Show Mark Done when the saved record is open. */
 function showMarkDone(formData: Partial<SandboxRecord> | undefined, slotRecordId: string | undefined): boolean {
   return canWriteRecord.value && !!String(slotRecordId || '').trim() && resolveWorkflowState(formData) === 'open';
 }
 
+/** Show Reset to Draft when the saved record is done. */
 function showResetDraft(formData: Partial<SandboxRecord> | undefined, slotRecordId: string | undefined): boolean {
   return canWriteRecord.value && !!String(slotRecordId || '').trim() && resolveWorkflowState(formData) === 'done';
 }
 
+/** Persist State and Progress together from the form statusbar. */
 async function markState(slotRecordId: string | undefined, next: WorkflowState): Promise<void> {
   const id = String(slotRecordId || '').trim();
   if (!id) return;
@@ -489,6 +494,7 @@ async function markState(slotRecordId: string | undefined, next: WorkflowState):
   });
 }
 
+/** Open the kitchen-sink demo dialog for the current record. */
 function openDemoDialog(
   formData: Partial<SandboxRecord> | undefined,
   slotRecordId: string | undefined,

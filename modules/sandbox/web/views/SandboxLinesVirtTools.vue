@@ -54,6 +54,7 @@ binding.registerFields(['Lines.Name', 'Lines.Quantity', 'Lines.State', 'Lines.Se
 const { getItems } = binding.asMutableArray<Record<string, unknown>>();
 const isEdit = computed(() => !!binding.env?.isEditMode);
 
+/** Highest Sequence among the current Lines. */
 function nextSequenceBase(items: Record<string, unknown>[]): number {
   let max = 0;
   for (const row of items) {
@@ -63,6 +64,7 @@ function nextSequenceBase(items: Record<string, unknown>[]): number {
   return max;
 }
 
+/** Append 20 virtual-scroll filler lines. */
 function fillVirtLines() {
   const items = [...(getItems() || [])];
   let seq = nextSequenceBase(items);
@@ -79,6 +81,7 @@ function fillVirtLines() {
   (binding.fieldRef() as { value: unknown }).value = items;
 }
 
+/** Remove filler lines added by fillVirtLines. */
 function clearFilledLines() {
   const kept = (getItems() || []).filter(
     (row) => !String(row?.Name || '').startsWith(VIRT_FILL_PREFIX),

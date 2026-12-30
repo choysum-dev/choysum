@@ -1,312 +1,302 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/sandbox_category.ts:51
+#: service/models/sandbox_category.ts:65
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/sandbox_category.ts:42
+#: service/models/sandbox_category.ts:55
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Children"
 msgstr "子分类"
 
-#: service/models/sandbox_category.ts:25
+#: service/models/sandbox_category.ts:30
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/sandbox_category.ts:15
+#: service/models/sandbox_category.ts:66
+msgctxt "sandbox.model.SandboxCategory.fields"
+msgid "Inactive categories stay in the tree; default pickers hide them."
+msgstr "停用分类仍保留在树中；默认选择器会隐藏它们。"
+
+#: service/models/sandbox_category.ts:44
+msgctxt "sandbox.model.SandboxCategory.fields"
+msgid "Leave empty for a root category. A category cannot be its own parent or a descendant of itself."
+msgstr "留空表示根分类。分类不能以自己为上级，也不能指向自己的下级。"
+
+#: service/models/sandbox_category.ts:19
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/sandbox_category.ts:34
+#: service/models/sandbox_category.ts:43
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Parent"
 msgstr "上级"
 
-#: service/models/sandbox_line.ts:31
+#: service/models/sandbox_category.ts:31
+msgctxt "sandbox.model.SandboxCategory.fields"
+msgid "Unique even among deleted categories."
+msgstr "即使包含已删除分类也必须唯一。"
+
+#: service/models/sandbox_line.ts:34
 msgctxt "sandbox.model.SandboxLine.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/sandbox_line.ts:40
-msgctxt "sandbox.model.SandboxLine.fields"
-msgid "Onchange silently clamps Quantity to 1…999 (no toast)."
-msgstr "Onchange 静默将 Quantity 限制在 1…999（无 toast）。"
-
-#: service/models/sandbox_line.ts:39
+#: service/models/sandbox_line.ts:43
 msgctxt "sandbox.model.SandboxLine.fields"
 msgid "Quantity"
 msgstr "数量"
 
-#: service/models/sandbox_line.ts:23
+#: service/models/sandbox_line.ts:25
 msgctxt "sandbox.model.SandboxLine.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/sandbox_line.ts:62
+#: service/models/sandbox_line.ts:44
+msgctxt "sandbox.model.SandboxLine.fields"
+msgid "Saved values are kept between 1 and 999."
+msgstr "保存后的数量会落在 1 到 999 之间。"
+
+#: service/models/sandbox_line.ts:68
 msgctxt "sandbox.model.SandboxLine.fields"
 msgid "Sequence"
 msgstr "序号"
 
-#: service/models/sandbox_line.ts:53
+#: service/models/sandbox_line.ts:58
 msgctxt "sandbox.model.SandboxLine.fields"
 msgid "State"
 msgstr "状态"
 
-#: service/models/sandbox_record.ts:146
+#: service/models/sandbox_record.ts:157
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/sandbox_record.ts:134
+#: service/models/sandbox_record.ts:144
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Amount"
 msgstr "金额"
 
-#: service/models/sandbox_record.ts:229
+#: service/models/sandbox_record.ts:145
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "App-level properties container (no parent definition field)."
-msgstr "应用级属性容器（无父级定义字段）。"
+msgid "Amount is stored in the selected currency."
+msgstr "金额按所选币种保存。"
 
-#: service/models/sandbox_record.ts:210
+#: service/models/sandbox_record.ts:228
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Attachment"
 msgstr "附件"
 
-#: service/models/sandbox_record.ts:99
+#: service/models/sandbox_record.ts:105
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Bigint Value"
 msgstr "大整数值"
 
-#: service/models/sandbox_record.ts:82
+#: service/models/sandbox_record.ts:87
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Body HTML"
 msgstr "正文 HTML"
 
-#: service/models/sandbox_record.ts:325
+#: service/models/sandbox_record.ts:349
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Categories"
 msgstr "分类集合"
 
-#: service/models/sandbox_record.ts:263
+#: service/models/sandbox_record.ts:285
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category"
 msgstr "分类"
 
-#: service/models/sandbox_record.ts:274
+#: service/models/sandbox_record.ts:297
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Name"
 msgstr "分类名称"
 
-#: service/models/sandbox_record.ts:356
+#: service/models/sandbox_record.ts:374
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Path"
 msgstr "分类路径"
 
-#: service/models/sandbox_record.ts:283
+#: service/models/sandbox_record.ts:307
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Ref"
 msgstr "分类引用"
 
-#: service/models/sandbox_record.ts:40
+#: service/models/sandbox_record.ts:42
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Char Name"
 msgstr "字符名称"
 
-#: service/models/sandbox_record.ts:68
+#: service/models/sandbox_record.ts:69
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/sandbox_record.ts:253
+#: service/models/sandbox_record.ts:272
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/sandbox_record.ts:240
+#: service/models/sandbox_record.ts:258
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Company Note"
 msgstr "公司备注"
 
-#: service/models/sandbox_record.ts:374
-msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Computed from Lines; not edited by hand."
-msgstr "由明细行计算得出，不可手工编辑。"
-
 #: service/models/sandbox_record.ts:391
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Computed: first line by Sequence then Id."
-msgstr "计算字段：按序号再按 Id 取第一条明细。"
+msgid "Counted from saved Lines."
+msgstr "根据已保存的明细行计数。"
 
-#: service/models/sandbox_record.ts:122
+#: service/models/sandbox_record.ts:131
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Currency"
 msgstr "币种"
 
-#: service/models/sandbox_record.ts:165
+#: service/models/sandbox_record.ts:177
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Date Value"
 msgstr "日期"
 
-#: service/models/sandbox_record.ts:171
+#: service/models/sandbox_record.ts:184
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Datetime Value"
 msgstr "日期时间"
 
-#: service/models/sandbox_record.ts:112
+#: service/models/sandbox_record.ts:120
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Decimal Value"
 msgstr "小数值"
 
-#: service/models/sandbox_record.ts:41
+#: service/models/sandbox_record.ts:286
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Dedicated char column (not varchar) for FieldsGet/Search coverage."
-msgstr "独立 char 列（非 varchar），用于 FieldsGet/Search 覆盖。"
+msgid "Default picker lists active categories only."
+msgstr "默认选择器只列出启用中的分类。"
 
-#: service/models/sandbox_record.ts:216
+#: service/models/sandbox_record.ts:410
+msgctxt "sandbox.model.SandboxRecord.fields"
+msgid "First saved line by Sequence, then Id."
+msgstr "按序号、再按 Id 取第一条已保存明细。"
+
+#: service/models/sandbox_record.ts:235
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Image"
 msgstr "图片"
 
-#: service/models/sandbox_record.ts:90
+#: service/models/sandbox_record.ts:158
+msgctxt "sandbox.model.SandboxRecord.fields"
+msgid "Inactive records keep their rows. When active, Category and Tags pickers show active rows only."
+msgstr "停用后记录仍保留。启用时，分类和标签选择器只显示启用行。"
+
+#: service/models/sandbox_record.ts:95
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Int Value"
 msgstr "整数值"
 
-#: service/models/sandbox_record.ts:222
+#: service/models/sandbox_record.ts:242
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "JSON Payload"
 msgstr "JSON 载荷"
 
-#: service/models/sandbox_record.ts:373
+#: service/models/sandbox_record.ts:205
+msgctxt "sandbox.model.SandboxRecord.fields"
+msgid "Keep Progress on the same value as State."
+msgstr "进度须与状态保持一致。"
+
+#: service/models/sandbox_record.ts:390
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Line Count"
 msgstr "明细行数"
 
-#: service/models/sandbox_record.ts:366
+#: service/models/sandbox_record.ts:382
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Lines"
 msgstr "明细行"
 
-#: service/models/sandbox_record.ts:336
+#: service/models/sandbox_record.ts:96
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "ManyToManyIds bound with the Tags widget in Form."
-msgstr "表单中使用 Tags 小部件绑定的 ManyToManyIds。"
+msgid "Must be zero or positive."
+msgstr "必须为零或正数。"
 
-#: service/models/sandbox_record.ts:346
+#: service/models/sandbox_record.ts:219
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "ManyToManyIds bound with the list/table widget in Form."
-msgstr "表单中使用列表/表格小部件绑定的 ManyToManyIds。"
+msgid "Must stay equal to State."
+msgstr "必须与状态相同。"
 
-#: service/models/sandbox_record.ts:357
-msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "ManyToManyIds bound with the tree widget in Form."
-msgstr "表单中使用树形控件绑定的 ManyToManyIds。"
-
-#: service/models/sandbox_record.ts:76
+#: service/models/sandbox_record.ts:80
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Notes"
 msgstr "备注"
 
-#: service/models/sandbox_record.ts:105
+#: service/models/sandbox_record.ts:112
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Number Value"
 msgstr "浮点数值"
 
-#: service/models/sandbox_record.ts:135
+#: service/models/sandbox_record.ts:273
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Onchange with Currency: cleared when currency is empty; defaults to 10 when currency is set and amount is empty."
-msgstr "Currency Onchange：币种为空时清空金额；有币种且金额为空时默认 10。"
+msgid "Optional company reference. Company Note still follows the session company."
+msgstr "可选公司引用。公司备注仍按当前会话公司保存。"
 
-#: service/models/sandbox_record.ts:123
-msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Onchange: clearing currency clears Amount; setting currency with empty Amount sets 10."
-msgstr "Onchange：清空币种会清空 Amount；设置币种且 Amount 为空时设为 10。"
-
-#: service/models/sandbox_record.ts:191
-msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Onchange: copies into Progress and disables invalid Progress options."
-msgstr "Onchange：写入 Progress，并禁用无效的 Progress 选项。"
-
-#: service/models/sandbox_record.ts:91
-msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Onchange: negative values raise a field error (inline; can block save)."
-msgstr "Onchange：负值产生字段错误（内联；可能阻止保存）。"
-
-#: service/models/sandbox_record.ts:147
-msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Onchange: toggles Category/Tags domain; inactive widens pickers to include inactive rows."
-msgstr "Onchange：切换 Category/Tags domain；未激活时扩大选择器以包含未激活行。"
-
-#: service/models/sandbox_record.ts:241
-msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Per-company varchar; Category onchange may write \"Category: …\" here for hand tests."
-msgstr "按公司的 varchar；Category onchange 可能写入「Category: …」便于手工测试。"
-
-#: service/models/sandbox_record.ts:390
+#: service/models/sandbox_record.ts:409
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Primary Line"
 msgstr "主明细行"
 
-#: service/models/sandbox_record.ts:203
+#: service/models/sandbox_record.ts:218
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Progress"
 msgstr "进度"
 
-#: service/models/sandbox_record.ts:228
+#: service/models/sandbox_record.ts:249
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Properties"
 msgstr "属性"
 
-#: service/models/sandbox_record.ts:310
+#: service/models/sandbox_record.ts:132
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Same-app ManyToMany bound with the Tags widget in Form."
-msgstr "同应用 ManyToMany，表单中使用标签控件绑定。"
+msgid "Required when Amount is set."
+msgstr "填写金额时必须选择币种。"
 
-#: service/models/sandbox_record.ts:326
-msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Same-app ManyToMany bound with the Tree widget in Form."
-msgstr "同应用 ManyToMany，表单中使用树形控件绑定。"
-
-#: service/models/sandbox_record.ts:158
+#: service/models/sandbox_record.ts:170
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Sequence"
 msgstr "序号"
 
-#: service/models/sandbox_record.ts:190
+#: service/models/sandbox_record.ts:204
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "State"
 msgstr "状态"
 
-#: service/models/sandbox_record.ts:264
+#: service/models/sandbox_record.ts:259
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Static domain is active-only; IsActive onchange can widen it. Category onchange writes CompanyNote."
-msgstr "静态 domain 仅 active；IsActive onchange 可放宽。Category onchange 写入 CompanyNote。"
+msgid "Stored for the current company, independent of the Company field."
+msgstr "按当前公司保存，与公司字段无关。"
 
-#: service/models/sandbox_record.ts:309
+#: service/models/sandbox_record.ts:335
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Chips"
 msgstr "标签芯片"
 
-#: service/models/sandbox_record.ts:345
+#: service/models/sandbox_record.ts:365
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Ref Table"
 msgstr "Tag Ref 表格"
 
-#: service/models/sandbox_record.ts:335
+#: service/models/sandbox_record.ts:357
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Refs"
 msgstr "标签引用"
 
-#: service/models/sandbox_record.ts:296
+#: service/models/sandbox_record.ts:321
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tags"
 msgstr "标签"
 
-#: service/models/sandbox_record.ts:177
+#: service/models/sandbox_record.ts:191
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Time Value"
 msgstr "时间"
@@ -318,53 +308,108 @@ msgstr "标题"
 
 #: service/models/sandbox_record.ts:55
 msgctxt "sandbox.model.SandboxRecord.fields"
-msgid "Translatable varchar; use the translation action on the field."
-msgstr "可翻译 varchar；请使用字段上的翻译操作。"
+msgid "Title can be translated per language."
+msgstr "标题可按语言翻译。"
 
-#: service/models/sandbox_record_category.ts:31
+#: service/models/sandbox_record.ts:70
+msgctxt "sandbox.model.SandboxRecord.fields"
+msgid "Unique even among deleted records."
+msgstr "即使包含已删除记录也必须唯一。"
+
+#: service/models/sandbox_record_category.ts:33
 msgctxt "sandbox.model.SandboxRecordCategory.fields"
 msgid "Category"
 msgstr "分类"
 
-#: service/models/sandbox_record_category.ts:21
+#: service/models/sandbox_record_category.ts:22
 msgctxt "sandbox.model.SandboxRecordCategory.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/sandbox_record_tag.ts:21
+#: service/models/sandbox_record_tag.ts:22
 msgctxt "sandbox.model.SandboxRecordTag.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/sandbox_record_tag.ts:32
+#: service/models/sandbox_record_tag.ts:34
 msgctxt "sandbox.model.SandboxRecordTag.fields"
 msgid "Tag"
 msgstr "标签"
 
-#: service/models/sandbox_record_tag_chip.ts:21
+#: service/models/sandbox_record_tag_chip.ts:22
 msgctxt "sandbox.model.SandboxRecordTagChip.fields"
 msgid "Record"
 msgstr "记录"
 
-#: service/models/sandbox_record_tag_chip.ts:32
+#: service/models/sandbox_record_tag_chip.ts:34
 msgctxt "sandbox.model.SandboxRecordTagChip.fields"
 msgid "Tag"
 msgstr "标签"
 
-#: service/models/sandbox_tag.ts:34
+#: service/models/sandbox_tag.ts:40
 msgctxt "sandbox.model.SandboxTag.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/sandbox_tag.ts:25
+#: service/models/sandbox_tag.ts:27
 msgctxt "sandbox.model.SandboxTag.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/sandbox_tag.ts:15
+#: service/models/sandbox_tag.ts:41
+msgctxt "sandbox.model.SandboxTag.fields"
+msgid "Inactive tags stay on existing records; default pickers hide them."
+msgstr "停用标签仍保留在已有记录上；默认选择器会隐藏它们。"
+
+#: service/models/sandbox_tag.ts:16
 msgctxt "sandbox.model.SandboxTag.fields"
 msgid "Name"
 msgstr "名称"
+
+#: service/models/sandbox_tag.ts:28
+msgctxt "sandbox.model.SandboxTag.fields"
+msgid "Unique even among deleted tags."
+msgstr "即使包含已删除标签也必须唯一。"
+
+#: service/models/sandbox_category.ts:112
+msgctxt "service/models/sandbox_category@assertCategoryParentChain"
+msgid "Category parent would create a cycle"
+msgstr "分类上级会形成循环"
+
+#: service/models/sandbox_category.ts:82
+msgctxt "service/models/sandbox_category@assertParentNotCyclic"
+msgid "A category cannot be its own parent"
+msgstr "分类不能作为自己的上级"
+
+#: service/models/sandbox_category.ts:94
+msgctxt "service/models/sandbox_category@assertParentNotCyclic"
+msgid "Category parent was not found"
+msgstr "未找到分类上级"
+
+#: service/models/sandbox_record.ts:580
+msgctxt "service/models/sandbox_record@OnchangeIntValue"
+msgid "Int Value must be zero or positive."
+msgstr "整数值必须为零或正数。"
+
+#: service/models/sandbox_record.ts:493
+msgctxt "service/models/sandbox_record@OnchangeIsActive"
+msgid "Inactive record: Category/Tags pickers also include inactive rows."
+msgstr "记录已停用：分类/标签选择器也会包含停用行。"
+
+#: service/models/sandbox_record.ts:519
+msgctxt "service/models/sandbox_record@OnchangeState"
+msgid "Record marked done; Progress is locked to done."
+msgstr "记录已完成；进度锁定为完成。"
+
+#: service/models/sandbox_record.ts:441
+msgctxt "service/models/sandbox_record@assertIntValueNonNegative"
+msgid "Int Value must be zero or positive."
+msgstr "整数值必须为零或正数。"
+
+#: service/models/sandbox_record.ts:466
+msgctxt "service/models/sandbox_record@syncStateAndProgress"
+msgid "Progress must match State."
+msgstr "进度必须与状态一致。"
 
 #: web/dialogs/SandboxRecordDemoDialog.vue:31
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
@@ -376,22 +421,22 @@ msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Confirm"
 msgstr "确认"
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:97
+#: web/dialogs/SandboxRecordDemoDialog.vue:100
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Confirmed"
 msgstr "已确认"
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:94
+#: web/dialogs/SandboxRecordDemoDialog.vue:97
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Confirmed note for %s: %s"
 msgstr "已确认记录 %s 的备注：%s"
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:94
+#: web/dialogs/SandboxRecordDemoDialog.vue:97
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Confirmed note: %s"
 msgstr "已确认备注：%s"
 
-#: web/dialogs/SandboxRecordDemoDialog.vue:97
+#: web/dialogs/SandboxRecordDemoDialog.vue:100
 msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Confirmed record %s"
 msgstr "已确认记录 %s"
@@ -421,45 +466,35 @@ msgctxt "web/dialogs/SandboxRecordDemoDialog"
 msgid "Sandbox action dialog"
 msgstr "Sandbox 操作对话框"
 
-#: web/menu/menus.ts:45
+#: web/menu/menus.ts:51
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/menu/menus.ts:62
-msgctxt "web/menu/menus"
-msgid "Field Kitchen Sink"
-msgstr "字段试验场"
-
-#: web/menu/menus.ts:27
+#: web/menu/menus.ts:33
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/menu/menus.ts:39
+#: web/menu/menus.ts:45
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/menu/menus.ts:55
-msgctxt "web/menu/menus"
-msgid "Sandbox"
-msgstr "沙箱"
-
-#: web/menu/menus.ts:21
+#: web/menu/menus.ts:27
 msgctxt "web/menu/menus"
 msgid "Settings"
 msgstr "设置"
 
-#: web/menu/menus.ts:68
-msgctxt "web/menu/menus"
-msgid "Tags"
-msgstr "标签"
-
-#: web/menu/menus.ts:33
+#: web/menu/menus.ts:39
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr "翻译"
+
+#: web/menu/titles.ts:10
+msgctxt "web/menu/titles"
+msgid "Categories"
+msgstr "分类"
 
 #: web/menu/titles.ts:9
 msgctxt "web/menu/titles"
@@ -471,6 +506,11 @@ msgctxt "web/menu/titles"
 msgid "Sandbox"
 msgstr "沙箱"
 
+#: web/menu/titles.ts:11
+msgctxt "web/menu/titles"
+msgid "Tags"
+msgstr "标签"
+
 #: web/pages/SandboxAppSettingList.vue:23
 msgctxt "web/pages/SandboxAppSettingList"
 msgid "Parameters View"
@@ -480,6 +520,11 @@ msgstr "参数视图"
 msgctxt "web/pages/SandboxAppSettingList"
 msgid "Settings View"
 msgstr "设置视图"
+
+#: web/pages/SandboxCategoryList.vue:12
+msgctxt "web/pages/SandboxCategoryList"
+msgid "Categories"
+msgstr "分类"
 
 #: web/pages/SandboxRecordChart.vue:12
 msgctxt "web/pages/SandboxRecordChart"
@@ -551,75 +596,80 @@ msgctxt "web/pages/SandboxSettings"
 msgid "Settings: sandbox"
 msgstr "设置：sandbox"
 
-#: web/pages/SandboxSettings.vue:9
-msgctxt "web/pages/SandboxSettings"
-msgid "Short label shown with sandbox demo mode."
-msgstr "沙箱演示模式旁显示的短标签。"
-
-#: web/pages/SandboxSettings.vue:8
-msgctxt "web/pages/SandboxSettings"
-msgid "Turn sandbox demo mode on or off."
-msgstr "打开或关闭沙箱演示模式。"
-
 #: web/pages/SandboxTagList.vue:12
 msgctxt "web/pages/SandboxTagList"
 msgid "Tags"
 msgstr "标签"
 
-#: web/route/routes.ts:314
+#: web/route/routes.ts:375
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:215
+#: web/route/routes.ts:276
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:299
+#: web/route/routes.ts:360
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr "新建字段默认值"
 
-#: web/route/routes.ts:331
+#: web/route/routes.ts:392
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr "新建参数"
 
-#: web/route/routes.ts:267
+#: web/route/routes.ts:328
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr "新建属性定义"
+
+#: web/route/routes.ts:160
+msgctxt "web/route/routes"
+msgid "New Sandbox Category"
+msgstr "新建沙箱分类"
 
 #: web/route/routes.ts:97
 msgctxt "web/route/routes"
 msgid "New Sandbox Record"
 msgstr "新建沙箱记录"
 
-#: web/route/routes.ts:155
+#: web/route/routes.ts:216
 msgctxt "web/route/routes"
 msgid "New Sandbox Tag"
 msgstr "新建沙箱标签"
 
-#: web/route/routes.ts:346
+#: web/route/routes.ts:407
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/route/routes.ts:231
+#: web/route/routes.ts:292
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:282
+#: web/route/routes.ts:343
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/route/routes.ts:199
+#: web/route/routes.ts:260
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
+
+#: web/route/routes.ts:176
+msgctxt "web/route/routes"
+msgid "Sandbox Category Detail"
+msgstr "沙箱分类详情"
+
+#: web/route/routes.ts:132
+msgctxt "web/route/routes"
+msgid "Sandbox Category List"
+msgstr "沙箱分类列表"
 
 #: web/route/routes.ts:72
 msgctxt "web/route/routes"
@@ -641,27 +691,27 @@ msgctxt "web/route/routes"
 msgid "Sandbox Record List"
 msgstr "沙箱记录列表"
 
-#: web/route/routes.ts:171
+#: web/route/routes.ts:232
 msgctxt "web/route/routes"
 msgid "Sandbox Tag Detail"
 msgstr "沙箱标签详情"
 
-#: web/route/routes.ts:132
+#: web/route/routes.ts:193
 msgctxt "web/route/routes"
 msgid "Sandbox Tag List"
 msgstr "沙箱标签列表"
 
-#: web/route/routes.ts:254
+#: web/route/routes.ts:315
 msgctxt "web/route/routes"
 msgid "Settings: sandbox"
 msgstr "设置：sandbox"
 
-#: web/route/routes.ts:363
+#: web/route/routes.ts:424
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr "翻译详情"
 
-#: web/route/routes.ts:188
+#: web/route/routes.ts:249
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
@@ -690,6 +740,16 @@ msgstr "编辑沙箱分类"
 msgctxt "web/views/SandboxCategoryFormView"
 msgid "Sandbox Category"
 msgstr "沙箱分类"
+
+#: web/views/SandboxCategoryFormView.vue:22
+msgctxt "web/views/SandboxCategoryFormView"
+msgid "Select Parent"
+msgstr "选择上级"
+
+#: web/views/SandboxCategoryListView.vue:8
+msgctxt "web/views/SandboxCategoryListView"
+msgid "Parent"
+msgstr "上级"
 
 #: web/views/SandboxLineFormView.vue:3
 msgctxt "web/views/SandboxLineFormView"
@@ -731,7 +791,7 @@ msgctxt "web/views/SandboxRecordChartView"
 msgid "Count"
 msgstr "数量"
 
-#: web/views/SandboxRecordChartView.vue:56
+#: web/views/SandboxRecordChartView.vue:57
 msgctxt "web/views/SandboxRecordChartView"
 msgid "Failed to load chart"
 msgstr "加载图表失败"
@@ -931,7 +991,7 @@ msgctxt "web/views/SandboxRecordKanbanView"
 msgid "%s more"
 msgstr "还有 %s 条"
 
-#: web/views/SandboxRecordKanbanView.vue:12 web/views/SandboxRecordKanbanView.vue:58
+#: web/views/SandboxRecordKanbanView.vue:12 web/views/SandboxRecordKanbanView.vue:59
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "All"
 msgstr "全部"
@@ -956,27 +1016,27 @@ msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Chart View"
 msgstr "图表视图"
 
-#: web/views/SandboxRecordKanbanView.vue:57
+#: web/views/SandboxRecordKanbanView.vue:58
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Done"
 msgstr "完成"
 
-#: web/views/SandboxRecordKanbanView.vue:55
+#: web/views/SandboxRecordKanbanView.vue:56
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Draft"
 msgstr "草稿"
 
-#: web/views/SandboxRecordKanbanView.vue:120
+#: web/views/SandboxRecordKanbanView.vue:130
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Failed to load kanban"
 msgstr "加载看板失败"
 
-#: web/views/SandboxRecordKanbanView.vue:116
+#: web/views/SandboxRecordKanbanView.vue:126
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Failed to load more"
 msgstr "加载更多失败"
 
-#: web/views/SandboxRecordKanbanView.vue:118
+#: web/views/SandboxRecordKanbanView.vue:128
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Failed to move card"
 msgstr "移动卡片失败"
@@ -1006,7 +1066,7 @@ msgctxt "web/views/SandboxRecordKanbanView"
 msgid "No records in this lane"
 msgstr "此泳道暂无记录"
 
-#: web/views/SandboxRecordKanbanView.vue:56
+#: web/views/SandboxRecordKanbanView.vue:57
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Open"
 msgstr "打开"
@@ -1016,7 +1076,7 @@ msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Seq"
 msgstr "序号"
 
-#: web/views/SandboxRecordKanbanView.vue:89
+#: web/views/SandboxRecordKanbanView.vue:94
 msgctxt "web/views/SandboxRecordKanbanView"
 msgid "Untitled"
 msgstr "未命名"
@@ -1041,27 +1101,27 @@ msgctxt "web/views/SandboxRecordListView"
 msgid "Category"
 msgstr "分类"
 
-#: web/views/SandboxRecordListView.vue:69
+#: web/views/SandboxRecordListView.vue:70
 msgctxt "web/views/SandboxRecordListView"
 msgid "Chart View"
 msgstr "图表视图"
 
-#: web/views/SandboxRecordListView.vue:106
+#: web/views/SandboxRecordListView.vue:109
 msgctxt "web/views/SandboxRecordListView"
 msgid "Failed to update some records"
 msgstr "部分记录更新失败"
 
-#: web/views/SandboxRecordListView.vue:80
+#: web/views/SandboxRecordListView.vue:81
 msgctxt "web/views/SandboxRecordListView"
 msgid "Failed to update state"
 msgstr "更新状态失败"
 
-#: web/views/SandboxRecordListView.vue:68
+#: web/views/SandboxRecordListView.vue:69
 msgctxt "web/views/SandboxRecordListView"
 msgid "Kanban View"
 msgstr "看板视图"
 
-#: web/views/SandboxRecordListView.vue:67
+#: web/views/SandboxRecordListView.vue:68
 msgctxt "web/views/SandboxRecordListView"
 msgid "List View"
 msgstr "列表视图"
@@ -1201,9 +1261,65 @@ msgctxt "web/views/settings_actions"
 msgid "Property Definition"
 msgstr "属性定义"
 
+#~ msgctxt "sandbox.model.SandboxLine.fields"
+#~ msgid "Onchange silently clamps Quantity to 1…999 (no toast)."
+#~ msgstr "Onchange 静默将 Quantity 限制在 1…999（无 toast）。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "App-level properties container (no parent definition field)."
+#~ msgstr "应用级属性容器（无父级定义字段）。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Computed from Lines; not edited by hand."
+#~ msgstr "由明细行计算得出，不可手工编辑。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Computed: first line by Sequence then Id."
+#~ msgstr "计算字段：按序号再按 Id 取第一条明细。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Dedicated char column (not varchar) for FieldsGet/Search coverage."
+#~ msgstr "独立 char 列（非 varchar），用于 FieldsGet/Search 覆盖。"
+
 #~ msgctxt "sandbox.model.SandboxRecord.fields"
 #~ msgid "Domain restricts to active categories only."
 #~ msgstr "域条件仅包含启用的分类。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "ManyToManyIds bound with the Tags widget in Form."
+#~ msgstr "表单中使用 Tags 小部件绑定的 ManyToManyIds。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "ManyToManyIds bound with the list/table widget in Form."
+#~ msgstr "表单中使用列表/表格小部件绑定的 ManyToManyIds。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "ManyToManyIds bound with the tree widget in Form."
+#~ msgstr "表单中使用树形控件绑定的 ManyToManyIds。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Onchange with Currency: cleared when currency is empty; defaults to 10 when currency is set and amount is empty."
+#~ msgstr "Currency Onchange：币种为空时清空金额；有币种且金额为空时默认 10。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Onchange: clearing currency clears Amount; setting currency with empty Amount sets 10."
+#~ msgstr "Onchange：清空币种会清空 Amount；设置币种且 Amount 为空时设为 10。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Onchange: copies into Progress and disables invalid Progress options."
+#~ msgstr "Onchange：写入 Progress，并禁用无效的 Progress 选项。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Onchange: negative values raise a field error (inline; can block save)."
+#~ msgstr "Onchange：负值产生字段错误（内联；可能阻止保存）。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Onchange: toggles Category/Tags domain; inactive widens pickers to include inactive rows."
+#~ msgstr "Onchange：切换 Category/Tags domain；未激活时扩大选择器以包含未激活行。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Per-company varchar; Category onchange may write \"Category: …\" here for hand tests."
+#~ msgstr "按公司的 varchar；Category onchange 可能写入「Category: …」便于手工测试。"
 
 #~ msgctxt "sandbox.model.SandboxRecord.fields"
 #~ msgid "Per-company varchar; open Company Values from the field chrome."
@@ -1216,6 +1332,22 @@ msgstr "属性定义"
 #~ msgctxt "sandbox.model.SandboxRecord.fields"
 #~ msgid "Same selection options as State; Form hosts ChoyStatusbarField in #statusbar-status."
 #~ msgstr "与 State 相同的选项；表单在 #statusbar-status 中承载 ChoyStatusbarField。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Same-app ManyToMany bound with the Tags widget in Form."
+#~ msgstr "同应用 ManyToMany，表单中使用标签控件绑定。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Same-app ManyToMany bound with the Tree widget in Form."
+#~ msgstr "同应用 ManyToMany，表单中使用树形控件绑定。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Static domain is active-only; IsActive onchange can widen it. Category onchange writes CompanyNote."
+#~ msgstr "静态 domain 仅 active；IsActive onchange 可放宽。Category onchange 写入 CompanyNote。"
+
+#~ msgctxt "sandbox.model.SandboxRecord.fields"
+#~ msgid "Translatable varchar; use the translation action on the field."
+#~ msgstr "可翻译 varchar；请使用字段上的翻译操作。"
 
 #~ msgctxt "web/components/SandboxRecordCategoryNav"
 #~ msgid "All categories"
@@ -1240,6 +1372,18 @@ msgstr "属性定义"
 #~ msgctxt "web/dialogs/SandboxRecordDemoDialog"
 #~ msgid "Kitchen-sink demo of openDialog (global stack) opened from List secondary or Form statusbar."
 #~ msgstr "厨房水槽演示：从 List 次要操作或 Form 状态栏通过 openDialog 全局栈打开对话框。"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "Field Kitchen Sink"
+#~ msgstr "字段试验场"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "Sandbox"
+#~ msgstr "沙箱"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "Tags"
+#~ msgstr "标签"
 
 #~ msgctxt "web/menu/titles"
 #~ msgid "Configuration"
@@ -1288,6 +1432,14 @@ msgstr "属性定义"
 #~ msgctxt "web/pages/SandboxSettings"
 #~ msgid "Sandbox dogfood text stored as AppSetting demo_label."
 #~ msgstr "沙箱演示文案，存为 AppSetting 键 demo_label。"
+
+#~ msgctxt "web/pages/SandboxSettings"
+#~ msgid "Short label shown with sandbox demo mode."
+#~ msgstr "沙箱演示模式旁显示的短标签。"
+
+#~ msgctxt "web/pages/SandboxSettings"
+#~ msgid "Turn sandbox demo mode on or off."
+#~ msgstr "打开或关闭沙箱演示模式。"
 
 #~ msgctxt "web/route/routes"
 #~ msgid "Settings"
