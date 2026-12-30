@@ -267,9 +267,11 @@ Composition:
   model as a base ([service-api](./service-api.md) P8).
 - Form UI for `Comments`: [web-resources](./web-resources.md) (`ChoyComments`).
 - Channel membership (when `message` is installed): `ChannelMember.LastSeenMessageId`
-  is forward-only. A write that points at an earlier message on the same
-  channel is ignored and must not clear later unread. `Role` is `owner` |
-  `member`; Kick on a channel/group is owner-only.
+  is forward-only while a cursor is stored. A write that points at an earlier
+  message on the same channel is ignored and must not clear later unread.
+  `UpdateById` accepts a null cursor; after the stored cursor is cleared, a
+  later write to an earlier message is no longer compared against the old
+  cursor. `Role` is `owner` | `member`; Kick on a channel/group is owner-only.
 
 ### Constraints, computes, onchange
 

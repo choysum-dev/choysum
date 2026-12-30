@@ -139,8 +139,8 @@ For application `X`, list:
 | --- | --- | --- |
 | Independent collection | Settings → `{app}` **or** a top-level app menu (one place only) | Collection + record routes; List + Form; create route when Create is a product verb |
 | Nested only | None | Parent Form hosts an O2M/M2M dialog Form. Exemplars: `PartnerContact`, `SandboxLine`, `BankAccount` |
-| No dedicated UI | None | Join/chip, raw tables, worker/ledger rows, RPC-only or parent-widget models. Exemplars: `SandboxRecordTag`, `auth.RoleInheritance`, `task.JobExecution`, `document.StoredContent`, meta raw |
-| No web entry | None | Module has no `entryPoints.web` (for example `core`). Host-injected catalogs do not create a Settings folder for that application. |
+| No dedicated UI | None | Join/chip, raw tables, worker/ledger rows, RPC-only or parent-widget models. Exemplars: `SandboxRecordTag`, `auth.RoleInheritance`, `task.JobExecution`, document internals, meta raw |
+| No web entry | None | Module has no `entryPoints.web` (for example `core`). Host-injected catalogs do not create a Settings folder for that application, except `core.TranslationTerm`, which `web` hosts under Settings → `core` → Translations. |
 
 Same-application extenders usually omit copied parent List/Form pages and
 use XPath plus supporting nested views ([module-layout](./module-layout.md)).

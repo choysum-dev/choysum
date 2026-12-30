@@ -23,7 +23,8 @@ esm.sh path. Do not add a Node lockfile to “pin” a module peer.
 
 - Third-party JS belongs in top-level `peerDependencies` only.
 - Shared packages use the same range string in every module that declares them.
-- `modules/web` pins `vue` exactly; other modules use `^` plus that pin.
+  `vue` is the exception: `modules/web` pins it exactly; other modules use `^`
+  plus that pin.
 - Check alignment with `python3 scripts/ci/check_js_dep_alignment.py`.
 - Preview upgrade groups with `python3 scripts/ci/js_peer_upgrade.py --dry-run`.
   The scanner opens **one package per PR**. That default is not enough when a
@@ -94,6 +95,7 @@ after that shard finishes before adding tests for a false miss.
 
 ```text
 - [ ] Peers stay in peerDependencies; shared packages keep one range string
+- [ ] `vue` is exact in `modules/web` and `^` plus that pin elsewhere
 - [ ] No npm lockfile added
 - [ ] Coupled TipTap majors match
 - [ ] Major bump migrated call sites, not only package.json
