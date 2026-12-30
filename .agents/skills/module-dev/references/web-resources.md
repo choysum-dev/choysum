@@ -169,7 +169,8 @@ Put here:
 - Admin technical browsers and ledgers when the application has **no**
   top-level business menu: `audit.RecordEvent`, message technical lists,
   `task.Schedule` / `task.Job` / `task.DataTransferJob`,
-  `meta.MetaModelData` (External IDs), `web.UserFilter`,
+  `meta.MetaModelData` (External IDs), `meta.MetaModuleSourceSnapshot`
+  (Source Snapshots), `web.UserFilter`,
   `web.ExportTemplate`
 - `core`: Translations only (hosted by web)
 
@@ -241,6 +242,9 @@ Key inventory for Parameters: [`app-setting`](../../app-setting/SKILL.md).
 - Append-only history that is inspection-only: List + Form with
   `view-mode="display"`; no create route; omit copy. Exemplar: audit
   `RecordEvent`
+- Catalog diagnostic ledgers that are model-`readonly`: same display-only
+  Form, omit mutating action ids, Settings mount only
+  ([`schema-authority`](../../schema-authority/SKILL.md))
 - Token or secret models keep the Form verbs the product supports. Use a
   display-only Form only when the row is inspection-only. An editable
   management field such as `auth.Token` `Revoked` stays on the Form with

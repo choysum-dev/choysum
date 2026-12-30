@@ -23,6 +23,9 @@ field graph is coherent. Do not “fix” UI or envelopes on a muddy schema.
 - Annotate the class with `@Model('ShortName', options?)`.
 - Fields use `@Field({ type, string, … })`; computed fields pair `@Field` with
   `@Compute`.
+- Table DDL ownership, `autoMigrate: false`, and model `readonly` follow
+  [`schema-authority`](../../schema-authority/SKILL.md). Mapping an existing
+  Go catalog table does not take over `AutoMigrate`.
 - Secrets and hashes use `@Field({ secret: true })`. Interactive ORM denies
   read and write for every role; Login / install / explicit field-rule skip or
   bypass still reach the column. Do not seed per-role `RoleFieldRule` denies

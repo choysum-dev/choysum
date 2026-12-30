@@ -100,6 +100,9 @@ suite. Prefer:
 Keep fixtures minimal and deterministic under `e2e/`; declare specs in
 `choysum.e2e`. Prefer stable `data-testid` / roles over brittle CSS selectors
 ([web-resources](./web-resources.md)).
+E2e fixtures insert through ORM `Create`. Do not fixture-insert `@Model({ readonly: true })`
+catalog rows, and do not AutoMigrate catalog tables from e2e seed
+([`schema-authority`](../../schema-authority/SKILL.md)).
 
 ## Wiring + e2e notes
 
@@ -110,6 +113,7 @@ Keep fixtures minimal and deterministic under `e2e/`; declare specs in
 
 ## Does not own
 
+- Table DDL owners, catalog `readonly` fixture rules → [`schema-authority`](../../schema-authority/SKILL.md)
 - Full Constraint/CRUD/authz product rules → [model-and-imd](./model-and-imd.md)
 - Which methods may be public RPC → [service-api](./service-api.md)
 - Where RR/RFR/RMA JSON lands → [initdata](./initdata.md)
