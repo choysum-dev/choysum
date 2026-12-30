@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model, type ModelCtor, type RowOf } from '@/core/service';
+import { BaseModel, Field, Model, SqlCompute, type ModelCtor, type RowOf } from '@/core/service';
+import { sql } from 'kysely';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection } from '@/core/service/api/selection';
 import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
@@ -62,6 +63,41 @@ export default class Document extends DocumentCollaborationModel {
     }),
   })
   File?: string;
+
+  /**
+   * Bound file name used by library search.
+   * Bytes stay on File; this value comes from the active File attachment.
+   */
+  @Field({
+    type: 'varchar',
+    size: 255,
+    readonly: true,
+    copy: false,
+    string: _lt('File Name', { scope: 'document.model.Document.fields' }),
+    help: _lt('Name of the bound file. Library search matches this name as well as the document name.', {
+      scope: 'document.model.Document.fields',
+    }),
+  })
+  FileName?: string;
+
+  /** Active File attachment DisplayFileName for this document. */
+  @SqlCompute<Document>('FileName')
+  sqlFileName() {
+    const selfIdRef = this.$sql.col('document_document', 'Id');
+    const selfCompanyRef = this.$sql.col('document_document', 'CompanyId');
+    return sql<unknown>`
+      (
+        select a.display_file_name
+        from document_attachment a
+        where a.owner_model = 'document.Document'
+          and a.owner_record_id = ${selfIdRef}
+          and a.field_name = 'File'
+          and a.company_id = ${selfCompanyRef}
+          and a.unbound_at is null
+        limit 1
+      )
+    `;
+  }
 
   /**
    * Tag ids captured before soft-delete.

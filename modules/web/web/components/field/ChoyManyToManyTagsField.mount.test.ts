@@ -810,6 +810,51 @@ describe('ChoyManyToManyTagsField patch coverage', () => {
     void Search;
   });
 
+  test('display slot fieldValue paints list-row tags when form collection is empty', async () => {
+    stubSfc(ChoyFieldBase as any, {
+      name: 'ChoyFieldBase',
+      inheritAttrs: false,
+      props: {
+        binding: { type: Object, required: true },
+        label: { type: String, default: undefined },
+        rules: { type: Array, default: undefined },
+        formItemProps: { type: Object, default: undefined },
+        required: { type: [Boolean, Function, Object], default: undefined },
+        readonly: { type: [Boolean, Function, Object], default: undefined },
+        visible: { type: [Boolean, Function, Object], default: undefined },
+        cellVisible: { type: [Boolean, Function, Object], default: undefined },
+        renderMode: { type: String, default: undefined },
+        showInlineError: { type: Boolean, default: undefined },
+      },
+      setup(_p: any, { slots }: any) {
+        return () =>
+          h('div', { class: 'field-base-stub' }, [
+            slots.display?.({
+              fieldValue: () => ({
+                value: [{ Id: 't-row', Name: 'Row Tag' }],
+              }),
+            }),
+          ]);
+      },
+    });
+    const binding = makeBinding({
+      items: [],
+      relationStore: relationStoreStub(),
+    });
+    const m = mountApp(ChoyManyToManyTagsField as any, {
+      props: { renderMode: 'form', binding, searchList: SearchListStub },
+      provide: { lastOnchangeResult },
+    });
+    await flushPromises();
+    await nextTick();
+    expect(m.text()).toMatch(/Row Tag/);
+    const displayTag = m.q('.choy-m2m-tags__tag') as HTMLElement | null;
+    expect(displayTag).toBeTruthy();
+    expect(displayTag!.className).toContain('choy-m2m-tags__tag--primary');
+    m.unmount();
+    installStubs();
+  });
+
   test('auto tagClickable follows onTagClick listener', async () => {
     const onTagClick = fnRecorder();
     const binding = makeBinding({

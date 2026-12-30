@@ -99,10 +99,10 @@ SPDX-License-Identifier: Apache-2.0
       </div>
     </template>
 
-    <template #display>
+    <template #display="{ fieldValue }">
       <div class="choy-m2m-tags choy-m2m-tags--display flex min-h-7 w-full flex-wrap items-center gap-1.5">
-        <template v-if="displayItems.length">
-          <template v-for="item in displayItems" :key="item.id">
+        <template v-if="displayItemsFor(fieldValue).length">
+          <template v-for="item in displayItemsFor(fieldValue)" :key="item.id">
             <span
               class="choy-m2m-tags__tag-hit inline-flex items-center"
               :class="{ 'choy-m2m-tags__tag-hit--clickable group cursor-pointer': isTagClickable }"
@@ -113,18 +113,14 @@ SPDX-License-Identifier: Apache-2.0
             >
               <slot name="tag" :item="item.record" :label="item.label" :removable="false" :clickable="isTagClickable">
                 <ChoyBadge
-                  :variant="isTagClickable ? 'default' : 'secondary'"
-                  class="choy-m2m-tags__tag font-normal"
-                  :class="{
-                    'choy-m2m-tags__tag--primary border-primary bg-primary/10 text-primary group-hover:border-primary group-hover:bg-primary/15':
-                      isTagClickable,
-                  }"
+                  variant="default"
+                  class="choy-m2m-tags__tag choy-m2m-tags__tag--primary border-primary bg-primary/10 font-normal text-primary hover:border-primary hover:bg-primary/15"
                 >{{ item.label }}</ChoyBadge>
               </slot>
             </span>
           </template>
-          <ChoyBadge v-if="hiddenCount > 0" variant="secondary" class="choy-m2m-tags__tag font-normal">
-            +{{ hiddenCount }}
+          <ChoyBadge v-if="displayHiddenCountFor(fieldValue) > 0" variant="secondary" class="choy-m2m-tags__tag font-normal">
+            +{{ displayHiddenCountFor(fieldValue) }}
           </ChoyBadge>
         </template>
         <slot v-else name="empty" />
@@ -467,15 +463,52 @@ const recordsById = computed<Record<string, any>>(() => {
   return map;
 });
 
-const displayItems = computed(() => {
-  const ids = selectedIds.value;
+function collectionFromFieldValue(fieldValue?: () => unknown): any[] {
+  if (typeof fieldValue === 'function') {
+    const refLike = fieldValue() as any;
+    const raw = refLike && typeof refLike === 'object' && 'value' in refLike ? refLike.value : refLike;
+    if (Array.isArray(raw)) return raw;
+  }
+  return getItems() || [];
+}
+
+function idsFromCollection(items: any[]): string[] {
+  return items
+    .map(extractId)
+    .filter((id): id is string => typeof id === 'string' && id !== '')
+    .map(String);
+}
+
+function recordsByIdFrom(items: any[]): Record<string, any> {
+  const map: Record<string, any> = { ...hydratedCache.value };
+  for (const row of items) {
+    const id = extractId(row);
+    if (!id) continue;
+    if (row && typeof row === 'object') map[id] = { ...(map[id] || {}), ...(row as any) };
+  }
+  return map;
+}
+
+const displayItems = computed(() => displayItemsFor());
+
+/** List cells pass the row field ref; form display falls back to the bound collection. */
+function displayItemsFor(fieldValue?: () => unknown) {
+  const items = collectionFromFieldValue(fieldValue);
+  const ids = idsFromCollection(items);
   const cap = Number(props.maxTagsVisible || 0);
   const visibleIds = cap > 0 ? ids.slice(0, cap) : ids;
+  const byId = recordsByIdFrom(items);
   return visibleIds.map(id => {
-    const rec = recordsById.value[id] || { Id: id };
+    const rec = byId[id] || { Id: id };
     return { id, record: rec, label: resolveTagLabel(rec, id) };
   });
-});
+}
+
+function displayHiddenCountFor(fieldValue?: () => unknown): number {
+  const cap = Number(props.maxTagsVisible || 0);
+  if (cap <= 0) return 0;
+  return Math.max(0, idsFromCollection(collectionFromFieldValue(fieldValue)).length - cap);
+}
 
 /** Edit-mode chips use the same visibility cap as display. */
 const editChipItems = computed(() => displayItems.value);

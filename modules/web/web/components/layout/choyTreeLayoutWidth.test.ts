@@ -19,14 +19,14 @@ const bounds = defaultTreeNavWidthBounds(16);
 const gutter = CHOY_TREE_NAV_SCROLLBAR_GUTTER_PX;
 
 test('defaultTreeNavWidthBounds uses rem floors at 16px root', () => {
-  expect(bounds.minPx).toBe(192);
+  expect(bounds.minPx).toBe(240);
   expect(bounds.fallbackPx).toBe(240);
-  expect(bounds.maxPx).toBe(384);
+  expect(bounds.maxPx).toBe(512);
   expect(bounds.mainMinPx).toBe(512);
 });
 
 test('resolveTreeNavMaxPx keeps the rem cap on a wide container', () => {
-  expect(resolveTreeNavMaxPx(1200, bounds)).toBe(384);
+  expect(resolveTreeNavMaxPx(1200, bounds)).toBe(512);
 });
 
 test('resolveTreeNavMaxPx shrinks so the main pane keeps its floor', () => {
@@ -34,8 +34,8 @@ test('resolveTreeNavMaxPx shrinks so the main pane keeps its floor', () => {
 });
 
 test('clampTreeNavWidthPx raises short content to the min and caps overflow', () => {
-  expect(clampTreeNavWidthPx(80, 1200, bounds)).toBe(192);
-  expect(clampTreeNavWidthPx(900, 1200, bounds)).toBe(384);
+  expect(clampTreeNavWidthPx(80, 1200, bounds)).toBe(240);
+  expect(clampTreeNavWidthPx(900, 1200, bounds)).toBe(512);
   expect(clampTreeNavWidthPx(260, 1200, bounds)).toBe(260);
 });
 
