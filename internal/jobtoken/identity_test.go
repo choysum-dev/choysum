@@ -441,6 +441,55 @@ func TestLookupUserIdentitySnapshotPlatformAdminGetsActiveCompanies(t *testing.T
 	}
 }
 
+func TestLookupUserIdentitySnapshotUngrantedUsersStayCompanyEmpty(t *testing.T) {
+	runtimeScope := newCompanyDBScope(t)
+	for _, stmt := range []string{
+		`CREATE TABLE auth_user_role (id TEXT PRIMARY KEY, user_id TEXT, role_id TEXT, grant_all_companies BOOLEAN, grant_company_id TEXT, deleted_at DATETIME)`,
+		`CREATE TABLE auth_role (id TEXT PRIMARY KEY, code TEXT, deleted_at DATETIME)`,
+		`CREATE TABLE base_company (id TEXT PRIMARY KEY, timezone TEXT, is_active BOOLEAN, deleted_at DATETIME)`,
+		`CREATE TABLE meta_model_data (id TEXT PRIMARY KEY, module TEXT, name TEXT, res_id TEXT)`,
+	} {
+		if err := runtimeScope.db.Exec(stmt).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := runtimeScope.db.Exec(
+		`INSERT INTO auth_user (id, company_id, active_company_id, enabled_company_ids) VALUES (?, ?, ?, ?), (?, ?, ?, ?)`,
+		"u-choybot", "co-a", "co-a", `[]`,
+		"u-plain", "co-a", "co-a", `["co-a"]`,
+	).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO base_company (id, timezone, is_active) VALUES (?, ?, ?), (?, ?, ?)`,
+		"co-a", "UTC", true, "co-b", "UTC", true).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := runtimeScope.db.Exec(`INSERT INTO meta_model_data (id, module, name, res_id) VALUES (?, ?, ?, ?)`,
+		"md-choybot", "auth", "user_choybot", "u-choybot").Error; err != nil {
+		t.Fatal(err)
+	}
+
+	bot := LookupUserIdentitySnapshot(runtimeScope, "u-choybot")
+	if !bot.Found || bot.ActiveCompanyID != "" || len(bot.AllowedCompanyIDs) != 0 || len(bot.EnabledCompanyIDs) != 0 {
+		t.Fatalf("system user snapshot should stay grant-empty: %#v", bot)
+	}
+	plain := LookupUserIdentitySnapshot(runtimeScope, "u-plain")
+	if !plain.Found || plain.ActiveCompanyID != "" || len(plain.AllowedCompanyIDs) != 0 || len(plain.EnabledCompanyIDs) != 0 {
+		t.Fatalf("ungranted user should stay company-empty: %#v", plain)
+	}
+
+	meta := map[string]interface{}{}
+	if err := AttachUserIdentityMetadata(runtimeScope, "u-choybot", meta); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := meta["activeCompanyId"]; ok {
+		t.Fatalf("system user token should omit company scope: %#v", meta)
+	}
+	if _, ok := meta["enabledCompanyIds"]; ok {
+		t.Fatalf("system user token should omit enabled companies: %#v", meta)
+	}
+}
+
 func TestComputeTokenCompanyScopeMatchesLoginRules(t *testing.T) {
 	active, enabled := computeTokenCompanyScope([]string{"co-a", "co-b"}, "co-b", []string{"co-b", "co-x"}, "co-a")
 	if active != "co-b" || len(enabled) != 1 || enabled[0] != "co-b" {
