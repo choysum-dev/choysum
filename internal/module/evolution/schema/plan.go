@@ -56,6 +56,18 @@ func buildPlan(moduleName string, desired DesiredSchema, live LiveSchema, dialec
 		desiredNames := map[string]struct{}{}
 		desiredIndexKeys := map[string]struct{}{}
 		consumedRenameFrom := map[string]struct{}{}
+		var deferredTermUnique []PlanOp
+		appendColumnIndexOps := func(col ColumnSpec, renamePending bool) {
+			for _, op := range indexOpsForColumn(table, col, live, rowCount, desiredIndexKeys, renamePending) {
+				if op.Kind == OpAddIndex && isTranslationTermUniqueCandidate(table, op.IndexName) {
+					if len(deferredTermUnique) == 0 {
+						deferredTermUnique = append(deferredTermUnique, op)
+					}
+					continue
+				}
+				plan.Ops = append(plan.Ops, op)
+			}
+		}
 
 		if err := validateRenameFromClaims(table, cols); err != nil {
 			return SchemaPlan{}, err
@@ -95,7 +107,7 @@ func buildPlan(moduleName string, desired DesiredSchema, live LiveSchema, dialec
 							Column: &diffCopy,
 						})
 					}
-					plan.Ops = append(plan.Ops, indexOpsForColumn(table, col, live, rowCount, desiredIndexKeys, false)...)
+					appendColumnIndexOps(col, false)
 					plan.Ops = append(plan.Ops, checkOpsForColumn(table, col, dialect, true)...)
 					continue
 				}
@@ -128,7 +140,7 @@ func buildPlan(moduleName string, desired DesiredSchema, live LiveSchema, dialec
 							Column: &diffCopy,
 						})
 					}
-					plan.Ops = append(plan.Ops, indexOpsForColumn(table, col, live, rowCount, desiredIndexKeys, true)...)
+					appendColumnIndexOps(col, true)
 					plan.Ops = append(plan.Ops, checkOpsForColumn(table, col, dialect, true)...)
 					continue
 				}
@@ -154,7 +166,7 @@ func buildPlan(moduleName string, desired DesiredSchema, live LiveSchema, dialec
 					Detail: detail,
 					Column: &colCopy,
 				})
-				plan.Ops = append(plan.Ops, indexOpsForColumn(table, col, live, rowCount, desiredIndexKeys, false)...)
+				appendColumnIndexOps(col, false)
 				plan.Ops = append(plan.Ops, checkOpsForColumn(table, col, dialect, true)...)
 				continue
 			}
@@ -171,9 +183,10 @@ func buildPlan(moduleName string, desired DesiredSchema, live LiveSchema, dialec
 				})
 			}
 
-			plan.Ops = append(plan.Ops, indexOpsForColumn(table, col, live, rowCount, desiredIndexKeys, false)...)
+			appendColumnIndexOps(col, false)
 			plan.Ops = append(plan.Ops, checkOpsForColumn(table, col, dialect, true)...)
 		}
+		plan.Ops = append(plan.Ops, deferredTermUnique...)
 
 		for name := range liveCols {
 			if _, ok := desiredNames[name]; ok {

@@ -295,11 +295,16 @@ func columnHasTranslationTermUnique(table string, col ColumnSpec) bool {
 func stripTranslationTermUniqueIndex(table string, col ColumnSpec) ColumnSpec {
 	physical := i18nmodels.TranslationTermUniqueIndexName(table)
 	kept := make([]string, 0, len(col.UniqueIndexNames))
+	matched := false
 	for _, name := range col.UniqueIndexNames {
 		if strings.EqualFold(name, physical) || strings.EqualFold(name, i18nmodels.TranslationTermUniqueIndexLogicalName) {
+			matched = true
 			continue
 		}
 		kept = append(kept, name)
+	}
+	if !matched {
+		return col
 	}
 	col.UniqueIndexNames = kept
 	if len(kept) == 0 {

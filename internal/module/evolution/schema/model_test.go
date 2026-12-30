@@ -269,6 +269,7 @@ func TestWithoutTranslationTermUniqueIndexTagsKeepsOtherUniques(t *testing.T) {
 		{Name: "module", UniqueIndex: true, UniqueIndexNames: []string{"uq_auth_translation_term_key", "uq_term_module_extra"}},
 		{Name: "src", UniqueIndex: true, UniqueIndexNames: []string{"uq_translation_term_key"}},
 		{Name: "code", Unique: true},
+		{Name: "external_id", UniqueIndex: true},
 	}
 	got := withoutTranslationTermUniqueIndexTags("auth_translation_term", cols)
 	if !got[0].UniqueIndex || len(got[0].UniqueIndexNames) != 1 || got[0].UniqueIndexNames[0] != "uq_term_module_extra" {
@@ -279,6 +280,9 @@ func TestWithoutTranslationTermUniqueIndexTagsKeepsOtherUniques(t *testing.T) {
 	}
 	if !got[2].Unique {
 		t.Fatal("unrelated Unique constraint must stay")
+	}
+	if !got[3].UniqueIndex || len(got[3].UniqueIndexNames) != 0 {
+		t.Fatalf("unnamed uniqueIndex must stay, got %#v", got[3])
 	}
 	if columnHasTranslationTermUnique("auth_translation_term", ColumnSpec{UniqueIndex: true, UniqueIndexNames: []string{"uq_other"}}) {
 		t.Fatal("unrelated unique name must not count as terminology key")
@@ -494,6 +498,49 @@ func TestColumnSpecFromFieldEdgeCases(t *testing.T) {
 			t.Fatal("expected nil model not to be a blob carrier")
 		}
 	})
+}
+
+func TestMigrateSchema_TranslationTermAddsMissingKindBeforeUnique(t *testing.T) {
+	t.Parallel()
+	runtimeScope := newSchemaTestScope(t)
+	if err := runtimeScope.Session().Exec(`CREATE TABLE auth_translation_term (
+		id text primary key,
+		application text,
+		module text,
+		lang text,
+		scope text,
+		src text,
+		source text
+	)`).Error; err != nil {
+		t.Fatalf("create incomplete table: %v", err)
+	}
+	model := translationTermTestModel(t, "auth", "auth_translation_term")
+	migrator := newModelMigrator(runtimeScope, &meta.Module{Name: "auth"}, []*meta.Model{model})
+	plan, err := migrator.PlanSchema()
+	if err != nil {
+		t.Fatalf("PlanSchema: %v", err)
+	}
+	kindAt, uniqueAt := -1, -1
+	for i, op := range plan.Ops {
+		if op.Kind == OpAddColumn && op.Column != nil && op.Column.Name == "kind" {
+			kindAt = i
+		}
+		if op.Kind == OpAddIndex && op.IndexName == "uq_auth_translation_term_key" && uniqueAt < 0 {
+			uniqueAt = i
+		}
+	}
+	if kindAt < 0 || uniqueAt < 0 || kindAt > uniqueAt {
+		t.Fatalf("kind add_column must precede unique add_index, kindAt=%d uniqueAt=%d ops=%#v", kindAt, uniqueAt, plan.Ops)
+	}
+	if err := migrator.MigrateSchema(); err != nil {
+		t.Fatalf("MigrateSchema missing kind: %v", err)
+	}
+	if !runtimeScope.Session().Migrator().HasColumn("auth_translation_term", "kind") {
+		t.Fatal("expected kind column")
+	}
+	if !runtimeScope.Session().Migrator().HasIndex("auth_translation_term", "uq_auth_translation_term_key") {
+		t.Fatal("expected unique index after adding kind")
+	}
 }
 
 func TestMigrateSchema_ClosedDatabaseFailure(t *testing.T) {

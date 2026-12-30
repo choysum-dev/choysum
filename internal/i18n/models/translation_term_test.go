@@ -6,8 +6,11 @@ package models
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"io"
 	"log/slog"
+	"os"
+	"os/user"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,8 +18,10 @@ import (
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
+	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 	gormmigrator "gorm.io/gorm/migrator"
 )
 
@@ -506,6 +511,219 @@ func TestTranslationTermIndexOptionIsPartial(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected partial probe error to surface from present()")
 	}
+}
+
+func TestSQLiteTranslationTermIndexesTolerateExpressionAndConstraint(t *testing.T) {
+	rs := newTestScope(t)
+	if err := rs.Session().Exec(`CREATE TABLE auth_translation_term (
+		module text, lang text, scope text, src text, kind text, source text,
+		UNIQUE (module, lang, scope, src, kind)
+	)`).Error; err != nil {
+		t.Fatalf("create constraint table: %v", err)
+	}
+	if err := rs.Session().Exec(`CREATE INDEX expr_src ON auth_translation_term (lower(src))`).Error; err != nil {
+		t.Fatalf("expression index: %v", err)
+	}
+	ok, err := translationTermUniqueIndexPresent(rs.Session().DB, "auth_translation_term")
+	if err != nil || !ok {
+		t.Fatalf("sqlite unique constraint must satisfy present, ok=%v err=%v", ok, err)
+	}
+	if err := RequireTranslationTermTable(rs, "auth"); err != nil {
+		t.Fatalf("require with sqlite unique constraint: %v", err)
+	}
+
+	rsExpr := newTestScope(t)
+	if err := rsExpr.Session().Exec(`CREATE TABLE auth_translation_term (
+		module text, lang text, scope text, src text, kind text, source text
+	)`).Error; err != nil {
+		t.Fatalf("create table: %v", err)
+	}
+	if err := rsExpr.Session().Exec(`CREATE UNIQUE INDEX expr_term_key ON auth_translation_term (module, lang, scope, src, kind, lower(src))`).Error; err != nil {
+		t.Fatalf("expression unique: %v", err)
+	}
+	ok, err = translationTermUniqueIndexPresent(rsExpr.Session().DB, "auth_translation_term")
+	if err != nil || ok {
+		t.Fatalf("expression unique must not satisfy five-column key, ok=%v err=%v", ok, err)
+	}
+
+	if _, err := defaultTranslationTermGetIndexes(nil, "auth_translation_term"); err == nil || !strings.Contains(err.Error(), "database is nil") {
+		t.Fatalf("nil db: %v", err)
+	}
+	plain := newTestScope(t)
+	if err := MigrateTranslationTermTable(plain, "auth"); err != nil {
+		t.Fatalf("plain migrate: %v", err)
+	}
+	db := plain.Session().DB
+	orig := db.Dialector
+	db.Dialector = namedDialector{Dialector: orig, name: "mysql"}
+	if _, err := defaultTranslationTermGetIndexes(db, "auth_translation_term"); err != nil {
+		db.Dialector = orig
+		t.Fatalf("mysql fallback GetIndexes: %v", err)
+	}
+	db.Dialector = namedDialector{Dialector: orig, name: "postgresql"}
+	if _, err := defaultTranslationTermGetIndexes(db, "auth_translation_term"); err == nil {
+		db.Dialector = orig
+		t.Fatal("expected postgres catalog scan to fail on sqlite")
+	}
+	db.Dialector = namedDialector{Dialector: orig, name: "postgres"}
+	if _, err := defaultTranslationTermGetIndexes(db, "auth_translation_term"); err == nil {
+		db.Dialector = orig
+		t.Fatal("expected postgres catalog scan to fail on sqlite")
+	}
+	db.Dialector = orig
+	if _, err := defaultTranslationTermGetIndexes(&gorm.DB{}, "auth_translation_term"); err == nil || !strings.Contains(err.Error(), "database is nil") {
+		t.Fatalf("empty DB fallback: %v", err)
+	}
+	db.Dialector = nil
+	if _, err := defaultTranslationTermGetIndexes(db, "auth_translation_term"); err == nil || !strings.Contains(err.Error(), "database is nil") {
+		db.Dialector = orig
+		t.Fatalf("nil dialector: %v", err)
+	}
+	db.Dialector = orig
+
+	origList := translationTermSQLiteIndexListScan
+	origInfo := translationTermSQLiteIndexInfoScan
+	t.Cleanup(func() {
+		translationTermSQLiteIndexListScan = origList
+		translationTermSQLiteIndexInfoScan = origInfo
+	})
+	translationTermSQLiteIndexListScan = func(*gorm.DB, string, any) error { return errString("list") }
+	if _, err := sqliteTranslationTermGetIndexes(db, "auth_translation_term"); err == nil {
+		t.Fatal("expected list scan error")
+	}
+	translationTermSQLiteIndexListScan = func(_ *gorm.DB, _ string, dest any) error {
+		rows := dest.(*[]translationTermSQLiteIndexListRow)
+		*rows = []translationTermSQLiteIndexListRow{
+			{Name: sql.NullString{Valid: false}, Origin: "c"},
+			{Name: sql.NullString{String: "  ", Valid: true}, Origin: "c"},
+			{Name: sql.NullString{String: "sqlite_autoindex_auth_translation_term_1", Valid: true}, Origin: "u", Unique: false},
+		}
+		return nil
+	}
+	translationTermSQLiteIndexInfoScan = func(*gorm.DB, string, any) error { return errString("info") }
+	if _, err := sqliteTranslationTermGetIndexes(db, "auth_translation_term"); err == nil {
+		t.Fatal("expected info scan error")
+	}
+	translationTermSQLiteIndexInfoScan = func(_ *gorm.DB, _ string, dest any) error {
+		cols := dest.(*[]sql.NullString)
+		*cols = []sql.NullString{
+			{String: "module", Valid: true},
+			{Valid: false},
+		}
+		return nil
+	}
+	out, err := sqliteTranslationTermGetIndexes(db, "auth_translation_term")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) != 1 {
+		t.Fatalf("expected origin-u index only, got %#v", out)
+	}
+	unique, okUnique := out[0].Unique()
+	if !okUnique || !unique {
+		t.Fatal("origin u must count as unique")
+	}
+	if cols := out[0].Columns(); len(cols) != 2 || cols[1] != "" {
+		t.Fatalf("expression column must be retained, got %#v", cols)
+	}
+}
+
+func TestPostgresTranslationTermIndexesIncludeConstraints(t *testing.T) {
+	origScan := translationTermPostgresIndexScan
+	t.Cleanup(func() { translationTermPostgresIndexScan = origScan })
+
+	rs := newTestScope(t)
+	if err := origScan(rs.Session().DB, "auth_translation_term", &[]translationTermPostgresIndexRow{}); err == nil {
+		t.Fatal("expected default postgres catalog scan to fail on sqlite")
+	}
+	if out, err := postgresTranslationTermGetIndexes(rs.Session().DB, "  "); err != nil || len(out) != 0 {
+		t.Fatalf("empty table: %#v %v", out, err)
+	}
+	translationTermPostgresIndexScan = func(*gorm.DB, string, any) error { return errString("pg scan") }
+	if _, err := postgresTranslationTermGetIndexes(rs.Session().DB, "auth_translation_term"); err == nil {
+		t.Fatal("expected postgres scan error")
+	}
+	translationTermPostgresIndexScan = func(_ *gorm.DB, _ string, dest any) error {
+		rows := dest.(*[]translationTermPostgresIndexRow)
+		*rows = []translationTermPostgresIndexRow{
+			{IndexName: "", ColumnName: sql.NullString{String: "skip", Valid: true}},
+			{IndexName: "uq_auth_translation_term_key", IsUnique: true, ColumnName: sql.NullString{String: "module", Valid: true}, ColumnOrd: 1},
+			{IndexName: "uq_auth_translation_term_key", IsUnique: false, IsPrimary: true, ColumnName: sql.NullString{String: "lang", Valid: true}, ColumnOrd: 2},
+			{IndexName: "uq_auth_translation_term_key", IsPartial: true, ColumnName: sql.NullString{Valid: false}, ColumnOrd: 3},
+			{IndexName: "auth_translation_term_pkey", IsPrimary: true, ColumnName: sql.NullString{String: "id", Valid: true}, ColumnOrd: 1},
+		}
+		return nil
+	}
+	out, err := postgresTranslationTermGetIndexes(rs.Session().DB, "auth_translation_term")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) != 2 {
+		t.Fatalf("indexes = %#v", out)
+	}
+	byName := map[string]gorm.Index{}
+	for _, idx := range out {
+		byName[idx.Name()] = idx
+	}
+	unique, ok := byName["uq_auth_translation_term_key"].Unique()
+	if !ok || !unique {
+		t.Fatal("constraint-backed unique must be visible")
+	}
+	if !translationTermIndexOptionIsPartial(byName["uq_auth_translation_term_key"].Option()) {
+		t.Fatal("partial flag must be preserved")
+	}
+	cols := byName["uq_auth_translation_term_key"].Columns()
+	if len(cols) != 3 || cols[2] != "" {
+		t.Fatalf("expression column must stay in the key, got %#v", cols)
+	}
+	pk, pkOK := byName["auth_translation_term_pkey"].PrimaryKey()
+	uniquePK, uniquePKOK := byName["auth_translation_term_pkey"].Unique()
+	if !pkOK || !pk || !uniquePKOK || !uniquePK {
+		t.Fatal("primary key must be unique")
+	}
+
+	translationTermPostgresIndexScan = origScan
+	pg := openTranslationTermPostgres(t)
+	table := fmt.Sprintf("term_constraint_%d", os.Getpid())
+	_ = pg.Exec("DROP TABLE IF EXISTS " + table)
+	if err := pg.Exec(`CREATE TABLE ` + table + ` (
+		module text, lang text, scope text, src text, kind text,
+		CONSTRAINT ` + table + `_key UNIQUE (module, lang, scope, src, kind)
+	)`).Error; err != nil {
+		t.Fatalf("create postgres constraint table: %v", err)
+	}
+	t.Cleanup(func() { _ = pg.Exec("DROP TABLE IF EXISTS " + table) })
+	ok, err = translationTermUniqueIndexPresent(pg, table)
+	if err != nil || !ok {
+		t.Fatalf("postgres unique constraint must satisfy present, ok=%v err=%v", ok, err)
+	}
+	if err := EnsureTranslationTermUniqueIndex(pg, table); err != nil {
+		t.Fatalf("ensure must accept existing constraint name: %v", err)
+	}
+}
+
+func openTranslationTermPostgres(t *testing.T) *gorm.DB {
+	t.Helper()
+	dsn := strings.TrimSpace(os.Getenv("CHOYSUM_SCHEMA_TEST_POSTGRES_DSN"))
+	if dsn == "" {
+		userName := "postgres"
+		if u, err := user.Current(); err == nil && strings.TrimSpace(u.Username) != "" {
+			userName = u.Username
+		}
+		dsn = fmt.Sprintf("postgres://%s@localhost:5432/postgres?sslmode=disable", userName)
+	}
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		t.Skipf("postgres unavailable: %v", err)
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Skipf("postgres unavailable: %v", err)
+	}
+	if err := sqlDB.Ping(); err != nil {
+		t.Skipf("postgres unavailable: %v", err)
+	}
+	return db
 }
 
 type errString string

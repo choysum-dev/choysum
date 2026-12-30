@@ -4,18 +4,188 @@
 package models
 
 import (
+	"database/sql"
 	"fmt"
 	"strings"
 
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/gorm"
+	gormmigrator "gorm.io/gorm/migrator"
 )
 
 var translationTermUniqueColumns = []string{"module", "lang", "scope", "src", "kind"}
 
-var translationTermGetIndexes = func(db *gorm.DB, tableName string) ([]gorm.Index, error) {
+var translationTermGetIndexes = defaultTranslationTermGetIndexes
+
+func defaultTranslationTermGetIndexes(db *gorm.DB, tableName string) ([]gorm.Index, error) {
+	if db == nil {
+		return nil, fmt.Errorf("database is nil")
+	}
+	if db.Config != nil && db.Dialector != nil {
+		switch strings.ToLower(strings.TrimSpace(db.Dialector.Name())) {
+		case "sqlite":
+			// GORM SQLite GetIndexes skips UNIQUE constraints (origin "u") and fails
+			// when PRAGMA index_info returns a NULL expression-column name.
+			return sqliteTranslationTermGetIndexes(db, tableName)
+		case "postgres", "postgresql":
+			// GORM Postgres GetIndexes omits constraint-backed unique indexes.
+			return postgresTranslationTermGetIndexes(db, tableName)
+		}
+	}
+	if db.Config == nil || db.Dialector == nil {
+		return nil, fmt.Errorf("database is nil")
+	}
 	return db.Migrator().GetIndexes(tableName)
+}
+
+var (
+	translationTermSQLiteIndexListScan = func(db *gorm.DB, table string, dest any) error {
+		return db.Raw(`SELECT name, "unique" AS "unique", origin, partial FROM pragma_index_list(?)`, table).Scan(dest).Error
+	}
+	translationTermSQLiteIndexInfoScan = func(db *gorm.DB, indexName string, dest any) error {
+		return db.Raw(`SELECT name FROM pragma_index_info(?)`, indexName).Scan(dest).Error
+	}
+	translationTermPostgresIndexScan = func(db *gorm.DB, table string, dest any) error {
+		// Include constraint-backed UNIQUE/PK indexes. Keep expression key columns
+		// as empty names so a five-column match cannot ignore an extra expression.
+		const query = `
+SELECT
+	ci.relname AS index_name,
+	i.indisunique AS is_unique,
+	i.indisprimary AS is_primary,
+	i.indpred IS NOT NULL AS is_partial,
+	a.attname AS column_name,
+	k.ord AS column_ord
+FROM pg_index i
+	JOIN pg_class ct ON ct.oid = i.indrelid
+	JOIN pg_class ci ON ci.oid = i.indexrelid
+	JOIN pg_namespace n ON n.oid = ct.relnamespace
+	JOIN LATERAL unnest(i.indkey) WITH ORDINALITY AS k(attnum, ord) ON true
+	LEFT JOIN pg_attribute a ON a.attrelid = ct.oid AND a.attnum = k.attnum AND a.attnum > 0 AND NOT a.attisdropped
+WHERE ct.relkind = 'r'
+	AND i.indisvalid
+	AND ct.relname = ?
+	AND n.nspname = current_schema()
+	AND k.ord <= i.indnkeyatts
+ORDER BY ci.relname, k.ord`
+		return db.Raw(query, table).Scan(dest).Error
+	}
+)
+
+type translationTermSQLiteIndexListRow struct {
+	Name    sql.NullString `gorm:"column:name"`
+	Unique  bool           `gorm:"column:unique"`
+	Origin  string         `gorm:"column:origin"`
+	Partial bool           `gorm:"column:partial"`
+}
+
+type translationTermPostgresIndexRow struct {
+	IndexName  string         `gorm:"column:index_name"`
+	IsUnique   bool           `gorm:"column:is_unique"`
+	IsPrimary  bool           `gorm:"column:is_primary"`
+	IsPartial  bool           `gorm:"column:is_partial"`
+	ColumnName sql.NullString `gorm:"column:column_name"`
+	ColumnOrd  int            `gorm:"column:column_ord"`
+}
+
+func sqliteTranslationTermGetIndexes(db *gorm.DB, table string) ([]gorm.Index, error) {
+	var list []translationTermSQLiteIndexListRow
+	if err := translationTermSQLiteIndexListScan(db, table, &list); err != nil {
+		return nil, err
+	}
+	out := make([]gorm.Index, 0, len(list))
+	for _, row := range list {
+		name := strings.TrimSpace(row.Name.String)
+		if !row.Name.Valid || name == "" {
+			continue
+		}
+		var colRows []sql.NullString
+		if err := translationTermSQLiteIndexInfoScan(db, name, &colRows); err != nil {
+			return nil, err
+		}
+		cols := make([]string, 0, len(colRows))
+		for _, col := range colRows {
+			if !col.Valid {
+				// Keep expression columns so they cannot be dropped into a false five-column match.
+				cols = append(cols, "")
+				continue
+			}
+			cols = append(cols, strings.TrimSpace(col.String))
+		}
+		origin := strings.ToLower(strings.TrimSpace(row.Origin))
+		unique := row.Unique || origin == "u" || origin == "pk"
+		option := ""
+		if row.Partial {
+			option = "partial"
+		}
+		out = append(out, &gormmigrator.Index{
+			TableName:       table,
+			NameValue:       name,
+			ColumnList:      cols,
+			PrimaryKeyValue: sql.NullBool{Bool: origin == "pk", Valid: true},
+			UniqueValue:     sql.NullBool{Bool: unique, Valid: true},
+			OptionValue:     option,
+		})
+	}
+	return out, nil
+}
+
+func postgresTranslationTermGetIndexes(db *gorm.DB, table string) ([]gorm.Index, error) {
+	table = strings.TrimSpace(table)
+	if table == "" {
+		return nil, nil
+	}
+	var rows []translationTermPostgresIndexRow
+	if err := translationTermPostgresIndexScan(db, table, &rows); err != nil {
+		return nil, err
+	}
+	type agg struct {
+		unique  bool
+		primary bool
+		partial bool
+		cols    []string
+	}
+	order := make([]string, 0)
+	byName := map[string]*agg{}
+	for _, row := range rows {
+		name := strings.TrimSpace(row.IndexName)
+		if name == "" {
+			continue
+		}
+		a := byName[name]
+		if a == nil {
+			a = &agg{unique: row.IsUnique, primary: row.IsPrimary, partial: row.IsPartial}
+			byName[name] = a
+			order = append(order, name)
+		} else {
+			a.unique = a.unique || row.IsUnique
+			a.primary = a.primary || row.IsPrimary
+			a.partial = a.partial || row.IsPartial
+		}
+		col := ""
+		if row.ColumnName.Valid {
+			col = strings.TrimSpace(row.ColumnName.String)
+		}
+		a.cols = append(a.cols, col)
+	}
+	out := make([]gorm.Index, 0, len(order))
+	for _, name := range order {
+		a := byName[name]
+		option := ""
+		if a.partial {
+			option = "partial"
+		}
+		out = append(out, &gormmigrator.Index{
+			TableName:       table,
+			NameValue:       name,
+			ColumnList:      append([]string(nil), a.cols...),
+			PrimaryKeyValue: sql.NullBool{Bool: a.primary, Valid: true},
+			UniqueValue:     sql.NullBool{Bool: a.unique || a.primary, Valid: true},
+			OptionValue:     option,
+		})
+	}
+	return out, nil
 }
 
 const (
