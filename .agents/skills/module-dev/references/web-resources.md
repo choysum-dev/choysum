@@ -139,8 +139,8 @@ For application `X`, list:
 | --- | --- | --- |
 | Independent collection | Settings → `{app}` **or** a top-level app menu (one place only) | Collection + record routes; List + Form; create route when Create is a product verb |
 | Nested only | None | Parent Form hosts an O2M/M2M dialog Form. Exemplars: `PartnerContact`, `SandboxLine`, `BankAccount` |
-| No dedicated UI | None | Join/chip, raw tables, worker/ledger rows, RPC-only or parent-widget models. Exemplars: `SandboxRecordTag`, `auth.RoleInheritance`, `task.JobExecution`, document internals, meta raw |
-| No web entry | None | Module has no `entryPoints.web` (for example `document`). Host-injected catalogs do not create a Settings folder for that application. |
+| No dedicated UI | None | Join/chip, raw tables, worker/ledger rows, RPC-only or parent-widget models. Exemplars: `SandboxRecordTag`, `auth.RoleInheritance`, `task.JobExecution`, `document.StoredContent`, meta raw |
+| No web entry | None | Module has no `entryPoints.web` (for example `core`). Host-injected catalogs do not create a Settings folder for that application. |
 
 Same-application extenders usually omit copied parent List/Form pages and
 use XPath plus supporting nested views ([module-layout](./module-layout.md)).
@@ -196,7 +196,8 @@ rows that users or admins open to do that app’s job.
 Put here:
 
 - Business master data and document collections: Partner, Company, Address,
-  SandboxRecord, SandboxTag, base currency / country / sequence / UoM, …
+  SandboxRecord, SandboxTag, Documents library / Trash / Folders / Tags,
+  base currency / country / sequence / UoM, …
 - Admin collections that **are** the app’s product duty: auth Users, Roles,
   Access Rules, Sessions, Tokens; meta Modules Catalog
 - Companion ledgers that sit next to a primary collection:
@@ -221,9 +222,10 @@ Admin-only is not enough to move a primary work surface into Settings.
 When the host injects the model **and** the application has `entryPoints.web`,
 wire Settings entries and reuse web platform List/Form components. Do not
 hand-write parallel SFCs. Other modules must not host another application's
-catalogs. A service-only application such as `document` is exempt until it
-declares `entryPoints.web`. `task` hosts its own Settings catalogs and job
-ledgers.
+catalogs. A service-only application such as `core` is exempt until it
+declares `entryPoints.web`. `document` and `task` host their own Settings
+catalogs. `document` also keeps storage-plane browsers under Settings →
+`document`.
 
 | Model | Settings child | Routes |
 | --- | --- | --- |
@@ -614,7 +616,7 @@ settings app. Per-model menu placement: [Model UI surface](#model-ui-surface).
 | Translations / terminology | Settings → `{app}` → terminology list | Required when `TranslationTerm` is injected. `core` is Translations only |
 | Property definitions / field defaults | Settings → `{app}` entries + platform list / create / detail | Required when those models are injected. Keep under Settings |
 | Message / followers / subtypes | Depend on `message`; model `extends MessageThreadModel`; Form embeds `<ChoyComments :store prop="Comments" />` | Do not fork message List/Form into the domain module; see **Form comments** above |
-| Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)) |
+| Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)). Library / Trash / Folders / Tags are the top-level Documents app. Attachments, Upload Sessions, and Stored Contents stay Settings → `document` display browsers. |
 | Audit browsers | Settings → `audit` technical browser; read-only Form `view-mode="display"` | Exemplar: audit `RecordEventFormView`. No top-level Audit app menu |
 
 Initdata for platform isomorphic packs stays under the ownership rules in

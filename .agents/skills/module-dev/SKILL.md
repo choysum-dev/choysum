@@ -10,7 +10,8 @@ description: >-
   naming/semantics, field `help`, `tracking`, `secret`, MessageThread / Comments) before RPC or UI;
   writing or reviewing modules/*/service/** public static PascalCase async
   methods, XxxReq/Params envelopes, or Service API design vs Odoo / DTO /
-  auth.User vs Token; editing modules/**/data/**/*.json or modules/**/demo/**/*.json
+  auth.User vs Token; changing TaskWorker / system-job company scope or
+  `choybot` job-token identity; editing modules/**/data/**/*.json or modules/**/demo/**/*.json
   or choysum.data/choysum.demo; adding RoleRecordRule, RoleFieldRule, or
   RoleMethodAccess for a domain model; deciding auth vs domain bootstrap
   ownership (xml_id, cross-app application); registering defineRoute/defineMenu/
@@ -30,7 +31,7 @@ the reference that owns the question.
 | --- | --- | --- |
 | Manifest + directory skeleton | [module-layout](./references/module-layout.md) | New module; `choysum.*` keys; depends / application; **web/ tree** (pages/views/dialogs/…); IMD extender shape |
 | Models + IMD extend | [model-and-imd](./references/model-and-imd.md) | Add/change `@Model` / `@Field` / mixin; same-app extend; **field-first** then **backend behavior** (Constraint/CRUD/authz, soft-delete/Restore, domain errors); **`string` / `help`**; **`tracking`** and **`MessageThreadModel`** opt-in; **unequal-lifetime 1:1** |
-| Public Service RPC | [service-api](./references/service-api.md) | `public static` methods; XxxReq/Resp; session identity; workers; **Go hub → TS Service** (`AuthRPCContext`, PascalCase args); **RPC review** (P1–P8 checklist after fields) |
+| Public Service RPC | [service-api](./references/service-api.md) | `public static` methods; XxxReq/Resp; session identity; workers; **system-job company ctx**; **Go hub → TS Service** (`AuthRPCContext`, PascalCase args); **RPC review** (P1–P8 checklist after fields) |
 | Bootstrap / demo / authz seeds | [initdata](./references/initdata.md) | `data/` / `demo/` / RR / RFR / RMA; auth vs domain ownership; **verb/RMA/Restore alignment** |
 | Web resources + XPath | [web-resources](./references/web-resources.md) | Prefer `Choy*`; **model UI surface** (Settings vs top-level app menu vs nested / none); **Action → menu → router → page → view → field → dialog**; restore pairing; Form **`ChoyComments`**; nested O2M/M2M display open; **field help visibility**; shells (Login/Setup/guard); XPath; sandbox exemplar |
 | i18n + tests | [i18n-and-tests](./references/i18n-and-tests.md) | Strings; unit/e2e placement; **BE + FE coverage expectations**; `choysum test …` |
