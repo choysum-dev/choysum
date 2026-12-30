@@ -167,6 +167,7 @@ describe('query executor browse attachment descriptor regression', () => {
       ownerRecordId: 'USR-9',
       fileName: 'manual.pdf',
       displayName: 'manual.pdf',
+      downloadUrl: '/_document/attachments/bind-doc/content',
     });
     expect(row?.payload?.IdentityDoc?.previewUrl).toBeUndefined();
   });

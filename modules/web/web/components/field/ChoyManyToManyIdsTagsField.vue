@@ -113,12 +113,8 @@ SPDX-License-Identifier: Apache-2.0
             >
               <slot name="tag" :item="item.record" :label="item.label" :removable="false" :clickable="isTagClickable">
                 <ChoyBadge
-                  :variant="isTagClickable ? 'default' : 'secondary'"
-                  class="choy-m2m-tags__tag font-normal"
-                  :class="{
-                    'choy-m2m-tags__tag--primary border-primary bg-primary/10 text-primary group-hover:border-primary group-hover:bg-primary/15':
-                      isTagClickable,
-                  }"
+                  variant="default"
+                  class="choy-m2m-tags__tag choy-m2m-tags__tag--primary border-primary bg-primary/10 font-normal text-primary hover:border-primary hover:bg-primary/15"
                 >{{ item.label }}</ChoyBadge>
               </slot>
             </span>
