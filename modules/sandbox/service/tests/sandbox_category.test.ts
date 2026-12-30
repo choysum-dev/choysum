@@ -55,3 +55,34 @@ test('SandboxCategory rejects self-parent, missing parent, and cycles', async ()
     await SandboxCategory.DeleteById(rootId).catch(() => undefined);
   }
 });
+
+test('SandboxCategory cycle check walks soft-deleted ancestors', async () => {
+  const b = await SandboxCategory.Create(
+    { Name: 'B', Code: uid('cb'), IsActive: true } as any,
+    ['Id'] as any,
+  );
+  const bId = String((b as { Id?: string }).Id || '').trim();
+  const s = await SandboxCategory.Create(
+    { Name: 'S', Code: uid('cs'), ParentId: bId, IsActive: true } as any,
+    ['Id'] as any,
+  );
+  const sId = String((s as { Id?: string }).Id || '').trim();
+  const a = await SandboxCategory.Create(
+    { Name: 'A', Code: uid('ca'), ParentId: sId, IsActive: true } as any,
+    ['Id'] as any,
+  );
+  const aId = String((a as { Id?: string }).Id || '').trim();
+
+  try {
+    // Parent delete is restricted while a live child still points at S.
+    await SandboxCategory.DeleteById(aId);
+    await SandboxCategory.DeleteById(sId);
+    expect(await SandboxCategory.RestoreById(aId)).toBe(1);
+    await expectRejected(() => SandboxCategory.UpdateById(bId, { ParentId: aId } as any));
+  } finally {
+    await SandboxCategory.RestoreById(sId).catch(() => undefined);
+    await SandboxCategory.DeleteById(aId).catch(() => undefined);
+    await SandboxCategory.DeleteById(sId).catch(() => undefined);
+    await SandboxCategory.DeleteById(bId).catch(() => undefined);
+  }
+});

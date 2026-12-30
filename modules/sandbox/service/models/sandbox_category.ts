@@ -119,6 +119,7 @@ async function assertCategoryParentChain(recordId: string, parentId: string): Pr
     const rows = await SandboxCategory.Search(['Id', '=', cursor] as any, {
       fields: ['Id', 'ParentId'],
       limit: 1,
+      withDeleted: true,
     } as any);
     const row = rows[0] as { ParentId?: unknown } | undefined;
     if (!row) return;

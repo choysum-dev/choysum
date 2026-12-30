@@ -57,6 +57,40 @@ test('SandboxRecord Create/Update rejects negative IntValue', async () => {
   }
 });
 
+test('SandboxRecord Create with only State copies Progress; explicit mismatch is rejected', async () => {
+  const created = await SandboxRecord.Create(
+    {
+      NameChar: 'StateOnly',
+      Title: 'State only',
+      Code: uid('st'),
+      IsActive: true,
+      Sequence: 10,
+      State: 'open',
+      IntValue: 1,
+    } as any,
+    ['Id', 'State', 'Progress'] as any,
+  );
+  const id = String((created as { Id?: string }).Id || '').trim();
+  try {
+    expect((created as { State?: string }).State).toBe('open');
+    expect((created as { Progress?: string }).Progress).toBe('open');
+    await expectRejected(() =>
+      SandboxRecord.Create(
+        {
+          NameChar: 'Mismatch',
+          Title: 'Mismatch',
+          Code: uid('mm'),
+          State: 'open',
+          Progress: 'draft',
+          IntValue: 1,
+        } as any,
+      ),
+    );
+  } finally {
+    await SandboxRecord.DeleteById(id);
+  }
+});
+
 test('SandboxRecord UpdateById State-only copies Progress; mismatch is rejected', async () => {
   const id = await createRecord();
   try {

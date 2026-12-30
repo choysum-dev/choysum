@@ -192,6 +192,19 @@ export default class SandboxRecord extends MessageThreadModel {
   })
   TimeValue?: Date | string;
 
+  /**
+   * Copy State into Progress when create omits Progress, so a non-draft State
+   * is not rejected against the Progress column default.
+   */
+  static override async DefaultGet(value: any): Promise<any> {
+    const omittedProgress = value == null || !Object.prototype.hasOwnProperty.call(value, 'Progress');
+    const next = (await super.DefaultGet(value)) as Record<string, unknown>;
+    if (omittedProgress) {
+      next.Progress = String(next.State || 'draft');
+    }
+    return next;
+  }
+
   /** Workflow state. */
   @Field({
     type: 'selection',
@@ -448,7 +461,8 @@ export default class SandboxRecord extends MessageThreadModel {
 
   /**
    * Keep Progress aligned with State. A State-only patch copies into Progress;
-   * writing both values or Progress alone rejects a mismatch.
+   * writing both values or Progress alone rejects a mismatch. Create fills an
+   * omitted Progress from State in DefaultGet before this constraint runs.
    */
   @Constraint<SandboxRecord>(['State', 'Progress'])
   static syncStateAndProgress(record: SandboxRecord, ctx: ConstraintContext<SandboxRecord>) {
