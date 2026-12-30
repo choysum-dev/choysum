@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, lockRowsById, type ModelCtor, type RowOf } from '@/core/service';
+import type { Insertable, Updateable } from '@/core/service/api/input';
+import type { FieldSelection } from '@/core/service/api/selection';
 import { Constraint } from '@/core/service/api/constraint';
+import { type QueryCondition, type SoftDeleteOptions } from '@/core/service/api/query';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { _lt, _t } from '../i18n';
 import { GrpcCode, SandboxErrCode, throwSandboxError } from '../error';
@@ -70,6 +73,73 @@ export default class SandboxCategory extends BaseModel {
   IsActive: boolean;
 
   /**
+   * Lock the parent row before insert so concurrent parent writes serialize.
+   */
+  static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    value: Partial<Insertable<RowOf<C>>>,
+    returnFields?: F,
+  ): Promise<any> {
+    await lockCategoryParentWrites([], [normalizeRefId((value as { ParentId?: unknown }).ParentId)]);
+    return super.Create(value, returnFields);
+  }
+
+  /**
+   * Lock every parent in the batch before insert.
+   */
+  static override async CreateMany<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    values: Partial<Insertable<RowOf<C>>>[],
+    returnFields?: F,
+  ): Promise<any> {
+    const parentIds = (values || []).map(value => normalizeRefId((value as { ParentId?: unknown }).ParentId));
+    await lockCategoryParentWrites([], parentIds);
+    return super.CreateMany(values, returnFields);
+  }
+
+  /**
+   * Lock matched rows and the new parent before a ParentId rewrite.
+   */
+  static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    condition: QueryCondition<RowOf<C>>,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    if (Object.prototype.hasOwnProperty.call(values || {}, 'ParentId')) {
+      const rows = await SandboxCategory.Search(condition as QueryCondition<SandboxCategory>, {
+        fields: ['Id'],
+        ...(options || {}),
+      });
+      await lockCategoryParentWrites(
+        rows.map(row => String(row.Id || '').trim()),
+        [normalizeRefId((values as { ParentId?: unknown }).ParentId)],
+      );
+    }
+    return super.Update(condition as any, values as any, returnFields as any, options);
+  }
+
+  /**
+   * Lock this row and the new parent before a ParentId rewrite.
+   */
+  static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    id: string,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    if (Object.prototype.hasOwnProperty.call(values || {}, 'ParentId')) {
+      await lockCategoryParentWrites(
+        [String(id || '').trim()],
+        [normalizeRefId((values as { ParentId?: unknown }).ParentId)],
+      );
+    }
+    return super.UpdateById(id, values, returnFields, options);
+  }
+
+  /**
    * Reject a missing parent, a self-parent, or a parent that would form a cycle.
    */
   @Constraint<SandboxCategory>(['ParentId'])
@@ -100,6 +170,27 @@ export default class SandboxCategory extends BaseModel {
     if (!id) return;
     await assertCategoryParentChain(id, parentId);
   }
+}
+
+/**
+ * Lock mutated rows, their stored parents, and each new parent.
+ * Inclusive of soft-deleted rows so a restored child still serializes.
+ */
+async function lockCategoryParentWrites(recordIds: string[], parentIds: Array<string | null>): Promise<void> {
+  const lockIds = recordIds.map(id => String(id || '').trim()).filter(Boolean);
+  if (lockIds.length) {
+    const stored = await SandboxCategory.Search(['Id', 'in', lockIds] as any, {
+      fields: ['Id', 'ParentId'],
+      withDeleted: true,
+    } as any);
+    for (const row of stored) {
+      lockIds.push(normalizeRefId((row as { ParentId?: unknown }).ParentId) || '');
+    }
+  }
+  for (const parentId of parentIds) {
+    lockIds.push(String(parentId || '').trim());
+  }
+  await lockRowsById(SandboxCategory as unknown as ModelCtor<BaseModel>, lockIds, { withDeleted: true });
 }
 
 /** Walk ancestors of parentId and reject a chain that reaches recordId. */

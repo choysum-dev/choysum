@@ -102,3 +102,51 @@ test('SandboxCategory cycle check walks soft-deleted ancestors', async () => {
     await SandboxCategory.DeleteById(bId).catch(() => undefined);
   }
 });
+
+test('SandboxCategory parent writes lock CreateMany, Update, and UpdateById', async () => {
+  const root = await SandboxCategory.Create(
+    { Name: 'LockRoot', Code: uid('lr'), IsActive: true } as any,
+    ['Id'] as any,
+  );
+  const rootId = String((root as { Id?: string }).Id || '').trim();
+  const created = await SandboxCategory.CreateMany(
+    [
+      { Name: 'LockA', Code: uid('la'), ParentId: rootId, IsActive: true },
+      { Name: 'LockB', Code: uid('lb'), IsActive: true },
+    ] as any,
+    ['Id', 'ParentId'] as any,
+  );
+  const aId = String((created[0] as { Id?: string }).Id || '').trim();
+  const bId = String((created[1] as { Id?: string }).Id || '').trim();
+
+  try {
+    expect(normalizeParentId((created[0] as { ParentId?: unknown }).ParentId)).toBe(rootId);
+    await SandboxCategory.Update(['Id', '=', bId] as any, { ParentId: rootId } as any);
+    const moved = await SandboxCategory.Browse(bId, ['ParentId'] as any);
+    expect(normalizeParentId((moved as { ParentId?: unknown }).ParentId)).toBe(rootId);
+
+    await SandboxCategory.UpdateById(bId, { Name: 'LockB2' } as any);
+    const renamed = await SandboxCategory.Browse(bId, ['Name', 'ParentId'] as any);
+    expect(String((renamed as { Name?: string }).Name || '')).toBe('LockB2');
+
+    await SandboxCategory.Update(['Id', '=', bId] as any, { Name: 'LockB3' } as any);
+    await SandboxCategory.UpdateById(bId, { ParentId: null } as any);
+    const rooted = await SandboxCategory.Browse(bId, ['ParentId'] as any);
+    expect(normalizeParentId((rooted as { ParentId?: unknown }).ParentId)).toBe('');
+
+    await expectRejected(
+      () => SandboxCategory.Update(['Id', '=', rootId] as any, { ParentId: aId } as any),
+      'cycle',
+    );
+  } finally {
+    await SandboxCategory.DeleteById(aId).catch(() => undefined);
+    await SandboxCategory.DeleteById(bId).catch(() => undefined);
+    await SandboxCategory.DeleteById(rootId).catch(() => undefined);
+  }
+});
+
+function normalizeParentId(value: unknown): string {
+  if (value == null) return '';
+  if (typeof value === 'object') return String((value as { Id?: unknown }).Id || '').trim();
+  return String(value).trim();
+}
