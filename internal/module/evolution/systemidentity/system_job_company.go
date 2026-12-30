@@ -14,11 +14,12 @@ import (
 const baseCompanyTable = "base_company"
 
 // ListActiveCompanyIDs returns active, non-deleted company ids for system jobs.
-// A missing session or company table yields an empty list.
+// A missing company table yields an empty list. A missing session is an error
+// so the caller can distinguish lookup failure from an empty company set.
 func ListActiveCompanyIDs(ctx context.Context, runtimeScope scope.Scope) ([]string, error) {
 	session := sessionForSystemJob(ctx, runtimeScope)
 	if session == nil || session.DB == nil {
-		return nil, nil
+		return nil, xfmt.Errorf("list active companies for system job: no session available")
 	}
 	if !session.Migrator().HasTable(baseCompanyTable) {
 		return nil, nil

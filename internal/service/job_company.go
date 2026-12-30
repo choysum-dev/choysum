@@ -14,8 +14,9 @@ import (
 )
 
 // stampSystemJobCompanyContext writes the active-company working set for a
-// system-scheduled job. Job-token identity stays grant-based; this path only
-// fills the execution ctx used by company-isolated reads and writes.
+// system-scheduled job. Job-token identity stays grant-based; this path
+// overwrites the execution ctx so company-isolated jobs can see every active
+// company even when the system user has no grants.
 func stampSystemJobCompanyContext(ctx context.Context, runtimeScope scope.Scope, jsCtx map[string]interface{}) error {
 	if jsCtx == nil {
 		return nil
@@ -25,9 +26,7 @@ func stampSystemJobCompanyContext(ctx context.Context, runtimeScope scope.Scope,
 		return err
 	}
 	homeCompanyID := ""
-	if sys, ok, resolveErr := systemidentity.ResolveSystemUser(ctx, runtimeScope); resolveErr != nil {
-		return resolveErr
-	} else if ok {
+	if sys, ok, resolveErr := systemidentity.ResolveSystemUser(ctx, runtimeScope); resolveErr == nil && ok {
 		homeCompanyID = sys.CompanyID
 	}
 	systemidentity.StampSystemJobCompanyContext(jsCtx, companyIDs, homeCompanyID)

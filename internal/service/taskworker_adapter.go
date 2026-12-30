@@ -117,6 +117,7 @@ func (a taskWorkerAdapter) unaryHandler() grpc.UnaryHandler {
 		if jobReq != nil && strings.TrimSpace(jobReq.SchedulerUserId) != "" &&
 			strings.TrimSpace(jobReq.SchedulerUserId) == systemidentity.LookupSystemUserID(ctx, runtimeScope) {
 			systemidentity.ApplySystemExecutionPolicy(jsCtx)
+			// System jobs keep grant-empty tokens; stamp every active company onto ctx.
 			if err := stampSystemJobCompanyContext(ctx, runtimeScope, jsCtx); err != nil {
 				return a.buildExecuteJobResp(executeJobResponse{
 					Status: "FAILED_RETRYABLE",

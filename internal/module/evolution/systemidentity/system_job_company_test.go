@@ -8,18 +8,22 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/gorm"
 )
 
 func TestListActiveCompanyIDs(t *testing.T) {
 	t.Parallel()
-	if ids, err := ListActiveCompanyIDs(context.Background(), nil); err != nil || ids != nil {
+	if ids, err := ListActiveCompanyIDs(context.Background(), nil); err == nil || ids != nil {
 		t.Fatalf("nil scope = %#v %v", ids, err)
+	}
+	if ids, err := ListActiveCompanyIDs(context.Background(), newScope(t, nil)); err == nil || ids != nil {
+		t.Fatalf("nil session db = %#v %v", ids, err)
 	}
 
 	db := openDB(t)
-	scope := newScope(t, db)
-	if ids, err := ListActiveCompanyIDs(context.Background(), scope); err != nil || ids != nil {
+	runtimeScope := newScope(t, db)
+	if ids, err := ListActiveCompanyIDs(context.Background(), runtimeScope); err != nil || ids != nil {
 		t.Fatalf("missing company table = %#v %v", ids, err)
 	}
 
@@ -33,9 +37,13 @@ func TestListActiveCompanyIDs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ids, err := ListActiveCompanyIDs(context.Background(), scope)
+	ids, err := ListActiveCompanyIDs(context.Background(), runtimeScope)
 	if err != nil {
 		t.Fatal(err)
+	}
+	ctxIDs, err := ListActiveCompanyIDs(scope.ContextWithScope(context.Background(), runtimeScope), nil)
+	if err != nil || len(ctxIDs) != 2 {
+		t.Fatalf("session from ctx = %#v %v", ctxIDs, err)
 	}
 	seen := map[string]bool{}
 	for _, id := range ids {
@@ -56,7 +64,7 @@ func TestListActiveCompanyIDs(t *testing.T) {
 	t.Cleanup(func() {
 		_ = db.Callback().Query().Remove(failCompany)
 	})
-	if ids, err := ListActiveCompanyIDs(context.Background(), scope); err == nil || ids != nil {
+	if ids, err := ListActiveCompanyIDs(context.Background(), runtimeScope); err == nil || ids != nil {
 		t.Fatalf("company list error = %#v %v", ids, err)
 	}
 
@@ -89,9 +97,9 @@ func TestStampSystemJobCompanyContext(t *testing.T) {
 	if ctxMap["activeCompanyId"] != "co-a" {
 		t.Fatalf("home company should stay active: %#v", ctxMap)
 	}
-	enabled, _ := ctxMap["enabledCompanyIds"].([]string)
-	if len(enabled) != 2 || enabled[0] != "co-b" || enabled[1] != "co-a" {
-		t.Fatalf("enabled companies = %#v", enabled)
+	enabled, ok := ctxMap["enabledCompanyIds"].([]string)
+	if !ok || len(enabled) != 2 || enabled[0] != "co-b" || enabled[1] != "co-a" {
+		t.Fatalf("enabled companies = %#v", ctxMap["enabledCompanyIds"])
 	}
 	if ctxMap["lang"] != "en" {
 		t.Fatalf("existing ctx keys should stay: %#v", ctxMap)
@@ -102,5 +110,8 @@ func TestStampSystemJobCompanyContext(t *testing.T) {
 	fallbackCtx := fallback["ctx"].(map[string]any)
 	if fallbackCtx["activeCompanyId"] != "co-b" {
 		t.Fatalf("missing home should use the first listed company: %#v", fallbackCtx)
+	}
+	if containsCompanyID([]string{"co-a"}, "  ") {
+		t.Fatal("blank company id should not match")
 	}
 }
