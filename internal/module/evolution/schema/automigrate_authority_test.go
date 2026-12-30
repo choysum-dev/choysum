@@ -14,19 +14,25 @@ import (
 	"testing"
 )
 
+type autoMigrateAllow struct {
+	calls int
+	args  map[string]bool
+}
+
 // Production AutoMigrate is limited to catalog bootstrap, Go-only tables, and
 // explicit test fixtures that live outside *_test.go. Each allowlisted file may
-// only pass the listed argument names or model types.
-var productionAutoMigrateAllowlist = map[string]map[string]bool{
-	"internal/module/lifecycle/catalog_schema_once.go":     {"entities": true},
-	"internal/module/lifecycle/modulemanager.go":           {"entities": true},
-	"internal/module/meta/dual_store.go":                   {"ents": true},
-	"internal/module/meta/ui_resource_menu_route_index.go": {"model": true, "UiResourceMenuRoute": true},
-	"internal/module/meta/ops_schema_cutover.go":           {"ModuleMigration": true, "ModuleSourceSnapshot": true},
-	"internal/provision/lease.go":                          {"LockLease": true},
-	"internal/testing/e2e/runner.go":                       {"ModuleSourceSnapshot": true},
-	"internal/i18n/models/translation_term.go":             {"TranslationTerm": true},
-	"internal/export/hub/hub_test_helpers.go":              {"Model": true, "Field": true},
+// only make the listed number of AutoMigrate calls, and only pass the listed
+// argument names or model types.
+var productionAutoMigrateAllowlist = map[string]autoMigrateAllow{
+	"internal/module/lifecycle/catalog_schema_once.go":     {calls: 1, args: map[string]bool{"entities": true}},
+	"internal/module/lifecycle/modulemanager.go":           {calls: 1, args: map[string]bool{"entities": true}},
+	"internal/module/meta/dual_store.go":                   {calls: 1, args: map[string]bool{"ents": true}},
+	"internal/module/meta/ui_resource_menu_route_index.go": {calls: 1, args: map[string]bool{"model": true, "UiResourceMenuRoute": true}},
+	"internal/module/meta/ops_schema_cutover.go":           {calls: 2, args: map[string]bool{"ModuleMigration": true, "ModuleSourceSnapshot": true}},
+	"internal/provision/lease.go":                          {calls: 1, args: map[string]bool{"LockLease": true}},
+	"internal/testing/e2e/runner.go":                       {calls: 1, args: map[string]bool{"ModuleSourceSnapshot": true}},
+	"internal/i18n/models/translation_term.go":             {calls: 1, args: map[string]bool{"TranslationTerm": true}},
+	"internal/export/hub/hub_test_helpers.go":              {calls: 2, args: map[string]bool{"Model": true, "Field": true}},
 }
 
 const translationTermHelperFile = "internal/i18n/models/translation_term.go"
@@ -61,14 +67,17 @@ func TestProductionAutoMigrateStaysOnAuthorityAllowlist(t *testing.T) {
 		if parseErr != nil {
 			return parseErr
 		}
-		allowedArgs, allowedFile := productionAutoMigrateAllowlist[rel]
+		allowed, allowedFile := productionAutoMigrateAllowlist[rel]
+		if allowedFile && len(calls.autoMigrate) != allowed.calls {
+			unexpected = append(unexpected, rel+": AutoMigrate call count")
+		}
 		for _, call := range calls.autoMigrate {
 			if !allowedFile {
 				unexpected = append(unexpected, rel+": AutoMigrate")
 				continue
 			}
 			for _, arg := range call {
-				if !allowedArgs[arg] {
+				if !allowed.args[arg] {
 					unexpected = append(unexpected, rel+": AutoMigrate arg "+arg)
 				}
 			}
@@ -88,7 +97,7 @@ func TestProductionAutoMigrateStaysOnAuthorityAllowlist(t *testing.T) {
 
 func TestProductionAutoMigrateAllowlistFilesExist(t *testing.T) {
 	root := repoRootFromThisFile(t)
-	for rel, allowedArgs := range productionAutoMigrateAllowlist {
+	for rel, allowed := range productionAutoMigrateAllowlist {
 		path := filepath.Join(root, filepath.FromSlash(rel))
 		src, err := os.ReadFile(path)
 		if err != nil {
@@ -100,13 +109,13 @@ func TestProductionAutoMigrateAllowlistFilesExist(t *testing.T) {
 			t.Errorf("parse %s: %v", rel, parseErr)
 			continue
 		}
-		if len(calls.autoMigrate) == 0 {
-			t.Errorf("allowlist file no longer calls AutoMigrate: %s", rel)
+		if len(calls.autoMigrate) != allowed.calls {
+			t.Errorf("allowlist file %s AutoMigrate call count = %d, want %d", rel, len(calls.autoMigrate), allowed.calls)
 			continue
 		}
 		for _, call := range calls.autoMigrate {
 			for _, arg := range call {
-				if !allowedArgs[arg] {
+				if !allowed.args[arg] {
 					t.Errorf("allowlist file %s has unexpected AutoMigrate arg %s", rel, arg)
 				}
 			}
