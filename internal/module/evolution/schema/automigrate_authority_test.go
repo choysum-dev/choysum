@@ -169,6 +169,9 @@ func productionCalls(path string, src []byte) (productionCallScan, error) {
 				scan.migrateTranslationTerm = true
 			}
 		case *ast.Ident:
+			if fun.Name == "AutoMigrate" {
+				scan.autoMigrate = append(scan.autoMigrate, autoMigrateArgNames(call))
+			}
 			if fun.Name == "MigrateTranslationTermTable" {
 				scan.migrateTranslationTerm = true
 			}
@@ -208,6 +211,8 @@ func exprName(expr ast.Expr) string {
 		return exprName(e.X)
 	case *ast.IndexExpr:
 		return exprName(e.X)
+	case *ast.ArrayType:
+		return exprName(e.Elt)
 	}
 	return ""
 }
