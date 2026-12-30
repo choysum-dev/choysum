@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { MetadataStorage } from '@/core/service/api/metadata';
-import MetaApplication from '../models/application';
-import MetaModel from '../models/model';
-import MetaModelData from '../models/model_data';
+import * as CatalogModels from '../models';
 import MetaModule from '../models/module';
-import MetaModuleCatalog from '../models/module_catalog';
-import MetaModuleCatalogDepend from '../models/module_catalog_depend';
-import MetaModuleOperation from '../models/module_operation';
 import MetaModuleSourceSnapshot from '../models/module_source_snapshot';
-import MetaUiResource from '../models/ui_resource';
+
+const WRITABLE_CATALOG_MODELS = new Set([
+  'MetaModuleOperation',
+  'MetaModelData',
+  'MetaModuleCatalogDepend',
+]);
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -52,16 +52,14 @@ function readonlyFlag(Model: any): boolean {
 }
 
 test('catalog mappings mark readonly except operation, model data, and depend edges', () => {
-  expect(readonlyFlag(MetaApplication)).toBe(true);
-  expect(readonlyFlag(MetaModule)).toBe(true);
-  expect(readonlyFlag(MetaModel)).toBe(true);
-  expect(readonlyFlag(MetaModuleCatalog)).toBe(true);
-  expect(readonlyFlag(MetaModuleSourceSnapshot)).toBe(true);
-  expect(readonlyFlag(MetaUiResource)).toBe(true);
-
-  expect(readonlyFlag(MetaModuleOperation)).toBe(false);
-  expect(readonlyFlag(MetaModelData)).toBe(false);
-  expect(readonlyFlag(MetaModuleCatalogDepend)).toBe(false);
+  const entries = Object.entries(CatalogModels).filter(([, value]) => typeof value === 'function');
+  expect(entries.length).toBeGreaterThan(0);
+  for (const [name, Model] of entries) {
+    expect(readonlyFlag(Model)).toBe(!WRITABLE_CATALOG_MODELS.has(name));
+  }
+  for (const name of WRITABLE_CATALOG_MODELS) {
+    expect(typeof (CatalogModels as Record<string, unknown>)[name]).toBe('function');
+  }
 });
 
 async function expectReadonlyReject(promise: Promise<unknown>): Promise<void> {
