@@ -553,6 +553,7 @@ type fakeIndex struct {
 	cols          []string
 	unique        bool
 	uniqueUnknown bool
+	option        string
 }
 
 func (f fakeIndex) Table() string            { return "" }
@@ -565,7 +566,7 @@ func (f fakeIndex) Unique() (bool, bool) {
 	}
 	return f.unique, true
 }
-func (f fakeIndex) Option() string { return "" }
+func (f fakeIndex) Option() string { return f.option }
 
 type fakeColumnTypeWithDefault struct {
 	fakeColumnType

@@ -389,7 +389,9 @@ func ensureIndexesForColumn(db *gorm.DB, table string, col ColumnSpec, dialect s
 
 // liveIndexUniqueInfo reports the physical name and uniqueness of a live index matching
 // indexName (or single-column colName). found is false when no listable index matches.
-// When both unique and non-unique indexes match, the unique one is preferred.
+// Partial unique indexes are treated as non-unique so apply can replace them with a
+// full unique index. When both unique and non-unique indexes match, the unique one
+// is preferred.
 func liveIndexUniqueInfo(db *gorm.DB, table, indexName, colName string) (name string, unique, found bool, err error) {
 	indexes, err := getIndexes(db, table)
 	if err != nil {
@@ -406,7 +408,7 @@ func liveIndexUniqueInfo(db *gorm.DB, table, indexName, colName string) (name st
 			firstName = n
 			foundAny = true
 		}
-		if u, ok := idx.Unique(); ok && u {
+		if u, ok := idx.Unique(); ok && u && !indexLooksPartial(idx) {
 			return n, true, true, nil
 		}
 	}

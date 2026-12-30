@@ -1000,6 +1000,16 @@ func TestLiveIndexUniqueInfo_PrefersUniqueMatch(t *testing.T) {
 	if err != nil || !found || !unique || name != "uidx_code" {
 		t.Fatalf("got name=%q unique=%v found=%v err=%v", name, unique, found, err)
 	}
+
+	getIndexes = func(*gorm.DB, string) ([]gorm.Index, error) {
+		return []gorm.Index{
+			fakeIndex{name: "idx_code", cols: []string{"code"}, unique: true, option: "partial"},
+		}, nil
+	}
+	name, unique, found, err = liveIndexUniqueInfo(nil, "t", "idx_code", "code")
+	if err != nil || !found || unique || name != "idx_code" {
+		t.Fatalf("partial unique must not count as full unique: name=%q unique=%v found=%v err=%v", name, unique, found, err)
+	}
 }
 
 func TestEnsureIndexes_ReplacesNonUniqueByPhysicalName(t *testing.T) {

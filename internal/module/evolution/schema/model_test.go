@@ -587,6 +587,44 @@ func TestMigrateSchema_TranslationTermExpressionUniqueDoesNotSatisfy(t *testing.
 	}
 }
 
+func TestMigrateSchema_PartialUniqueIsReplacedByFullUnique(t *testing.T) {
+	t.Parallel()
+	runtimeScope := newSchemaTestScope(t)
+	if err := runtimeScope.Session().Exec(`CREATE TABLE sales_partial (id text primary key, code text)`).Error; err != nil {
+		t.Fatalf("create table: %v", err)
+	}
+	if err := runtimeScope.Session().Exec(`CREATE UNIQUE INDEX idx_code ON sales_partial (code) WHERE code <> ''`).Error; err != nil {
+		t.Fatalf("partial unique: %v", err)
+	}
+	model := &meta.Model{
+		Application: "sales", Name: "Partial", Path: "sales/partial.ts", ModelTable: "sales_partial",
+		Fields: []*meta.Field{
+			newFieldWithOptions(t, "Code", `{"type":"varchar","size":16,"uniqueIndex":"idx_code"}`),
+		},
+	}
+	migrator := newModelMigrator(runtimeScope, &meta.Module{Name: "sales"}, []*meta.Model{model})
+	if err := migrator.MigrateSchema(); err != nil {
+		t.Fatalf("MigrateSchema: %v", err)
+	}
+	indexes, err := sqliteGetIndexes(runtimeScope.Session().DB, "sales_partial")
+	if err != nil {
+		t.Fatalf("sqliteGetIndexes: %v", err)
+	}
+	foundFull := false
+	for _, idx := range indexes {
+		if !strings.EqualFold(idx.Name(), "idx_code") {
+			continue
+		}
+		unique, ok := idx.Unique()
+		if ok && unique && !indexLooksPartial(idx) {
+			foundFull = true
+		}
+	}
+	if !foundFull {
+		t.Fatalf("expected full unique idx_code, indexes=%#v", indexes)
+	}
+}
+
 func TestMigrateSchema_ClosedDatabaseFailure(t *testing.T) {
 	t.Parallel()
 	runtimeScope := newSchemaTestScope(t)
