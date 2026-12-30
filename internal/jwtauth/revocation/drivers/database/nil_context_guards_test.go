@@ -14,6 +14,7 @@ import (
 
 func TestDatabaseStoreNilContextUsesStoreContext(t *testing.T) {
 	session := newDatabaseTestSession(t, "nilctx.db")
+	precreateAuthTokenTable(t, session)
 	store, err := NewDatabaseStore(newDatabaseTestScope(session))
 	if err != nil {
 		t.Fatal(err)

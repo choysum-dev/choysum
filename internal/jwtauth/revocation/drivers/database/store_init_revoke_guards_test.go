@@ -6,6 +6,7 @@ package database
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,9 +21,13 @@ func TestNewDatabaseStoreFailsWhenTableMissingAfterMigrate(t *testing.T) {
 	databaseStoreTableExists = func(gorm.Migrator, string) bool { return false }
 
 	session := newDatabaseTestSession(t, "missing-after-migrate.db")
+	precreateAuthTokenTable(t, session)
 	_, err := NewDatabaseStore(newDatabaseTestScope(session))
 	if err == nil || !autherrors.IsAuthError(err, autherrors.ErrRevocationStoreFailed) {
 		t.Fatalf("NewDatabaseStore() error = %v, want revocation store init failure", err)
+	}
+	if !strings.Contains(err.Error(), "install the auth module") {
+		t.Fatalf("expected missing-table error to point at installing auth, got %v", err)
 	}
 }
 
@@ -88,6 +93,7 @@ func TestDatabaseStoreBackgroundCleanupRunsOnTicker(t *testing.T) {
 	databaseRevocationCleanupInterval = 5 * time.Millisecond
 
 	session := newDatabaseTestSession(t, "cleanup-ticker.db")
+	precreateAuthTokenTable(t, session)
 	storeIface, err := NewDatabaseStore(newDatabaseTestScope(session))
 	if err != nil {
 		t.Fatalf("NewDatabaseStore: %v", err)
