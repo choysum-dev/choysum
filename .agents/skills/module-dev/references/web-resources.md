@@ -196,7 +196,8 @@ rows that users or admins open to do that app’s job.
 Put here:
 
 - Business master data and document collections: Partner, Company, Address,
-  SandboxRecord, SandboxTag, Documents library / Trash / Folders / Tags,
+  SandboxRecord, SandboxTag, Documents Library / Trash, and
+  Documents → Configuration → Folders / Tags,
   base currency / country / sequence / UoM, …
 - Admin collections that **are** the app’s product duty: auth Users, Roles,
   Access Rules, Sessions, Tokens; meta Modules Catalog
@@ -616,7 +617,7 @@ settings app. Per-model menu placement: [Model UI surface](#model-ui-surface).
 | Translations / terminology | Settings → `{app}` → terminology list | Required when `TranslationTerm` is injected. `core` is Translations only |
 | Property definitions / field defaults | Settings → `{app}` entries + platform list / create / detail | Required when those models are injected. Keep under Settings |
 | Message / followers / subtypes | Depend on `message`; model `extends MessageThreadModel`; Form embeds `<ChoyComments :store prop="Comments" />` | Do not fork message List/Form into the domain module; see **Form comments** above |
-| Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)). Library / Trash / Folders / Tags are the top-level Documents app. Attachments, Upload Sessions, and Stored Contents stay Settings → `document` display browsers. |
+| Document / attachments | Depend on `document`; use platform attachment widgets / bindings | Upload/session verbs stay on document models (worker rules in [service-api](./service-api.md)). Library and Trash are top-level Documents entries. Folders and Tags hang under Documents → Configuration. Attachments, Upload Sessions, and Stored Contents stay Settings → `document` display browsers. |
 | Audit browsers | Settings → `audit` technical browser; read-only Form `view-mode="display"` | Exemplar: audit `RecordEventFormView`. No top-level Audit app menu |
 
 Initdata for platform isomorphic packs stays under the ownership rules in

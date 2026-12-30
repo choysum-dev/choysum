@@ -23,6 +23,9 @@ field graph is coherent. Do not “fix” UI or envelopes on a muddy schema.
 - Annotate the class with `@Model('ShortName', options?)`.
 - Fields use `@Field({ type, string, … })`; computed fields pair `@Field` with
   `@Compute`.
+- Tree models set `parentField` (exemplar: `document.Folder` uses
+  `parentField: 'ParentId'`). Keep the parent FK, materialized path, and
+  company scope on that model.
 - Table DDL ownership, `autoMigrate: false`, and model `readonly` follow
   [`schema-authority`](../../schema-authority/SKILL.md). Mapping an existing
   Go catalog table does not take over `AutoMigrate`.
@@ -281,6 +284,11 @@ Composition:
 
 - Overrides may validate, normalize, revive soft-deleted uniques, or sync
   projections — they must not invent a second public RPC style.
+- Tree mutations that rewrite parent links, folder membership, or
+  materialized paths serialize per company: lock the company row, then lock
+  the affected folder / document / tag rows. Include soft-deleted rows when
+  the stored parent pointer must still be read. Exemplar:
+  `document.Folder` and `modules/document/service/models/_library_lock.ts`.
 - Side-channels on `Update` values (e.g. non-field `Password`) need a written
   product rule: interactive clients use dedicated verbs; install/internal only
   for the side-channel — or remove it.
@@ -346,6 +354,8 @@ When reviewing backend model behavior, report:
 - `MessageThreadModel` on join / rule / token rows; Comments Form without the mixin.
 - Missing or weak constraints / open enums / XOR only in UI.
 - CRUD bypass or password/secret side-channel policy gaps.
+- Tree writes that skip company / row locks before rewriting parent links or
+  materialized paths.
 - Cache invalidation holes or over-broad bypass.
 - User-visible paths throwing bare `Error` (missing domain codes).
 - Product barrel exporting test probes; PR/design-doc comments to clean.

@@ -4,10 +4,10 @@ description: >-
   Decide who owns Choysum table DDL and how TS models map existing tables.
   Use when adding or changing AutoMigrate, CreateTable, SchemaPlan,
   CatalogEntities, @Model autoMigrate/readonly, catalog mappings, AppSetting
-  or TranslationTerm schema, JWT/auth_token checks, empty-workspace JWT defer,
-  auth runtime fail-closed, task_job_execution DML, lock-lease bootstrap, e2e
-  or unit fixtures that seed catalog rows or a test-only auth_token table, or
-  a Settings ledger over a Go-owned table.
+  or TranslationTerm schema, --with-demo latch order, JWT/auth_token checks,
+  empty-workspace JWT defer, auth runtime fail-closed, task_job_execution DML,
+  lock-lease bootstrap, e2e or unit fixtures that seed catalog rows or a
+  test-only auth_token table, or a Settings ledger over a Go-owned table.
 ---
 
 # Schema authority
@@ -32,11 +32,12 @@ runtime table creation legal.
 | Catalog / dual-store / module ops tables in `CatalogEntities()` | Go catalog AutoMigrate (`ensureCatalogSchemaMigrated` / `migrateBaseModule`) | `autoMigrate: false`. Map only; do not plan the table. |
 | Business models (default `@Model`) | TS SchemaPlan apply | Leave `autoMigrate` default. |
 | `{app}_app_setting` | That app’s SchemaPlan | `@Model('AppSetting')`. Runtime Set must not `CreateTable`. |
-| `{app}_translation_term` | SchemaPlan, including unique `(module, lang, scope, src, kind)` | Import / lifecycle use `RequireTranslationTermTable`. |
+| `{app}_translation_term` | SchemaPlan, including unique `(module, lang, scope, src, kind)` as `uq_{table}_key` | Import / lifecycle use `RequireTranslationTermTable`. |
 | `auth_token` | Auth module SchemaPlan | `@Model('Token')`. JWT store checks required columns on the existing table. See JWT runtime below. |
 | `task_job_execution` | Task module SchemaPlan | Task `@Model('JobExecution')`. Go worker / GC map the table for DML only. |
 | `meta_lock_lease` | Catalog AutoMigrate (`OpsEntities`) **and** `provision/lease.go` | No TS model. Provision may AutoMigrate because init can run before catalog bootstrap. Do not add a third creator. |
 | `meta_schema_snapshot` | Catalog AutoMigrate (`OpsEntities`) | No TS model. Map later only with `autoMigrate: false`. |
+| `meta_module_source_snapshot` | Catalog AutoMigrate (`CatalogEntities`) | `@Model('MetaModuleSourceSnapshot')` with `autoMigrate: false` and `readonly: true`. Local scan / registry sync write through Go DML. |
 
 SchemaPlan skips a model when `readonly` is true **or** `autoMigrate` is
 false. A writable catalog mapping still must not emit `create_table` /
@@ -91,6 +92,8 @@ DDL ownership.
 - Packaged terminology import is DML-only and requires the unique key.
 - Catalog materialize fails when `meta_module_catalog_depend` is missing.
 - `SetWithDemo` / AppSetting Set fail when `meta_app_setting` is missing.
+- Persist `--with-demo` (`modules.with_demo`) only after install/upgrade
+  lifecycle so meta SchemaPlan can create `meta_app_setting` first.
 - E2e `seedModuleIndexForE2E` fails when `meta_module_source_snapshot` is
   missing; it must not AutoMigrate catalog tables.
 
@@ -158,12 +161,13 @@ Menu / route details:
 ## Review checklist
 
 ```text
-- [ ] Table classified: catalog / SchemaPlan / AppSetting / TranslationTerm / token / task / lock-lease / schema snapshot
+- [ ] Table classified: catalog / SchemaPlan / AppSetting / TranslationTerm / token / task / lock-lease / schema snapshot / source snapshot
 - [ ] No new production AutoMigrate or CreateTable outside the allowlist
 - [ ] TS mapping of a Go-owned table has autoMigrate: false and matching indexes
 - [ ] SchemaPlan skip: readonly or autoMigrate: false
 - [ ] readonly only when TS has no production ORM write
 - [ ] Missing table fails; runtime does not create it
+- [ ] --with-demo latch is written only after install/upgrade lifecycle
 - [ ] JWT defer only when auth is not installed and auth_token is missing
 - [ ] Auth enabled + missing authenticator fail-closes non-public requests
 - [ ] Tests that materialize catalog include meta_module_catalog_depend
