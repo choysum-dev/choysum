@@ -8,7 +8,7 @@ description: >-
   entryPoints, data, demo, e2e); adding or extending @Model/@Field/mixin;
   reviewing model fields (relation targets, cardinality, inverse/join,
   naming/semantics, field `help`, `tracking`, `secret`, MessageThread / Comments,
-  tree `parentField` / library row locks) before RPC or UI;
+  tree `parentField` / library row locks, ChannelMember LastSeen / Role) before RPC or UI;
   writing or reviewing modules/*/service/** public static PascalCase async
   methods, XxxReq/Params envelopes, or Service API design vs Odoo / DTO /
   auth.User vs Token; changing TaskWorker / system-job company scope or
@@ -17,8 +17,10 @@ description: >-
   RoleMethodAccess for a domain model; deciding auth vs domain bootstrap
   ownership (xml_id, cross-app application); registering defineRoute/defineMenu/
   defineAction/defineModelActions; deciding which models get Settings vs
-  top-level app menus / List / Form; extending partner Form via XPath; or
-  choosing service vs web i18n / test layers; editing
+  top-level app menus / List / Form; extending partner Form via XPath;
+  editing the Messages panel (`ChoyMessagePanel`, `caps.channels`, unread
+  thread badge, `messageChannel` / `messagePeer`) or leftover-session inbox
+  reconnect; or choosing service vs web i18n / test layers; editing
   modules/**/package.json peerDependencies or reviewing chore/js-peer-* PRs.
 ---
 
@@ -32,10 +34,10 @@ the reference that owns the question.
 | Topic | Reference | Read when |
 | --- | --- | --- |
 | Manifest + directory skeleton | [module-layout](./references/module-layout.md) | New module; `choysum.*` keys; depends / application; **web/ tree** (pages/views/dialogs/…); IMD extender shape |
-| Models + IMD extend | [model-and-imd](./references/model-and-imd.md) | Add/change `@Model` / `@Field` / mixin; same-app extend; **field-first** then **backend behavior** (Constraint/CRUD/authz, soft-delete/Restore, domain errors); **`string` / `help`**; **`tracking`** and **`MessageThreadModel`** opt-in; **unequal-lifetime 1:1**; **tree `parentField` / library locks** |
+| Models + IMD extend | [model-and-imd](./references/model-and-imd.md) | Add/change `@Model` / `@Field` / mixin; same-app extend; **field-first** then **backend behavior** (Constraint/CRUD/authz, soft-delete/Restore, domain errors); **`string` / `help`**; **`tracking`** and **`MessageThreadModel`** opt-in; **unequal-lifetime 1:1**; **tree `parentField` / library locks**; **ChannelMember `LastSeenMessageId` / Role** |
 | Public Service RPC | [service-api](./references/service-api.md) | `public static` methods; XxxReq/Resp; session identity; workers; **system-job company ctx**; **Go hub → TS Service** (`AuthRPCContext`, PascalCase args); **RPC review** (P1–P8 checklist after fields) |
 | Bootstrap / demo / authz seeds | [initdata](./references/initdata.md) | `data/` / `demo/` / RR / RFR / RMA; auth vs domain ownership; **verb/RMA/Restore alignment** |
-| Web resources + XPath | [web-resources](./references/web-resources.md) | Prefer `Choy*`; **model UI surface** (Settings vs top-level app menu vs nested / none); **Action → menu → router → page → view → field → dialog**; restore pairing; Form **`ChoyComments`**; nested O2M/M2M display open; **field help visibility**; shells (Login/Setup/guard); XPath; sandbox exemplar |
+| Web resources + XPath | [web-resources](./references/web-resources.md) | Prefer `Choy*`; **model UI surface** (Settings vs top-level app menu vs nested / none); **Action → menu → router → page → view → field → dialog**; restore pairing; Form **`ChoyComments`**; **Messages panel** (`ChoyMessagePanel`, unread thread badge, `caps.channels`); nested O2M/M2M display open; **field help visibility**; shells (Login/Setup/guard); leftover-session inbox reconnect; XPath; sandbox exemplar |
 | i18n + tests | [i18n-and-tests](./references/i18n-and-tests.md) | Strings; unit/e2e placement; **BE + FE coverage expectations**; `choysum test …` |
 | Table DDL / catalog mapping | [`schema-authority`](../schema-authority/SKILL.md) | `autoMigrate` / `readonly`; Go vs SchemaPlan owner; JWT/`auth_token` runtime; fixture seed of catalog rows |
 

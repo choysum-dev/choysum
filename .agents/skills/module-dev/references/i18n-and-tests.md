@@ -100,6 +100,7 @@ suite. Prefer:
 | Soft-delete → trash filter → Restore when the product exposes it | Authz cache invalidate spies |
 | One Settings / dialog path if the module owns it (optional) | Pixel-perfect layout; vendor/ui internals |
 | ResourceIds / routes that users actually click | Worker `Execute*` paths |
+| Messages panel chats / channels / comments when the module owns those surfaces | Dual-account flows in two tabs of the **same** browser profile (cookies share one session). Use isolated profiles or sequential logout/login. |
 
 Keep fixtures minimal and deterministic under `e2e/`; declare specs in
 `choysum.e2e`. Prefer stable `data-testid` / roles over brittle CSS selectors

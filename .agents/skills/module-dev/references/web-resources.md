@@ -509,6 +509,19 @@ Chrome mode (props / emits without `store`+`prop`) is for tests and rare hosts;
 prefer field mode for product Forms. Exemplars: `PartnerFormView.vue`,
 `SandboxRecordFormView.vue`.
 
+### Messages panel (`ChoyMessagePanel`)
+
+The host top-bar panel is `ChoyMessagePanel`. Title copy is **Messages**.
+Domain modules must not fork a second chat / inbox shell.
+
+| Topic | Norm |
+| --- | --- |
+| Sections | `panelSection` is `chats` \| `channels` \| `comments`. Keep those keys. |
+| Deep links | Query keys are `messageChannel` / `messagePeer`. Do not revive `chat` / `chatPeer`. |
+| Caps | `caps.message` shows the trigger. `caps.channels` requires `message.Channel` + `message.ChannelMember`. Without channels, hide Chats / Channels and do not dial channel lifecycle RPCs. |
+| Unread badge | The shell and section badges count unread **threads** (DM + channel/group sessions + comment discussions), not unread message totals. A session is unread when it has a last message, `LastSeenMessageId` is not that message, and the last author is not the signed-in user. |
+| Row detail | Per-session unread **message** counts, if added later, belong on the session row — not on the shell badge. |
+
 ### XPath + Form anchors
 
 Extend with **static**
@@ -646,6 +659,7 @@ For Login / Register / Setup, guards, AppShell, and session stores — still pre
 | Module stores | Session / identity / `setActionAclChecker` live in the agreed auth store (`web/stores/`). Domain CRUD pages keep using `createModelStore` on the page — see optional-dirs table above. |
 | Permission UX | Ordinary CRUD: ambient `canAction`. Local gates only for seed locks, `canOpenDetail`, workflow. Hide vs disable follows product; do not fake ACL with `createTo=false`. |
 | Auth dialogs | SetPassword / ChangePassword / Preferences: layer-6 pattern + dedicated verbs (`SetPassword`, `ChangePassword`, …). |
+| Leftover session | If init Browse or permission load is Unauthenticated, drop local tokens and send the shell to login. Revalidate the live session before message-panel reconnect Search / Subscribe. Match rejection from structured Unauthenticated status, not loose error text. A stale revalidation must not clear a newer login. Ordinary Browse failures are not session rejection. |
 
 ---
 
@@ -662,8 +676,8 @@ For Login / Register / Setup, guards, AppShell, and session stores — still pre
 | 4 View | Three gates; SearchView placement; Kanban/Chart field mapping; Form sheet skeleton (SheetHeader, untitled primary section, tabs, audit last); `title-prop`; `ChoyComments` only with MessageThread; static XPath |
 | 5 Field | Choy*Field; no second schema; contract-row locks; i18n scope ↔ path; nested relation display open (omit = model index; ACL/line `:detail-to="false"`; no Form `router.push`) |
 | 6 Dialog | Dialog stack + embedded Form + dedicated submit; `data-testid`; no Update side-channel for secrets |
-| Shells / extenders | Guard vs ACL vs roles; Setup/Login thin; no shell fork; extenders = XPath + supporting views, not parent pages |
-| Platform hooks | Inventory each injected catalog and technical browser; judge Settings vs top-level app menu; wire catalogs under Settings; chatter/attachments via platform hosts; Copy/import match model + ACL |
+| Shells / extenders | Guard vs ACL vs roles; Setup/Login thin; no shell fork; leftover Unauthenticated drops tokens; extenders = XPath + supporting views, not parent pages |
+| Platform hooks | Inventory each injected catalog and technical browser; judge Settings vs top-level app menu; wire catalogs under Settings; chatter/attachments via platform hosts; Messages panel keeps thread-count unread badges; Copy/import match model + ACL |
 
 ### Review output
 
