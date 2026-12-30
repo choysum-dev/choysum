@@ -4,6 +4,7 @@
 package server
 
 import (
+	"github.com/choysum-dev/choysum/internal/provision"
 	"github.com/choysum-dev/choysum/internal/server/middleware/auth/grpcauth"
 	"github.com/choysum-dev/choysum/internal/server/middleware/auth/setupgate"
 	"github.com/choysum-dev/choysum/pkg/auth"
@@ -25,6 +26,15 @@ func (s *GRPCWebServer) startAuthRuntime(opts runtimeOptions) authRuntimeSetupRe
 		return result
 	}
 
+	// Empty workspaces start JWT before auth schema exists. Defer store init
+	// until the post-install restart, when auth_token is created by the module.
+	if s.deferAuthRuntimeUntilSchema() {
+		if s.runtimeScope != nil && s.runtimeScope.Logger() != nil {
+			s.runtimeScope.Logger().Info("auth runtime deferred until auth module schema is ready")
+		}
+		return result
+	}
+
 	authenticator, err := auth.NewAuthenticator(s.runtimeScope)
 	if err != nil {
 		result.Degraded = true
@@ -35,6 +45,14 @@ func (s *GRPCWebServer) startAuthRuntime(opts runtimeOptions) authRuntimeSetupRe
 	s.authenticator = authenticator
 	result.Configured = true
 	return result
+}
+
+func (s *GRPCWebServer) deferAuthRuntimeUntilSchema() bool {
+	if s == nil || s.runtimeScope == nil {
+		return false
+	}
+	phase, err := provision.Resolve(s.runtimeScope)
+	return err == nil && phase == provision.PhaseEmpty
 }
 
 func (r authRuntimeSetupResult) logFields() []any {

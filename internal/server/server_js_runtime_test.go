@@ -62,3 +62,35 @@ func TestStopJSExecutorLogsProcessHostStopError(t *testing.T) {
 		t.Fatalf("expected js stop error, got %v", err)
 	}
 }
+
+type authRuntimeReloadExecutor struct {
+	readyHooksMockExec
+	stopped int
+}
+
+func (e *authRuntimeReloadExecutor) Stop() error {
+	e.stopped++
+	return nil
+}
+
+func TestEnsureJsExecutorRebuildsWhenAuthenticatorChanges(t *testing.T) {
+	runtimeScope := newRichServerTestScope(t)
+	runtimeScope.cfg.Server.JsEngineFactory = "missing"
+	oldExec := &authRuntimeReloadExecutor{}
+	srv := &GRPCWebServer{
+		runtimeScope:            runtimeScope,
+		jsExecutor:              oldExec,
+		jsExecutorAuthenticator: nil,
+		authenticator:           &fakeAuthenticator{},
+	}
+
+	if err := srv.ensureJsExecutor(true); err == nil {
+		t.Fatal("expected rebuild to fail when js engine factory is missing")
+	}
+	if oldExec.stopped != 1 {
+		t.Fatalf("expected previous executor to stop before rebuild, stopped=%d", oldExec.stopped)
+	}
+	if srv.jsExecutor != nil {
+		t.Fatal("expected failed rebuild to leave js executor unset")
+	}
+}

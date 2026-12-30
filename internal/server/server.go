@@ -33,12 +33,14 @@ type GRPCWebServer struct {
 	address        *resolver.Address
 	listener       net.Listener
 	httpServer     *http.Server
-	registry       registry.Registry          // Grpc Service registry
-	authenticator  auth.Authenticator         // Server authenticator.
-	jsExecutor     jsexecutor.JsExecutor      // Runtime JS executor.
-	proxy          *grpcweb.WrappedGrpcServer // gRPC-Web proxy
-	server         *grpc.Server               // gRPC server
-	mux            *http.ServeMux             // HTTP server
+	registry       registry.Registry     // Grpc Service registry
+	authenticator  auth.Authenticator    // Server authenticator.
+	jsExecutor     jsexecutor.JsExecutor // Runtime JS executor.
+	// jsExecutorAuthenticator records whether jsExecutor was built with auth.
+	jsExecutorAuthenticator auth.Authenticator
+	proxy                   *grpcweb.WrappedGrpcServer // gRPC-Web proxy
+	server                  *grpc.Server               // gRPC server
+	mux                     *http.ServeMux             // HTTP server
 
 	telemetry trace.Telemetry
 

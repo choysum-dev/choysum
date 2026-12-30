@@ -192,6 +192,7 @@ func TestServerMoreInterceptorsAndTelemetry(t *testing.T) {
 	})
 
 	srv.jsExecutor = jsexecutortest.NewUninitializedExecutor()
+	srv.jsExecutorAuthenticator = srv.authenticator
 	if err := srv.ensureJsExecutor(true); err != nil {
 		t.Fatalf("ensureJsExecutor(reload=true) error = %v", err)
 	}

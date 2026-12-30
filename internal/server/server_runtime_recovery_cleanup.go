@@ -31,6 +31,7 @@ func (s *GRPCWebServer) applyStartupRecoveryPlan(plan startupRecoveryPlan, reloa
 	}
 	if plan.clearJSRuntime {
 		s.jsExecutor = nil
+		s.jsExecutorAuthenticator = nil
 		result.jsRuntimeCleared = true
 	}
 	if plan.clearProxy {

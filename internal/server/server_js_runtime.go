@@ -7,6 +7,7 @@ import (
 	"log/slog"
 
 	"github.com/choysum-dev/choysum/internal/defaultengine/quickjsruntime"
+	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	xfmt "golang.org/x/exp/errors/fmt"
 )
@@ -16,8 +17,15 @@ func (s *GRPCWebServer) JSExecutor() jsexecutor.JsExecutor {
 }
 
 func (s *GRPCWebServer) ensureJsExecutor(reload bool) error {
-	if reload && s.jsExecutor != nil {
+	if reload && s.jsExecutor != nil && !authenticatorPresenceChanged(s.jsExecutorAuthenticator, s.authenticator) {
 		return nil
+	}
+	if reload && s.jsExecutor != nil {
+		if err := s.jsExecutor.Stop(); err != nil {
+			return xfmt.Errorf("Failed to stop js executor: %w", err)
+		}
+		s.jsExecutor = nil
+		s.jsExecutorAuthenticator = nil
 	}
 	if !reload || s.jsExecutor == nil {
 		executor, err := jsexecutor.NewRuntimeExecutor(s.runtimeScope, s.authenticator)
@@ -25,8 +33,13 @@ func (s *GRPCWebServer) ensureJsExecutor(reload bool) error {
 			return xfmt.Errorf("Failed to create runtime executor: %w", err)
 		}
 		s.jsExecutor = executor
+		s.jsExecutorAuthenticator = s.authenticator
 	}
 	return nil
+}
+
+func authenticatorPresenceChanged(bound, current auth.Authenticator) bool {
+	return (bound == nil) != (current == nil)
 }
 
 func (s *GRPCWebServer) stopJSExecutor(reload bool) error {
