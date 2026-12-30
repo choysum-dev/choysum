@@ -74,6 +74,58 @@ describe('columnsToColumnDefs', () => {
     expect(isVNode(cellOut)).toBe(true);
   });
 
+  test('keeps primitive, VNode, and fallback header/cell render values', () => {
+    const vnodeCol: Column = {
+      key: 'Name',
+      dataKey: 'Name',
+      title: 'Name',
+      headerCellRenderer: () => 'Name',
+      cellRenderer: () => h('span', null, 'alpha'),
+    };
+    const vnodeDefs = columnsToColumnDefs([vnodeCol]);
+    const headerFn = vnodeDefs[0].header as () => unknown;
+    const cellFn = vnodeDefs[0].cell as (info: {
+      row: { original: Record<string, unknown>; index: number };
+    }) => unknown;
+    expect(headerFn()).toBe('Name');
+    expect(isVNode(cellFn({ row: { original: { Name: 'alpha' }, index: 0 } }))).toBe(true);
+
+    const fallbackCol: Column = {
+      key: 'Meta',
+      dataKey: 'Meta',
+      title: 'Meta',
+      headerCellRenderer: () => null,
+      cellRenderer: () => ({ label: 'plain' }),
+    };
+    const fallbackDefs = columnsToColumnDefs([fallbackCol]);
+    const fallbackHeader = fallbackDefs[0].header as () => unknown;
+    const fallbackCell = fallbackDefs[0].cell as (info: {
+      row: { original: Record<string, unknown>; index: number };
+    }) => unknown;
+    expect(fallbackHeader()).toBeNull();
+    expect(fallbackCell({ row: { original: { Meta: 'x' }, index: 0 } })).toEqual({ label: 'plain' });
+  });
+
+  test('falls back to column title and dataKey when renderers are absent', () => {
+    const defs = columnsToColumnDefs([
+      { key: 'Name', dataKey: 'Name', title: 'Full name' },
+      { key: 'Empty', title: undefined },
+    ]);
+    const named = defs.find((def) => def.id === 'Name');
+    const empty = defs.find((def) => def.id === 'Empty');
+    const cellInfo = {
+      row: { original: { Name: 'Ada', Empty: null }, index: 0 },
+    };
+    expect((named?.header as () => unknown)()).toBe('Full name');
+    expect(
+      (named?.cell as (info: typeof cellInfo) => unknown)(cellInfo),
+    ).toBe('Ada');
+    expect((empty?.header as () => unknown)()).toBe('');
+    expect(
+      (empty?.cell as (info: typeof cellInfo) => unknown)(cellInfo),
+    ).toBe('');
+  });
+
   test('orderListTableColumns puts selection, handle, index, group label first', () => {
     const cols: Column[] = [
       { key: 'Name', dataKey: 'Name', title: 'Name' },
