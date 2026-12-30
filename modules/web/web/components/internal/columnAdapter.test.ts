@@ -95,7 +95,8 @@ describe('columnsToColumnDefs', () => {
       dataKey: 'Meta',
       title: 'Meta',
       headerCellRenderer: () => null,
-      cellRenderer: () => ({ label: 'plain' }),
+      // Runtime fallback: a plain object is not a VNode, array, or primitive.
+      cellRenderer: (() => ({ label: 'plain' })) as unknown as Column['cellRenderer'],
     };
     const fallbackDefs = columnsToColumnDefs([fallbackCol]);
     const fallbackHeader = fallbackDefs[0].header as () => unknown;
@@ -116,14 +117,14 @@ describe('columnsToColumnDefs', () => {
     const cellInfo = {
       row: { original: { Name: 'Ada', Empty: null }, index: 0 },
     };
+    const cellFn = (def: (typeof defs)[number] | undefined) =>
+      def?.cell as (info: {
+        row: { original: Record<string, unknown>; index: number };
+      }) => unknown;
     expect((named?.header as () => unknown)()).toBe('Full name');
-    expect(
-      (named?.cell as (info: typeof cellInfo) => unknown)(cellInfo),
-    ).toBe('Ada');
+    expect(cellFn(named)(cellInfo)).toBe('Ada');
     expect((empty?.header as () => unknown)()).toBe('');
-    expect(
-      (empty?.cell as (info: typeof cellInfo) => unknown)(cellInfo),
-    ).toBe('');
+    expect(cellFn(empty)(cellInfo)).toBe('');
   });
 
   test('orderListTableColumns puts selection, handle, index, group label first', () => {
