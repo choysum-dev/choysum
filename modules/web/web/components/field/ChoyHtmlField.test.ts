@@ -118,6 +118,19 @@ describe('ChoyHtmlField', () => {
     m.unmount();
   });
 
+  test('edit mode load does not rewrite the stored html value', async () => {
+    const binding = makeBinding('Hello', true);
+    const m = mountApp(ChoyHtmlField as any, {
+      props: {
+        binding,
+        renderMode: 'form',
+      },
+    });
+    await flushPromises();
+    expect(binding.__value.value).toBe('Hello');
+    m.unmount();
+  });
+
   test('edit mode writes toolbar changes and link popover back to the binding', async () => {
     const binding = makeBinding('<p>Hi</p>', true);
     const m = mountApp(ChoyHtmlField as any, {

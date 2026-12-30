@@ -31,8 +31,10 @@ export function htmlEditorChain(editor: Editor): HtmlEditorChain {
 
 export function htmlEditorSetContent(editor: Editor, content: string, emitUpdate = false): boolean {
   return (
-    editor.commands as unknown as { setContent: (c: string, emit?: boolean) => boolean }
-  ).setContent(content, emitUpdate);
+    editor.commands as unknown as {
+      setContent: (c: string, options?: { emitUpdate?: boolean }) => boolean;
+    }
+  ).setContent(content, { emitUpdate });
 }
 
 export function htmlEditorIsActive(editor: Editor, name: string, attrs?: Record<string, unknown>): boolean {
