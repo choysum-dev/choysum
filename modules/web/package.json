@@ -34,7 +34,7 @@
     "vue-json-pretty": "^2.6.0",
     "reka-ui": "2.10.4",
     "lucide-vue-next": "0.542.0",
-    "@tanstack/vue-table": "8.21.3",
+    "@tanstack/vue-table": "9.3.8",
     "@tanstack/vue-virtual": "3.13.39",
     "@internationalized/date": "3.12.4",
     "@unovis/vue": "1.7.0",

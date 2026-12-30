@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
     data-anchor="choy.internal.data-table"
     :aria-multiselectable="enableRowSelection ? 'true' : undefined"
     :aria-rowcount="rows.length ? rows.length + 1 : 2"
-    :aria-colcount="table.getVisibleLeafColumns().length"
+    :aria-colcount="table.getAllLeafColumns().length"
     :class="
       cn(
         'choy-data-table flex min-h-0 flex-col overflow-hidden rounded-md border border-border bg-background',
@@ -215,7 +215,7 @@ SPDX-License-Identifier: Apache-2.0
           </div>
           <template v-else>
             <div
-              v-for="cell in item.row?.getVisibleCells() ?? []"
+              v-for="cell in item.row?.getAllCells() ?? []"
               :key="cell.id"
               role="gridcell"
               class="flex min-h-list-row min-w-0 items-center overflow-hidden px-2 transition-colors"
@@ -264,13 +264,11 @@ SPDX-License-Identifier: Apache-2.0
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   FlexRender,
-  getCoreRowModel,
-  getSortedRowModel,
-  useVueTable,
-  type ColumnDef,
+  useTable,
   type RowSelectionState,
   type SortingState
 } from '@tanstack/vue-table';
+import { dataTableFeatures, type DataTableColumnDef } from './dataTableFeatures';
 import { useVirtualizer } from '@tanstack/vue-virtual';
 import { ChevronDown, ChevronsUpDown, ChevronUp, History } from 'lucide-vue-next';
 import { createTranslate } from '@/web/web/i18n';
@@ -323,7 +321,7 @@ const handleApi = inject<ListHandleReorderApi | null>(LIST_HANDLE_API_KEY, null)
 const props = withDefaults(
   defineProps<{
     class?: ClassValue;
-    columns: ColumnDef<T, unknown>[];
+    columns: DataTableColumnDef<T, unknown>[];
     data: T[];
     rowId?: (row: T) => DataTableRowId;
     /** Controlled selection ids (pairs with update:rowSelection / v-model:rowSelection). */
@@ -658,7 +656,7 @@ watch(
   { immediate: true, deep: true },
 );
 
-const selectColumn = computed<ColumnDef<T, unknown>[]>(() => {
+const selectColumn = computed<DataTableColumnDef<T, unknown>[]>(() => {
   if (!props.enableRowSelection) {
     return [];
   }
@@ -673,20 +671,21 @@ const selectColumn = computed<ColumnDef<T, unknown>[]>(() => {
   ];
 });
 
-const resolvedColumns = computed<ColumnDef<T, unknown>[]>(() => [
+const resolvedColumns = computed<DataTableColumnDef<T, unknown>[]>(() => [
   ...selectColumn.value,
   ...props.columns,
 ]);
 
 const defaultColumn = {
-  sortingFn: (
+  sortFn: (
     rowA: { getValue: (columnId: string) => unknown },
     rowB: { getValue: (columnId: string) => unknown },
     columnId: string,
   ) => compareDataTableValues(rowA.getValue(columnId), rowB.getValue(columnId)),
 };
 
-const table = useVueTable({
+const table = useTable({
+  features: dataTableFeatures,
   get data() {
     return props.data;
   },
@@ -711,8 +710,6 @@ const table = useVueTable({
     return props.sortingMode === 'server';
   },
   defaultColumn,
-  getCoreRowModel: getCoreRowModel(),
-  getSortedRowModel: getSortedRowModel(),
   onSortingChange: (updater) => {
     sorting.value = typeof updater === 'function' ? updater(sorting.value) : updater;
   },
@@ -923,7 +920,7 @@ function measureRowElement(el: Element | null): void {
   dataTableMeasureRow(el, isVirtualized.value, virtualizer.value);
 }
 const gridLayout = computed(() => {
-  const cols = table.getVisibleLeafColumns().map((col) => {
+  const cols = table.getAllLeafColumns().map((col) => {
     const meta = col.columnDef.meta as { widthSpec?: DataTableWidthSpec } | undefined;
     return {
       size: col.getSize(),
@@ -1146,7 +1143,7 @@ type BodyRowLike = NonNullable<(typeof rows.value)[number]>;
 
 function groupLabelBodyCell(row: BodyRowLike | undefined) {
   if (!row) return null;
-  const cells = row.getVisibleCells();
+  const cells = row.getAllCells();
   return cells.find((c) => c.column.id === '__group_label') ?? null;
 }
 

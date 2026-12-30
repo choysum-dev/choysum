@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { type ColumnDef } from '@tanstack/vue-table';
+import { Fragment, h, isVNode, type VNodeChild } from 'vue';
 import {
   getTableColumnMeta,
   type Column,
   type TableColumnMeta,
 } from '@/web/web/composables/useTable';
+import { type DataTableColumnDef } from './dataTableFeatures';
 import {
   defaultListColumnMaxWidth,
   estimateListHeaderMinWidth,
@@ -28,6 +29,23 @@ import {
 
 /** Fallback track size when a column has no explicit width (20px scale). */
 export const FALLBACK_COLUMN_SIZE = 140;
+
+/**
+ * TanStack FlexRender calls header/cell functions and paints the return value.
+ * Vue slots yield VNode arrays, which must be wrapped before they can render.
+ */
+function normalizeTableRender(value: unknown): VNodeChild {
+  if (value == null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return value as VNodeChild;
+  }
+  if (Array.isArray(value)) {
+    return h(Fragment, null, value);
+  }
+  if (isVNode(value)) {
+    return value;
+  }
+  return value as VNodeChild;
+}
 
 /**
  * Legacy host flag. Soft/hard sizing is shared by List and embeds; promotion to
@@ -297,7 +315,7 @@ export function orderListTableColumns(columns: readonly Column[]): Column[] {
 export function columnsToColumnDefs<T extends Record<string, unknown>>(
   columns: readonly Column[],
   options?: ColumnsToColumnDefsOptions,
-): ColumnDef<T, unknown>[] {
+): DataTableColumnDef<T, unknown>[] {
   const ordered = orderListTableColumns(columns);
   const sampleRows = options?.sampleRows;
   const textMeasure = options?.textMeasure;
@@ -355,21 +373,23 @@ export function columnsToColumnDefs<T extends Record<string, unknown>>(
     const widthSpec =
       userWidth != null && resizable ? undefined : resolveColumnWidthSpec(col, size);
 
-    const def: ColumnDef<T, unknown> = {
+    const def: DataTableColumnDef<T, unknown> = {
       id,
       header: () => {
         if (typeof col.headerCellRenderer === 'function') {
-          return col.headerCellRenderer();
+          return normalizeTableRender(col.headerCellRenderer());
         }
         return col.title ?? '';
       },
       cell: (info) => {
         if (typeof col.cellRenderer === 'function') {
-          return col.cellRenderer({
-            rowData: info.row.original,
-            rowIndex: info.row.index,
-            column: col,
-          });
+          return normalizeTableRender(
+            col.cellRenderer({
+              rowData: info.row.original,
+              rowIndex: info.row.index,
+              column: col,
+            }),
+          );
         }
         const key = String(col.dataKey ?? '');
         const val = key ? (info.row.original as Record<string, unknown>)[key] : undefined;
