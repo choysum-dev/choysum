@@ -4,12 +4,35 @@
 package service
 
 import (
+	"context"
 	"strings"
 
 	"github.com/choysum-dev/choysum/internal/jobtoken"
+	"github.com/choysum-dev/choysum/internal/module/evolution/systemidentity"
 	"github.com/choysum-dev/choysum/pkg/auth"
 	"github.com/choysum-dev/choysum/pkg/scope"
 )
+
+// stampSystemJobCompanyContext writes the active-company working set for a
+// system-scheduled job. Job-token identity stays grant-based; this path only
+// fills the execution ctx used by company-isolated reads and writes.
+func stampSystemJobCompanyContext(ctx context.Context, runtimeScope scope.Scope, jsCtx map[string]interface{}) error {
+	if jsCtx == nil {
+		return nil
+	}
+	companyIDs, err := systemidentity.ListActiveCompanyIDs(ctx, runtimeScope)
+	if err != nil {
+		return err
+	}
+	homeCompanyID := ""
+	if sys, ok, resolveErr := systemidentity.ResolveSystemUser(ctx, runtimeScope); resolveErr != nil {
+		return resolveErr
+	} else if ok {
+		homeCompanyID = sys.CompanyID
+	}
+	systemidentity.StampSystemJobCompanyContext(jsCtx, companyIDs, homeCompanyID)
+	return nil
+}
 
 // hydrateJobCompanyContext fills missing identity fields on a task-worker JS
 // context from the scheduler user. Newly issued job tokens already carry the

@@ -117,6 +117,12 @@ func (a taskWorkerAdapter) unaryHandler() grpc.UnaryHandler {
 		if jobReq != nil && strings.TrimSpace(jobReq.SchedulerUserId) != "" &&
 			strings.TrimSpace(jobReq.SchedulerUserId) == systemidentity.LookupSystemUserID(ctx, runtimeScope) {
 			systemidentity.ApplySystemExecutionPolicy(jsCtx)
+			if err := stampSystemJobCompanyContext(ctx, runtimeScope, jsCtx); err != nil {
+				return a.buildExecuteJobResp(executeJobResponse{
+					Status: "FAILED_RETRYABLE",
+					Error:  errToTaskError(err),
+				})
+			}
 		}
 
 		routing, err := a.guard.authorizeExecuteJobMethod(ctx, runtimeScope, jsCtx, jobReq)
