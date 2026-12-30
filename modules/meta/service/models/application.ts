@@ -8,6 +8,7 @@ import MetaModule from './module';
 @Model('MetaApplication', {
   tableName: 'meta_application',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaApplication extends BaseModel {
   @Field({ type: 'varchar', size: 255, unique: true, notNull: true, string: _lt('Name', { scope: 'meta.model.MetaApplication.fields' }) })

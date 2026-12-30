@@ -7,1169 +7,1229 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/application.ts:28
+#: service/models/application.ts:29
 msgctxt "meta.model.MetaApplication.fields"
 msgid "Modules"
 msgstr ""
 
-#: service/models/application.ts:13
+#: service/models/application.ts:14
 msgctxt "meta.model.MetaApplication.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/application.ts:19
+#: service/models/application.ts:20
 msgctxt "meta.model.MetaApplication.fields"
 msgid "Proto Directory"
 msgstr ""
 
-#: service/models/application.ts:22
+#: service/models/application.ts:23
 msgctxt "meta.model.MetaApplication.fields"
 msgid "Proto File"
 msgstr ""
 
-#: service/models/application.ts:16
+#: service/models/application.ts:17
 msgctxt "meta.model.MetaApplication.fields"
 msgid "Revision"
 msgstr ""
 
-#: service/models/argument.ts:25
+#: service/models/argument.ts:26
 msgctxt "meta.model.MetaArgument.fields"
 msgid "Decorator"
 msgstr ""
 
-#: service/models/argument.ts:22
+#: service/models/argument.ts:23
 msgctxt "meta.model.MetaArgument.fields"
 msgid "Module Spec Path"
 msgstr ""
 
-#: service/models/argument.ts:19
+#: service/models/argument.ts:20
 msgctxt "meta.model.MetaArgument.fields"
 msgid "Reference Ident"
 msgstr ""
 
-#: service/models/argument.ts:13
+#: service/models/argument.ts:14
 msgctxt "meta.model.MetaArgument.fields"
 msgid "Type"
 msgstr ""
 
-#: service/models/argument.ts:16
+#: service/models/argument.ts:17
 msgctxt "meta.model.MetaArgument.fields"
 msgid "Value"
 msgstr ""
 
-#: service/models/argument_raw.ts:19
+#: service/models/argument_raw.ts:20
 msgctxt "meta.model.MetaArgumentRaw.fields"
 msgid "Decorator"
 msgstr ""
 
-#: service/models/argument_raw.ts:13
+#: service/models/argument_raw.ts:14
 msgctxt "meta.model.MetaArgumentRaw.fields"
 msgid "Type"
 msgstr ""
 
-#: service/models/argument_raw.ts:16
+#: service/models/argument_raw.ts:17
 msgctxt "meta.model.MetaArgumentRaw.fields"
 msgid "Value"
 msgstr ""
 
-#: service/models/component.ts:22
+#: service/models/component.ts:23
 msgctxt "meta.model.MetaComponent.fields"
 msgid "Extends"
 msgstr ""
 
-#: service/models/component.ts:25
+#: service/models/component.ts:26
 msgctxt "meta.model.MetaComponent.fields"
 msgid "Module"
 msgstr ""
 
-#: service/models/component.ts:13
+#: service/models/component.ts:14
 msgctxt "meta.model.MetaComponent.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/component.ts:16
+#: service/models/component.ts:17
 msgctxt "meta.model.MetaComponent.fields"
 msgid "Path"
 msgstr ""
 
-#: service/models/component.ts:19
+#: service/models/component.ts:20
 msgctxt "meta.model.MetaComponent.fields"
 msgid "Raw Extends"
 msgstr ""
 
-#: service/models/decorator.ts:41
+#: service/models/decorator.ts:42
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Arguments"
 msgstr ""
 
-#: service/models/decorator.ts:35
+#: service/models/decorator.ts:36
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Component"
 msgstr ""
 
-#: service/models/decorator.ts:32
+#: service/models/decorator.ts:33
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Field"
 msgstr ""
 
-#: service/models/decorator.ts:26
+#: service/models/decorator.ts:27
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/decorator.ts:20
+#: service/models/decorator.ts:21
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Module Spec Path"
 msgstr ""
 
-#: service/models/decorator.ts:17
+#: service/models/decorator.ts:18
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/decorator.ts:23
+#: service/models/decorator.ts:24
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Reference Ident"
 msgstr ""
 
-#: service/models/decorator.ts:29
+#: service/models/decorator.ts:30
 msgctxt "meta.model.MetaDecorator.fields"
 msgid "Service"
 msgstr ""
 
-#: service/models/decorator_raw.ts:31
+#: service/models/decorator_raw.ts:32
 msgctxt "meta.model.MetaDecoratorRaw.fields"
 msgid "Arguments"
 msgstr ""
 
-#: service/models/decorator_raw.ts:25
+#: service/models/decorator_raw.ts:26
 msgctxt "meta.model.MetaDecoratorRaw.fields"
 msgid "Field"
 msgstr ""
 
-#: service/models/decorator_raw.ts:19
+#: service/models/decorator_raw.ts:20
 msgctxt "meta.model.MetaDecoratorRaw.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/decorator_raw.ts:16
+#: service/models/decorator_raw.ts:17
 msgctxt "meta.model.MetaDecoratorRaw.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/decorator_raw.ts:22
+#: service/models/decorator_raw.ts:23
 msgctxt "meta.model.MetaDecoratorRaw.fields"
 msgid "Service"
 msgstr ""
 
-#: service/models/field.ts:69
+#: service/models/field.ts:70
 msgctxt "meta.model.MetaField.fields"
 msgid "Accessibility Modifier"
 msgstr ""
 
-#: service/models/field.ts:96
+#: service/models/field.ts:97
 msgctxt "meta.model.MetaField.fields"
 msgid "Currency Field"
 msgstr ""
 
-#: service/models/field.ts:108
+#: service/models/field.ts:109
 msgctxt "meta.model.MetaField.fields"
 msgid "Decorators"
 msgstr ""
 
-#: service/models/field.ts:27
+#: service/models/field.ts:28
 msgctxt "meta.model.MetaField.fields"
 msgid "Field Type"
 msgstr ""
 
-#: service/models/field.ts:78
+#: service/models/field.ts:79
 msgctxt "meta.model.MetaField.fields"
 msgid "Indexed"
 msgstr ""
 
-#: service/models/field.ts:102
+#: service/models/field.ts:103
 msgctxt "meta.model.MetaField.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/field.ts:66
+#: service/models/field.ts:67
 msgctxt "meta.model.MetaField.fields"
 msgid "Module Spec Path"
 msgstr ""
 
-#: service/models/field.ts:15
+#: service/models/field.ts:16
 msgctxt "meta.model.MetaField.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/field.ts:24
+#: service/models/field.ts:25
 msgctxt "meta.model.MetaField.fields"
 msgid "Origin Model Path"
 msgstr ""
 
-#: service/models/field.ts:87
+#: service/models/field.ts:88
 msgctxt "meta.model.MetaField.fields"
 msgid "Precision"
 msgstr ""
 
-#: service/models/field.ts:75
+#: service/models/field.ts:76
 msgctxt "meta.model.MetaField.fields"
 msgid "Readonly"
 msgstr ""
 
-#: service/models/field.ts:63
+#: service/models/field.ts:64
 msgctxt "meta.model.MetaField.fields"
 msgid "Reference Ident"
 msgstr ""
 
-#: service/models/field.ts:30
+#: service/models/field.ts:31
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation"
 msgstr ""
 
-#: service/models/field.ts:36
+#: service/models/field.ts:37
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Filter"
 msgstr ""
 
-#: service/models/field.ts:39
+#: service/models/field.ts:40
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Inverse Field"
 msgstr ""
 
-#: service/models/field.ts:48
+#: service/models/field.ts:49
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Inverse Join Field"
 msgstr ""
 
-#: service/models/field.ts:45
+#: service/models/field.ts:46
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Join Field"
 msgstr ""
 
-#: service/models/field.ts:42
+#: service/models/field.ts:43
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Join Model"
 msgstr ""
 
-#: service/models/field.ts:33
+#: service/models/field.ts:34
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Model"
 msgstr ""
 
-#: service/models/field.ts:51
+#: service/models/field.ts:52
 msgctxt "meta.model.MetaField.fields"
 msgid "Relation Model Parent Field"
 msgstr ""
 
-#: service/models/field.ts:81
+#: service/models/field.ts:82
 msgctxt "meta.model.MetaField.fields"
 msgid "Required"
 msgstr ""
 
-#: service/models/field.ts:99
+#: service/models/field.ts:100
 msgctxt "meta.model.MetaField.fields"
 msgid "Round"
 msgstr ""
 
-#: service/models/field.ts:90
+#: service/models/field.ts:91
 msgctxt "meta.model.MetaField.fields"
 msgid "Scale"
 msgstr ""
 
-#: service/models/field.ts:93
+#: service/models/field.ts:94
 msgctxt "meta.model.MetaField.fields"
 msgid "Scale Field"
 msgstr ""
 
-#: service/models/field.ts:54
+#: service/models/field.ts:55
 msgctxt "meta.model.MetaField.fields"
 msgid "Selection"
 msgstr ""
 
-#: service/models/field.ts:84
+#: service/models/field.ts:85
 msgctxt "meta.model.MetaField.fields"
 msgid "Size"
 msgstr ""
 
-#: service/models/field.ts:72
+#: service/models/field.ts:73
 msgctxt "meta.model.MetaField.fields"
 msgid "Static"
 msgstr ""
 
-#: service/models/field.ts:18
+#: service/models/field.ts:19
 msgctxt "meta.model.MetaField.fields"
 msgid "TS Type Annotation"
 msgstr ""
 
-#: service/models/field.ts:21
+#: service/models/field.ts:22
 msgctxt "meta.model.MetaField.fields"
 msgid "TS Type Reference"
 msgstr ""
 
-#: service/models/field.ts:57
+#: service/models/field.ts:58
 msgctxt "meta.model.MetaField.fields"
 msgid "Title"
 msgstr ""
 
-#: service/models/field.ts:60
+#: service/models/field.ts:61
 msgctxt "meta.model.MetaField.fields"
 msgid "Title Text"
 msgstr ""
 
-#: service/models/field_raw.ts:33
+#: service/models/field_raw.ts:34
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "Decorators"
 msgstr ""
 
-#: service/models/field_raw.ts:24
+#: service/models/field_raw.ts:25
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "Field Type"
 msgstr ""
 
-#: service/models/field_raw.ts:27
+#: service/models/field_raw.ts:28
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/field_raw.ts:15
+#: service/models/field_raw.ts:16
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/field_raw.ts:21
+#: service/models/field_raw.ts:22
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "Origin Model Path"
 msgstr ""
 
-#: service/models/field_raw.ts:18
+#: service/models/field_raw.ts:19
 msgctxt "meta.model.MetaFieldRaw.fields"
 msgid "TS Type Annotation"
 msgstr ""
 
-#: service/models/model.ts:60
+#: service/models/model.ts:61
 msgctxt "meta.model.MetaModel.fields"
 msgid "Abstract"
 msgstr ""
 
-#: service/models/model.ts:51
+#: service/models/model.ts:52
 msgctxt "meta.model.MetaModel.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/model.ts:63
+#: service/models/model.ts:64
 msgctxt "meta.model.MetaModel.fields"
 msgid "Auto Migrate"
 msgstr ""
 
-#: service/models/model.ts:54
+#: service/models/model.ts:55
 msgctxt "meta.model.MetaModel.fields"
 msgid "Class Name"
 msgstr ""
 
-#: service/models/model.ts:75
+#: service/models/model.ts:76
 msgctxt "meta.model.MetaModel.fields"
 msgid "Company Field"
 msgstr ""
 
-#: service/models/model.ts:85
+#: service/models/model.ts:86
 msgctxt "meta.model.MetaModel.fields"
 msgid "Decorators"
 msgstr ""
 
-#: service/models/model.ts:72
+#: service/models/model.ts:73
 msgctxt "meta.model.MetaModel.fields"
 msgid "Extends"
 msgstr ""
 
-#: service/models/model.ts:99
+#: service/models/model.ts:100
 msgctxt "meta.model.MetaModel.fields"
 msgid "Fields"
 msgstr ""
 
-#: service/models/model.ts:78
+#: service/models/model.ts:79
 msgctxt "meta.model.MetaModel.fields"
 msgid "Module"
 msgstr ""
 
-#: service/models/model.ts:45
+#: service/models/model.ts:46
 msgctxt "meta.model.MetaModel.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/model.ts:48
+#: service/models/model.ts:49
 msgctxt "meta.model.MetaModel.fields"
 msgid "Path"
 msgstr ""
 
-#: service/models/model.ts:69
+#: service/models/model.ts:70
 msgctxt "meta.model.MetaModel.fields"
 msgid "Raw Extends"
 msgstr ""
 
-#: service/models/model.ts:66
+#: service/models/model.ts:67
 msgctxt "meta.model.MetaModel.fields"
 msgid "Readonly"
 msgstr ""
 
-#: service/models/model.ts:92
+#: service/models/model.ts:93
 msgctxt "meta.model.MetaModel.fields"
 msgid "Services"
 msgstr ""
 
-#: service/models/model.ts:57
+#: service/models/model.ts:58
 msgctxt "meta.model.MetaModel.fields"
 msgid "Table Name"
 msgstr ""
 
-#: service/models/model_data.ts:66
+#: service/models/model_data.ts:67
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/model_data.ts:57
+#: service/models/model_data.ts:58
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/model_data.ts:76
+#: service/models/model_data.ts:77
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/model_data.ts:79
+#: service/models/model_data.ts:80
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Model Name"
 msgstr ""
 
-#: service/models/model_data.ts:69
+#: service/models/model_data.ts:70
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Module"
 msgstr ""
 
-#: service/models/model_data.ts:72
+#: service/models/model_data.ts:73
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/model_data.ts:85
+#: service/models/model_data.ts:86
 msgctxt "meta.model.MetaModelData.fields"
 msgid "No Update"
 msgstr ""
 
-#: service/models/model_data.ts:82
+#: service/models/model_data.ts:83
 msgctxt "meta.model.MetaModelData.fields"
 msgid "Resource Id"
 msgstr ""
 
-#: service/models/model_raw.ts:36
+#: service/models/model_raw.ts:37
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Abstract"
 msgstr ""
 
-#: service/models/model_raw.ts:27
+#: service/models/model_raw.ts:28
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/model_raw.ts:39
+#: service/models/model_raw.ts:40
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Auto Migrate"
 msgstr ""
 
-#: service/models/model_raw.ts:30
+#: service/models/model_raw.ts:31
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Class Name"
 msgstr ""
 
-#: service/models/model_raw.ts:51
+#: service/models/model_raw.ts:52
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Company Field"
 msgstr ""
 
-#: service/models/model_raw.ts:65
+#: service/models/model_raw.ts:66
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Decorators"
 msgstr ""
 
-#: service/models/model_raw.ts:48
+#: service/models/model_raw.ts:49
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Extends"
 msgstr ""
 
-#: service/models/model_raw.ts:79
+#: service/models/model_raw.ts:80
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Fields"
 msgstr ""
 
-#: service/models/model_raw.ts:58
+#: service/models/model_raw.ts:59
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Module"
 msgstr ""
 
-#: service/models/model_raw.ts:21
+#: service/models/model_raw.ts:22
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/model_raw.ts:24
+#: service/models/model_raw.ts:25
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Path"
 msgstr ""
 
-#: service/models/model_raw.ts:45
+#: service/models/model_raw.ts:46
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Raw Extends"
 msgstr ""
 
-#: service/models/model_raw.ts:42
+#: service/models/model_raw.ts:43
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Readonly"
 msgstr ""
 
-#: service/models/model_raw.ts:72
+#: service/models/model_raw.ts:73
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Services"
 msgstr ""
 
-#: service/models/model_raw.ts:33
+#: service/models/model_raw.ts:34
 msgctxt "meta.model.MetaModelRaw.fields"
 msgid "Table Name"
 msgstr ""
 
-#: service/models/module.ts:34
-#: service/models/module.ts:73
+#: service/models/module.ts:35
+#: service/models/module.ts:74
 msgctxt "meta.model.MetaModule.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/module.ts:52
+#: service/models/module.ts:53
 msgctxt "meta.model.MetaModule.fields"
 msgid "Author"
 msgstr ""
 
-#: service/models/module.ts:70
+#: service/models/module.ts:71
 msgctxt "meta.model.MetaModule.fields"
 msgid "Category"
 msgstr ""
 
-#: service/models/module.ts:86
+#: service/models/module.ts:87
 msgctxt "meta.model.MetaModule.fields"
 msgid "Components"
 msgstr ""
 
-#: service/models/module.ts:46
+#: service/models/module.ts:47
 msgctxt "meta.model.MetaModule.fields"
 msgid "Dependencies"
 msgstr ""
 
-#: service/models/module.ts:31
+#: service/models/module.ts:32
 msgctxt "meta.model.MetaModule.fields"
 msgid "Description"
 msgstr ""
 
-#: service/models/module.ts:37
+#: service/models/module.ts:38
 msgctxt "meta.model.MetaModule.fields"
 msgid "Entry Points"
 msgstr ""
 
-#: service/models/module.ts:49
+#: service/models/module.ts:50
 msgctxt "meta.model.MetaModule.fields"
 msgid "External Dependencies"
 msgstr ""
 
-#: service/models/module.ts:58
+#: service/models/module.ts:59
 msgctxt "meta.model.MetaModule.fields"
 msgid "Homepage"
 msgstr ""
 
-#: service/models/module.ts:55
+#: service/models/module.ts:56
 msgctxt "meta.model.MetaModule.fields"
 msgid "License"
 msgstr ""
 
-#: service/models/module.ts:79
+#: service/models/module.ts:80
 msgctxt "meta.model.MetaModule.fields"
 msgid "Models"
 msgstr ""
 
-#: service/models/module.ts:16
+#: service/models/module.ts:17
 msgctxt "meta.model.MetaModule.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/module.ts:64
+#: service/models/module.ts:65
 msgctxt "meta.model.MetaModule.fields"
 msgid "Path"
 msgstr ""
 
-#: service/models/module.ts:61
+#: service/models/module.ts:62
 msgctxt "meta.model.MetaModule.fields"
 msgid "Repository"
 msgstr ""
 
-#: service/models/module.ts:43
+#: service/models/module.ts:44
 msgctxt "meta.model.MetaModule.fields"
 msgid "Service Entry Point"
 msgstr ""
 
-#: service/models/module.ts:19
+#: service/models/module.ts:20
 msgctxt "meta.model.MetaModule.fields"
 msgid "Short Description"
 msgstr ""
 
-#: service/models/module.ts:67
+#: service/models/module.ts:68
 msgctxt "meta.model.MetaModule.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/module.ts:28
+#: service/models/module.ts:29
 msgctxt "meta.model.MetaModule.fields"
 msgid "Summary"
 msgstr ""
 
-#: service/models/module.ts:25
+#: service/models/module.ts:26
 msgctxt "meta.model.MetaModule.fields"
 msgid "Tarball"
 msgstr ""
 
-#: service/models/module.ts:93
+#: service/models/module.ts:94
 msgctxt "meta.model.MetaModule.fields"
 msgid "UI Resources"
 msgstr ""
 
-#: service/models/module.ts:22
+#: service/models/module.ts:23
 msgctxt "meta.model.MetaModule.fields"
 msgid "Version"
 msgstr ""
 
-#: service/models/module.ts:40
+#: service/models/module.ts:41
 msgctxt "meta.model.MetaModule.fields"
 msgid "Web Entry Point"
 msgstr ""
 
-#: service/models/module_catalog.ts:154
+#: service/models/module_catalog.ts:155
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Active Operation"
 msgstr ""
 
-#: service/models/module_catalog.ts:68
+#: service/models/module_catalog.ts:69
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/module_catalog.ts:71
+#: service/models/module_catalog.ts:72
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Author"
 msgstr ""
 
-#: service/models/module_catalog.ts:98
+#: service/models/module_catalog.ts:99
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Available"
 msgstr ""
 
-#: service/models/module_catalog.ts:65
+#: service/models/module_catalog.ts:66
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Category"
 msgstr ""
 
-#: service/models/module_catalog.ts:148
+#: service/models/module_catalog.ts:149
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Demo Loaded"
 msgstr ""
 
-#: service/models/module_catalog.ts:141
+#: service/models/module_catalog.ts:142
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Dependents"
 msgstr ""
 
-#: service/models/module_catalog.ts:116
+#: service/models/module_catalog.ts:117
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Dependents JSON"
 msgstr ""
 
-#: service/models/module_catalog.ts:128
+#: service/models/module_catalog.ts:129
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Depends"
 msgstr ""
 
-#: service/models/module_catalog.ts:113
+#: service/models/module_catalog.ts:114
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Depends JSON"
 msgstr ""
 
-#: service/models/module_catalog.ts:62
+#: service/models/module_catalog.ts:63
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Description"
 msgstr ""
 
-#: service/models/module_catalog.ts:47
+#: service/models/module_catalog.ts:48
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/module_catalog.ts:145
+#: service/models/module_catalog.ts:146
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Has Demo"
 msgstr ""
 
-#: service/models/module_catalog.ts:83
+#: service/models/module_catalog.ts:84
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed"
 msgstr ""
 
-#: service/models/module_catalog.ts:89
+#: service/models/module_catalog.ts:90
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed / Upgraded At"
 msgstr ""
 
-#: service/models/module_catalog.ts:86
+#: service/models/module_catalog.ts:87
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Installed Version"
 msgstr ""
 
-#: service/models/module_catalog.ts:151
+#: service/models/module_catalog.ts:152
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Last Sync At"
 msgstr ""
 
-#: service/models/module_catalog.ts:74
+#: service/models/module_catalog.ts:75
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "License"
 msgstr ""
 
-#: service/models/module_catalog.ts:104
+#: service/models/module_catalog.ts:105
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Local Path"
 msgstr ""
 
-#: service/models/module_catalog.ts:77
+#: service/models/module_catalog.ts:78
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Local Version"
 msgstr ""
 
-#: service/models/module_catalog.ts:56
+#: service/models/module_catalog.ts:57
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Module Name"
 msgstr ""
 
-#: service/models/module_catalog.ts:95
+#: service/models/module_catalog.ts:96
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Newer Than Local"
 msgstr ""
 
-#: service/models/module_catalog.ts:107
+#: service/models/module_catalog.ts:108
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Package"
 msgstr ""
 
-#: service/models/module_catalog.ts:110
+#: service/models/module_catalog.ts:111
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Tarball"
 msgstr ""
 
-#: service/models/module_catalog.ts:80
+#: service/models/module_catalog.ts:81
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Registry Version"
 msgstr ""
 
-#: service/models/module_catalog.ts:59
+#: service/models/module_catalog.ts:60
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Summary"
 msgstr ""
 
-#: service/models/module_catalog.ts:101
+#: service/models/module_catalog.ts:102
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Unavailable Reason"
 msgstr ""
 
-#: service/models/module_catalog.ts:92
+#: service/models/module_catalog.ts:93
 msgctxt "meta.model.MetaModuleCatalog.fields"
 msgid "Update Available"
 msgstr ""
 
-#: service/models/module_catalog_depend.ts:33
+#: service/models/module_catalog_depend.ts:36
 msgctxt "meta.model.MetaModuleCatalogDepend.fields"
 msgid "Depend"
 msgstr ""
 
-#: service/models/module_catalog_depend.ts:23
+#: service/models/module_catalog_depend.ts:26
 msgctxt "meta.model.MetaModuleCatalogDepend.fields"
 msgid "Module"
 msgstr ""
 
-#: service/models/module_migration.ts:25
+#: service/models/module_migration.ts:26
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Checksum"
 msgstr ""
 
-#: service/models/module_migration.ts:37
+#: service/models/module_migration.ts:38
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Error"
 msgstr ""
 
-#: service/models/module_migration.ts:34
+#: service/models/module_migration.ts:35
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Finished At"
 msgstr ""
 
-#: service/models/module_migration.ts:43
+#: service/models/module_migration.ts:44
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Job"
 msgstr ""
 
-#: service/models/module_migration.ts:13
+#: service/models/module_migration.ts:14
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Module Name"
 msgstr ""
 
-#: service/models/module_migration.ts:19
+#: service/models/module_migration.ts:20
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Phase"
 msgstr ""
 
-#: service/models/module_migration.ts:22
+#: service/models/module_migration.ts:23
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Script"
 msgstr ""
 
-#: service/models/module_migration.ts:31
+#: service/models/module_migration.ts:32
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Started At"
 msgstr ""
 
-#: service/models/module_migration.ts:28
+#: service/models/module_migration.ts:29
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/module_migration.ts:40
+#: service/models/module_migration.ts:41
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Trace ID"
 msgstr ""
 
-#: service/models/module_migration.ts:16
+#: service/models/module_migration.ts:17
 msgctxt "meta.model.MetaModuleMigration.fields"
 msgid "Version"
 msgstr ""
 
-#: service/models/module_operation.ts:188
+#: service/models/module_operation.ts:189
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Action"
 msgstr ""
 
-#: service/models/module_operation.ts:206
+#: service/models/module_operation.ts:207
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Error Code"
 msgstr ""
 
-#: service/models/module_operation.ts:203
+#: service/models/module_operation.ts:204
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Error Domain"
 msgstr ""
 
-#: service/models/module_operation.ts:209
+#: service/models/module_operation.ts:210
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Error Message"
 msgstr ""
 
-#: service/models/module_operation.ts:227
+#: service/models/module_operation.ts:228
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Finished At"
 msgstr ""
 
-#: service/models/module_operation.ts:221
+#: service/models/module_operation.ts:222
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Job"
 msgstr ""
 
-#: service/models/module_operation.ts:191
+#: service/models/module_operation.ts:192
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Module Name"
 msgstr ""
 
-#: service/models/module_operation.ts:218
+#: service/models/module_operation.ts:219
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Operator"
 msgstr ""
 
-#: service/models/module_operation.ts:200
+#: service/models/module_operation.ts:201
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Phase"
 msgstr ""
 
-#: service/models/module_operation.ts:194
+#: service/models/module_operation.ts:195
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Plan"
 msgstr ""
 
-#: service/models/module_operation.ts:215
+#: service/models/module_operation.ts:216
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Reload Failed"
 msgstr ""
 
-#: service/models/module_operation.ts:212
+#: service/models/module_operation.ts:213
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Reload Triggered"
 msgstr ""
 
-#: service/models/module_operation.ts:224
+#: service/models/module_operation.ts:225
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Started At"
 msgstr ""
 
-#: service/models/module_operation.ts:197
+#: service/models/module_operation.ts:198
 msgctxt "meta.model.MetaModuleOperation.fields"
 msgid "Status"
 msgstr ""
 
-#: service/models/parameter.ts:13
+#: service/models/module_source_snapshot.ts:42
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Available"
+msgstr ""
+
+#: service/models/module_source_snapshot.ts:24
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Display Name"
+msgstr ""
+
+#: service/models/module_source_snapshot.ts:57
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Last Batch Sync At"
+msgstr ""
+
+#: service/models/module_source_snapshot.ts:63
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Last Error"
+msgstr ""
+
+#: service/models/module_source_snapshot.ts:54
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Last Sync At"
+msgstr ""
+
+#: service/models/module_source_snapshot.ts:51
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Local Path"
+msgstr ""
+
+#: service/models/module_source_snapshot.ts:48
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Manifest"
+msgstr ""
+
+#: service/models/module_source_snapshot.ts:33
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Module Name"
+msgstr ""
+
+#: service/models/module_source_snapshot.ts:39
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Source Ref"
+msgstr ""
+
+#: service/models/module_source_snapshot.ts:36
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Source Type"
+msgstr ""
+
+#: service/models/module_source_snapshot.ts:60
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Sync Revision"
+msgstr ""
+
+#: service/models/module_source_snapshot.ts:45
+msgctxt "meta.model.MetaModuleSourceSnapshot.fields"
+msgid "Version"
+msgstr ""
+
+#: service/models/parameter.ts:14
 msgctxt "meta.model.MetaParameter.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/parameter.ts:19
+#: service/models/parameter.ts:20
 msgctxt "meta.model.MetaParameter.fields"
 msgid "Protobuf Type"
 msgstr ""
 
-#: service/models/parameter.ts:22
+#: service/models/parameter.ts:23
 msgctxt "meta.model.MetaParameter.fields"
 msgid "Service"
 msgstr ""
 
-#: service/models/parameter.ts:16
+#: service/models/parameter.ts:17
 msgctxt "meta.model.MetaParameter.fields"
 msgid "TS Type Annotation"
 msgstr ""
 
-#: service/models/parameter_raw.ts:13
+#: service/models/parameter_raw.ts:14
 msgctxt "meta.model.MetaParameterRaw.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/parameter_raw.ts:16
+#: service/models/parameter_raw.ts:17
 msgctxt "meta.model.MetaParameterRaw.fields"
 msgid "Service"
 msgstr ""
 
-#: service/models/service.ts:23
+#: service/models/service.ts:24
 msgctxt "meta.model.MetaService.fields"
 msgid "Accessibility Modifier"
 msgstr ""
 
-#: service/models/service.ts:55
+#: service/models/service.ts:56
 msgctxt "meta.model.MetaService.fields"
 msgid "Decorators"
 msgstr ""
 
-#: service/models/service.ts:35
+#: service/models/service.ts:36
 msgctxt "meta.model.MetaService.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/service.ts:17
+#: service/models/service.ts:18
 msgctxt "meta.model.MetaService.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/service.ts:20
+#: service/models/service.ts:21
 msgctxt "meta.model.MetaService.fields"
 msgid "Origin Model Path"
 msgstr ""
 
-#: service/models/service.ts:48
+#: service/models/service.ts:49
 msgctxt "meta.model.MetaService.fields"
 msgid "Parameters"
 msgstr ""
 
-#: service/models/service.ts:29
+#: service/models/service.ts:30
 msgctxt "meta.model.MetaService.fields"
 msgid "Protobuf Type"
 msgstr ""
 
-#: service/models/service.ts:32
+#: service/models/service.ts:33
 msgctxt "meta.model.MetaService.fields"
 msgid "Static"
 msgstr ""
 
-#: service/models/service.ts:26
+#: service/models/service.ts:27
 msgctxt "meta.model.MetaService.fields"
 msgid "TS Type Annotation"
 msgstr ""
 
-#: service/models/service.ts:41
+#: service/models/service.ts:42
 msgctxt "meta.model.MetaService.fields"
 msgid "Type Parameters"
 msgstr ""
 
-#: service/models/service_raw.ts:23
+#: service/models/service_raw.ts:24
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Accessibility Modifier"
 msgstr ""
 
-#: service/models/service_raw.ts:49
+#: service/models/service_raw.ts:50
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Decorators"
 msgstr ""
 
-#: service/models/service_raw.ts:29
+#: service/models/service_raw.ts:30
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Model"
 msgstr ""
 
-#: service/models/service_raw.ts:17
+#: service/models/service_raw.ts:18
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/service_raw.ts:20
+#: service/models/service_raw.ts:21
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Origin Model Path"
 msgstr ""
 
-#: service/models/service_raw.ts:42
+#: service/models/service_raw.ts:43
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Parameters"
 msgstr ""
 
-#: service/models/service_raw.ts:26
+#: service/models/service_raw.ts:27
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Static"
 msgstr ""
 
-#: service/models/service_raw.ts:35
+#: service/models/service_raw.ts:36
 msgctxt "meta.model.MetaServiceRaw.fields"
 msgid "Type Parameters"
 msgstr ""
 
-#: service/models/type_parameter.ts:16
+#: service/models/type_parameter.ts:17
 msgctxt "meta.model.MetaTypeParameter.fields"
 msgid "Module Spec Path"
 msgstr ""
 
-#: service/models/type_parameter.ts:13
+#: service/models/type_parameter.ts:14
 msgctxt "meta.model.MetaTypeParameter.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/type_parameter.ts:19
+#: service/models/type_parameter.ts:20
 msgctxt "meta.model.MetaTypeParameter.fields"
 msgid "Reference Ident"
 msgstr ""
 
-#: service/models/type_parameter.ts:22
+#: service/models/type_parameter.ts:23
 msgctxt "meta.model.MetaTypeParameter.fields"
 msgid "Service"
 msgstr ""
 
-#: service/models/type_parameter_raw.ts:13
+#: service/models/type_parameter_raw.ts:14
 msgctxt "meta.model.MetaTypeParameterRaw.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/type_parameter_raw.ts:16
+#: service/models/type_parameter_raw.ts:17
 msgctxt "meta.model.MetaTypeParameterRaw.fields"
 msgid "Service"
 msgstr ""
 
-#: service/models/ui_resource.ts:146
+#: service/models/ui_resource.ts:147
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Application"
 msgstr ""
 
-#: service/models/ui_resource.ts:162
+#: service/models/ui_resource.ts:163
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Children"
 msgstr ""
 
-#: service/models/ui_resource.ts:138
+#: service/models/ui_resource.ts:139
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Default Roles"
 msgstr ""
 
-#: service/models/ui_resource.ts:67
+#: service/models/ui_resource.ts:68
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/ui_resource.ts:155
-#: service/models/ui_resource.ts:93
+#: service/models/ui_resource.ts:156
+#: service/models/ui_resource.ts:94
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Module"
 msgstr ""
 
-#: service/models/ui_resource.ts:58
+#: service/models/ui_resource.ts:59
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/ui_resource.ts:104
+#: service/models/ui_resource.ts:105
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Parent"
 msgstr ""
 
-#: service/models/ui_resource.ts:112
+#: service/models/ui_resource.ts:113
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Parent Path"
 msgstr ""
 
-#: service/models/ui_resource.ts:96
+#: service/models/ui_resource.ts:97
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Path"
 msgstr ""
 
-#: service/models/ui_resource.ts:90
+#: service/models/ui_resource.ts:91
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Requires"
 msgstr ""
 
-#: service/models/ui_resource.ts:87
+#: service/models/ui_resource.ts:88
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Sequence"
 msgstr ""
 
-#: service/models/ui_resource.ts:81
+#: service/models/ui_resource.ts:82
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Title"
 msgstr ""
 
-#: service/models/ui_resource.ts:84
+#: service/models/ui_resource.ts:85
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Title Text"
 msgstr ""
 
-#: service/models/ui_resource.ts:78
+#: service/models/ui_resource.ts:79
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "Type"
 msgstr ""
 
-#: service/models/ui_resource.ts:135
+#: service/models/ui_resource.ts:136
 msgctxt "meta.model.MetaUiResource.fields"
 msgid "UI Path"
 msgstr ""
 
-#: service/models/ui_resource_menu_route.ts:18
+#: service/models/ui_resource_menu_route.ts:19
 msgctxt "meta.model.MetaUiResourceMenuRoute.fields"
 msgid "Menu"
 msgstr ""
 
-#: service/models/ui_resource_menu_route.ts:27
+#: service/models/ui_resource_menu_route.ts:28
 msgctxt "meta.model.MetaUiResourceMenuRoute.fields"
 msgid "Route"
 msgstr ""
 
-#: service/models/ui_resource_route_action.ts:27
+#: service/models/ui_resource_route_action.ts:28
 msgctxt "meta.model.MetaUiResourceRouteAction.fields"
 msgid "Action"
 msgstr ""
 
-#: service/models/ui_resource_route_action.ts:18
+#: service/models/ui_resource_route_action.ts:19
 msgctxt "meta.model.MetaUiResourceRouteAction.fields"
 msgid "Route"
 msgstr ""
 
-#: service/models/model_data.ts:96
+#: service/models/model_data.ts:97
 msgctxt "service/models/model_data"
 msgid "external id %s not found"
 msgstr ""
@@ -1189,79 +1249,79 @@ msgctxt "service/models/model_data"
 msgid "external id key must not have empty module or name"
 msgstr ""
 
-#: service/models/model_data.ts:179
+#: service/models/model_data.ts:180
 msgctxt "service/models/model_data"
 msgid "model %s is not registered"
 msgstr ""
 
-#: service/models/model_data.ts:128
-#: service/models/model_data.ts:138
+#: service/models/model_data.ts:129
+#: service/models/model_data.ts:139
 msgctxt "service/models/model_data"
 msgid "model must be application.Model"
 msgstr ""
 
-#: service/models/model_data.ts:121
+#: service/models/model_data.ts:122
 msgctxt "service/models/model_data"
 msgid "res id is required"
 msgstr ""
 
-#: service/models/module_catalog.ts:248
+#: service/models/module_catalog.ts:249
 msgctxt "service/models/module_catalog"
 msgid "enqueue returned empty job id"
 msgstr ""
 
-#: service/models/module_catalog.ts:220
+#: service/models/module_catalog.ts:221
 msgctxt "service/models/module_catalog"
 msgid "sync apply failed"
 msgstr ""
 
-#: service/models/module_catalog.ts:184
+#: service/models/module_catalog.ts:185
 msgctxt "service/models/module_catalog"
 msgid "sync operation timed out"
 msgstr ""
 
-#: service/models/module_catalog.ts:198
+#: service/models/module_catalog.ts:199
 msgctxt "service/models/module_catalog"
 msgid "sync plan failed"
 msgstr ""
 
-#: service/models/module_catalog.ts:202
+#: service/models/module_catalog.ts:203
 msgctxt "service/models/module_catalog"
 msgid "sync plan returned empty id"
 msgstr ""
 
-#: service/models/module_operation.ts:234
+#: service/models/module_operation.ts:235
 msgctxt "service/models/module_operation"
 msgid "action must be install, upgrade, or uninstall"
 msgstr ""
 
-#: service/models/module_operation.ts:314
+#: service/models/module_operation.ts:315
 msgctxt "service/models/module_operation"
 msgid "apply failed"
 msgstr ""
 
-#: service/models/module_operation.ts:344
+#: service/models/module_operation.ts:345
 msgctxt "service/models/module_operation"
 msgid "enqueue returned empty job id"
 msgstr ""
 
-#: service/models/module_operation.ts:283
+#: service/models/module_operation.ts:284
 msgctxt "service/models/module_operation"
 msgid "load demo failed"
 msgstr ""
 
-#: service/models/module_operation.ts:238
+#: service/models/module_operation.ts:239
 msgctxt "service/models/module_operation"
 msgid "moduleName cannot be empty"
 msgstr ""
 
-#: service/models/module_operation.ts:295
-#: service/models/module_operation.ts:357
+#: service/models/module_operation.ts:296
+#: service/models/module_operation.ts:358
 msgctxt "service/models/module_operation"
 msgid "operation id cannot be empty"
 msgstr ""
 
-#: service/models/module_operation.ts:393
+#: service/models/module_operation.ts:394
 msgctxt "service/models/module_operation"
 msgid "operation not found"
 msgstr ""
@@ -1276,12 +1336,12 @@ msgctxt "service/models/module_operation"
 msgid "plan returned empty id"
 msgstr ""
 
-#: service/models/module_operation.ts:367
+#: service/models/module_operation.ts:368
 msgctxt "service/models/module_operation"
 msgid "run failed"
 msgstr ""
 
-#: service/models/ui_resource.ts:127
+#: service/models/ui_resource.ts:128
 msgctxt "service/models/ui_resource"
 msgid "Cycle detected: %s cannot be assigned under one of its descendants"
 msgstr ""
@@ -1512,37 +1572,42 @@ msgctxt "web/dialogs/module-catalog-op/ModuleCatalogOpDialog"
 msgid "registry"
 msgstr ""
 
-#: web/menu/menus.ts:64
+#: web/menu/menus.ts:71
 msgctxt "web/menu/menus"
 msgid "Catalog"
 msgstr ""
 
-#: web/menu/menus.ts:47
+#: web/menu/menus.ts:48
 msgctxt "web/menu/menus"
 msgid "External IDs"
 msgstr ""
 
-#: web/menu/menus.ts:41
+#: web/menu/menus.ts:42
 msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/menu/menus.ts:58
+#: web/menu/menus.ts:65
 msgctxt "web/menu/menus"
 msgid "Modules"
 msgstr ""
 
-#: web/menu/menus.ts:23
+#: web/menu/menus.ts:24
 msgctxt "web/menu/menus"
 msgid "Parameters"
 msgstr ""
 
-#: web/menu/menus.ts:35
+#: web/menu/menus.ts:36
 msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/menu/menus.ts:29
+#: web/menu/menus.ts:54
+msgctxt "web/menu/menus"
+msgid "Source Snapshots"
+msgstr ""
+
+#: web/menu/menus.ts:30
 msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
@@ -1550,6 +1615,11 @@ msgstr ""
 #: web/pages/meta_model_data_list_page.ts:30
 msgctxt "web/pages/MetaModelDataList"
 msgid "External IDs"
+msgstr ""
+
+#: web/pages/meta_module_source_snapshot_list_page.ts:30
+msgctxt "web/pages/MetaModuleSourceSnapshotList"
+msgid "Source Snapshots"
 msgstr ""
 
 #: web/pages/ModuleCatalog.vue:3
@@ -1582,7 +1652,7 @@ msgctxt "web/route/routes"
 msgid "External IDs"
 msgstr ""
 
-#: web/route/routes.ts:254
+#: web/route/routes.ts:277
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr ""
@@ -1607,22 +1677,22 @@ msgctxt "web/route/routes"
 msgid "Module Operation"
 msgstr ""
 
-#: web/route/routes.ts:239
+#: web/route/routes.ts:262
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr ""
 
-#: web/route/routes.ts:271
+#: web/route/routes.ts:294
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr ""
 
-#: web/route/routes.ts:207
+#: web/route/routes.ts:230
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr ""
 
-#: web/route/routes.ts:286
+#: web/route/routes.ts:309
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr ""
@@ -1632,7 +1702,7 @@ msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:222
+#: web/route/routes.ts:245
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr ""
@@ -1642,7 +1712,17 @@ msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/route/routes.ts:303
+#: web/route/routes.ts:219
+msgctxt "web/route/routes"
+msgid "Source Snapshot"
+msgstr ""
+
+#: web/route/routes.ts:208
+msgctxt "web/route/routes"
+msgid "Source Snapshots"
+msgstr ""
+
+#: web/route/routes.ts:326
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr ""
@@ -1720,6 +1800,96 @@ msgstr ""
 #: web/views/MetaModelDataListView.vue:12
 msgctxt "web/views/MetaModelDataListView"
 msgid "Resource Id"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:28
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Available"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:43
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Last Batch Sync At"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:46
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Last Error"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:40
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Last Sync At"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:37
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Local Path"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:49
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Manifest"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:19
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Module Name"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:25
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Source Ref"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:22
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Source Type"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:34
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Sync Revision"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotFormView.vue:31
+msgctxt "web/views/MetaModuleSourceSnapshotFormView"
+msgid "Version"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:11
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Available"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:14
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Last Error"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:13
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Last Sync At"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:8
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Module Name"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:10
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Source Ref"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:9
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Source Type"
+msgstr ""
+
+#: web/views/MetaModuleSourceSnapshotListView.vue:12
+msgctxt "web/views/MetaModuleSourceSnapshotListView"
+msgid "Version"
 msgstr ""
 
 #: web/views/ModuleCatalogFormView.vue:163

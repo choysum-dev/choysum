@@ -3,6 +3,7 @@
 
 import MetaUiResource from '@/meta/service/models/ui_resource';
 import MetaUiResourceRouteAction from '@/meta/service/models/ui_resource_route_action';
+import { withCatalogFixtureWrite } from './_catalog_fixture_write';
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -53,63 +54,66 @@ test('meta.MetaUiResource GetEffectiveDeclarations returns normalized declaratio
   resetRequestContext();
 
   const moduleName = uid('mod');
-  const rootMenu = await MetaUiResource.Create(
-    {
-      Name: uid('root_menu'),
-      Type: 'MENU',
-      Title: 'Root',
-      Module: moduleName,
-      UiPath: '/root',
-      DefaultRoles: ['auth.user', ' auth.user '],
-    } as any,
-    ['Id', 'Name'] as any
-  );
+  const { rootMenu, childMenu, route, action } = await withCatalogFixtureWrite(async () => {
+    const rootMenu = await MetaUiResource.Create(
+      {
+        Name: uid('root_menu'),
+        Type: 'MENU',
+        Title: 'Root',
+        Module: moduleName,
+        UiPath: '/root',
+        DefaultRoles: ['auth.user', ' auth.user '],
+      } as any,
+      ['Id', 'Name'] as any
+    );
 
-  const childMenu = await MetaUiResource.Create(
-    {
-      Name: uid('child_menu'),
-      Type: 'MENU',
-      Title: 'Users',
-      Module: moduleName,
-      UiPath: '/users',
-      ParentId: { Id: rootMenu.Id } as any,
-      Requires: ['rpc:/auth.User/*', 'rpc:/auth.User/*'],
-    } as any,
-    ['Id', 'Name'] as any
-  );
+    const childMenu = await MetaUiResource.Create(
+      {
+        Name: uid('child_menu'),
+        Type: 'MENU',
+        Title: 'Users',
+        Module: moduleName,
+        UiPath: '/users',
+        ParentId: { Id: rootMenu.Id } as any,
+        Requires: ['rpc:/auth.User/*', 'rpc:/auth.User/*'],
+      } as any,
+      ['Id', 'Name'] as any
+    );
 
-  const route = await MetaUiResource.Create(
-    {
-      Name: uid('route'),
-      Type: 'ROUTE',
-      Title: 'User List',
-      Sequence: 20,
-      Module: moduleName,
-      UiPath: '/users',
-      Requires: ['rpc:/auth.User/Browse', 'rpc:/auth.User/Browse'],
-      DefaultRoles: ['auth.user'],
-    } as any,
-    ['Id', 'Name'] as any
-  );
+    const route = await MetaUiResource.Create(
+      {
+        Name: uid('route'),
+        Type: 'ROUTE',
+        Title: 'User List',
+        Sequence: 20,
+        Module: moduleName,
+        UiPath: '/users',
+        Requires: ['rpc:/auth.User/Browse', 'rpc:/auth.User/Browse'],
+        DefaultRoles: ['auth.user'],
+      } as any,
+      ['Id', 'Name'] as any
+    );
 
-  const action = await MetaUiResource.Create(
-    {
-      Name: uid('action'),
-      Type: 'ACTION',
-      Title: 'Export Users',
-      Module: moduleName,
-      Requires: ['rpc:/auth.User/Export'],
-    } as any,
-    ['Id', 'Name'] as any
-  );
+    const action = await MetaUiResource.Create(
+      {
+        Name: uid('action'),
+        Type: 'ACTION',
+        Title: 'Export Users',
+        Module: moduleName,
+        Requires: ['rpc:/auth.User/Export'],
+      } as any,
+      ['Id', 'Name'] as any
+    );
 
-  await MetaUiResourceRouteAction.Create(
-    {
-      RouteUiResourceId: { Id: route.Id } as any,
-      ActionUiResourceId: { Id: action.Id } as any,
-    } as any,
-    ['Id'] as any
-  );
+    await MetaUiResourceRouteAction.Create(
+      {
+        RouteUiResourceId: { Id: route.Id } as any,
+        ActionUiResourceId: { Id: action.Id } as any,
+      } as any,
+      ['Id'] as any
+    );
+    return { rootMenu, childMenu, route, action };
+  });
 
   const result = await MetaUiResource.GetEffectiveDeclarations({ module: moduleName });
 

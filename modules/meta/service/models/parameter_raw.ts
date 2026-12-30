@@ -8,6 +8,7 @@ import MetaServiceRaw from './service_raw';
 @Model('MetaParameterRaw', {
   tableName: 'meta_raw_parameter',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaParameterRaw extends BaseModel {
   @Field({ type: 'varchar', size: 255, notNull: true, string: _lt('Name', { scope: 'meta.model.MetaParameterRaw.fields' }) })

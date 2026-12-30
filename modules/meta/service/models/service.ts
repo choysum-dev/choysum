@@ -11,6 +11,7 @@ import MetaTypeParameter from './type_parameter';
 @Model('MetaService', {
   tableName: 'meta_service',
   autoMigrate: false,
+  readonly: true,
   orderBy: { field: 'Id', order: 'asc' },
 })
 export default class MetaService extends BaseModel {

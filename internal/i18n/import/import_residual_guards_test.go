@@ -15,6 +15,7 @@ import (
 
 	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/leonelquinteros/gotext"
 )
@@ -54,7 +55,7 @@ func (s *nilTxOuterScope) Transactor() scope.Transactor { return s.tx }
 
 func TestUpsertPackagedTermsMissingTransactionSession(t *testing.T) {
 	inner := newInternalTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(inner, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(inner, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	rs := &nilTxOuterScope{hookScope: *inner, tx: nilTxTransactor{inner: inner}}
@@ -69,7 +70,7 @@ msgstr "x"
 
 func TestUpsertPackagedTermsListExistingError(t *testing.T) {
 	rs := newInternalTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	prev := listExistingModuleTermsFn
@@ -88,7 +89,7 @@ msgstr "x"
 
 func TestUpsertPackagedTermsUpdateAndCreateErrors(t *testing.T) {
 	rs := newInternalTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	table := "auth_translation_term"
@@ -131,7 +132,7 @@ msgstr "新"
 
 func TestUpsertPackagedTermsPurgeAndWarmErrors(t *testing.T) {
 	rs := newInternalTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	prevPurge := purgeRetiredS7TermsFn
@@ -196,7 +197,7 @@ msgstr "x"
 
 func TestUpsertPackagedTermsWarmsWhenPurgeReturnsNilLangMap(t *testing.T) {
 	rs := newInternalTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	reg := store.NewRegistry(rs)
@@ -240,7 +241,7 @@ func TestImportModuleI18nDirReadDirError(t *testing.T) {
 
 func TestDeleteModuleTermsDeleteError(t *testing.T) {
 	rs := newInternalTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	reg := store.NewRegistry(rs)
@@ -256,7 +257,7 @@ func TestDeleteModuleTermsDeleteError(t *testing.T) {
 
 func TestPurgeRetiredS7TermsQueryErrors(t *testing.T) {
 	rs := newInternalTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	table := i18nmodels.TranslationTermTableName("auth")

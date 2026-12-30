@@ -53,6 +53,7 @@ type MetaUiResourceComputeDeps = MetaUiResource & Record<'ParentId.ParentPath', 
   tableName: 'meta_ui_resource',
   parentField: 'ParentId',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaUiResource extends BaseModel {
   @Field({ type: 'varchar', size: 255, notNull: true, unique: true, index: true, string: _lt('Name', { scope: 'meta.model.MetaUiResource.fields' }) })

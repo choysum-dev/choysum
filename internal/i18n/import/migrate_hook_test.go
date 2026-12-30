@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
@@ -28,7 +29,7 @@ func TestUpsertPackagedTermsFailsWhenUniqueIndexMissing(t *testing.T) {
 		session: &scope.Session{DB: db},
 		logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("fixture migrate: %v", err)
 	}
 	indexName := i18nmodels.TranslationTermUniqueIndexName("auth_translation_term")

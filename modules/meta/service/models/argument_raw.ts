@@ -8,6 +8,7 @@ import MetaDecoratorRaw from './decorator_raw';
 @Model('MetaArgumentRaw', {
   tableName: 'meta_raw_argument',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaArgumentRaw extends BaseModel {
   @Field({ type: 'varchar', string: _lt('Type', { scope: 'meta.model.MetaArgumentRaw.fields' }) })

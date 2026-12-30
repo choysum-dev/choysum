@@ -8,6 +8,7 @@ import MetaUiResource from './ui_resource';
 @Model('MetaUiResourceRouteAction', {
   tableName: 'meta_ui_resource_route_action',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaUiResourceRouteAction extends BaseModel {
   @Field({

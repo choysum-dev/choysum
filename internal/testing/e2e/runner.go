@@ -695,8 +695,8 @@ func seedModuleIndexForE2E(ctx context.Context, configPath string, packages map[
 		if sess == nil || sess.DB == nil {
 			return xfmt.Errorf("missing db session")
 		}
-		if err := sess.DB.AutoMigrate(&modmeta.ModuleSourceSnapshot{}); err != nil {
-			return xfmt.Errorf("auto-migrate modmeta.ModuleSourceSnapshot: %w", err)
+		if !sess.DB.Migrator().HasTable(&modmeta.ModuleSourceSnapshot{}) {
+			return xfmt.Errorf("meta_module_source_snapshot is missing; catalog bootstrap must create it first")
 		}
 
 		now := time.Now()

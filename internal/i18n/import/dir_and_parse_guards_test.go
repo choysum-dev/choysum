@@ -18,6 +18,7 @@ import (
 
 	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/leonelquinteros/gotext"
 	"gorm.io/driver/sqlite"
@@ -94,7 +95,7 @@ func TestKindIndexFromPOParseFailure(t *testing.T) {
 
 func TestImportModuleI18nDirSkipsDirsAndDotPo(t *testing.T) {
 	rs := newInternalTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	reg := store.NewRegistry(rs)
@@ -136,7 +137,7 @@ func TestImportModuleI18nDirUnreadablePo(t *testing.T) {
 		t.Skip("chmod denial not reliable here")
 	}
 	rs := newInternalTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	reg := store.NewRegistry(rs)
@@ -178,7 +179,7 @@ msgstr "你好"
 `), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("fixture migrate: %v", err)
 	}
 	closeDB()
@@ -191,7 +192,7 @@ msgstr "你好"
 func TestUpsertPackagedTermsNilLoggerAndCommentUpdate(t *testing.T) {
 	rs := newInternalTestScope(t)
 	rs.logger = nil
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	table := "auth_translation_term"
@@ -234,7 +235,7 @@ msgstr "新"
 
 func TestPurgeRetiredS7TermsRecordsAffectedLangs(t *testing.T) {
 	rs := newInternalTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	table := i18nmodels.TranslationTermTableName("auth")

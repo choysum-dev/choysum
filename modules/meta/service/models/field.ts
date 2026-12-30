@@ -9,6 +9,7 @@ import MetaModel from './model';
 @Model('MetaField', {
   tableName: 'meta_field',
   autoMigrate: false,
+  readonly: true,
   orderBy: { field: 'Id', order: 'asc' },
 })
 export default class MetaField extends BaseModel {

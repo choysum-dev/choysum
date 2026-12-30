@@ -20,23 +20,22 @@ type autoMigrateAllow struct {
 	args  map[string]bool
 }
 
-// Production AutoMigrate is limited to catalog bootstrap, Go-only tables, and
-// explicit test fixtures that live outside *_test.go. Each allowlisted file may
-// only make the listed number of AutoMigrate calls, and only pass the listed
-// argument names or model types.
+// Production AutoMigrate is limited to catalog bootstrap and Go-only tables.
+// Each allowlisted file may only make the listed number of AutoMigrate calls,
+// and only pass the listed argument names or model types.
 var productionAutoMigrateAllowlist = map[string]autoMigrateAllow{
 	"internal/module/lifecycle/catalog_schema_once.go":     {calls: 1, args: map[string]bool{"entities": true}},
 	"internal/module/lifecycle/modulemanager.go":           {calls: 1, args: map[string]bool{"entities": true}},
-	"internal/module/meta/dual_store.go":                   {calls: 1, args: map[string]bool{"ents": true}},
 	"internal/module/meta/ui_resource_menu_route_index.go": {calls: 1, args: map[string]bool{"model": true, "UiResourceMenuRoute": true}},
 	"internal/module/meta/ops_schema_cutover.go":           {calls: 2, args: map[string]bool{"ModuleMigration": true, "ModuleSourceSnapshot": true}},
 	"internal/provision/lease.go":                          {calls: 1, args: map[string]bool{"LockLease": true}},
-	"internal/testing/e2e/runner.go":                       {calls: 1, args: map[string]bool{"ModuleSourceSnapshot": true}},
-	"internal/i18n/models/translation_term.go":             {calls: 1, args: map[string]bool{"TranslationTerm": true}},
-	"internal/export/hub/hub_test_helpers.go":              {calls: 2, args: map[string]bool{"Model": true, "Field": true}},
 }
 
-const translationTermHelperFile = "internal/i18n/models/translation_term.go"
+const (
+	translationTermHelperFile = "internal/i18n/termfixture/migrate.go"
+	termFixtureImportPath     = "github.com/choysum-dev/choysum/internal/i18n/termfixture"
+	termFixtureDir            = "internal/i18n/termfixture"
+)
 
 func TestProductionAutoMigrateStaysOnAuthorityAllowlist(t *testing.T) {
 	root := repoRootFromThisFile(t)
@@ -63,6 +62,12 @@ func TestProductionAutoMigrateStaysOnAuthorityAllowlist(t *testing.T) {
 		src, readErr := os.ReadFile(path)
 		if readErr != nil {
 			return readErr
+		}
+		if !strings.HasPrefix(rel, termFixtureDir+"/") && strings.Contains(string(src), termFixtureImportPath) {
+			unexpected = append(unexpected, rel+": imports termfixture")
+		}
+		if strings.HasPrefix(rel, termFixtureDir+"/") {
+			return nil
 		}
 		calls, parseErr := productionCalls(path, src)
 		if parseErr != nil {

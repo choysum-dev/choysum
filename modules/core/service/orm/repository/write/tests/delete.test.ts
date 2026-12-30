@@ -473,6 +473,50 @@ test('repository delete post-write returns empty array when rows is undefined', 
   expect(calls).toEqual([]);
 });
 
+test('repository delete rejects readonly models before locating target ids', async () => {
+  let located = false;
+  let actual: unknown;
+  try {
+    await executeRepositoryDelete(
+      {
+        meta: { readonly: true, fullModelName: 'meta.MetaModuleSourceSnapshot' } as any,
+        locateIdsForCondition: async () => {
+          located = true;
+          return ['row_1'];
+        },
+      } as any,
+      ['Id', '=', 'row_1'] as any
+    );
+  } catch (error) {
+    actual = error;
+  }
+  expect(located).toBe(false);
+  expect(String((actual as Error)?.message || actual)).toMatch(/readonly/i);
+  expect((actual as { metadata?: { mode?: string } })?.metadata?.mode).toBe('delete');
+});
+
+test('repository hard delete rejects readonly models before locating target ids', async () => {
+  let located = false;
+  let actual: unknown;
+  try {
+    await executeRepositoryHardDelete(
+      {
+        meta: { readonly: true, fullModelName: 'meta.MetaModule' } as any,
+        locateIdsForCondition: async () => {
+          located = true;
+          return ['row_1'];
+        },
+      } as any,
+      ['Id', '=', 'row_1'] as any
+    );
+  } catch (error) {
+    actual = error;
+  }
+  expect(located).toBe(false);
+  expect(String((actual as Error)?.message || actual)).toMatch(/readonly/i);
+  expect((actual as { metadata?: { mode?: string } })?.metadata?.mode).toBe('delete');
+});
+
 test('repository hard delete short-circuits when resolved target ids are empty', async () => {
   const calls: Array<string> = [];
 

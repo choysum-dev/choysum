@@ -60,11 +60,11 @@ type fakeTx struct {
 	session *scope.Session
 }
 
-func (t *fakeTx) Context() context.Context                 { return context.Background() }
-func (t *fakeTx) Session() *scope.Session                  { return t.session }
-func (t *fakeTx) Savepoint(string) error                   { return nil }
-func (t *fakeTx) RollbackToSavepoint(string) error         { return nil }
-func (t *fakeTx) ReleaseSavepoint(string) error            { return nil }
+func (t *fakeTx) Context() context.Context         { return context.Background() }
+func (t *fakeTx) Session() *scope.Session          { return t.session }
+func (t *fakeTx) Savepoint(string) error           { return nil }
+func (t *fakeTx) RollbackToSavepoint(string) error { return nil }
+func (t *fakeTx) ReleaseSavepoint(string) error    { return nil }
 
 func TestScopesShareRuntimeDBEdges(t *testing.T) {
 	if !scopesShareRuntimeDB(nil, nil) {

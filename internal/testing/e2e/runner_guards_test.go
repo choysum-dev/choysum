@@ -591,13 +591,14 @@ func TestSeedModuleIndexSkipBranches(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	migrateE2ESourceSnapshotTable(t, configPath)
 	err := seedModuleIndexForE2E(context.Background(), configPath, map[string]*sourceModulePackage{
-		"nil-pkg":    nil,
-		"empty-dir":  {DirName: ""},
-		"tmp":        {DirName: "tmp"},
-		"ghost":      {DirName: "ghost"},
-		"broken":     {DirName: "broken"},
-		"auth":       {DirName: "auth"},
+		"nil-pkg":   nil,
+		"empty-dir": {DirName: ""},
+		"tmp":       {DirName: "tmp"},
+		"ghost":     {DirName: "ghost"},
+		"broken":    {DirName: "broken"},
+		"auth":      {DirName: "auth"},
 	})
 	if err != nil {
 		t.Fatalf("seed: %v", err)

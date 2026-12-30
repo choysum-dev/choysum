@@ -8,6 +8,7 @@ import { _lt } from '../i18n';
   application: 'meta',
   tableName: 'meta_module_migration',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaModuleMigration extends BaseModel {
   @Field({ type: 'varchar', size: 255, index: true, notNull: true, string: _lt('Module Name', { scope: 'meta.model.MetaModuleMigration.fields' }) })

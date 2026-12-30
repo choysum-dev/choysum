@@ -19,6 +19,7 @@ import { createServiceByModel } from '@/core/service/rpc';
 import type MetaServiceModel from '@/meta/service/models/service';
 import type MetaUiResourceModel from '@/meta/service/models/ui_resource';
 const MetaService = createServiceByModel<typeof MetaServiceModel>('meta.MetaService');
+import { seedCatalogUiResource } from './_catalog_fixture_write';
 const MetaUiResource = createServiceByModel<typeof MetaUiResourceModel>('meta.MetaUiResource');
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
@@ -174,16 +175,13 @@ async function createUiResource(input: {
   requires?: string[];
   MetaApplicationId?: string | null;
 }): Promise<string> {
-  const created = await MetaUiResource.Create(
-    {
-      Name: input.resourceId,
-      Type: input.type,
-      Requires: input.requires ?? [],
-      MetaApplicationId: input.MetaApplicationId ?? null,
-      Module: 'auth',
-    } as any,
-    ['Id'] as any
-  );
+  const created = await seedCatalogUiResource({
+    Name: input.resourceId,
+    Type: input.type,
+    Requires: input.requires ?? [],
+    MetaApplicationId: input.MetaApplicationId ?? null,
+    Module: 'auth',
+  });
   const id = String((created as any)?.Id || '').trim();
   if (!id) throw new Error(`meta ui resource not found: ${input.resourceId}`);
   return id;

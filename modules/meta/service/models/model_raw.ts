@@ -15,6 +15,7 @@ import MetaDecoratorRaw from './decorator_raw';
 @Model('MetaModelRaw', {
   tableName: 'meta_raw_model',
   autoMigrate: false,
+  readonly: true,
   orderBy: { field: 'Id', order: 'asc' },
 })
 export default class MetaModelRaw extends BaseModel {

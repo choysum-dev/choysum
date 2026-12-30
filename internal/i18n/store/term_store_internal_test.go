@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
@@ -53,7 +54,7 @@ func TestWarmLanguageRetriesAfterConcurrentOverride(t *testing.T) {
 		logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
 		session: &scope.Session{DB: db},
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	table := rs.Session().Table("auth_translation_term")
@@ -121,7 +122,7 @@ func TestWarmLanguageErrorsAfterExhaustedRetries(t *testing.T) {
 		logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
 		session: &scope.Session{DB: db},
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	if err := rs.Session().Table("auth_translation_term").Create(&i18nmodels.TranslationTerm{
@@ -157,7 +158,7 @@ func TestWarmLanguageNilCtxAndSessionForEdges(t *testing.T) {
 		logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
 		session: &scope.Session{DB: db},
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	ts := NewTermStore(rs, "auth")
@@ -185,7 +186,7 @@ func TestWarmLanguageKeepsFailedWarmUncached(t *testing.T) {
 		logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
 		session: &scope.Session{DB: db},
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	ts := NewTermStore(rs, "auth")

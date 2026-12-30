@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/choysum-dev/choysum/internal/defaultscope"
-	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	module "github.com/choysum-dev/choysum/internal/module/artifact/result"
 	modmeta "github.com/choysum-dev/choysum/internal/module/meta"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
@@ -45,7 +45,7 @@ func newLifecycleCommitTestScope(t *testing.T) scope.Scope {
 		t.Fatalf("AutoMigrate ModelData: %v", err)
 	}
 	for _, app := range []string{"auth", "core", "web", "base", "crm", "partner", "audit", "solo"} {
-		if err := i18nmodels.MigrateTranslationTermTable(runtimeScope, app); err != nil {
+		if err := termfixture.MigrateTranslationTermTable(runtimeScope, app); err != nil {
 			t.Fatalf("fixture migrate %s translation term: %v", app, err)
 		}
 	}

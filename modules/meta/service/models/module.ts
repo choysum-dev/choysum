@@ -11,6 +11,7 @@ import MetaUiResource from './ui_resource';
 @Model('MetaModule', {
   tableName: 'meta_module',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaModule extends BaseModel {
   @Field({ type: 'varchar', size: 255, unique: true, notNull: true, string: _lt('Name', { scope: 'meta.model.MetaModule.fields' }) })

@@ -13,8 +13,8 @@ import (
 
 	"github.com/buke/quickjs-go"
 	"github.com/choysum-dev/choysum/internal/i18n/bridge"
-	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
 	"github.com/choysum-dev/choysum/pkg/jsengine/quickjsengine"
@@ -137,7 +137,7 @@ func TestWithTerminologyProviderInvalidateAndUpsert(t *testing.T) {
 		logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
 		session: &scope.Session{DB: db},
 	}
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("fixture migrate auth translation term: %v", err)
 	}
 	provider := jsengine.StaticScopeProvider(rs)

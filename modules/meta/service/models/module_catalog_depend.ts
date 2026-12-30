@@ -9,6 +9,7 @@ import MetaModuleCatalog from './module_catalog';
  * Join row for MetaModuleCatalog self-ManyToMany Depends / Dependents.
  * Catalog AutoMigrate owns the table; this model only maps it.
  * Pure FK pair; softDelete false so unlink physically removes the edge.
+ * Writable: module management materializes Depends edges through ORM.
  */
 @Model('MetaModuleCatalogDepend', {
   tableName: 'meta_module_catalog_depend',

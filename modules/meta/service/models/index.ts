@@ -7,6 +7,7 @@ export { default as MetaModuleCatalog } from './module_catalog';
 export { default as MetaModuleCatalogDepend } from './module_catalog_depend';
 export { default as MetaModuleOperation } from './module_operation';
 export { default as MetaModuleMigration } from './module_migration';
+export { default as MetaModuleSourceSnapshot } from './module_source_snapshot';
 export { default as MetaModel } from './model';
 export { default as MetaModelRaw } from './model_raw';
 export { default as MetaModelData } from './model_data';

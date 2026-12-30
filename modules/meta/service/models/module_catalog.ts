@@ -36,6 +36,7 @@ function getModuleManagementBridge() {
 @Model('MetaModuleCatalog', {
   tableName: 'meta_module_catalog',
   autoMigrate: false,
+  readonly: true,
 })
 export default class MetaModuleCatalog extends BaseModel {
   /**

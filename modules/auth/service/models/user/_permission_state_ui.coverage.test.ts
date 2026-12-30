@@ -13,11 +13,10 @@ import UserRole from '../user_role';
 import { ensureRequestContext } from '@/auth/service/tests/_request_context_fixtures';
 import { dropBootstrapUserGrant } from '@/auth/service/tests/_request_context_fixtures';
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
-import { createServiceByModel as createMetaUi } from '@/core/service/rpc';
 import { Repository } from '@/core/service/orm/repository/repository';
+import { seedCatalogUiResource } from '@/auth/service/tests/_catalog_fixture_write';
 
-const MetaUiResource = createMetaUi<any>('meta.MetaUiResource');
-
+const MetaUiResource = createServiceByModel<any>('meta.MetaUiResource');
 const Company = createServiceByModel<typeof CompanyModel>('base.Company');
 
 function uid(prefix: string): string {
@@ -76,10 +75,7 @@ test('PermissionState SQL catalog and global UI star cover query fallbacks', asy
       ['Id'] as any
     );
     const menu = await withPermissionGraphBypass(() =>
-      MetaUiResource.Create(
-        { Name: uid('psmenu'), Type: 'MENU', Requires: [], Module: 'auth' } as any,
-        ['Id'] as any
-      )
+      seedCatalogUiResource({ Name: uid('psmenu'), Type: 'MENU', Requires: [], Module: 'auth' })
     );
     await RoleUiResource.Create(
       { RoleId: { Id: roleId }, MetaUiResourceId: { Id: (menu as any).Id }, Allow: true } as any,
@@ -169,7 +165,6 @@ test('PermissionState denies a child menu when an ancestor is denied', async () 
     Company.Search(['Code', '=', 'MAIN'] as any, { fields: ['Id'], limit: 1 } as any)
   );
   const mainId = String((companies as any)?.[0]?.Id || '').trim();
-  const MetaUiResource = createServiceByModel<any>('meta.MetaUiResource');
   const marker = uid('psanc');
 
   await withContext({ activeCompanyId: mainId, enabledCompanyIds: [mainId] } as any, async () => {
@@ -212,16 +207,16 @@ test('PermissionState denies a child menu when an ancestor is denied', async () 
     );
 
     const parent = await withPermissionGraphBypass(() =>
-      MetaUiResource.Create(
-        { Name: `${marker}.parent`, Type: 'MENU', Requires: [], Module: 'auth' } as any,
-        ['Id'] as any
-      )
+      seedCatalogUiResource({ Name: `${marker}.parent`, Type: 'MENU', Requires: [], Module: 'auth' })
     );
     const child = await withPermissionGraphBypass(() =>
-      MetaUiResource.Create(
-        { Name: `${marker}.child`, Type: 'MENU', ParentId: { Id: (parent as any).Id }, Requires: [], Module: 'auth' } as any,
-        ['Id'] as any
-      )
+      seedCatalogUiResource({
+        Name: `${marker}.child`,
+        Type: 'MENU',
+        ParentId: { Id: (parent as any).Id },
+        Requires: [],
+        Module: 'auth',
+      })
     );
     await RoleUiResource.Create(
       { RoleId: { Id: roleId }, MetaUiResourceId: { Id: (parent as any).Id }, Allow: false } as any,

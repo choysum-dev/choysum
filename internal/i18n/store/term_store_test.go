@@ -12,6 +12,7 @@ import (
 
 	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/internal/i18n/store"
+	"github.com/choysum-dev/choysum/internal/i18n/termfixture"
 	"github.com/choysum-dev/choysum/internal/testing/scopetest"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
@@ -59,7 +60,7 @@ func newTestScope(t *testing.T) *testScope {
 
 func TestTermStoreWarmLookupInvalidate(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	table := rs.Session().Table("auth_translation_term")
@@ -126,7 +127,7 @@ func TestTermStoreLookupMissesWithoutWarm(t *testing.T) {
 	// DB-backed store with a seeded row must still miss when never warmed
 	// (guards against reintroducing sync warm on Lookup).
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	if err := rs.Session().Table("auth_translation_term").Create(&i18nmodels.TranslationTerm{
@@ -144,7 +145,7 @@ func TestTermStoreLookupMissesWithoutWarm(t *testing.T) {
 
 func TestTermStoreLookupConcurrentAfterWarm(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	if err := rs.Session().Table("auth_translation_term").Create(&i18nmodels.TranslationTerm{
@@ -183,7 +184,7 @@ func TestTermStoreLookupConcurrentAfterWarm(t *testing.T) {
 
 func TestTermStoreLookupDoesNotReloadAfterInvalidate(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	if err := rs.Session().Table("auth_translation_term").Create(&i18nmodels.TranslationTerm{
@@ -214,7 +215,7 @@ func TestTermStoreLookupDoesNotReloadAfterInvalidate(t *testing.T) {
 
 func TestRegistryLookupViaModuleMapping(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	if err := rs.Session().Table("auth_translation_term").Create(&i18nmodels.TranslationTerm{
@@ -243,7 +244,7 @@ func TestRegistryLookupViaModuleMapping(t *testing.T) {
 
 func TestRegistryLookupFrameworkModuleInCoreStore(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "core"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "core"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	if err := rs.Session().Table("core_translation_term").Create(&i18nmodels.TranslationTerm{
@@ -272,7 +273,7 @@ func TestRegistryLookupFrameworkModuleInCoreStore(t *testing.T) {
 
 func TestTermStoreExplicitKindLookup(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 	table := rs.Session().Table("auth_translation_term")
@@ -340,7 +341,7 @@ func TestEmptyTermHashAndApplication(t *testing.T) {
 
 func TestWarmCoreStoreAndEmptyLangNoop(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "core"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "core"); err != nil {
 		t.Fatal(err)
 	}
 	core := store.NewTermStore(rs, "core")
@@ -394,7 +395,7 @@ func TestRegistryApplicationForModuleMemoryOnly(t *testing.T) {
 
 func TestRegistryLookupCoreMissWithoutWarm(t *testing.T) {
 	rs := newTestScope(t)
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "core"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "core"); err != nil {
 		t.Fatal(err)
 	}
 	reg := store.NewRegistry(rs)
@@ -414,7 +415,7 @@ func TestTermStoreWarmMissingTableAndBumpInvalidate(t *testing.T) {
 		t.Fatal("expected emptyTermHash after warm without table")
 	}
 
-	if err := i18nmodels.MigrateTranslationTermTable(rs, "auth"); err != nil {
+	if err := termfixture.MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatal(err)
 	}
 	if err := rs.Session().Table("auth_translation_term").Create(&i18nmodels.TranslationTerm{

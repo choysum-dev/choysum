@@ -40,3 +40,15 @@ test('meta menu/route _lt titles: TermReference factory pins External IDs titles
   const detailTitle = createTranslate('meta', { scope: 'web/route/routes' })._lt('External ID');
   expect(detailTitle.src).toBe('External ID');
 });
+
+test('meta menu/route _lt titles: TermReference factory pins Source Snapshots titles', () => {
+  const menuTitle = createTranslate('meta', { scope: 'web/menu/menus' })._lt('Source Snapshots');
+  expect(menuTitle.src).toBe('Source Snapshots');
+  expect(menuTitle.module).toBe('meta');
+
+  const listTitle = createTranslate('meta', { scope: 'web/route/routes' })._lt('Source Snapshots');
+  expect(listTitle.src).toBe('Source Snapshots');
+
+  const detailTitle = createTranslate('meta', { scope: 'web/route/routes' })._lt('Source Snapshot');
+  expect(detailTitle.src).toBe('Source Snapshot');
+});
