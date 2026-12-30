@@ -75,7 +75,17 @@ func TestCatalogMaterialize_CountCatalogRowsErrors(t *testing.T) {
 	}
 }
 
-func TestCatalogMaterialize_DependTableCreateAndReplaceEdges(t *testing.T) {
+func createModuleCatalogDependTableForTest(t *testing.T, db *gorm.DB) {
+	t.Helper()
+	if db.Migrator().HasTable(&modmeta.ModuleCatalogDepend{}) {
+		return
+	}
+	if err := db.Migrator().CreateTable(&modmeta.ModuleCatalogDepend{}); err != nil {
+		t.Fatalf("create depend table: %v", err)
+	}
+}
+
+func TestCatalogMaterialize_DependTableMissingFailsAndReplaceEdges(t *testing.T) {
 	t.Parallel()
 	if err := ensureModuleCatalogDependTable(nil); err == nil || !strings.Contains(err.Error(), "nil db") {
 		t.Fatalf("nil db: %v", err)
@@ -86,6 +96,17 @@ func TestCatalogMaterialize_DependTableCreateAndReplaceEdges(t *testing.T) {
 	if err := db.Migrator().DropTable(&modmeta.ModuleCatalogDepend{}); err != nil {
 		t.Fatalf("drop depend table: %v", err)
 	}
+	if err := ensureModuleCatalogDependTable(db); err == nil || !strings.Contains(err.Error(), "catalog bootstrap must create it") {
+		t.Fatalf("missing depend table: %v", err)
+	}
+	if err := o.replaceCatalogDependsEdges(context.Background()); err == nil || !strings.Contains(err.Error(), "catalog bootstrap must create it") {
+		t.Fatalf("replace without table: %v", err)
+	}
+	if db.Migrator().HasTable(&modmeta.ModuleCatalogDepend{}) {
+		t.Fatal("production replace must not create meta_module_catalog_depend")
+	}
+
+	createModuleCatalogDependTableForTest(t, db)
 
 	baseDepends := datatypes.JSON(`["base"]`)
 	for _, name := range []string{"base", "auth"} {
