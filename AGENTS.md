@@ -12,6 +12,7 @@ On-demand procedures and repository policies live under [`.agents/skills/`](.age
 | [`module-dev`](.agents/skills/module-dev/SKILL.md) | Creating or extending modules (layout, IMD, web resources, initdata, Service API, i18n/tests) |
 | [`app-setting`](.agents/skills/app-setting/SKILL.md) | Reviewing or setting per-app Parameters / AppSetting keys, seeds, and client delivery |
 | [`schema-authority`](.agents/skills/schema-authority/SKILL.md) | Deciding table DDL owners, catalog mappings (`autoMigrate` / `readonly`), SchemaPlan skip, `--with-demo` latch order, JWT/`auth_token` runtime, and fixture seed rules |
+| [`js-peer`](.agents/skills/js-peer/SKILL.md) | Upgrading module JS `peerDependencies`, coupled TipTap majors, FE unit stubs, and exact vs caret runtime pins |
 
 Module Service API / field / web review norms live under
 [`.agents/skills/module-dev/`](.agents/skills/module-dev/) only. Do not treat

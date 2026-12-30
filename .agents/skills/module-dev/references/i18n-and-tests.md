@@ -85,6 +85,10 @@ Prefer tests that lock:
 Do not require one file per layer — extend `resourceWiring`, `*.mount.test.ts`, or
 `*.behavior.test.ts` next to the unit. Same ban on campaign tokens in filenames.
 
+When a frontend library major changes call signatures, update the matching
+stub under `internal/testing/frontend/testdata/stubs/` in the same change
+([`js-peer`](../../js-peer/SKILL.md)).
+
 ## E2E content (what to cover)
 
 Module e2e is for **browser smoke through real chrome**, not a second unit

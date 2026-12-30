@@ -16,6 +16,9 @@ put JS packages in `dependencies` or `devDependencies`.
 same pin. Other shared packages use the same range string in every module
 that declares them; this shared-range rule excludes `vue`.
 
+Peer upgrades, runtime pin vs caret float, coupled TipTap majors, and FE
+stub alignment: [`js-peer`](../../js-peer/SKILL.md).
+
 ## `choysum` keys
 
 Declared under `package.json` → `"choysum": { … }`:

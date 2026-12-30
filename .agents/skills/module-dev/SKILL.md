@@ -18,7 +18,8 @@ description: >-
   ownership (xml_id, cross-app application); registering defineRoute/defineMenu/
   defineAction/defineModelActions; deciding which models get Settings vs
   top-level app menus / List / Form; extending partner Form via XPath; or
-  choosing service vs web i18n / test layers.
+  choosing service vs web i18n / test layers; editing
+  modules/**/package.json peerDependencies or reviewing chore/js-peer-* PRs.
 ---
 
 # Module development
@@ -78,6 +79,7 @@ their authoritative references.
 ## Related skills
 
 - [`schema-authority`](../schema-authority/SKILL.md) — who owns table DDL; `@Model` `autoMigrate` / `readonly`; catalog mappings
+- [`js-peer`](../js-peer/SKILL.md) — JS `peerDependencies` upgrades, runtime pins, TipTap family majors, FE stubs
 - [`app-setting`](../app-setting/SKILL.md) — which keys belong in AppSetting, seed vs Get fallback, public policy RPC
 - [`code-comment`](../code-comment/SKILL.md) — source / Vue SFC / API comment quality
 - [`git-commit`](../git-commit/SKILL.md) — conventional commit messages
