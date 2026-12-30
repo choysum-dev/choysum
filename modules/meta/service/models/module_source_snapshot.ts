@@ -30,16 +30,16 @@ export default class MetaModuleSourceSnapshot extends BaseModel {
     return this.$sql.str.concatWs!(' / ', this.$sql.field('ModuleName'), this.$sql.field('SourceType'));
   }
 
-  @Field({ type: 'varchar', size: 255, notNull: true, index: true, string: _lt('Module Name', { scope: 'meta.model.MetaModuleSourceSnapshot.fields' }) })
+  @Field({ type: 'varchar', size: 255, notNull: true, uniqueIndex: 'idx_meta_module_source_snapshot', string: _lt('Module Name', { scope: 'meta.model.MetaModuleSourceSnapshot.fields' }) })
   ModuleName!: string;
 
-  @Field({ type: 'varchar', size: 32, notNull: true, index: true, string: _lt('Source Type', { scope: 'meta.model.MetaModuleSourceSnapshot.fields' }) })
+  @Field({ type: 'varchar', size: 32, notNull: true, uniqueIndex: 'idx_meta_module_source_snapshot', string: _lt('Source Type', { scope: 'meta.model.MetaModuleSourceSnapshot.fields' }) })
   SourceType!: string;
 
-  @Field({ type: 'varchar', size: 255, notNull: true, index: true, string: _lt('Source Ref', { scope: 'meta.model.MetaModuleSourceSnapshot.fields' }) })
+  @Field({ type: 'varchar', size: 255, notNull: true, uniqueIndex: 'idx_meta_module_source_snapshot', string: _lt('Source Ref', { scope: 'meta.model.MetaModuleSourceSnapshot.fields' }) })
   SourceRef!: string;
 
-  @Field({ type: 'boolean', notNull: true, index: true, string: _lt('Available', { scope: 'meta.model.MetaModuleSourceSnapshot.fields' }) })
+  @Field({ type: 'boolean', notNull: true, string: _lt('Available', { scope: 'meta.model.MetaModuleSourceSnapshot.fields' }) })
   Available!: boolean;
 
   @Field({ type: 'varchar', size: 255, string: _lt('Version', { scope: 'meta.model.MetaModuleSourceSnapshot.fields' }) })

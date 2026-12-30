@@ -492,6 +492,7 @@ test('repository delete rejects readonly models before locating target ids', asy
   }
   expect(located).toBe(false);
   expect(String((actual as Error)?.message || actual)).toMatch(/readonly/i);
+  expect((actual as { metadata?: { mode?: string } })?.metadata?.mode).toBe('delete');
 });
 
 test('repository hard delete rejects readonly models before locating target ids', async () => {
@@ -513,6 +514,7 @@ test('repository hard delete rejects readonly models before locating target ids'
   }
   expect(located).toBe(false);
   expect(String((actual as Error)?.message || actual)).toMatch(/readonly/i);
+  expect((actual as { metadata?: { mode?: string } })?.metadata?.mode).toBe('delete');
 });
 
 test('repository hard delete short-circuits when resolved target ids are empty', async () => {

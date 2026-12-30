@@ -10,7 +10,7 @@ import type { ObjectRecord } from '../../../../utils/types';
 import { _t } from '@/core/service/i18n_binder';
 import { resolveDecimalScaleForWrite } from '../projection/row_codec';
 
-export type ValidationMode = 'create' | 'update' | 'preview';
+export type ValidationMode = 'create' | 'update' | 'delete' | 'preview';
 
 export type KernelValidationRule = 'int' | 'selection' | 'required' | 'decimal' | 'relationShape';
 

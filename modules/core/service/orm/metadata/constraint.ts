@@ -10,7 +10,7 @@ import type { ObjectRecord } from '../../../utils/types';
 /**
  * Supported execution modes for runtime constraint validation.
  */
-export type ConstraintMode = 'create' | 'update' | 'preview';
+export type ConstraintMode = 'create' | 'update' | 'delete' | 'preview';
 
 /**
  * Field names or field paths that can trigger a constraint.

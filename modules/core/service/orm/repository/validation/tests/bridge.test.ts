@@ -224,4 +224,5 @@ test('assertRepositoryModelWritable allows writable models and rejects readonly 
     actual = error;
   }
   expect(String((actual as Error)?.message || actual)).toMatch(/readonly/i);
+  expect((actual as { metadata?: { mode?: string } })?.metadata?.mode).toBe('delete');
 });

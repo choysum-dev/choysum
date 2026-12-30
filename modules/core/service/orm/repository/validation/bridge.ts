@@ -27,10 +27,10 @@ export {
 } from './platform_helpers';
 
 /**
- * Rejects delete on models marked `@Model({ readonly: true })`.
+ * Rejects writes on models marked `@Model({ readonly: true })`.
  * Create and update already fail in platform validation; delete skips that pipeline.
  */
-export function assertRepositoryModelWritable(meta: ModelMetadata): void {
+export function assertRepositoryModelWritable(meta: ModelMetadata, mode: ConstraintMode = 'delete'): void {
   if (meta?.readonly !== true) return;
   const modelName = String(meta.fullModelName || meta.modelName || meta.name || '').trim() || 'unknown';
   throw wrapRepositoryValidationError(
@@ -43,7 +43,7 @@ export function assertRepositoryModelWritable(meta: ModelMetadata): void {
         severity: 'error',
       },
     ]),
-    'update'
+    mode
   );
 }
 

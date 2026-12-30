@@ -115,7 +115,7 @@ export function applyRepositoryDeletePostWrite(params: RepositoryDeleteWritePost
 }
 
 export async function executeRepositoryDelete(params: RepositoryDeleteWriteDeps, condition: UntypedQueryCondition): Promise<DeleteResult[]> {
-  assertRepositoryModelWritable(params.meta);
+  assertRepositoryModelWritable(params.meta, 'delete');
   const targetIds = await resolveRepositoryDeleteTargetIds(params, condition);
   if (!targetIds.length) return [];
 
@@ -131,7 +131,7 @@ export async function executeRepositoryDelete(params: RepositoryDeleteWriteDeps,
 }
 
 export async function executeRepositoryHardDelete(params: RepositoryDeleteWriteDeps, condition: UntypedQueryCondition): Promise<DeleteResult[]> {
-  assertRepositoryModelWritable(params.meta);
+  assertRepositoryModelWritable(params.meta, 'delete');
   const targetIds = await resolveRepositoryDeleteTargetIds(params, condition);
   if (!targetIds.length) return [];
 
