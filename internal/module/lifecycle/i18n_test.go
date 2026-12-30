@@ -50,6 +50,11 @@ func newI18nTestScopeWithModulesPath(t *testing.T, modulesPath string) scope.Sco
 	if sqlDB, err := runtimeScope.Session().DB.DB(); err == nil {
 		t.Cleanup(func() { _ = sqlDB.Close() })
 	}
+	for _, app := range []string{"auth", "core"} {
+		if err := i18nmodels.MigrateTranslationTermTable(runtimeScope, app); err != nil {
+			t.Fatalf("fixture migrate %s translation term: %v", app, err)
+		}
+	}
 	return runtimeScope
 }
 

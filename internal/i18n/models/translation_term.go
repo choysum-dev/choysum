@@ -9,6 +9,7 @@ import (
 
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/choysum-dev/choysum/pkg/scope"
+	"gorm.io/gorm"
 )
 
 const (
@@ -21,6 +22,10 @@ const (
 	SourceOverride = "override"
 
 	coreApplication = "core"
+
+	// TranslationTermUniqueIndexLogicalName is the model uniqueIndex token.
+	// SchemaPlan rewrites it to TranslationTermUniqueIndexName(table).
+	TranslationTermUniqueIndexLogicalName = "uq_translation_term_key"
 )
 
 // NormalizeKind returns a known kind or KindLiteral when empty/unknown-blank.
@@ -34,12 +39,7 @@ func NormalizeKind(kind string) string {
 
 // TranslationTerm is the per-application terminology storage row.
 // Physical table name is {application}_translation_term (see TranslationTermTableName).
-//
-// Dual-track schema:
-//   - MetaModel (TS {app}.TranslationTerm): product ORM / UI / upgrade evolution;
-//     unique key on Module, Lang, Scope, Src, Kind.
-//   - Go packaged import: AutoMigrate this struct (full BaseModel embed) then
-//     CreateInBatches — the Go model is the write contract for that path.
+// The application module schema owns create/add-column; Go maps existing rows and does DML.
 type TranslationTerm struct {
 	meta.BaseModel `gorm:"embedded"`
 
@@ -76,9 +76,19 @@ func TranslationTermTableName(application string) string {
 	return strings.TrimSpace(application) + "_translation_term"
 }
 
+// IsTranslationTermTable reports whether table is a per-application terminology table.
+func IsTranslationTermTable(table string) bool {
+	return strings.HasSuffix(strings.ToLower(strings.TrimSpace(table)), "_translation_term")
+}
+
+// TranslationTermUniqueIndexName returns the physical unique index for table.
+func TranslationTermUniqueIndexName(tableName string) string {
+	return "uq_" + tableName + "_key"
+}
+
 // MigrateTranslationTermTable AutoMigrates {application}_translation_term and
-// ensures the unique index. Used by unit-test fixtures and by packaged PO import
-// so CreateInBatches can use the full Go TranslationTerm (meta.BaseModel embed).
+// ensures the unique index. Test fixtures use this helper; production import
+// and lifecycle terminology must not call it.
 func MigrateTranslationTermTable(runtimeScope scope.Scope, application string) error {
 	application = strings.TrimSpace(application)
 	if application == "" {
@@ -96,24 +106,103 @@ func MigrateTranslationTermTable(runtimeScope scope.Scope, application string) e
 	if err := db.AutoMigrate(&TranslationTerm{}); err != nil {
 		return fmt.Errorf("migrate %s: %w", tableName, err)
 	}
-	if err := ensureTranslationTermUniqueIndex(runtimeScope, tableName); err != nil {
+	if err := EnsureTranslationTermUniqueIndex(runtimeScope.Session().DB, tableName); err != nil {
 		return fmt.Errorf("migrate %s unique index: %w", tableName, err)
 	}
 	return nil
 }
 
-func translationTermUniqueIndexName(tableName string) string {
-	return "uq_" + tableName + "_key"
+// RequireTranslationTermTable fails when the terminology table or unique key is missing.
+// Callers must complete the application module schema first; this check never issues DDL.
+func RequireTranslationTermTable(runtimeScope scope.Scope, application string) error {
+	application = strings.TrimSpace(application)
+	if application == "" {
+		return nil
+	}
+	if !ValidApplicationIdentifier(application) {
+		return fmt.Errorf("invalid application name: %q", application)
+	}
+	if runtimeScope == nil || runtimeScope.Session() == nil {
+		return fmt.Errorf("import po: missing runtime session")
+	}
+	tableName := TranslationTermTableName(application)
+	migrator := runtimeScope.Session().Migrator()
+	if !migrator.HasTable(tableName) {
+		return fmt.Errorf("%s is missing; complete the %s module schema first", tableName, application)
+	}
+	ok, err := translationTermUniqueIndexPresent(runtimeScope.Session().DB, tableName)
+	if err != nil {
+		return fmt.Errorf("inspect %s unique index: %w", tableName, err)
+	}
+	if !ok {
+		return fmt.Errorf("%s unique index on (module, lang, scope, src, kind) is missing; complete the %s module schema first", tableName, application)
+	}
+	return nil
 }
 
-func ensureTranslationTermUniqueIndex(runtimeScope scope.Scope, tableName string) error {
-	db := runtimeScope.Session().DB
-	indexName := translationTermUniqueIndexName(tableName)
+// EnsureTranslationTermUniqueIndex creates uq_{table}_key when absent.
+// Schema migrate and test fixtures use this; packaged import must only check.
+func EnsureTranslationTermUniqueIndex(db *gorm.DB, tableName string) error {
+	if db == nil {
+		return fmt.Errorf("database is nil")
+	}
+	tableName = strings.TrimSpace(tableName)
+	if tableName == "" {
+		return nil
+	}
+	indexName := TranslationTermUniqueIndexName(tableName)
 	if db.Migrator().HasIndex(tableName, indexName) {
+		return nil
+	}
+	ok, err := translationTermUniqueIndexPresent(db, tableName)
+	if err != nil {
+		return err
+	}
+	if ok {
 		return nil
 	}
 	sql := createUniqueIndexSQL(db.Dialector.Name(), tableName, indexName)
 	return db.Exec(sql).Error
+}
+
+func translationTermUniqueIndexPresent(db *gorm.DB, tableName string) (bool, error) {
+	if db == nil {
+		return false, fmt.Errorf("database is nil")
+	}
+	indexName := TranslationTermUniqueIndexName(tableName)
+	if db.Migrator().HasIndex(tableName, indexName) {
+		return true, nil
+	}
+	indexes, err := db.Migrator().GetIndexes(tableName)
+	if err != nil {
+		return false, err
+	}
+	want := []string{"module", "lang", "scope", "src", "kind"}
+	for _, idx := range indexes {
+		if idx == nil {
+			continue
+		}
+		unique, ok := idx.Unique()
+		if !ok || !unique {
+			continue
+		}
+		if uniqueIndexColumnsMatch(idx.Columns(), want) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func uniqueIndexColumnsMatch(got, want []string) bool {
+	if len(got) != len(want) {
+		return false
+	}
+	for i := range want {
+		if !strings.EqualFold(strings.TrimSpace(got[i]), want[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 func createUniqueIndexSQL(dialect, tableName, indexName string) string {

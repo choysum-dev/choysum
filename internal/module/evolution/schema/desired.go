@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 
+	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/pkg/meta"
 	"github.com/ettle/strcase"
 )
@@ -59,7 +60,29 @@ func buildDesired(models []*meta.Model) (DesiredSchema, error) {
 	if err := appendJoinTablesFromModels(&out, models); err != nil {
 		return DesiredSchema{}, err
 	}
+	qualifyTranslationTermUniqueIndexes(out)
 	return out, nil
+}
+
+// qualifyTranslationTermUniqueIndexes gives each per-app terminology table a
+// database-unique composite key name. The model declares uniqueIndex
+// "uq_translation_term_key"; physical names must include the table because
+// SQLite/Postgres index names are not table-scoped.
+func qualifyTranslationTermUniqueIndexes(desired DesiredSchema) {
+	for table, cols := range desired.Tables {
+		if !i18nmodels.IsTranslationTermTable(table) {
+			continue
+		}
+		name := i18nmodels.TranslationTermUniqueIndexName(table)
+		for i := range cols {
+			switch strings.ToLower(cols[i].Name) {
+			case "module", "lang", "scope", "src", "kind":
+				cols[i].UniqueIndex = true
+				cols[i].UniqueIndexNames = []string{name}
+			}
+		}
+		desired.Tables[table] = cols
+	}
 }
 
 func columnSpecsEquivalent(a, b ColumnSpec) bool {

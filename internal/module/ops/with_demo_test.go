@@ -44,68 +44,31 @@ func TestEnsureMetaAppSettingTableNilDB(t *testing.T) {
 	}
 }
 
-func TestEnsureMetaAppSettingTable_CreateRaceTolerated(t *testing.T) {
-	// Not parallel: stubs package-level metaAppSettingCreateTable.
-	dbPath := filepath.Join(t.TempDir(), "race.db")
+func TestEnsureMetaAppSettingTable_FailsWhenMissing(t *testing.T) {
+	t.Parallel()
+	dbPath := filepath.Join(t.TempDir(), "ensure-missing.db")
 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
 	if err != nil {
 		t.Fatalf("open sqlite: %v", err)
 	}
-	prev := metaAppSettingCreateTable
-	t.Cleanup(func() { metaAppSettingCreateTable = prev })
-
-	// Simulate lost create race: peer created the table, our CreateTable errors.
-	metaAppSettingCreateTable = func(m gorm.Migrator) error {
-		if err := m.CreateTable(&metaAppSetting{}); err != nil {
-			return err
-		}
-		return errors.New("simulated create race")
+	err = ensureMetaAppSettingTable(db)
+	if err == nil || !strings.Contains(err.Error(), "meta_app_setting is missing") {
+		t.Fatalf("ensure missing = %v, want missing table", err)
 	}
-	if err := ensureMetaAppSettingTable(db); err != nil {
-		t.Fatalf("ensure after simulated race: %v", err)
-	}
-	if !db.Migrator().HasTable(&metaAppSetting{}) {
-		t.Fatal("expected table after race recovery")
-	}
-
-	// Create fails and table still missing → surface the create error.
-	db2Path := filepath.Join(t.TempDir(), "race-fail.db")
-	db2, err := gorm.Open(sqlite.Open(db2Path), &gorm.Config{})
-	if err != nil {
-		t.Fatalf("open sqlite: %v", err)
-	}
-	metaAppSettingCreateTable = func(gorm.Migrator) error {
-		return errors.New("disk full")
-	}
-	err = ensureMetaAppSettingTable(db2)
-	if err == nil || !strings.Contains(err.Error(), "disk full") {
-		t.Fatalf("ensure create fail = %v, want disk full", err)
+	if db.Migrator().HasTable(&metaAppSetting{}) {
+		t.Fatal("ensure must not create meta_app_setting")
 	}
 }
 
-func TestEnsureMetaAppSettingTable_CreateOnceOnly(t *testing.T) {
+func TestEnsureMetaAppSettingTable_ExistingNoOp(t *testing.T) {
 	t.Parallel()
-	dbPath := filepath.Join(t.TempDir(), "ensure.db")
-	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
-	if err != nil {
-		t.Fatalf("open sqlite: %v", err)
-	}
-	if db.Migrator().HasTable(&metaAppSetting{}) {
-		t.Fatal("expected no meta_app_setting before ensure")
-	}
-	if err := ensureMetaAppSettingTable(db); err != nil {
-		t.Fatalf("ensure create: %v", err)
-	}
-	if !db.Migrator().HasTable(&metaAppSetting{}) {
-		t.Fatal("expected meta_app_setting after ensure")
-	}
-	// Second call must be a no-op (no AutoMigrate / alter).
+	db := newOpsTestDB(t)
 	if err := ensureMetaAppSettingTable(db); err != nil {
 		t.Fatalf("ensure existing: %v", err)
 	}
 }
 
-func TestSetWithDemo_CreatesTableWhenMissing(t *testing.T) {
+func TestSetWithDemo_FailsWhenTableMissing(t *testing.T) {
 	t.Parallel()
 	dbPath := filepath.Join(t.TempDir(), "latch.db")
 	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
@@ -116,14 +79,12 @@ func TestSetWithDemo_CreatesTableWhenMissing(t *testing.T) {
 	if db.Migrator().HasTable(&metaAppSetting{}) {
 		t.Fatal("expected empty db without meta_app_setting")
 	}
-	if err := o.SetWithDemo(context.Background(), true); err != nil {
-		t.Fatalf("SetWithDemo: %v", err)
+	err = o.SetWithDemo(context.Background(), true)
+	if err == nil || !strings.Contains(err.Error(), "meta_app_setting is missing") {
+		t.Fatalf("SetWithDemo missing table = %v", err)
 	}
-	if !db.Migrator().HasTable(&metaAppSetting{}) {
-		t.Fatal("expected SetWithDemo to create meta_app_setting when missing")
-	}
-	if !o.ResolveWithDemo(context.Background()) {
-		t.Fatal("expected latch true")
+	if db.Migrator().HasTable(&metaAppSetting{}) {
+		t.Fatal("SetWithDemo must not create meta_app_setting")
 	}
 }
 

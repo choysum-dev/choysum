@@ -58,7 +58,7 @@ func newTestScope(t *testing.T) *testScope {
 	}
 }
 
-func TestUpsertPackagedTermsMigratesMissingTable(t *testing.T) {
+func TestUpsertPackagedTermsFailsWhenTableMissing(t *testing.T) {
 	rs := newTestScope(t)
 	if rs.Session().Migrator().HasTable("auth_translation_term") {
 		t.Fatal("expected missing table before upsert")
@@ -68,27 +68,16 @@ msgctxt "web/a@new"
 msgid "Hello"
 msgstr "你好"
 `)
-	reg := store.NewRegistry(rs)
-	stats, err := i18nimport.UpsertPackagedTerms(rs, reg, "auth", "auth", "zh_CN", poText)
-	if err != nil {
-		t.Fatalf("UpsertPackagedTerms: %v", err)
+	_, err := i18nimport.UpsertPackagedTerms(rs, nil, "auth", "auth", "zh_CN", poText)
+	if err == nil || !strings.Contains(err.Error(), "auth_translation_term is missing") {
+		t.Fatalf("expected missing table error, got %v", err)
 	}
-	if stats.Upserted != 1 {
-		t.Fatalf("stats=%+v", stats)
-	}
-	if !rs.Session().Migrator().HasTable("auth_translation_term") {
-		t.Fatal("expected UpsertPackagedTerms to migrate missing table")
-	}
-	var row i18nmodels.TranslationTerm
-	if err := rs.Session().Table("auth_translation_term").Where("src = ?", "Hello").Take(&row).Error; err != nil {
-		t.Fatal(err)
-	}
-	if row.Value != "你好" {
-		t.Fatalf("row=%+v", row)
+	if rs.Session().Migrator().HasTable("auth_translation_term") {
+		t.Fatal("UpsertPackagedTerms must not create the terminology table")
 	}
 }
 
-func TestUpsertPackagedTermsMigrateMissingTableError(t *testing.T) {
+func TestUpsertPackagedTermsClosedDBError(t *testing.T) {
 	rs := newTestScope(t)
 	sqlDB, err := rs.Session().DB.DB()
 	if err != nil {
@@ -103,8 +92,8 @@ msgid "Hello"
 msgstr "你好"
 `)
 	_, err = i18nimport.UpsertPackagedTerms(rs, nil, "auth", "auth", "zh_CN", poText)
-	if err == nil || !strings.Contains(err.Error(), "migrate auth_translation_term") {
-		t.Fatalf("expected migrate error for missing table on closed DB, got %v", err)
+	if err == nil {
+		t.Fatal("expected error for closed DB")
 	}
 }
 

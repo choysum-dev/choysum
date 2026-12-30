@@ -184,7 +184,7 @@ func TestMigrateTranslationTermTableUniqueIndexError(t *testing.T) {
 	if err := MigrateTranslationTermTable(rs, "auth"); err != nil {
 		t.Fatalf("initial migrate: %v", err)
 	}
-	indexName := translationTermUniqueIndexName("auth_translation_term")
+	indexName := TranslationTermUniqueIndexName("auth_translation_term")
 	if err := rs.Session().Exec("DROP INDEX IF EXISTS `" + indexName + "`").Error; err != nil {
 		t.Fatalf("drop index: %v", err)
 	}
@@ -278,5 +278,26 @@ func TestMigrateTranslationTermTableDoesNotRegisterModel(t *testing.T) {
 	}
 	if count != 0 {
 		t.Fatalf("MVP must not register TranslationTerm Model, got count=%d", count)
+	}
+}
+
+func TestRequireTranslationTermTableFailsWhenMissing(t *testing.T) {
+	rs := newTestScope(t)
+	err := RequireTranslationTermTable(rs, "auth")
+	if err == nil || !strings.Contains(err.Error(), "auth_translation_term is missing") {
+		t.Fatalf("expected missing table, got %v", err)
+	}
+	if rs.Session().Migrator().HasTable("auth_translation_term") {
+		t.Fatal("require must not create the table")
+	}
+}
+
+func TestRequireTranslationTermTableOKAfterFixtureMigrate(t *testing.T) {
+	rs := newTestScope(t)
+	if err := MigrateTranslationTermTable(rs, "auth"); err != nil {
+		t.Fatalf("fixture migrate: %v", err)
+	}
+	if err := RequireTranslationTermTable(rs, "auth"); err != nil {
+		t.Fatalf("require after fixture: %v", err)
 	}
 }

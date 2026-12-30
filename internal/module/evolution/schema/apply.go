@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode"
 
+	i18nmodels "github.com/choysum-dev/choysum/internal/i18n/models"
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"github.com/ettle/strcase"
 	"gorm.io/gorm"
@@ -42,12 +43,21 @@ func applyPlan(runtimeScope scope.Scope, dialect string, plan SchemaPlan) error 
 		}
 		switch op.Kind {
 		case OpCreateTable, OpCreateJoinTable:
-			inst, err := structForCreateTable(op.Table, op.Columns, dialect)
+			cols := op.Columns
+			if dialect == "mysql" && i18nmodels.IsTranslationTermTable(op.Table) {
+				cols = withoutUniqueIndexTags(op.Columns)
+			}
+			inst, err := structForCreateTable(op.Table, cols, dialect)
 			if err != nil {
 				return fmt.Errorf("build %s struct %s: %w", op.Kind, op.Table, err)
 			}
 			if err := db.Table(op.Table).Migrator().CreateTable(inst); err != nil {
 				return fmt.Errorf("%s %s: %w", op.Kind, op.Table, err)
+			}
+			if i18nmodels.IsTranslationTermTable(op.Table) {
+				if err := i18nmodels.EnsureTranslationTermUniqueIndex(db.DB, op.Table); err != nil {
+					return fmt.Errorf("ensure %s unique index: %w", op.Table, err)
+				}
 			}
 			if op.Kind == OpCreateJoinTable {
 				for _, col := range op.Columns {
@@ -255,9 +265,31 @@ func ensureIndexesForDesired(db *gorm.DB, desired DesiredSchema, dialect string)
 	return nil
 }
 
+func withoutUniqueIndexTags(cols []ColumnSpec) []ColumnSpec {
+	out := make([]ColumnSpec, len(cols))
+	copy(out, cols)
+	for i := range out {
+		out[i].UniqueIndex = false
+		out[i].UniqueIndexNames = nil
+		out[i].Unique = false
+	}
+	return out
+}
+
 func ensureIndexesForColumn(db *gorm.DB, table string, col ColumnSpec, dialect string) error {
 	if db == nil {
 		return nil
+	}
+	if i18nmodels.IsTranslationTermTable(table) && (col.UniqueIndex || len(col.UniqueIndexNames) > 0) {
+		if err := i18nmodels.EnsureTranslationTermUniqueIndex(db, table); err != nil {
+			return err
+		}
+		if !col.Indexed {
+			return nil
+		}
+		col.UniqueIndex = false
+		col.UniqueIndexNames = nil
+		col.Unique = false
 	}
 	if col.Trigram || strings.EqualFold(col.IndexName, translatedTrigramIndexKind) {
 		return nil

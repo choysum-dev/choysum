@@ -9,7 +9,6 @@ import TranslationTermBaseModel, {
   __compareTermHashKeysForTest,
   __normalizeKindForTest,
   __normalizeSourceForTest,
-  __resetTranslationTermUniqueIndexTablesForTest,
 } from './translation_term_base_model';
 
 @Model('TranslationTerm', { application: 'ttcov', softDelete: false })
@@ -40,7 +39,6 @@ function installSearch(ctor: typeof TtCovTerm, rows: any[] | null | undefined) {
 }
 
 test('GetTranslations Search runs under authz rule bypass (gateway internal identity)', async () => {
-  __resetTranslationTermUniqueIndexTablesForTest();
   const {
     getFieldRuleBypassDepth,
     getRecordRuleBypassDepth,
@@ -70,8 +68,7 @@ test('GetTranslations Search runs under authz rule bypass (gateway internal iden
     if (hadOwn) (globalThis as Record<string, unknown>)[key] = previous;
     else delete (globalThis as Record<string, unknown>)[key];
     TtCovTerm.Search = original;
-    __resetTranslationTermUniqueIndexTablesForTest();
-  }
+    }
 });
 
 test('GetTranslations rejects missing lang and softDelete models', async () => {
@@ -81,7 +78,6 @@ test('GetTranslations rejects missing lang and softDelete models', async () => {
 });
 
 test('GetTranslations core application reads catalog like host apps', async () => {
-  __resetTranslationTermUniqueIndexTablesForTest();
   const restore = installSearch(TtCoreTerm, [
     { Module: 'core', Scope: 'ui', Src: 'Hi', Value: '你好', Kind: 'literal', Source: 'packaged' },
   ]);
@@ -94,12 +90,10 @@ test('GetTranslations core application reads catalog like host apps', async () =
   } finally {
     (globalThis as any).$choysum = originalChoysum;
     restore();
-    __resetTranslationTermUniqueIndexTablesForTest();
   }
 });
 
 test('GetTranslations hashes language-wide and filters module_names', async () => {
-  __resetTranslationTermUniqueIndexTablesForTest();
   const rows = [
     { Module: 'auth', Scope: 'ui', Src: 'Hello', Value: '你好', Kind: 'literal', Source: 'packaged' },
     { Module: 'auth', Scope: 'ui', Src: 'Bye', Value: '再见', Kind: 'model', Source: 'packaged' },
@@ -141,12 +135,10 @@ test('GetTranslations hashes language-wide and filters module_names', async () =
   } finally {
     (globalThis as any).$choysum = originalChoysum;
     restore();
-    __resetTranslationTermUniqueIndexTablesForTest();
   }
 });
 
 test('GetTranslations tolerates non-array Search and empty catalog', async () => {
-  __resetTranslationTermUniqueIndexTablesForTest();
   const restore = installSearch(TtCovTerm, null as any);
   const originalChoysum = (globalThis as any).$choysum;
   (globalThis as any).$choysum = { db: { dialectName: 'sqlite' } };
@@ -157,115 +149,10 @@ test('GetTranslations tolerates non-array Search and empty catalog', async () =>
   } finally {
     (globalThis as any).$choysum = originalChoysum;
     restore();
-    __resetTranslationTermUniqueIndexTablesForTest();
-  }
-});
-
-test('ensureTermUniqueIndex covers dialects, cache, and duplicate errors', async () => {
-  __resetTranslationTermUniqueIndexTablesForTest();
-  const restore = installSearch(TtCovTerm, []);
-  const originalChoysum = (globalThis as any).$choysum;
-  const ddls: string[] = [];
-
-  try {
-    (globalThis as any).$choysum = {
-      db: {
-        dialectName: 'postgres',
-        execute: async (ddl: string) => {
-          ddls.push(ddl);
-        },
-      },
-    };
-    await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-    expect(ddls.some(d => d.includes('IF NOT EXISTS') && d.includes('"'))).toBe(true);
-    const afterPg = ddls.length;
-    await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-    expect(ddls.length).toBe(afterPg);
-
-    __resetTranslationTermUniqueIndexTablesForTest();
-    (globalThis as any).$choysum = {
-      db: {
-        dialectName: 'postgresql',
-        execute: async (ddl: string) => {
-          ddls.push(ddl);
-        },
-      },
-    };
-    await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-    expect(ddls[ddls.length - 1]).toContain('CREATE UNIQUE INDEX IF NOT EXISTS');
-
-    __resetTranslationTermUniqueIndexTablesForTest();
-    (globalThis as any).$choysum = {
-      db: {
-        dialectName: 'mysql',
-        execute: async (ddl: string) => {
-          ddls.push(ddl);
-          throw new Error('Duplicate key name');
-        },
-      },
-    };
-    await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-    const afterDup = ddls.length;
-    await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-    expect(ddls.length).toBe(afterDup);
-
-    __resetTranslationTermUniqueIndexTablesForTest();
-    (globalThis as any).$choysum = {
-      db: {
-        dialectName: 'mysql',
-        execute: async () => {
-          throw new Error('connection reset');
-        },
-      },
-    };
-    await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-
-    __resetTranslationTermUniqueIndexTablesForTest();
-    (globalThis as any).$choysum = {
-      db: {
-        dialectName: 'sqlite',
-        execute: async (ddl: string) => {
-          ddls.push(ddl);
-        },
-      },
-    };
-    await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-    expect(ddls[ddls.length - 1]).toContain('`');
-
-    // tableName as function + empty table early-return path via metadata tweak
-    __resetTranslationTermUniqueIndexTablesForTest();
-    const meta = MetadataStorage.instance.getModelMetadata(TtCovTerm as any);
-    const originalTable = meta.tableName;
-    try {
-      meta.tableName = (() => 'tt_fn_table') as any;
-      (globalThis as any).$choysum = {
-        db: {
-          dialectName: 'sqlite',
-          execute: async (ddl: string) => {
-            ddls.push(ddl);
-          },
-        },
-      };
-      await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-      expect(ddls.some(d => d.includes('tt_fn_table'))).toBe(true);
-
-      meta.tableName = '' as any;
-      __resetTranslationTermUniqueIndexTablesForTest();
-      const beforeEmpty = ddls.length;
-      await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-      expect(ddls.length).toBe(beforeEmpty);
-    } finally {
-      meta.tableName = originalTable;
-    }
-  } finally {
-    (globalThis as any).$choysum = originalChoysum;
-    restore();
-    __resetTranslationTermUniqueIndexTablesForTest();
   }
 });
 
 test('GetTranslations covers nullish/falsy branches and default req', async () => {
-  __resetTranslationTermUniqueIndexTablesForTest();
   // Default parameter `req = {}` (no-arg call).
   await expectRejects(TtCovTerm.GetTranslations(), 'TRANSLATION_TERM_LANG_REQUIRED');
 
@@ -296,12 +183,10 @@ test('GetTranslations covers nullish/falsy branches and default req', async () =
   } finally {
     (globalThis as any).$choysum = originalChoysum;
     restore();
-    __resetTranslationTermUniqueIndexTablesForTest();
   }
 });
 
 test('GetTranslations empty application metadata branch', async () => {
-  __resetTranslationTermUniqueIndexTablesForTest();
   const meta = MetadataStorage.instance.getModelMetadata(TtCovTerm as any);
   const prev = meta.application;
   meta.application = '';
@@ -313,55 +198,6 @@ test('GetTranslations empty application metadata branch', async () => {
     expect(unchanged.unchanged).toBe(true);
   } finally {
     meta.application = prev;
-    __resetTranslationTermUniqueIndexTablesForTest();
-  }
-});
-
-test('ensureTermUniqueIndex catch nullish message branches', async () => {
-  __resetTranslationTermUniqueIndexTablesForTest();
-  const restore = installSearch(TtCovTerm, []);
-  const originalChoysum = (globalThis as any).$choysum;
-  try {
-    // throw string → message missing, fall through to err
-    (globalThis as any).$choysum = {
-      db: {
-        dialectName: 'mysql',
-        execute: async () => {
-          throw 'already exists';
-        },
-      },
-    };
-    await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-
-    __resetTranslationTermUniqueIndexTablesForTest();
-    // throw null → message and err both nullish → ''
-    (globalThis as any).$choysum = {
-      db: {
-        dialectName: 'mysql',
-        execute: async () => {
-          throw null;
-        },
-      },
-    };
-    await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-
-    __resetTranslationTermUniqueIndexTablesForTest();
-    // mysql success path (no throw)
-    const ddls: string[] = [];
-    (globalThis as any).$choysum = {
-      db: {
-        dialectName: 'mysql',
-        execute: async (ddl: string) => {
-          ddls.push(ddl);
-        },
-      },
-    };
-    await TtCovTerm.GetTranslations({ lang: 'en_US', module_names: ['x'] });
-    expect(ddls[0]).toContain('module(64)');
-  } finally {
-    (globalThis as any).$choysum = originalChoysum;
-    restore();
-    __resetTranslationTermUniqueIndexTablesForTest();
   }
 });
 
@@ -430,7 +266,6 @@ test('normalizeKind/Source and compareTermHashKeys cover every branch', () => {
 });
 
 test('computeTermHash sort comparator covers all key dimensions', async () => {
-  __resetTranslationTermUniqueIndexTablesForTest();
   // Pairs differ only on one sort key so every branch of the comparator runs.
   const rows = [
     { Module: 'b', Scope: 's', Src: 's', Value: 'v', Kind: 'literal', Source: 'packaged' },
@@ -454,12 +289,10 @@ test('computeTermHash sort comparator covers all key dimensions', async () => {
   } finally {
     (globalThis as any).$choysum = originalChoysum;
     restore();
-    __resetTranslationTermUniqueIndexTablesForTest();
   }
 });
 
 test('parseModuleNames ignores non-array module_names', async () => {
-  __resetTranslationTermUniqueIndexTablesForTest();
   const restore = installSearch(TtCovTerm, [
     { Module: 'auth', Scope: 'ui', Src: 'Hi', Value: '你好', Kind: 'literal', Source: 'packaged' },
   ]);
@@ -471,7 +304,6 @@ test('parseModuleNames ignores non-array module_names', async () => {
   } finally {
     (globalThis as any).$choysum = originalChoysum;
     restore();
-    __resetTranslationTermUniqueIndexTablesForTest();
   }
 });
 

@@ -107,6 +107,51 @@ func TestMigrateSchema_TaskJobExecutionOwnedByModuleModel(t *testing.T) {
 	}
 }
 
+func TestMigrateSchema_TranslationTermUniqueIndexPerTable(t *testing.T) {
+	t.Parallel()
+	runtimeScope := newSchemaTestScope(t)
+	termFields := func() []*meta.Field {
+		return []*meta.Field{
+			newFieldWithOptions(t, "Module", `{"type":"varchar","size":255,"notNull":true,"index":true,"uniqueIndex":"uq_translation_term_key"}`),
+			newFieldWithOptions(t, "Lang", `{"type":"varchar","size":32,"notNull":true,"index":true,"uniqueIndex":"uq_translation_term_key"}`),
+			newFieldWithOptions(t, "Scope", `{"type":"varchar","size":512,"notNull":true,"index":true,"uniqueIndex":"uq_translation_term_key"}`),
+			newFieldWithOptions(t, "Src", `{"type":"text","notNull":true,"uniqueIndex":"uq_translation_term_key"}`),
+			newFieldWithOptions(t, "Kind", `{"type":"varchar","size":64,"notNull":true,"index":true,"uniqueIndex":"uq_translation_term_key"}`),
+		}
+	}
+	models := []*meta.Model{
+		{Application: "auth", Name: "TranslationTerm", Path: "auth/translation_term.ts", ModelTable: "auth_translation_term", Fields: termFields()},
+		{Application: "core", Name: "TranslationTerm", Path: "core/translation_term.ts", ModelTable: "core_translation_term", Fields: termFields()},
+	}
+	if err := newModelMigrator(runtimeScope, &meta.Module{Name: "auth"}, models).MigrateSchema(); err != nil {
+		t.Fatalf("MigrateSchema() error = %v", err)
+	}
+	for _, table := range []string{"auth_translation_term", "core_translation_term"} {
+		if !runtimeScope.Session().Migrator().HasTable(table) {
+			t.Fatalf("expected %s", table)
+		}
+		indexes, err := getIndexes(runtimeScope.Session().DB, table)
+		if err != nil {
+			t.Fatalf("getIndexes(%s): %v", table, err)
+		}
+		want := "uq_" + table + "_key"
+		found := false
+		for _, idx := range indexes {
+			if idx == nil {
+				continue
+			}
+			unique, ok := idx.Unique()
+			if ok && unique && strings.EqualFold(idx.Name(), want) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("expected unique index %s on %s, indexes=%#v", want, table, indexes)
+		}
+	}
+}
+
 func TestPlanSchema_MetaCatalogDependAutoMigrateFalseSkipsDDL(t *testing.T) {
 	t.Parallel()
 	runtimeScope := newSchemaTestScope(t)

@@ -145,9 +145,13 @@ type stubLifecycle struct {
 	lastWithDemo        bool
 	lastSkipWebShell    bool
 	lastWebShellProfile plan.WebShellProfile
+	onInstall           func()
 }
 
 func (s *stubLifecycle) Install(_ context.Context, req lifecycle.InstallRequest) error {
+	if s.onInstall != nil {
+		s.onInstall()
+	}
 	s.installs = append(s.installs, req.Name)
 	s.lastWithDemo = req.WithDemo
 	s.lastSkipWebShell = req.SkipWebShell
