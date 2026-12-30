@@ -500,6 +500,24 @@ describe('ChoyAttachmentFieldChrome', () => {
     expect(m.q('[data-slot="attachment-title"]')?.textContent).toContain('report.pdf');
     expect(m.q('.choy-image-avatar')).toBeFalsy();
     m.unmount();
+
+    const linked = mountApp(ChoyAttachmentFieldChrome as any, {
+      props: {
+        ...baseLabels,
+        mode: 'display',
+        hasValue: true,
+        presentation: 'file',
+        table: true,
+        title: 'report.pdf',
+        openHref: '/_document/attachments/bind-doc/content',
+        downloadFileName: 'report.pdf',
+      },
+    });
+    await flushPromises();
+    const anchor = linked.q('a') as HTMLAnchorElement | null;
+    expect(anchor?.getAttribute('href')).toBe('/_document/attachments/bind-doc/content');
+    expect(anchor?.textContent || '').toContain('report.pdf');
+    linked.unmount();
   });
 
   test('busy valued state marks uploading and ignores file input while disabled', async () => {

@@ -244,8 +244,8 @@ export function mapDataTableSelectionKeys(
 export function pruneDataTableSelection(
   selection: Readonly<Record<string, boolean>>,
   presentKeys: ReadonlySet<string>,
-): Record<string, boolean> | null {
-  const pruned: Record<string, boolean> = {};
+): Record<string, true> | null {
+  const pruned: Record<string, true> = {};
   for (const [key, isSelected] of Object.entries(selection)) {
     if (isSelected && presentKeys.has(key)) {
       pruned[key] = true;

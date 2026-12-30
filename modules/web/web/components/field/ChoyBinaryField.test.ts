@@ -220,6 +220,40 @@ describe('ChoyBinaryField', () => {
     m.unmount();
   });
 
+  test('forwards tableClass for compact table display', async () => {
+    restoreSfc(ChoyFieldBase as any);
+    stubSfc(ChoyFieldBase as any, {
+      name: 'ChoyFieldBase',
+      props: { binding: { type: Object, required: false } },
+      setup(props: any, { slots }: any) {
+        return () =>
+          h(
+            'div',
+            slots.display?.({
+              fieldValue: () => (props.binding as UseField | undefined)?.fieldRef?.() ?? ref(null),
+              renderMode: 'table',
+            })
+          );
+      },
+    });
+    installChoyButtonStub();
+    const m = mountApp(BinaryField as any, {
+      props: {
+        binding: makeBinding({
+          value: { fileName: 'report.pdf', kind: 'set', downloadUrl: '/report.pdf' },
+        }),
+        renderMode: 'display',
+        drag: false,
+        tableClass: 'max-w-[18rem]',
+      },
+      provide: { [CollaborationCapsKey]: CAPS_WITH_DOCUMENT },
+    });
+    await flushPromises();
+    const link = m.q('a') as HTMLAnchorElement | null;
+    expect(String(link?.className || '')).toContain('max-w-[18rem]');
+    m.unmount();
+  });
+
   test('covers objectId-only and downloadUrl-only attachment resolution', async () => {
     const objectMount = mountField(makeBinding({ value: { attachmentObjectId: '  obj-only  ', kind: 'set' } }));
     expect(objectMount.q('.choy-binary-current')).toBeTruthy();
