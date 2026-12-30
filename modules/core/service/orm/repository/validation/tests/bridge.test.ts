@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { ValidationPipelineError } from '../../../metadata';
-import { validateRepositoryWrite } from '..';
+import { assertRepositoryModelWritable, validateRepositoryWrite } from '..';
 import { ValidationEngine } from '../../../../runtime/validation';
 import BaseModel from '../../../model/model';
 
@@ -206,4 +206,22 @@ test('validation bridge builds empty changedFields when input is undefined', asy
   } finally {
     ValidationEngine.validateOrThrow = original;
   }
+});
+
+test('assertRepositoryModelWritable allows writable models and rejects readonly models', () => {
+  assertRepositoryModelWritable({
+    fullModelName: 'test.ValidationBridgeModel',
+    readonly: false,
+  } as any);
+
+  let actual: unknown;
+  try {
+    assertRepositoryModelWritable({
+      fullModelName: 'meta.MetaModuleSourceSnapshot',
+      readonly: true,
+    } as any);
+  } catch (error) {
+    actual = error;
+  }
+  expect(String((actual as Error)?.message || actual)).toMatch(/readonly/i);
 });

@@ -11,6 +11,7 @@ import type { Repository } from '../repository';
 import { wrapRepositoryValidationError } from './error_helpers';
 import { throwRepositorySqlWriteError } from './sql_helpers';
 import type { ObjectRecord } from '../../../../utils/types';
+import { _t } from '@/core/service/i18n_binder';
 import {
   recordRepositoryPlatformCreateWhitelistAudit,
   resolveRepositoryPlatformCreateWriteWhitelist,
@@ -24,6 +25,27 @@ export {
   resolveRepositoryPlatformCreateWriteWhitelist,
   resolveRepositoryPlatformRejectUnknownFields,
 } from './platform_helpers';
+
+/**
+ * Rejects delete on models marked `@Model({ readonly: true })`.
+ * Create and update already fail in platform validation; delete skips that pipeline.
+ */
+export function assertRepositoryModelWritable(meta: ModelMetadata): void {
+  if (meta?.readonly !== true) return;
+  const modelName = String(meta.fullModelName || meta.modelName || meta.name || '').trim() || 'unknown';
+  throw wrapRepositoryValidationError(
+    meta,
+    new ValidationPipelineError(_t('validation pipeline failed', { scope: 'service/runtime/validation/engine' }), [
+      {
+        scope: 'platform',
+        code: 'platform_model_readonly',
+        message: _t('model "%s" is readonly and cannot be written', { scope: 'service/runtime/validation/engine' }, modelName),
+        severity: 'error',
+      },
+    ]),
+    'update'
+  );
+}
 
 export async function validateRepositoryWrite(params: {
   meta: ModelMetadata;

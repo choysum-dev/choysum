@@ -107,3 +107,8 @@ test('MetaModuleSourceSnapshot.Create is rejected because the catalog mapping is
     )
   );
 });
+
+test('MetaModuleSourceSnapshot.DeleteById is rejected because the catalog mapping is readonly', async () => {
+  resetRequestContext();
+  await expectReadonlyReject(MetaModuleSourceSnapshot.DeleteById('readonly-fixture-id'));
+});

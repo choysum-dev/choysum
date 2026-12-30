@@ -9,6 +9,7 @@ export {
   resolveRepositoryPlatformCreateWriteWhitelist,
   resolveRepositoryPlatformRejectUnknownFields,
   validateRepositoryWrite,
+  assertRepositoryModelWritable,
 } from './bridge';
 export type { ValidationMode, KernelValidationRule, KernelIssueCode } from './kernel';
 export {

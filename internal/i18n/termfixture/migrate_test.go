@@ -76,4 +76,41 @@ func TestMigrateTranslationTermTableCreatesAuthTable(t *testing.T) {
 	if err := MigrateTranslationTermTable(nil, "auth"); err != nil {
 		t.Fatalf("nil scope: %v", err)
 	}
+	if err := MigrateTranslationTermTable(&testScope{}, "auth"); err != nil {
+		t.Fatalf("nil session: %v", err)
+	}
+}
+
+func TestMigrateTranslationTermTableReportsAutoMigrateError(t *testing.T) {
+	rs := newTestScope(t)
+	sqlDB, err := rs.Session().DB.DB()
+	if err != nil {
+		t.Fatalf("sql db: %v", err)
+	}
+	if err := sqlDB.Close(); err != nil {
+		t.Fatalf("close sqlite: %v", err)
+	}
+	err = MigrateTranslationTermTable(rs, "auth")
+	if err == nil || !strings.Contains(err.Error(), "migrate auth_translation_term:") {
+		t.Fatalf("expected automigrate error, got %v", err)
+	}
+}
+
+func TestMigrateTranslationTermTableReportsUniqueIndexError(t *testing.T) {
+	rs := newTestScope(t)
+	if err := MigrateTranslationTermTable(rs, "auth"); err != nil {
+		t.Fatalf("MigrateTranslationTermTable(auth): %v", err)
+	}
+	db := rs.Session().DB
+	indexName := "uq_auth_translation_term_key"
+	if err := db.Exec("DROP INDEX IF EXISTS " + indexName).Error; err != nil {
+		t.Fatalf("drop unique index: %v", err)
+	}
+	if err := db.Exec("CREATE INDEX " + indexName + " ON auth_translation_term(module)").Error; err != nil {
+		t.Fatalf("create conflicting index: %v", err)
+	}
+	err := MigrateTranslationTermTable(rs, "auth")
+	if err == nil || !strings.Contains(err.Error(), "migrate auth_translation_term unique index:") {
+		t.Fatalf("expected unique index error, got %v", err)
+	}
 }
