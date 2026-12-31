@@ -113,6 +113,9 @@ test('base.sequence: CleanExpiredIdempotency validates nowISO and deletes expire
       await expectBaseInvalidArgument(async () => {
         await cleanupSequenceIdempotency('not-a-date');
       });
+      await expectBaseInvalidArgument(async () => {
+        await cleanupSequenceIdempotency('2026/01/01');
+      });
 
       const cleaned = await cleanupSequenceIdempotency();
       expect(Number(cleaned.Deleted) >= 1).toBe(true);
@@ -122,8 +125,31 @@ test('base.sequence: CleanExpiredIdempotency validates nowISO and deletes expire
       const kept = await SequenceIdempotency.Browse(String((live as any).Id), ['Id'] as any);
       expect(String((kept as any)?.Id || '')).toBe(String((live as any).Id));
 
+      const expiredAgain = await withSequenceIdempotencyInternalWrite(() =>
+        SequenceIdempotency.Create(
+          {
+            CompanyId: companyId,
+            SequenceId: (sequence as any).Id,
+            CodeSnapshot: seqCode,
+            FormatSnapshot: { Prefix: 'CL/', Suffix: '', Padding: 4 },
+            IdempotencyKey: `cleanup.worker.${uid('k')}`,
+            Count: 1,
+            DryRun: false,
+            RangeStart: '3',
+            RangeEnd: '3',
+            ExpiresAt: new Date(Date.now() - 60 * 1000),
+          } as any,
+          ['Id'] as any
+        )
+      );
+
       const worker = await (Sequence as any).CleanExpiredIdempotency(new Date().toISOString());
-      expect(Number(worker?.Deleted || 0) >= 0).toBe(true);
+      expect(typeof worker?.Deleted).toBe('number');
+      expect(worker.Deleted >= 1).toBe(true);
+      const workerGone = await SequenceIdempotency.Search(['Id', '=', String((expiredAgain as any).Id)], { fields: ['Id'] } as any);
+      expect(Array.isArray(workerGone) ? workerGone.length : 0).toBe(0);
+      const stillKept = await SequenceIdempotency.Browse(String((live as any).Id), ['Id'] as any);
+      expect(String((stillKept as any)?.Id || '')).toBe(String((live as any).Id));
     },
     { merge: false }
   );

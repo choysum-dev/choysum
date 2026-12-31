@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="{ store, recordId }"
     view-mode="display"
     title-prop="DisplayName"
-    :action-ids="{ delete: sequenceIdempotencyActions.delete }"
+    :action-ids="{}"
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="min-h-full">
@@ -83,7 +83,6 @@ import {
   ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
-import { sequenceIdempotencyActions } from './sequence_idempotency_actions';
 
 defineOptions({ name: 'SequenceIdempotencyFormView', inheritAttrs: true });
 const { _t } = createTranslate('base', { scope: 'web/views/SequenceIdempotencyFormView' });

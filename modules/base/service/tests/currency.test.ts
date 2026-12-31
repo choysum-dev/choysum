@@ -384,6 +384,55 @@ test('base.currency: Convert returns NotFound when CompanyId does not exist', as
   );
 });
 
+test('base.currency: Convert maps a Company.Browse failure to NotFound', async () => {
+  const from = await Currency.Create(
+    {
+      Name: uid('BrowseThrow From'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const to = await Currency.Create(
+    {
+      Name: uid('BrowseThrow To'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const originalBrowse = Company.Browse.bind(Company);
+  (Company as any).Browse = async () => {
+    throw new Error('browse failed');
+  };
+  try {
+    await withModelContext(
+      {
+        activeCompanyId: 'ANY_COMPANY',
+        enabledCompanyIds: ['ANY_COMPANY'],
+      } as any,
+      async () => {
+        await expectBaseNotFound(async () => {
+          await Currency.Convert({
+            CompanyId: 'ANY_COMPANY',
+            Date: '2026-02-25',
+            Amount: '1',
+            FromCurrencyId: String((from as any).Id),
+            ToCurrencyId: String((to as any).Id),
+          } as any);
+        });
+      },
+      { merge: false }
+    );
+  } finally {
+    (Company as any).Browse = originalBrowse;
+  }
+});
+
 test('base.currency: Name translate metadata is enabled', () => {
   const field = MetadataStorage.instance.getModelMetadata(Currency).fields.get('Name');
   expect(field?.translate).toBe(true);

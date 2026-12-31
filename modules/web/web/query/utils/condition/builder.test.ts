@@ -46,6 +46,25 @@ describe('deriveKeywordFieldsFromMeta', () => {
     expect(fields).not.toContain('NumberPreview');
   });
 
+  test('keeps non-stored related text fields in type fallback', () => {
+    const fieldsMeta = {
+      Name: { type: 'varchar' },
+      CompanyName: {
+        type: 'varchar',
+        storageKind: 'virtualRuntime',
+        computedKind: 'related',
+        relatedPath: 'CompanyId.Name',
+      },
+      NumberPreview: { type: 'varchar', storageKind: 'virtualRuntime', computedKind: 'runtime' },
+    };
+
+    const fields = deriveKeywordFieldsFromMeta(fieldsMeta, { textTypes: ['char', 'varchar'] });
+
+    expect(fields).toContain('Name');
+    expect(fields).toContain('CompanyName');
+    expect(fields).not.toContain('NumberPreview');
+  });
+
   test('falls back to derived searchable fields when preferred fields are filtered out', () => {
     const fieldsMeta = {
       Name: { type: 'Char' },

@@ -9,17 +9,22 @@ const { _t } = createTranslate('base');
 
 /** Delete issued-number ledger rows whose ExpiresAt is before nowISO (or now). */
 export async function cleanupSequenceIdempotency(nowISO?: string): Promise<SequenceCleanExpiredIdempotencyResult> {
-  const { default: SequenceIdempotency } = await import('./sequence_idempotency');
+  const { default: SequenceIdempotency, withSequenceIdempotencyInternalWrite } = await import('./sequence_idempotency');
   const raw = String(nowISO ?? '').trim();
   let cutoff: Date;
   if (!raw) {
     cutoff = new Date();
   } else {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(raw)) {
+      raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
+    }
     cutoff = new Date(raw);
     if (Number.isNaN(cutoff.getTime())) {
       raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
     }
   }
-  const deleted = await SequenceIdempotency.Delete(['ExpiresAt', '<', cutoff]);
+  const deleted = await withSequenceIdempotencyInternalWrite(() =>
+    SequenceIdempotency.Delete(['ExpiresAt', '<', cutoff]),
+  );
   return { Deleted: Number(deleted) || 0 };
 }

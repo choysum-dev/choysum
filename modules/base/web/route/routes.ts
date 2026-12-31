@@ -340,10 +340,7 @@ export const sequenceIdempotencyRoutes: RouteRecordRaw[] = [
     path: 'base/sequence-idempotencies',
     name: 'SequenceIdempotencyList',
     component: () => import('../pages/SequenceIdempotencyList.vue'),
-    actions: [
-      'base.action.sequence_idempotency_delete',
-      'base.action.sequence_idempotency_restore',
-    ],
+    actions: [],
     requires: [{ model: 'base.SequenceIdempotency', method: 'Search' }, { model: 'base.SequenceIdempotency', method: 'Count' }],
     defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.SequenceIdempotency', viewKind: 'list',},
@@ -354,10 +351,7 @@ export const sequenceIdempotencyRoutes: RouteRecordRaw[] = [
     path: 'base/sequence-idempotencies/:id',
     name: 'SequenceIdempotencyDetail',
     component: () => import('../pages/SequenceIdempotency.vue'),
-    actions: [
-      'base.action.sequence_idempotency_delete',
-      'base.action.sequence_idempotency_restore',
-    ],
+    actions: [],
     requires: [{ model: 'base.SequenceIdempotency', method: 'Browse' }],
     defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.SequenceIdempotency',},

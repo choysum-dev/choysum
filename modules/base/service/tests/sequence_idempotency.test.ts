@@ -215,7 +215,7 @@ test('base.sequence_idempotency: enforces CompanyId and Sequence.CompanyId consi
   );
 });
 
-test('base.sequence_idempotency: interactive Create and UpdateById are denied', async () => {
+test('base.sequence_idempotency: interactive Create, UpdateById, and Delete are denied', async () => {
   const companyId = await createCompanyForSequence();
   await withModelContext(
     {
@@ -287,6 +287,15 @@ test('base.sequence_idempotency: interactive Create and UpdateById are denied', 
       }
       expect(updateErr instanceof ChoysumError).toBe(true);
       expect((updateErr as ChoysumError).code).toBe('FailedPrecondition');
+
+      let deleteErr: unknown;
+      try {
+        await SequenceIdempotency.Delete(['Id', '=', String((seeded as any).Id)] as any);
+      } catch (err) {
+        deleteErr = err;
+      }
+      expect(deleteErr instanceof ChoysumError).toBe(true);
+      expect((deleteErr as ChoysumError).code).toBe('FailedPrecondition');
     },
     { merge: false }
   );

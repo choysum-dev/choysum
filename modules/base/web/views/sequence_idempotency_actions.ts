@@ -6,7 +6,8 @@ import { createTranslate } from '@/web/web/i18n';
 
 const { _lt } = createTranslate('base', { scope: 'web/views/SequenceIdempotencyFormView' });
 
-/** Inspection actions for issued sequence numbers. Create/edit/copy stay off the UI. */
+/** Read-only inspection surface: issued numbers are written by Sequence.Next and expired by the worker. */
 export const sequenceIdempotencyActions = defineModelActions('base.SequenceIdempotency', {
   entityTitle: _lt('Issued Number'),
+  exclude: ['create', 'edit', 'copy', 'delete', 'restore'],
 });

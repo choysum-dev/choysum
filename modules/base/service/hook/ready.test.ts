@@ -125,5 +125,6 @@ test('ensureSequenceIdempotencyExpireSchedule updates when any schedule field dr
     expect(String(items[0].FullMethod || '')).toBe('base.Sequence/CleanExpiredIdempotency');
     expect(String(items[0].SchedulerUserId || '')).toBe(actorUserId);
     expect(String(items[0].TriggeredByUserId || '')).toBe(actorUserId);
+    expect(items[0].PayloadTemplateJson).toEqual({});
   }
 });

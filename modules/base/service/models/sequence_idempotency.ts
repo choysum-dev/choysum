@@ -8,6 +8,7 @@ import { type QueryCondition, type SoftDeleteOptions } from '@/core/service/api/
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection } from '@/core/service/api/selection';
 import { raiseDomainError } from '@/core/service/error';
+import { getCurrentReq, getOrInitReqServiceState, withBypassDepths } from '@/core/service/api/context';
 import { normalizeRefId, parseBigInt, parsePositiveInt } from '@/core/service/utils/normalization';
 import { newBaseError, BaseErrCode, GrpcCode } from '../error';
 import { _t, _lt } from '../i18n';
@@ -15,21 +16,20 @@ import Company from './company';
 import Sequence from './sequence';
 import { mapNormalizationToBase } from './_base_bridge';
 
-let sequenceIdempotencyInternalWriteDepth = 0;
+const INTERNAL_WRITE_DEPTH_KEY = 'sequenceIdempotencyInternalWriteDepth';
 
-/** True while Sequence.Next is writing an issued-number ledger row. */
-export function isSequenceIdempotencyInternalWrite(): boolean {
-  return sequenceIdempotencyInternalWriteDepth > 0;
+function internalWriteState(): Record<string, unknown> | undefined {
+  return getOrInitReqServiceState(getCurrentReq());
 }
 
-/** Allow Sequence.Next (and tests) to Create/Update ledger rows. */
+/** True while Sequence.Next or expiry cleanup is mutating issued-number rows. */
+export function isSequenceIdempotencyInternalWrite(): boolean {
+  return Number(internalWriteState()?.[INTERNAL_WRITE_DEPTH_KEY] || 0) > 0;
+}
+
+/** Allow Sequence.Next, expiry cleanup, and tests to mutate ledger rows on this request. */
 export async function withSequenceIdempotencyInternalWrite<T>(fn: () => Promise<T>): Promise<T> {
-  sequenceIdempotencyInternalWriteDepth += 1;
-  try {
-    return await fn();
-  } finally {
-    sequenceIdempotencyInternalWriteDepth -= 1;
-  }
+  return withBypassDepths(internalWriteState(), [INTERNAL_WRITE_DEPTH_KEY], fn);
 }
 
 function assertInteractiveWriteDenied(): void {
@@ -220,5 +220,45 @@ export default class SequenceIdempotency extends BaseModel {
   ): Promise<any> {
     assertInteractiveWriteDenied();
     return super.UpdateById(id, values as any, returnFields as any, options);
+  }
+
+  /** Deny interactive deletes; Sequence.Next cleanup uses the internal-write gate. */
+  static override async Delete<C extends ModelCtor>(
+    this: C,
+    query: QueryCondition<RowOf<C>>,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    assertInteractiveWriteDenied();
+    return super.Delete(query as any, options);
+  }
+
+  /** Deny interactive deletes by id. */
+  static override async DeleteById<C extends ModelCtor>(
+    this: C,
+    id: string,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    assertInteractiveWriteDenied();
+    return super.DeleteById(id, options);
+  }
+
+  /** Deny interactive restores of issued-number rows. */
+  static override async Restore<C extends ModelCtor>(
+    this: C,
+    query: QueryCondition<RowOf<C>>,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    assertInteractiveWriteDenied();
+    return super.Restore(query as any, options);
+  }
+
+  /** Deny interactive restores by id. */
+  static override async RestoreById<C extends ModelCtor>(
+    this: C,
+    id: string,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    assertInteractiveWriteDenied();
+    return super.RestoreById(id, options);
   }
 }

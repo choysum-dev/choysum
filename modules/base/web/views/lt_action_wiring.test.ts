@@ -40,7 +40,10 @@ for (const [name, actions] of crudBundles) {
   });
 }
 
-test('base view action wiring: Issued Numbers expose delete and restore without create', () => {
-  expect(sequenceIdempotencyActions.delete).toBeTruthy();
-  expect(sequenceIdempotencyActions.restore).toBeTruthy();
+test('base view action wiring: Issued Numbers stay read-only without create or delete', () => {
+  expect(sequenceIdempotencyActions.create).toBeUndefined();
+  expect(sequenceIdempotencyActions.edit).toBeUndefined();
+  expect(sequenceIdempotencyActions.copy).toBeUndefined();
+  expect(sequenceIdempotencyActions.delete).toBeUndefined();
+  expect(sequenceIdempotencyActions.restore).toBeUndefined();
 });

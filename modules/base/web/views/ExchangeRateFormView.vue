@@ -68,9 +68,11 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, reactive } from 'vue';
 import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
+import { createModelStore } from '@/web/web/stores/registry';
+import { toDateOnlyString } from '@/core/service/utils/normalization';
 import type ExchangeRate from '@/base/service/models/exchange_rate';
 import CurrencyListView from './CurrencyListView.vue';
 import CompanyListView from './CompanyListView.vue';
@@ -104,10 +106,21 @@ const props = withDefaults(
 );
 const store = resolvePageStore(props.store, 'ExchangeRateFormView');
 const { recordId, viewMode } = props;
+const relationLabels = reactive<Record<string, string>>({});
+const pendingRelationLabels = new Set<string>();
+
+function relationId(value: unknown): string {
+  if (typeof value === 'string' || typeof value === 'number') return String(value).trim();
+  if (value && typeof value === 'object') return String((value as { Id?: unknown }).Id ?? '').trim();
+  return '';
+}
 
 function relationText(value: unknown, keys: string[]): string {
   if (value == null) return '';
-  if (typeof value === 'string' || typeof value === 'number') return String(value).trim();
+  if (typeof value === 'string' || typeof value === 'number') {
+    const id = String(value).trim();
+    return id ? String(relationLabels[id] || '').trim() : '';
+  }
   if (typeof value !== 'object') return '';
   const rec = value as Record<string, unknown>;
   for (const key of keys) {
@@ -119,18 +132,34 @@ function relationText(value: unknown, keys: string[]): string {
 
 function dateText(value: unknown): string {
   if (value == null) return '';
-  if (typeof value === 'string') return value.trim();
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    const year = value.getFullYear();
-    const month = String(value.getMonth() + 1).padStart(2, '0');
-    const day = String(value.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+  if (typeof value === 'string') {
+    const raw = value.trim();
+    return raw.length >= 10 ? raw.slice(0, 10) : raw;
   }
-  return String(value).trim();
+  return toDateOnlyString(value);
+}
+
+async function hydrateRelationLabel(modelName: string, value: unknown, keys: string[]): Promise<void> {
+  if (value && typeof value === 'object') return;
+  const id = relationId(value);
+  if (!id || relationLabels[id] || pendingRelationLabels.has(id)) return;
+  pendingRelationLabels.add(id);
+  try {
+    const relStore = createModelStore(modelName);
+    const row = await relStore.Browse(id, ['Id', ...keys] as any);
+    const label = relationText(row, keys);
+    if (label) relationLabels[id] = label;
+  } catch {
+    // Keep the create title free of raw ids when Browse is unavailable.
+  } finally {
+    pendingRelationLabels.delete(id);
+  }
 }
 
 /** Draft create title: currency · date · company, else the create-page label. */
 function exchangeRateDraftTitle(formData: Record<string, unknown> | undefined): string {
+  void hydrateRelationLabel('base.Currency', formData?.CurrencyId, ['Code', 'Name', 'DisplayName']);
+  void hydrateRelationLabel('base.Company', formData?.CompanyId, ['Name', 'DisplayName', 'Code']);
   const display = String(formData?.DisplayName ?? '').trim();
   if (display) return display;
   const parts = [
