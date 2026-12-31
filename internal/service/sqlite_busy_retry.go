@@ -4,6 +4,7 @@
 package service
 
 import (
+	"context"
 	"strings"
 	"time"
 
@@ -14,6 +15,7 @@ const sqliteBusyRetryAttempts = 8
 
 // retrySQLiteBusy re-runs a request transaction when SQLite reports a locked
 // snapshot. Statement retries cannot refresh a transaction that already read.
+// Backoff stops when the request context is canceled.
 func retrySQLiteBusy(runtimeScope scope.Scope, run func() error) error {
 	if run == nil {
 		return nil
@@ -23,12 +25,37 @@ func retrySQLiteBusy(runtimeScope scope.Scope, run func() error) error {
 	if sqliteScope(runtimeScope) {
 		attempts = sqliteBusyRetryAttempts
 	}
+	ctx := sqliteBusyRetryContext(runtimeScope)
 	for attempt := 0; ; attempt++ {
 		err = run()
 		if err == nil || !sqliteBusy(err) || attempt+1 >= attempts {
 			return err
 		}
-		time.Sleep(time.Duration(attempt+1) * 20 * time.Millisecond)
+		if waitErr := waitSQLiteBusyRetry(ctx, time.Duration(attempt+1)*20*time.Millisecond); waitErr != nil {
+			return waitErr
+		}
+	}
+}
+
+func sqliteBusyRetryContext(runtimeScope scope.Scope) context.Context {
+	if runtimeScope == nil {
+		return nil
+	}
+	return runtimeScope.Context()
+}
+
+func waitSQLiteBusyRetry(ctx context.Context, delay time.Duration) error {
+	if ctx == nil {
+		time.Sleep(delay)
+		return nil
+	}
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
 	}
 }
 

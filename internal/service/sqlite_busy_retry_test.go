@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/choysum-dev/choysum/pkg/scope"
 	"gorm.io/driver/sqlite"
@@ -16,15 +17,22 @@ import (
 
 type sqliteBusyScope struct {
 	session *scope.Session
+	ctx     context.Context
 }
 
 func (s sqliteBusyScope) Run(fn func(scope.Scope) error) error { return fn(s) }
 func (s sqliteBusyScope) Session() *scope.Session              { return s.session }
-func (s sqliteBusyScope) WithContext(context.Context) scope.Scope {
+func (s sqliteBusyScope) WithContext(ctx context.Context) scope.Scope {
+	s.ctx = ctx
 	return s
 }
-func (s sqliteBusyScope) Context() context.Context { return context.Background() }
-func (s sqliteBusyScope) Logger() *slog.Logger     { return slog.Default() }
+func (s sqliteBusyScope) Context() context.Context {
+	if s.ctx != nil {
+		return s.ctx
+	}
+	return context.Background()
+}
+func (s sqliteBusyScope) Logger() *slog.Logger { return slog.Default() }
 func (s sqliteBusyScope) Transactor() scope.Transactor {
 	return scope.NewRunSessionTransactor(s)
 }
@@ -109,6 +117,33 @@ func TestSQLiteScopeAndBusyHelpers(t *testing.T) {
 	}
 	if sqliteBusy(errors.New("cycle")) {
 		t.Fatal("cycle should not match busy")
+	}
+}
+
+func TestRetrySQLiteBusyStopsOnCanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	runtimeScope := openSQLiteBusyScope(t)
+	runtimeScope.ctx = ctx
+	calls := 0
+	err := retrySQLiteBusy(runtimeScope, func() error {
+		calls++
+		cancel()
+		return errors.New("database is locked")
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("retrySQLiteBusy = %v, want %v", err, context.Canceled)
+	}
+	if calls != 1 {
+		t.Fatalf("calls = %d, want 1", calls)
+	}
+}
+
+func TestSQLiteBusyRetryWaitWithoutContext(t *testing.T) {
+	if sqliteBusyRetryContext(nil) != nil {
+		t.Fatal("nil scope should have no retry context")
+	}
+	if err := waitSQLiteBusyRetry(nil, time.Millisecond); err != nil {
+		t.Fatalf("wait without context = %v", err)
 	}
 }
 
