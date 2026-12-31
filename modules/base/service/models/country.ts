@@ -26,6 +26,9 @@ export default class Country extends BaseModel {
     unique: true,
     index: true,
     string: _lt('Code', { scope: 'base.model.Country.fields' }),
+    help: _lt('ISO country code, typically two letters (e.g. CN, US).', {
+      scope: 'base.model.Country.fields',
+    }),
   })
   Code: string;
 
@@ -38,7 +41,7 @@ export default class Country extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Currency },
+    relation: { targetModel: () => Currency, onDelete: 'RESTRICT' },
     condition: ['IsActive', '=', true],
     index: true,
     string: _lt('Default Currency', { scope: 'base.model.Country.fields' }),

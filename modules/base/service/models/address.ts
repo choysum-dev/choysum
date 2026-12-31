@@ -3,6 +3,7 @@
 
 import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
+import { Onchange } from '@/core/service/api/onchange';
 import City from './city';
 import Country from './country';
 import State from './state';
@@ -59,32 +60,44 @@ export default class Address extends BaseModel {
     type: 'varchar',
     size: 32,
     string: _lt('ZIP', { scope: 'base.model.Address.fields' }),
+    help: _lt('Required when the selected country marks ZIP as required.', {
+      scope: 'base.model.Address.fields',
+    }),
   })
   Zip?: string;
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Country },
+    relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
     condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
     string: _lt('Country', { scope: 'base.model.Address.fields' }),
+    help: _lt('Shared postal address used by companies, banks, and contacts. Changing country clears state and city.', {
+      scope: 'base.model.Address.fields',
+    }),
   })
   CountryId: Country;
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => State },
+    relation: { targetModel: () => State, onDelete: 'RESTRICT' },
     index: true,
     string: _lt('State/Province', { scope: 'base.model.Address.fields' }),
+    help: _lt('Must belong to the selected country. Required when that country marks state as required.', {
+      scope: 'base.model.Address.fields',
+    }),
   })
   StateId?: State;
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => City },
+    relation: { targetModel: () => City, onDelete: 'RESTRICT' },
     index: true,
     string: _lt('City', { scope: 'base.model.Address.fields' }),
+    help: _lt('Must belong to the selected country and, when set, the selected state.', {
+      scope: 'base.model.Address.fields',
+    }),
   })
   CityId?: City;
 
@@ -145,5 +158,12 @@ export default class Address extends BaseModel {
   @Constraint<Address>(['CountryId', 'StateId', 'CityId', 'Zip'])
   async validateAddressConstraint(): Promise<void> {
     await Address.validateEntity(this);
+  }
+
+  /** Changing country invalidates the previous state and city. */
+  @Onchange<Address>('CountryId')
+  onchangeCountryId() {
+    this.StateId = undefined as unknown as State;
+    this.CityId = undefined as unknown as City;
   }
 }

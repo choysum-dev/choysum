@@ -371,6 +371,64 @@ func TestEngineCaller_CallPropagatesExecContext(t *testing.T) {
 	}
 }
 
+func TestEngineCaller_InheritsCurrentIdentity(t *testing.T) {
+	engineIface, err := quickjsengine.NewFactory()()
+	if err != nil {
+		t.Fatalf("NewFactory: %v", err)
+	}
+	engine := engineIface.(*quickjsengine.QuickjsEngine)
+	t.Cleanup(func() { _ = engine.Close() })
+
+	stub := engine.Ctx.Eval(`
+		globalThis.$choysum = globalThis.$choysum || {};
+		globalThis.$choysum.request = {
+			context: {
+				identity: { userId: "admin-1" },
+				req: { depth: 0 },
+				ctx: { activeCompanyId: "co-main", enabledCompanyIds: ["co-main"] }
+			}
+		};
+		globalThis.$choysum.__rpc__ = async (req) => ({ id: req.id, result: req.context, context: {} });
+		true
+	`)
+	defer stub.Free()
+
+	engCaller := importcaller.EngineCaller{Engine: engine}
+	got, err := engCaller.Call(context.Background(), importcaller.CallRequest{
+		Model:  "base.Currency",
+		Method: "Search",
+	})
+	if err != nil {
+		t.Fatalf("Call: %v", err)
+	}
+	ctxMap, ok := got.(map[string]any)
+	if !ok {
+		t.Fatalf("result = %#v", got)
+	}
+	identity, _ := ctxMap["identity"].(map[string]any)
+	if identity["userId"] != "admin-1" {
+		t.Fatalf("identity = %#v", ctxMap["identity"])
+	}
+	biz, _ := ctxMap["ctx"].(map[string]any)
+	if biz["activeCompanyId"] != "co-main" {
+		t.Fatalf("company ctx = %#v", biz)
+	}
+
+	explicit, err := engCaller.Call(context.Background(), importcaller.CallRequest{
+		Model:   "base.Currency",
+		Method:  "Search",
+		Context: map[string]any{"identity": map[string]any{"userId": "explicit-user"}},
+	})
+	if err != nil {
+		t.Fatalf("explicit Call: %v", err)
+	}
+	explicitMap, _ := explicit.(map[string]any)
+	explicitID, _ := explicitMap["identity"].(map[string]any)
+	if explicitID["userId"] != "explicit-user" {
+		t.Fatalf("explicit identity overwritten: %#v", explicitMap["identity"])
+	}
+}
+
 func TestEngineCaller_Errors(t *testing.T) {
 	if _, err := (importcaller.EngineCaller{}).Call(context.Background(), importcaller.CallRequest{Model: "base.Country", Method: "Create"}); err == nil {
 		t.Fatal("expected nil engine error")

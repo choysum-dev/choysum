@@ -230,6 +230,7 @@ export default class Language extends BaseModel {
     notNull: true,
     default: () => true,
     index: true,
+    tracking: true,
     string: _lt('Active', { scope: 'base.model.Language.fields' }),
     help: _lt('When enabled, the language appears in Preferences and the guest switcher. Enabling does not install PO / terminology packs.', {
       scope: 'base.model.Language.fields',
@@ -522,6 +523,9 @@ export default class Language extends BaseModel {
    */
   public static async Format(params: LanguageFormatParams): Promise<string> {
     const kind = params?.Kind || 'number';
+    if (kind !== 'number' && kind !== 'date' && kind !== 'time' && kind !== 'datetime') {
+      raiseDomainError('base', 'InvalidArgument', _t('Kind must be number, date, time, or datetime', { scope: 'service/models/language' }));
+    }
     const code = String(params?.Code || '').trim();
     const languageId = String(params?.LanguageId || '').trim();
     if (!code && !languageId) {
@@ -556,8 +560,21 @@ export default class Language extends BaseModel {
     return formatDateWithLanguage(params.Value, row, kind);
   }
 
-  @Constraint<Language>(['Direction', 'CurrencySymbolPosition', 'CurrencySymbolSpacing', 'PersonNameFormat', 'IsActive', 'Code'])
+  @Constraint<Language>(['Direction', 'CurrencySymbolPosition', 'CurrencySymbolSpacing', 'PersonNameFormat', 'IsActive', 'Code', 'Grouping'])
   async validateLanguageConstraint(): Promise<void> {
+    if (this.Grouping !== undefined && this.Grouping !== null && String(this.Grouping).trim()) {
+      const text = String(this.Grouping).trim();
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        raiseDomainError('base', 'InvalidArgument', _t('Grouping must be a JSON list of non-negative integers', { scope: 'service/models/language' }));
+      }
+      if (!Array.isArray(parsed) || parsed.some(item => !Number.isInteger(Number(item)) || Number(item) < 0)) {
+        raiseDomainError('base', 'InvalidArgument', _t('Grouping must be a JSON list of non-negative integers', { scope: 'service/models/language' }));
+      }
+      this.Grouping = text;
+    }
     if (this.Direction !== undefined) {
       // Preserve null clears from assertDirection (do not wash to undefined).
       this.Direction = assertDirection(this.Direction);

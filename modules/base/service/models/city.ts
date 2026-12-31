@@ -33,7 +33,7 @@ export default class City extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Country },
+    relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
     condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
@@ -44,7 +44,7 @@ export default class City extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => State },
+    relation: { targetModel: () => State, onDelete: 'RESTRICT' },
     index: true,
     uniqueIndex: 'uidx_base_city_country_state_code',
     string: _lt('State/Province', { scope: 'base.model.City.fields' }),

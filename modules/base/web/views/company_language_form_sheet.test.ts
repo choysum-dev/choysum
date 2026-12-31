@@ -120,6 +120,8 @@ test('CompanyFormView identity hosts Logo and Name with audit tab', async () => 
   try {
     for (const Comp of stubTargets) stubPassthrough(Comp);
     stubField(ChoyVarcharField);
+    stubField(ChoyBooleanField);
+    stubField(ChoyManyToOneField);
     stubFormSheetHeader();
     stubFormView();
     mounted = mountApp(CompanyFormView as any, {
@@ -137,6 +139,11 @@ test('CompanyFormView identity hosts Logo and Name with audit tab', async () => 
     ).toBe(true);
     expect(mounted.q('[data-testid=company-form-audit-tab]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+    const companyProps = mounted.qa('[data-prop]').map(el => el.getAttribute('data-prop'));
+    expect(companyProps.includes('IsActive')).toBe(true);
+    expect(companyProps.includes('LanguageId')).toBe(true);
+    expect(companyProps.includes('CountryId')).toBe(true);
+    expect(companyProps.includes('AddressId')).toBe(true);
 
     mounted.unmount();
     mounted = null;
@@ -144,6 +151,8 @@ test('CompanyFormView identity hosts Logo and Name with audit tab', async () => 
     mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyBooleanField as any);
+    restoreSfc(ChoyManyToOneField as any);
     restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
   }

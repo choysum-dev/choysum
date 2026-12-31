@@ -151,7 +151,7 @@ A model with an independent List hangs in **exactly one** of:
 
 1. **Settings → `{application}`** — `parentMenu: 'web.menu.settings'`
 2. **Top-level app menu** — the module’s own sidebar root (Access Control,
-   Master Data, Partner Management, Modules, Sandbox)
+   Master Data, Partners, Modules, Sandbox)
 
 Do not register the same collection under both.
 

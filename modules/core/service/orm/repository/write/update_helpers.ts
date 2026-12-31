@@ -58,6 +58,26 @@ export async function applyRepositoryUpdateCondition<T>(query: T, params: Reposi
   return await applyRepositoryMutationWriteCondition(query, params, 'write', condition);
 }
 
+/** Stored ManyToOne / ManyToOneId columns; skip select-only computes that have no table column. */
+function isStoredRelationFk(params: RepositoryUpdateWriteCurrentRowsDeps, name: string, fieldMeta: { type?: string } | undefined): boolean {
+  const type = fieldMeta?.type;
+  if (type !== 'ManyToOne' && type !== 'ManyToOneId') {
+    return false;
+  }
+  return params.meta.computeHandlers?.get(name)?.store !== false;
+}
+
+/** Scalar columns plus stored ManyToOne FK ids so update constraints can read unchanged relations. */
+function validationCurrentFieldNames(params: RepositoryUpdateWriteCurrentRowsDeps): string[] {
+  const names = new Set<string>(['Id', ...params.getScalarFields(params.meta)]);
+  for (const [name, fieldMeta] of params.meta.fields || []) {
+    if (isStoredRelationFk(params, name, fieldMeta)) {
+      names.add(name);
+    }
+  }
+  return Array.from(names);
+}
+
 export async function loadRepositoryUpdateValidationCurrentRows(
   params: RepositoryUpdateWriteCurrentRowsDeps,
   ids: string[]
@@ -68,7 +88,7 @@ export async function loadRepositoryUpdateValidationCurrentRows(
     return new Map();
   }
 
-  const scalarFields = Array.from(new Set(['Id', ...params.getScalarFields(params.meta)]));
+  const scalarFields = validationCurrentFieldNames(params);
   let query = db.selectFrom(params.table).select((builder: RepositorySelectBuilderLike) => {
     const selections: unknown[] = [];
     for (const field of scalarFields) {

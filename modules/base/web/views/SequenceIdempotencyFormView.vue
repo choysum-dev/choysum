@@ -6,13 +6,9 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <ChoyFormView
     v-bind="{ store, recordId, viewMode }"
+    view-mode="display"
     title-prop="DisplayName"
-    :action-ids="{
-      create: sequenceIdempotencyActions.create,
-      edit: sequenceIdempotencyActions.edit,
-      copy: sequenceIdempotencyActions.copy,
-      delete: sequenceIdempotencyActions.delete,
-    }"
+    :action-ids="{ delete: sequenceIdempotencyActions.delete }"
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="min-h-full">
@@ -97,7 +93,7 @@ const props = withDefaults(
     store?: ModelStore<SequenceIdempotency>;
     recordId?: string;
     viewMode?: ViewMode;
-}>(),
+  }>(),
   {}
 );
 const store = resolvePageStore(props.store, 'SequenceIdempotencyFormView');

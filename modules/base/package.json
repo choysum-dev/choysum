@@ -35,7 +35,16 @@
     "demo": [
       "demo/demo.json"
     ],
+    "unitTest": {
+      "hostModules": [
+        "audit"
+      ]
+    },
     "e2e": {
+      "specs": "e2e",
+      "hostModules": [
+        "audit"
+      ],
       "scenarios": {
         "default": {
           "fixtures": [

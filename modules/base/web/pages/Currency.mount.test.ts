@@ -7,9 +7,13 @@ import { buildPageMountGlobal } from '@choysum/page-mount';
 
 test('Currency.vue mounts under choysumMount and runs script setup', async () => {
   const wrapper = mount(Currency as any, {
-    global: buildPageMountGlobal({ route: { path: '/base/currency/1', fullPath: '/base/currency/1' } }),
+    global: buildPageMountGlobal({ route: { path: '/base/currencies/1', fullPath: '/base/currencies/1' } }),
   });
   await flushPromises();
-  expect(wrapper.find('[data-anchor="choy.page"]').exists() || wrapper.find('[data-testid="fe-stub-opage"]').exists() || wrapper.find('[data-testid="fe-stub-choy-page"]').exists() || wrapper.find('[data-testid="fe-stub-child-view"]').exists()).toBe(true);
+  expect(
+    wrapper.find('[data-anchor="choy.page"]').exists() ||
+      wrapper.find('[data-testid="fe-stub-choy-page"]').exists() ||
+      wrapper.find('[data-testid="fe-stub-child-view"]').exists(),
+  ).toBe(true);
   wrapper.unmount();
 });

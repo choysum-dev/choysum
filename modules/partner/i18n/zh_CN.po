@@ -278,8 +278,8 @@ msgstr "伙伴列表"
 
 #: web/menu/titles.ts:9
 msgctxt "web/menu/menus"
-msgid "Partner Management"
-msgstr "伙伴管理"
+msgid "Partners"
+msgstr "伙伴"
 
 #: web/menu/menus.ts:34
 msgctxt "web/menu/menus"
@@ -650,6 +650,10 @@ msgstr "参数"
 msgctxt "web/views/settings_actions"
 msgid "Property Definition"
 msgstr "属性定义"
+
+#~ msgctxt "web/menu/menus"
+#~ msgid "Partner Management"
+#~ msgstr "伙伴管理"
 
 #~ msgctxt "web/views/PartnerFormView"
 #~ msgid "Audit Information"

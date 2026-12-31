@@ -70,8 +70,7 @@ Gotchas:
   `scope factory not registered`. The built-in default is already `default`, so
   running with no config works too; `config.yaml` here just enables `hotReload`.
 - Bootstrap seeds (roles + `admin` + `base.company_main`) apply without
- `--with-demo`. Avoid `--with-demo` for `base`: `base.company_demo` currently
- omits required `CurrencyId` and aborts the install.
+ `--with-demo`. `base` demo (`company_demo`) includes the required `CurrencyId`.
 - When an `install` or `upgrade` run installs `auth`, it finishes first-run
  setup at the end: the seed organization is kept and `admin` gets a new
  password, printed once on stdout. Set `CHOYSUM_ADMIN_PASSWORD` (or

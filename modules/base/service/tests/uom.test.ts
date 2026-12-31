@@ -266,7 +266,7 @@ test('base.uom: UpdateById allows renaming to an existing Name within CategoryId
   expect(String((updated as any).Name)).toBe(nameA);
 });
 
-test('base.uom: Batch update cannot change Name or CategoryId', async () => {
+test('base.uom: Batch update can change Name across a category', async () => {
   const categoryId = await createCategory();
 
   await UoM.Create(
@@ -291,17 +291,27 @@ test('base.uom: Batch update cannot change Name or CategoryId', async () => {
     ['Id'] as any
   );
 
-  await expectRepoValidationFailed('update', async () => {
-    await UoM.Update(
-      {
-        And: [['CategoryId', '=', categoryId]],
-      } as any,
-      {
-        Name: uid('NewName'),
-      } as any,
-      ['Id'] as any
-    );
-  });
+  const nextName = uid('NewName');
+  await UoM.Update(
+    {
+      And: [['CategoryId', '=', categoryId]],
+    } as any,
+    {
+      Name: nextName,
+    } as any,
+    ['Id'] as any
+  );
+
+  const rows = await UoM.Search(
+    {
+      And: [['CategoryId', '=', categoryId]],
+    } as any,
+    { fields: ['Id', 'Name', 'CategoryId'] as any, limit: 5 } as any
+  );
+  expect((rows || []).length).toBe(2);
+  for (const row of rows || []) {
+    expect(String((row as any).Name)).toBe(nextName);
+  }
 });
 
 test('base.uom: ReferenceSlotKey backs one-reference-per-category uniqueness', async () => {

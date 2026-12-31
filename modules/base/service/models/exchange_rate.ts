@@ -34,7 +34,7 @@ export default class ExchangeRate extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Currency },
+    relation: { targetModel: () => Currency, onDelete: 'RESTRICT' },
     condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
@@ -45,7 +45,7 @@ export default class ExchangeRate extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Company },
+    relation: { targetModel: () => Company, onDelete: 'RESTRICT' },
     index: true,
     string: _lt('Company', { scope: 'base.model.ExchangeRate.fields' }),
     help: _lt('Leave empty to use a global rate when no company rate exists.', {
@@ -65,8 +65,8 @@ export default class ExchangeRate extends BaseModel {
   CompanyScopeKey: string;
 
   /**
-   * Business calendar day for this rate (company timezone via businessToday; see multi-timezone-design §4.2 / §8).
-   * Not a UTC instant — UI must not rezone this `date` field.
+   * Business calendar day for this rate in the company timezone.
+   * Not a UTC instant — UI must not rezone this date field.
    */
   @Field({
     type: 'date',

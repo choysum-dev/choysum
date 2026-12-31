@@ -67,9 +67,8 @@ covered in [module-layout](./module-layout.md).
 - Do **not** put required authz / admin Method Access only in `demo/` (fresh
   install without `--with-demo` would be broken).
 - Demo rows may `ref` bootstrap xml_ids; bootstrap must not depend on demo ids.
-- Known footgun: some demo company seeds omit required fields (e.g. Currency) —
-  prefer fixing the seed or documenting “do not `--with-demo` for that module”
-  over shipping a broken pack (see AGENTS.md `base` note).
+- Demo company seeds must include every required field (for `base.Company`, that
+  includes `CurrencyId`). Prefer fixing a broken seed over documenting a skip.
 
 ## Model / verb alignment (review after ownership)
 

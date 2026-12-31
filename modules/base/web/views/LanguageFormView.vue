@@ -174,7 +174,12 @@ import { usePermission } from '@/auth/web/composables/usePermission';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 import { useI18nStore } from '@/web/web/stores/i18nStore';
-import { languageActions } from './language_actions';
+import {
+  languageActions,
+  languageActivateAction,
+  languageDeactivateAction,
+  languageReloadTerminologyAction,
+} from './language_actions';
 import {
   ChoyAction,
   ChoyBooleanField,
@@ -241,7 +246,9 @@ const { busy: reloadBusy, run: runReloadTerminologyWorkflow } = useFormWorkflowA
   reload: 'none',
 });
 
-const canWriteLanguage = computed(() => canAction(languageActions.edit));
+const canActivateLanguage = computed(() => canAction(languageActivateAction));
+const canDeactivateLanguage = computed(() => canAction(languageDeactivateAction));
+const canReloadTerminology = computed(() => canAction(languageReloadTerminologyAction));
 
 function resolveRowFields(
   formData: Record<string, unknown> | undefined,
@@ -266,13 +273,13 @@ function rowMatched(fields: Record<string, unknown>): boolean {
 }
 
 function showActivateFor(formData: Record<string, unknown> | undefined, slotRecordId: string | undefined): boolean {
-  if (!canWriteLanguage.value) return false;
+  if (!canActivateLanguage.value) return false;
   const { id, fields } = resolveRowFields(formData, slotRecordId);
   return !!id && rowMatched(fields) && fields.IsActive !== true;
 }
 
 function showDeactivateFor(formData: Record<string, unknown> | undefined, slotRecordId: string | undefined): boolean {
-  if (!canWriteLanguage.value) return false;
+  if (!canDeactivateLanguage.value) return false;
   const { id, fields } = resolveRowFields(formData, slotRecordId);
   return !!id && rowMatched(fields) && fields.IsActive === true;
 }
@@ -282,7 +289,7 @@ function showReloadTerminologyFor(
   formData: Record<string, unknown> | undefined,
   slotRecordId: string | undefined
 ): boolean {
-  if (!canWriteLanguage.value) return false;
+  if (!canReloadTerminology.value) return false;
   const { id, fields } = resolveRowFields(formData, slotRecordId);
   return !!id && rowMatched(fields);
 }

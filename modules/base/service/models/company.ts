@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Field, Model } from '@/core/service';
+import type { ModelCtor, RowOf } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
-import { condition } from '@/core/service/api/query';
+import { condition, type QueryCondition, type SoftDeleteOptions } from '@/core/service/api/query';
+import type { Insertable, Updateable } from '@/core/service/api/input';
+import type { FieldSelection } from '@/core/service/api/selection';
 import { normalizeRefId, assertRequiredText as assertRequiredTextCore } from '@/core/service/utils/normalization';
 import { isIanaTimezone, listIanaTimezoneSelection } from '@/core/service/utils/datetime';
 import { raiseDomainError } from '@/core/service/error';
@@ -13,6 +16,7 @@ import Country from './country';
 import Currency from './currency';
 import Language from './language';
 import { fail, mapNormalizationToBase, assertRequiredTranslatedText } from './_normalizers';
+import { lockCompanyTreeWrite } from './_company_tree_lock';
 import {
   applyInitialSetup,
   getInitialSetupOptions,
@@ -56,15 +60,15 @@ export default class Company extends BaseModel {
   @Field({
     type: 'image',
     string: _lt('Logo', { scope: 'base.model.Company.fields' }),
-    help: _lt('Optional company logo image.', { scope: 'base.model.Company.fields' }),
   })
   Logo?: string;
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Company },
+    relation: { targetModel: () => Company, onDelete: 'RESTRICT' },
     condition: ['IsActive', '=', true],
     index: true,
+    checkEnabledCompany: false,
     string: _lt('Parent Company', { scope: 'base.model.Company.fields' }),
     help: _lt('Parent in the company tree; cannot be self or a descendant.', {
       scope: 'base.model.Company.fields',
@@ -77,6 +81,7 @@ export default class Company extends BaseModel {
     selection: () => listIanaTimezoneSelection(),
     size: 64,
     notNull: true,
+    tracking: true,
     string: _lt('Time Zone', { scope: 'base.model.Company.fields' }),
     help: _lt('IANA timezone for business dates and scheduled jobs in this company.', {
       scope: 'base.model.Company.fields',
@@ -86,10 +91,11 @@ export default class Company extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Currency },
+    relation: { targetModel: () => Currency, onDelete: 'RESTRICT' },
     condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
+    tracking: true,
     string: _lt('Base Currency', { scope: 'base.model.Company.fields' }),
     help: _lt('Reporting currency; foreign amounts convert to this currency.', {
       scope: 'base.model.Company.fields',
@@ -102,22 +108,29 @@ export default class Company extends BaseModel {
     notNull: true,
     default: () => true,
     index: true,
+    tracking: true,
     string: _lt('Active', { scope: 'base.model.Company.fields' }),
+    help: _lt('Inactive companies stay on file but cannot be chosen as a working company.', {
+      scope: 'base.model.Company.fields',
+    }),
   })
   IsActive: boolean;
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Language },
+    relation: { targetModel: () => Language, onDelete: 'RESTRICT' },
     condition: ['IsActive', '=', true],
     index: true,
     string: _lt('Language', { scope: 'base.model.Company.fields' }),
+    help: _lt('Default language for this company. Empty uses the session language.', {
+      scope: 'base.model.Company.fields',
+    }),
   })
   LanguageId?: Language;
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Country },
+    relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
     condition: ['IsActive', '=', true],
     index: true,
     string: _lt('Country', { scope: 'base.model.Company.fields' }),
@@ -126,7 +139,7 @@ export default class Company extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Address },
+    relation: { targetModel: () => Address, onDelete: 'RESTRICT' },
     index: true,
     string: _lt('Address', { scope: 'base.model.Company.fields' }),
   })
@@ -188,7 +201,7 @@ export default class Company extends BaseModel {
           ['Id', '=', parentId],
         ],
       }),
-      { limit: 1, fields: ['Id'] }
+      { limit: 1, fields: ['Id'], withDeleted: true }
     );
     if (found?.[0]) {
       raiseDomainError('base', 'InvalidArgument', _t('ParentId cannot be a descendant of the company', { scope: 'service/models/company' }));
@@ -212,6 +225,54 @@ export default class Company extends BaseModel {
     }
   }
 
+  static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    value: Partial<Insertable<RowOf<C>>>,
+    returnFields?: F,
+  ): Promise<any> {
+    const parentId = normalizeRefId((value as { ParentId?: unknown }).ParentId);
+    if (parentId) await lockCompanyTreeWrite([], [parentId]);
+    return super.Create(value as any, returnFields as any);
+  }
+
+  static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    query: QueryCondition<RowOf<C>>,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    const parentChanged = Object.prototype.hasOwnProperty.call(values || {}, 'ParentId');
+    if (parentChanged) {
+      const rows = await Company.Search(query as QueryCondition<Company>, {
+        fields: ['Id'],
+        ...(options || {}),
+        withDeleted: true,
+      } as any);
+      const parentId = normalizeRefId((values as { ParentId?: unknown }).ParentId);
+      await lockCompanyTreeWrite(
+        (rows || []).map(row => String(row.Id || '')),
+        parentId ? [parentId] : [],
+      );
+    }
+    return super.Update(query as any, values as any, returnFields as any, options);
+  }
+
+  static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    id: string,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    const parentChanged = Object.prototype.hasOwnProperty.call(values || {}, 'ParentId');
+    if (parentChanged) {
+      const parentId = normalizeRefId((values as { ParentId?: unknown }).ParentId);
+      await lockCompanyTreeWrite([String(id || '')], parentId ? [parentId] : []);
+    }
+    return super.UpdateById(id, values as any, returnFields as any, options);
+  }
+
   /**
    * Choices and defaults for the first-run organization step: active countries,
    * all currencies (inactive included), IANA timezones, active languages, and
@@ -224,8 +285,8 @@ export default class Company extends BaseModel {
 
   /**
    * Apply the first-run organization to CompanyId: activates the chosen currency,
-   * replaces Name translations, and sets currency, business timezone, language,
-   * and country. Field-level validation errors carry metadata `Field`.
+   * replaces Name translations, and sets currency, business timezone, and country.
+   * Company.LanguageId is left unchanged. Field-level validation errors carry metadata `Field`.
    * gRPC: base.Company/ApplyInitialSetup (regular method access; admins only).
    */
   public static async ApplyInitialSetup(req: ApplyInitialSetupReq): Promise<ApplyInitialSetupResp> {

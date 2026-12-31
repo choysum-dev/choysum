@@ -41,7 +41,7 @@ export default class UoM extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => UoMCategory },
+    relation: { targetModel: () => UoMCategory, onDelete: 'RESTRICT' },
     condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
@@ -85,6 +85,9 @@ export default class UoM extends BaseModel {
   @Field({
     type: 'decimal',
     string: _lt('Rounding', { scope: 'base.model.UoM.fields' }),
+    help: _lt('Optional rounding increment after conversion. Empty keeps full precision.', {
+      scope: 'base.model.UoM.fields',
+    }),
   })
   Rounding?: Decimal | null;
 

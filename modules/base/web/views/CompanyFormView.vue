@@ -74,6 +74,33 @@ SPDX-License-Identifier: Apache-2.0
               :search-view-title="_t('Select Parent Company')"
             />
           </ChoyCol>
+          <ChoyCol :span="3">
+            <ChoyBooleanField :store="store" prop="IsActive" />
+          </ChoyCol>
+          <ChoyCol :span="3">
+            <ChoyManyToOneField
+              :store="store"
+              prop="LanguageId"
+              :search-view="LanguageListView"
+              :search-view-title="_t('Select Language')"
+            />
+          </ChoyCol>
+          <ChoyCol :span="3">
+            <ChoyManyToOneField
+              :store="store"
+              prop="CountryId"
+              :search-view="CountryListView"
+              :search-view-title="_t('Select Country')"
+            />
+          </ChoyCol>
+          <ChoyCol :span="3">
+            <ChoyManyToOneField
+              :store="store"
+              prop="AddressId"
+              :search-view="AddressListView"
+              :search-view-title="_t('Select Address')"
+            />
+          </ChoyCol>
         </ChoyGrid>
       </ChoySection>
       <ChoySection>
@@ -92,9 +119,13 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Company from '@/base/service/models/company';
 import CompanyListView from './CompanyListView.vue';
 import CurrencyListView from './CurrencyListView.vue';
+import LanguageListView from './LanguageListView.vue';
+import CountryListView from './CountryListView.vue';
+import AddressListView from './AddressListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { companyActions } from './company_actions';
 import {
+  ChoyBooleanField,
   ChoyCol,
   ChoyFormAuditTab,
   ChoyFormSheetHeader,

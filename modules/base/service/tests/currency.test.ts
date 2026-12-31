@@ -88,38 +88,48 @@ test('base.currency: Convert validates enum modes', async () => {
     } as any,
     ['Id'] as any
   );
+  const companyId = String((company as any).Id);
 
-  await expectBaseInvalidArgument(async () => {
-    await Currency.Convert({
-      CompanyId: String((company as any).Id),
-      Date: '2026-02-25',
-      Amount: '1',
-      FromCurrencyId: String((from as any).Id),
-      ToCurrencyId: String((to as any).Id),
-      RatePolicy: { Mode: 'bad_mode' as any },
-    } as any);
-  });
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      await expectBaseInvalidArgument(async () => {
+        await Currency.Convert({
+          CompanyId: companyId,
+          Date: '2026-02-25',
+          Amount: '1',
+          FromCurrencyId: String((from as any).Id),
+          ToCurrencyId: String((to as any).Id),
+          RatePolicy: { Mode: 'bad_mode' as any },
+        } as any);
+      });
 
-  await expectBaseInvalidArgument(async () => {
-    await Currency.Convert({
-      CompanyId: String((company as any).Id),
-      Date: '2026-02-25',
-      Amount: '1',
-      FromCurrencyId: String((from as any).Id),
-      ToCurrencyId: String((to as any).Id),
-      Rounding: { Mode: 'bad_mode' as any },
-    } as any);
-  });
+      await expectBaseInvalidArgument(async () => {
+        await Currency.Convert({
+          CompanyId: companyId,
+          Date: '2026-02-25',
+          Amount: '1',
+          FromCurrencyId: String((from as any).Id),
+          ToCurrencyId: String((to as any).Id),
+          Rounding: { Mode: 'bad_mode' as any },
+        } as any);
+      });
 
-  await expectBaseInvalidArgument(async () => {
-    await Currency.Convert({
-      CompanyId: String((company as any).Id),
-      Date: '2026-02-25',
-      Amount: 1,
-      FromCurrencyId: String((from as any).Id),
-      ToCurrencyId: String((from as any).Id),
-    } as any);
-  });
+      await expectBaseInvalidArgument(async () => {
+        await Currency.Convert({
+          CompanyId: companyId,
+          Date: '2026-02-25',
+          Amount: 1,
+          FromCurrencyId: String((from as any).Id),
+          ToCurrencyId: String((from as any).Id),
+        } as any);
+      });
+    },
+    { merge: false }
+  );
 });
 
 test('base.currency: Convert falls back to global ExchangeRate by default and prefers company-specific', async () => {
@@ -212,6 +222,67 @@ test('base.currency: Convert falls back to global ExchangeRate by default and pr
   );
 });
 
+test('base.currency: Convert falls back to the session company when CompanyId is omitted', async () => {
+  const companyCurrency = await Currency.Create(
+    {
+      Name: uid('Session Company Currency'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const fromCurrency = await Currency.Create(
+    {
+      Name: uid('Session From Currency'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const company = await Company.Create(
+    {
+      Name: uid('Session Fx Company'),
+      Code: uid('SFX').slice(-8).toUpperCase(),
+      Timezone: 'UTC',
+      CurrencyId: (companyCurrency as any).Id,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const companyId = String((company as any).Id);
+  const date = '2026-03-01';
+
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      await ExchangeRate.Create(
+        {
+          CompanyId: companyId,
+          CurrencyId: (fromCurrency as any).Id,
+          Date: date,
+          Rate: '4',
+        } as any,
+        ['Id'] as any
+      );
+      const result = await Currency.Convert({
+        Date: date,
+        Amount: '10',
+        FromCurrencyId: String((fromCurrency as any).Id),
+        ToCurrencyId: String((companyCurrency as any).Id),
+      } as any);
+      expect(String((result as any).Amount)).toBe('40');
+    },
+    { merge: false }
+  );
+});
+
 test('base.currency: Convert returns NotFound when CompanyId does not exist', async () => {
   const from = await Currency.Create(
     {
@@ -235,15 +306,24 @@ test('base.currency: Convert returns NotFound when CompanyId does not exist', as
     ['Id'] as any
   );
 
-  await expectBaseNotFound(async () => {
-    await Currency.Convert({
-      CompanyId: 'NO_SUCH_COMPANY',
-      Date: '2026-02-25',
-      Amount: '1',
-      FromCurrencyId: String((from as any).Id),
-      ToCurrencyId: String((to as any).Id),
-    } as any);
-  });
+  await withModelContext(
+    {
+      activeCompanyId: 'NO_SUCH_COMPANY',
+      enabledCompanyIds: ['NO_SUCH_COMPANY'],
+    } as any,
+    async () => {
+      await expectBaseNotFound(async () => {
+        await Currency.Convert({
+          CompanyId: 'NO_SUCH_COMPANY',
+          Date: '2026-02-25',
+          Amount: '1',
+          FromCurrencyId: String((from as any).Id),
+          ToCurrencyId: String((to as any).Id),
+        } as any);
+      });
+    },
+    { merge: false }
+  );
 });
 
 test('base.currency: Name translate metadata is enabled', () => {

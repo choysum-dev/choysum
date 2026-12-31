@@ -8,6 +8,7 @@ import { asBigInt, isExpiredAt, assertOptionalNonEmptyString, parsePositiveInt }
 import { buildPaddedNumberItems, resolvePaddedNumberFormat } from '@/core/service/utils/format';
 import { getBackendEnvPositiveInt } from '@/core/service/runtime/env/backend_env';
 import { mapNormalizationToBase, assertCodeRequired } from './_normalizers';
+import { resolveSessionCompanyId } from './_company_scope';
 import { buildSequenceIdempotencyPayload, buildSequenceNextResult } from './_sequence_next_payload';
 import type Sequence from './sequence';
 import type SequenceIdempotency from './sequence_idempotency';
@@ -200,7 +201,8 @@ export async function nextSequence(model: SequenceOps, params: SequenceNextParam
   const idemKey = assertIdempotencyKey(params?.IdempotencyKey);
   const dryRun = params?.DryRun === true;
 
-  const seq = await resolveSequence(model, params?.CompanyId, code);
+  const companyId = resolveSessionCompanyId(params?.CompanyId);
+  const seq = await resolveSequence(model, companyId || undefined, code);
   if (seq.IsActive !== true) {
     throw new ChoysumError({
       domain: 'base',

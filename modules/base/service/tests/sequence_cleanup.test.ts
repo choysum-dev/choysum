@@ -49,7 +49,7 @@ async function expectBaseInvalidArgument(fn: () => Promise<any>): Promise<void> 
   }
 }
 
-test('base.sequence: CleanupIdempotency validates OlderThan and deletes expired records', async () => {
+test('base.sequence: CleanExpiredIdempotency validates OlderThan and deletes expired records', async () => {
   const companyId = await createCompanyForSequence();
 
   await withModelContext(
@@ -89,10 +89,10 @@ test('base.sequence: CleanupIdempotency validates OlderThan and deletes expired 
       );
 
       await expectBaseInvalidArgument(async () => {
-        await Sequence.CleanupIdempotency({ OlderThan: '2026/01/01' });
+        await Sequence.CleanExpiredIdempotency({ OlderThan: '2026/01/01' });
       });
 
-      const cleaned = await Sequence.CleanupIdempotency();
+      const cleaned = await Sequence.CleanExpiredIdempotency();
       expect(Number(cleaned.Deleted) >= 1).toBe(true);
     },
     { merge: false }

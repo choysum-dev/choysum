@@ -5,7 +5,9 @@ package caller
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/buke/quickjs-go"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
@@ -44,9 +46,82 @@ func (c EngineCaller) Call(ctx context.Context, req CallRequest) (any, error) {
 		Id:      NewRequestID(),
 		Service: service,
 		Args:    req.Args,
-		Context: merge(req.Context),
+		Context: merge(inheritCurrentEngineRequest(c.Engine.Ctx, req.Context)),
 	}
 	return invokeRPC(c.Engine.Ctx, jsReq)
+}
+
+// inheritCurrentEngineRequest copies identity, req, and company scope from the
+// in-flight $choysum.request when the nested ORM call did not supply them.
+// Nested __rpc__ replaces the current request, so import/export Search would
+// otherwise run without the outer user and fail closed under authz.
+func inheritCurrentEngineRequest(qctx *quickjs.Context, extra map[string]any) map[string]any {
+	current := currentEngineRequestContext(qctx)
+	if len(current) == 0 {
+		return extra
+	}
+	out := cloneStringAnyMap(extra)
+	if out == nil {
+		out = map[string]any{}
+	}
+	if _, ok := out["identity"]; !ok {
+		if identity := current["identity"]; identity != nil {
+			out["identity"] = identity
+		}
+	}
+	if _, ok := out["req"]; !ok {
+		if reqMeta := current["req"]; reqMeta != nil {
+			out["req"] = reqMeta
+		}
+	}
+	currentBiz, _ := current["ctx"].(map[string]any)
+	if currentBiz == nil {
+		currentBiz = current
+	}
+	outBiz, _ := out["ctx"].(map[string]any)
+	if outBiz == nil {
+		outBiz = map[string]any{}
+	} else {
+		outBiz = cloneStringAnyMap(outBiz)
+	}
+	for _, key := range []string{"activeCompanyId", "enabledCompanyIds", "allowedCompanyIds", "lang"} {
+		if _, exists := out[key]; exists {
+			continue
+		}
+		if _, exists := outBiz[key]; exists {
+			continue
+		}
+		if v, ok := currentBiz[key]; ok && v != nil {
+			outBiz[key] = v
+		}
+	}
+	if len(outBiz) > 0 {
+		out["ctx"] = outBiz
+	}
+	return out
+}
+
+func currentEngineRequestContext(qctx *quickjs.Context) map[string]any {
+	if qctx == nil {
+		return nil
+	}
+	val := qctx.Eval(`(globalThis.$choysum && globalThis.$choysum.request && globalThis.$choysum.request.context) ? JSON.stringify(globalThis.$choysum.request.context) : ""`)
+	if val == nil {
+		return nil
+	}
+	defer val.Free()
+	if val.IsException() || val.IsError() {
+		return nil
+	}
+	raw := strings.TrimSpace(val.String())
+	if raw == "" || raw == "null" {
+		return nil
+	}
+	var out map[string]any
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		return nil
+	}
+	return out
 }
 
 func invokeRPC(qctx *quickjs.Context, req *jsengine.JsRequest) (any, error) {

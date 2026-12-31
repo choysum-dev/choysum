@@ -25,7 +25,7 @@ export type CurrencyConvertRateUsedSide = {
 };
 
 export type CurrencyConvertParams = {
-  CompanyId: string;
+  CompanyId?: string;
   Date: string;
   Amount: Decimal | string;
   FromCurrencyId: string;

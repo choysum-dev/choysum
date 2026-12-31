@@ -19,6 +19,23 @@ test('base.language: Direction selection uses _lt msgid labels', () => {
   expect(selection?.every(item => item.labelText?.scope === 'base.model.Language.fields')).toBe(true);
 });
 
+test('base.language: Grouping must be a JSON list of non-negative integers', async () => {
+  let error: unknown;
+  try {
+    await Language.Create(
+      {
+        Name: uid('Language'),
+        Code: companyCode8(),
+        Grouping: 'thousands',
+      } as any,
+      ['Id'] as any
+    );
+  } catch (err) {
+    error = err;
+  }
+  expect(error instanceof ChoysumError).toBe(true);
+});
+
 test('base.language: Direction invalid is rejected', async () => {
   let error: unknown;
   try {

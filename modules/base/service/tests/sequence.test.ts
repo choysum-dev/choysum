@@ -3,6 +3,7 @@
 
 import { ChoysumError } from '@/core/service/error';
 import { withContext as withModelContext } from '@/core/service/api/context';
+import { resolveValidationSummary } from '@/core/service/api/validation';
 
 import Company from '@/base/service/models/company';
 import Currency from '@/base/service/models/currency';
@@ -330,6 +331,71 @@ test('base.sequence: expired idempotency record is treated as miss', async () =>
       const second = await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 1, IdempotencyKey: idemKey });
       expect(second.Items.length).toBe(1);
       expect(second.Items[0].Number).toBe(first.Items[0].Number + 1);
+    },
+    { merge: false }
+  );
+});
+
+test('base.sequence: Padding must be a non-negative integer', async () => {
+  const companyId = await createCompanyForSequence();
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      let error: unknown;
+      try {
+        await Sequence.Create(
+          {
+            Name: uid('NegPad'),
+            Code: `pad.${uid('seq')}`,
+            CompanyId: companyId,
+            Padding: -1,
+            NextNumber: '1',
+            IsActive: true,
+          } as any,
+          ['Id'] as any
+        );
+      } catch (err) {
+        error = err;
+      }
+      expect(error instanceof ChoysumError).toBe(true);
+      const oe = error as ChoysumError;
+      expect(oe.domain).toBe('core.repository');
+      expect(oe.code).toBe('validation_failed');
+      expect(oe.metadata?.mode).toBe('create');
+      const summary = resolveValidationSummary(oe);
+      const codes = summary.issues.map(item => String(item?.code || ''));
+      expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
+    },
+    { merge: false }
+  );
+});
+
+test('base.sequence: Next falls back to the session company when CompanyId is omitted', async () => {
+  const companyId = await createCompanyForSequence();
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      const seqCode = `sess.${uid('seq')}`;
+      await Sequence.Create(
+        {
+          Name: uid('SessionSeq'),
+          Code: seqCode,
+          CompanyId: companyId,
+          Prefix: 'SS/',
+          Padding: 3,
+          NextNumber: '1',
+          IsActive: true,
+        } as any,
+        ['Id'] as any
+      );
+      const issued = await Sequence.Next({ Code: seqCode, Count: 1 });
+      expect(issued.Items[0]?.Value).toBe('SS/001');
     },
     { merge: false }
   );

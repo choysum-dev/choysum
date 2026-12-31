@@ -50,19 +50,54 @@ export const baseMenus: MenuItem[] = [
     defaultRoles: ['auth.admin'],
     icon: Building2,
     children: [
-      defineMenu('base.menu.company', { title: _lt('Company Management'), path: '/base/companies', sequence: 10, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.address', { title: _lt('Address Management'), path: '/base/addresses', sequence: 20, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.bank', { title: _lt('Bank Management'), path: '/base/banks', sequence: 30, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.country', { title: _lt('Country Management'), path: '/base/countries', sequence: 40, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.state', { title: _lt('State Management'), path: '/base/states', sequence: 50, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.city', { title: _lt('City Management'), path: '/base/cities', sequence: 60, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.currency', { title: _lt('Currency Management'), path: '/base/currencies', sequence: 70, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.exchange_rate', { title: _lt('Exchange Rate Management'), path: '/base/exchange-rates', sequence: 80, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.language', { title: _lt('Language Management'), path: '/base/languages', sequence: 90, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.sequence', { title: _lt('Sequence Management'), path: '/base/sequences', sequence: 110, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.sequence_idempotency', { title: _lt('Sequence Idempotency Record'), path: '/base/sequence-idempotencies', sequence: 120, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.uom_category', { title: _lt('Unit of Measure Category'), path: '/base/uom-categories', sequence: 130, defaultRoles: ['auth.admin'] }),
-      defineMenu('base.menu.uom', { title: _lt('Unit of Measure'), path: '/base/uoms', sequence: 140, defaultRoles: ['auth.admin'] }),
+      defineMenu('base.menu.organization', {
+        title: _lt('Organization'),
+        sequence: 10,
+        defaultRoles: ['auth.admin'],
+        children: [
+          defineMenu('base.menu.company', { title: _lt('Companies'), path: '/base/companies', sequence: 10, defaultRoles: ['auth.admin'] }),
+          defineMenu('base.menu.address', { title: _lt('Addresses'), path: '/base/addresses', sequence: 20, defaultRoles: ['auth.admin'] }),
+          defineMenu('base.menu.bank', { title: _lt('Banks'), path: '/base/banks', sequence: 30, defaultRoles: ['auth.admin'] }),
+        ],
+      }),
+      defineMenu('base.menu.localization', {
+        title: _lt('Localization'),
+        sequence: 20,
+        defaultRoles: ['auth.admin'],
+        children: [
+          defineMenu('base.menu.country', { title: _lt('Countries'), path: '/base/countries', sequence: 10, defaultRoles: ['auth.admin'] }),
+          defineMenu('base.menu.state', { title: _lt('States'), path: '/base/states', sequence: 20, defaultRoles: ['auth.admin'] }),
+          defineMenu('base.menu.city', { title: _lt('Cities'), path: '/base/cities', sequence: 30, defaultRoles: ['auth.admin'] }),
+          defineMenu('base.menu.language', { title: _lt('Languages'), path: '/base/languages', sequence: 40, defaultRoles: ['auth.admin'] }),
+        ],
+      }),
+      defineMenu('base.menu.currency_folder', {
+        title: _lt('Currency'),
+        sequence: 30,
+        defaultRoles: ['auth.admin'],
+        children: [
+          defineMenu('base.menu.currency', { title: _lt('Currencies'), path: '/base/currencies', sequence: 10, defaultRoles: ['auth.admin'] }),
+          defineMenu('base.menu.exchange_rate', { title: _lt('Currency Rates'), path: '/base/exchange-rates', sequence: 20, defaultRoles: ['auth.admin'] }),
+        ],
+      }),
+      defineMenu('base.menu.units', {
+        title: _lt('Units'),
+        sequence: 40,
+        defaultRoles: ['auth.admin'],
+        children: [
+          defineMenu('base.menu.uom_category', { title: _lt('UoM Categories'), path: '/base/uom-categories', sequence: 10, defaultRoles: ['auth.admin'] }),
+          defineMenu('base.menu.uom', { title: _lt('Units of Measure'), path: '/base/uoms', sequence: 20, defaultRoles: ['auth.admin'] }),
+        ],
+      }),
+      defineMenu('base.menu.numbering', {
+        title: _lt('Numbering'),
+        sequence: 50,
+        defaultRoles: ['auth.admin'],
+        children: [
+          defineMenu('base.menu.sequence', { title: _lt('Sequences'), path: '/base/sequences', sequence: 10, defaultRoles: ['auth.admin'] }),
+          defineMenu('base.menu.sequence_idempotency', { title: _lt('Issued Numbers'), path: '/base/sequence-idempotencies', sequence: 20, defaultRoles: ['auth.admin'] }),
+        ],
+      }),
     ],
   }),
 ];

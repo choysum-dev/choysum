@@ -31,7 +31,7 @@ export default class State extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Country },
+    relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
     condition: ['IsActive', '=', true],
     notNull: true,
     index: true,

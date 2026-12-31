@@ -6,7 +6,7 @@ import { createTranslate } from '@/web/web/i18n';
 
 const { _lt } = createTranslate('base', { scope: 'web/views/SequenceIdempotencyFormView' });
 
-/** Standard CRUD action ids for base.SequenceIdempotency list/form views. */
+/** Inspection actions for issued sequence numbers. Create/edit/copy stay off the UI. */
 export const sequenceIdempotencyActions = defineModelActions('base.SequenceIdempotency', {
-  entityTitle: _lt('Sequence Idempotency Record'),
+  entityTitle: _lt('Issued Number'),
 });
