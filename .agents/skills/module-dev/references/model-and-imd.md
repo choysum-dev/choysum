@@ -290,19 +290,20 @@ Composition:
 
 - Overrides may validate, normalize, revive soft-deleted uniques, or sync
   projections — they must not invent a second public RPC style.
-- Tree mutations that rewrite parent links, folder membership, or
-  materialized paths serialize the affected rows. Lock the moved rows,
-  their stored parents, and the new parents. Include soft-deleted rows
-  when the stored parent pointer must still be read. Take those locks in
-  one stable id order, then re-read stored parents so a rewrite that
-  landed before the lock still serializes. When a reparent or cycle check
-  walks the tree, lock the ancestor chain of the moved rows and of the
-  new parent as well. Library trees that also rewrite folder membership
-  or materialized paths lock the company row first, then the affected
-  folder / document / tag rows. Exemplars: `document.Folder` and
-  `modules/document/service/models/_library_lock.ts`;
-  `sandbox.SandboxCategory` parent writes; `base.Company` tree writes
-  (`modules/base/service/models/_company_tree_lock.ts`).
+- Tree mutations that rewrite parent links serialize the affected rows.
+  Include soft-deleted rows when the stored parent pointer must still be
+  read. `lockRowsById` takes those locks in stable id order.
+  Category-style trees lock the moved rows, stored parents, and new
+  parents, then re-read stored parents so a rewrite that landed before
+  the lock still serializes. Exemplar: `sandbox.SandboxCategory` in
+  `modules/sandbox/service/models/sandbox_category.ts`.
+  Company-style trees lock the ancestor chain of the moved rows and of
+  the new parent. Exemplar: `base.Company` in
+  `modules/base/service/models/_company_tree_lock.ts`.
+  Library trees that rewrite folder membership or materialized paths
+  lock the company row first, then the affected folder / document / tag
+  rows. Exemplar: `document.Folder` and
+  `modules/document/service/models/_library_lock.ts`.
 - Side-channels on `Update` values (e.g. non-field `Password`) need a written
   product rule: interactive clients use dedicated verbs; install/internal only
   for the side-channel — or remove it.
