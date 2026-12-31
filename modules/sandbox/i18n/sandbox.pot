@@ -7,42 +7,42 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/sandbox_category.ts:65
+#: service/models/sandbox_category.ts:87
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/sandbox_category.ts:55
+#: service/models/sandbox_category.ts:77
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Children"
 msgstr ""
 
-#: service/models/sandbox_category.ts:30
+#: service/models/sandbox_category.ts:52
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/sandbox_category.ts:66
+#: service/models/sandbox_category.ts:88
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Inactive categories stay in the tree; default pickers hide them."
 msgstr ""
 
-#: service/models/sandbox_category.ts:44
+#: service/models/sandbox_category.ts:66
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Leave empty for a root category. A category cannot be its own parent or a descendant of itself."
 msgstr ""
 
-#: service/models/sandbox_category.ts:19
+#: service/models/sandbox_category.ts:41
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/sandbox_category.ts:43
+#: service/models/sandbox_category.ts:65
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Parent"
 msgstr ""
 
-#: service/models/sandbox_category.ts:31
+#: service/models/sandbox_category.ts:53
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Unique even among deleted categories."
 msgstr ""
@@ -92,7 +92,7 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Amount is stored in the selected currency."
 msgstr ""
 
-#: service/models/sandbox_record.ts:228
+#: service/models/sandbox_record.ts:246
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Attachment"
 msgstr ""
@@ -107,27 +107,27 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Body HTML"
 msgstr ""
 
-#: service/models/sandbox_record.ts:349
+#: service/models/sandbox_record.ts:367
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Categories"
 msgstr ""
 
-#: service/models/sandbox_record.ts:285
+#: service/models/sandbox_record.ts:303
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category"
 msgstr ""
 
-#: service/models/sandbox_record.ts:297
+#: service/models/sandbox_record.ts:315
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Name"
 msgstr ""
 
-#: service/models/sandbox_record.ts:374
+#: service/models/sandbox_record.ts:392
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Path"
 msgstr ""
 
-#: service/models/sandbox_record.ts:307
+#: service/models/sandbox_record.ts:325
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Ref"
 msgstr ""
@@ -142,17 +142,17 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/sandbox_record.ts:272
+#: service/models/sandbox_record.ts:290
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/sandbox_record.ts:258
+#: service/models/sandbox_record.ts:276
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Company Note"
 msgstr ""
 
-#: service/models/sandbox_record.ts:391
+#: service/models/sandbox_record.ts:409
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Counted from saved Lines."
 msgstr ""
@@ -177,17 +177,17 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Decimal Value"
 msgstr ""
 
-#: service/models/sandbox_record.ts:286
+#: service/models/sandbox_record.ts:304
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Default picker lists active categories only."
 msgstr ""
 
-#: service/models/sandbox_record.ts:410
+#: service/models/sandbox_record.ts:428
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "First saved line by Sequence, then Id."
 msgstr ""
 
-#: service/models/sandbox_record.ts:235
+#: service/models/sandbox_record.ts:253
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Image"
 msgstr ""
@@ -202,22 +202,22 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Int Value"
 msgstr ""
 
-#: service/models/sandbox_record.ts:242
+#: service/models/sandbox_record.ts:260
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "JSON Payload"
 msgstr ""
 
-#: service/models/sandbox_record.ts:205
+#: service/models/sandbox_record.ts:223
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Keep Progress on the same value as State."
 msgstr ""
 
-#: service/models/sandbox_record.ts:390
+#: service/models/sandbox_record.ts:408
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Line Count"
 msgstr ""
 
-#: service/models/sandbox_record.ts:382
+#: service/models/sandbox_record.ts:400
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Lines"
 msgstr ""
@@ -227,7 +227,7 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Must be zero or positive."
 msgstr ""
 
-#: service/models/sandbox_record.ts:219
+#: service/models/sandbox_record.ts:237
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Must stay equal to State."
 msgstr ""
@@ -242,22 +242,22 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Number Value"
 msgstr ""
 
-#: service/models/sandbox_record.ts:273
+#: service/models/sandbox_record.ts:291
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Optional company reference. Company Note still follows the session company."
 msgstr ""
 
-#: service/models/sandbox_record.ts:409
+#: service/models/sandbox_record.ts:427
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Primary Line"
 msgstr ""
 
-#: service/models/sandbox_record.ts:218
+#: service/models/sandbox_record.ts:236
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Progress"
 msgstr ""
 
-#: service/models/sandbox_record.ts:249
+#: service/models/sandbox_record.ts:267
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Properties"
 msgstr ""
@@ -272,32 +272,32 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Sequence"
 msgstr ""
 
-#: service/models/sandbox_record.ts:204
+#: service/models/sandbox_record.ts:222
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "State"
 msgstr ""
 
-#: service/models/sandbox_record.ts:259
+#: service/models/sandbox_record.ts:277
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Stored for the current company, independent of the Company field."
 msgstr ""
 
-#: service/models/sandbox_record.ts:335
+#: service/models/sandbox_record.ts:353
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Chips"
 msgstr ""
 
-#: service/models/sandbox_record.ts:365
+#: service/models/sandbox_record.ts:383
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Ref Table"
 msgstr ""
 
-#: service/models/sandbox_record.ts:357
+#: service/models/sandbox_record.ts:375
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Refs"
 msgstr ""
 
-#: service/models/sandbox_record.ts:321
+#: service/models/sandbox_record.ts:339
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tags"
 msgstr ""
@@ -377,42 +377,53 @@ msgctxt "sandbox.model.SandboxTag.fields"
 msgid "Unique even among deleted tags."
 msgstr ""
 
-#: service/models/sandbox_category.ts:112
+#: service/models/sandbox_category.ts:290
 msgctxt "service/models/sandbox_category@assertCategoryParentChain"
 msgid "Category parent would create a cycle"
 msgstr ""
 
-#: service/models/sandbox_category.ts:82
+#: service/models/sandbox_category.ts:171
 msgctxt "service/models/sandbox_category@assertParentNotCyclic"
 msgid "A category cannot be its own parent"
 msgstr ""
 
-#: service/models/sandbox_category.ts:94
+#: service/models/sandbox_category.ts:183
 msgctxt "service/models/sandbox_category@assertParentNotCyclic"
 msgid "Category parent was not found"
 msgstr ""
 
-#: service/models/sandbox_record.ts:580
+#: service/models/sandbox_category.ts:221
+msgctxt "service/models/sandbox_category@lockCategoryParentWrites"
+msgid "Category parent lock could not be stabilized"
+msgstr ""
+
+#: service/models/sandbox_category.ts:243
+#: service/models/sandbox_category.ts:260
+msgctxt "service/models/sandbox_category@lockCategoryTreeMutex"
+msgid "Category tree lock anchor is missing"
+msgstr ""
+
+#: service/models/sandbox_record.ts:599
 msgctxt "service/models/sandbox_record@OnchangeIntValue"
 msgid "Int Value must be zero or positive."
 msgstr ""
 
-#: service/models/sandbox_record.ts:493
+#: service/models/sandbox_record.ts:512
 msgctxt "service/models/sandbox_record@OnchangeIsActive"
 msgid "Inactive record: Category/Tags pickers also include inactive rows."
 msgstr ""
 
-#: service/models/sandbox_record.ts:519
+#: service/models/sandbox_record.ts:538
 msgctxt "service/models/sandbox_record@OnchangeState"
 msgid "Record marked done; Progress is locked to done."
 msgstr ""
 
-#: service/models/sandbox_record.ts:441
+#: service/models/sandbox_record.ts:459
 msgctxt "service/models/sandbox_record@assertIntValueNonNegative"
 msgid "Int Value must be zero or positive."
 msgstr ""
 
-#: service/models/sandbox_record.ts:466
+#: service/models/sandbox_record.ts:485
 msgctxt "service/models/sandbox_record@syncStateAndProgress"
 msgid "Progress must match State."
 msgstr ""

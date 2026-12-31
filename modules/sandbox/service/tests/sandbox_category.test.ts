@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { MetadataStorage } from '@/core/service/api/metadata';
-import SandboxCategory from '@/sandbox/service/models/sandbox_category';
+import SandboxCategory, {
+  __setSandboxCategoryParentLockAttemptsForTest,
+} from '@/sandbox/service/models/sandbox_category';
 
 function uid(prefix: string): string {
   const token = `${Date.now()}${Math.random()}`.replace(/[^A-Za-z0-9]/g, '');
@@ -277,5 +279,149 @@ test('SandboxCategory concurrent opposite parent rewrites cannot commit a cycle'
       if (!id) continue;
       await categoryUnary('DeleteById', { id }).catch(() => undefined);
     }
+  }
+});
+
+function categoryDb(): {
+  dialectName?: string;
+  execute: (sql: string, params: string) => Promise<unknown>;
+} {
+  const db = (globalThis as { $choysum?: { db?: { dialectName?: string; execute?: (sql: string, params: string) => Promise<unknown> } } }).$choysum
+    ?.db;
+  if (typeof db?.execute !== 'function') {
+    throw new Error('sandbox category tests need $choysum.db.execute');
+  }
+  return db as { dialectName?: string; execute: (sql: string, params: string) => Promise<unknown> };
+}
+
+function sqlPlaceholders(count: number): string[] {
+  const dialect = String(categoryDb().dialectName || 'sqlite').toLowerCase();
+  if (dialect === 'postgres' || dialect === 'postgresql') {
+    return Array.from({ length: count }, (_, index) => `$${index + 1}`);
+  }
+  return Array.from({ length: count }, () => '?');
+}
+
+async function execCategorySql(sql: string, params: unknown[]): Promise<void> {
+  await categoryDb().execute(sql, JSON.stringify(params));
+}
+
+test('SandboxCategory parent writes follow xml_id anchor after ROOT code rename', async () => {
+  const roots = await SandboxCategory.Search(['Code', '=', 'ROOT'] as any, {
+    fields: ['Id', 'Code'],
+    withDeleted: true,
+    limit: 1,
+  } as any);
+  const rootId = String((roots[0] as { Id?: string } | undefined)?.Id || '').trim();
+  expect(rootId).toBeTruthy();
+  const renamed = uid('rx');
+  await SandboxCategory.UpdateById(rootId, { Code: renamed } as any);
+
+  const parent = await SandboxCategory.Create(
+    { Name: 'XmlParent', Code: uid('xp'), IsActive: true } as any,
+    ['Id'] as any,
+  );
+  const parentId = String((parent as { Id?: string }).Id || '').trim();
+  let childId = '';
+  try {
+    const child = await SandboxCategory.Create(
+      { Name: 'XmlChild', Code: uid('xc'), ParentId: parentId, IsActive: true } as any,
+      ['Id', 'ParentId'] as any,
+    );
+    childId = String((child as { Id?: string }).Id || '').trim();
+    expect(normalizeParentId((child as { ParentId?: unknown }).ParentId)).toBe(parentId);
+  } finally {
+    if (childId) await SandboxCategory.DeleteById(childId).catch(() => undefined);
+    await SandboxCategory.DeleteById(parentId).catch(() => undefined);
+    await SandboxCategory.UpdateById(rootId, { Code: 'ROOT' } as any).catch(() => undefined);
+  }
+});
+
+test('SandboxCategory parent writes fail when the xml_id lock anchor is missing', async () => {
+  const parent = await SandboxCategory.Create(
+    { Name: 'MissParent', Code: uid('mp'), IsActive: true } as any,
+    ['Id'] as any,
+  );
+  const parentId = String((parent as { Id?: string }).Id || '').trim();
+  const placeholders = sqlPlaceholders(2);
+  await restartUnitTransaction();
+  try {
+    await execCategorySql(
+      `UPDATE meta_model_data SET name = ${placeholders[0]} WHERE module = ${placeholders[1]} AND name = 'category_root'`,
+      ['category_root_hidden', 'sandbox'],
+    );
+    await expectRejected(
+      () =>
+        SandboxCategory.Create(
+          { Name: 'MissChild', Code: uid('mc'), ParentId: parentId, IsActive: true } as any,
+          ['Id'] as any,
+        ),
+      'anchor is missing',
+    );
+  } finally {
+    await execCategorySql(
+      `UPDATE meta_model_data SET name = ${placeholders[0]} WHERE module = ${placeholders[1]} AND name = 'category_root_hidden'`,
+      ['category_root', 'sandbox'],
+    ).catch(() => undefined);
+    await SandboxCategory.DeleteById(parentId).catch(() => undefined);
+  }
+});
+
+test('SandboxCategory parent writes fail when the xml_id lock row is missing', async () => {
+  const parent = await SandboxCategory.Create(
+    { Name: 'GoneParent', Code: uid('gp'), IsActive: true } as any,
+    ['Id'] as any,
+  );
+  const parentId = String((parent as { Id?: string }).Id || '').trim();
+  const roots = await SandboxCategory.Search(['Code', '=', 'ROOT'] as any, {
+    fields: ['Id'],
+    withDeleted: true,
+    limit: 1,
+  } as any);
+  const rootId = String((roots[0] as { Id?: string } | undefined)?.Id || '').trim();
+  expect(rootId).toBeTruthy();
+  const placeholders = sqlPlaceholders(2);
+  await restartUnitTransaction();
+  try {
+    await execCategorySql(
+      `UPDATE meta_model_data SET res_id = ${placeholders[0]} WHERE module = ${placeholders[1]} AND name = 'category_root'`,
+      ['missingroot000000001', 'sandbox'],
+    );
+    await expectRejected(
+      () =>
+        SandboxCategory.Create(
+          { Name: 'GoneChild', Code: uid('gc'), ParentId: parentId, IsActive: true } as any,
+          ['Id'] as any,
+        ),
+      'anchor is missing',
+    );
+  } finally {
+    await execCategorySql(
+      `UPDATE meta_model_data SET res_id = ${placeholders[0]} WHERE module = ${placeholders[1]} AND name = 'category_root'`,
+      [rootId, 'sandbox'],
+    ).catch(() => undefined);
+    await SandboxCategory.DeleteById(parentId).catch(() => undefined);
+  }
+});
+
+test('SandboxCategory parent writes fail when the lock set cannot stabilize', async () => {
+  const parent = await SandboxCategory.Create(
+    { Name: 'UnstableParent', Code: uid('up'), IsActive: true } as any,
+    ['Id'] as any,
+  );
+  const parentId = String((parent as { Id?: string }).Id || '').trim();
+  __setSandboxCategoryParentLockAttemptsForTest(0);
+  try {
+    await expectRejected(
+      () =>
+        SandboxCategory.Create(
+          { Name: 'UnstableChild', Code: uid('uc'), ParentId: parentId, IsActive: true } as any,
+          ['Id'] as any,
+        ),
+      'could not be stabilized',
+    );
+  } finally {
+    __setSandboxCategoryParentLockAttemptsForTest(null);
+    await SandboxCategory.DeleteById(parentId).catch(() => undefined);
   }
 });

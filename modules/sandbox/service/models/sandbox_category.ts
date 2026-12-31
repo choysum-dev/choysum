@@ -6,9 +6,28 @@ import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection } from '@/core/service/api/selection';
 import { Constraint } from '@/core/service/api/constraint';
 import { type QueryCondition, type SoftDeleteOptions } from '@/core/service/api/query';
+import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
+import { createServiceByModel } from '@/core/service/rpc';
 import { normalizeRefId } from '@/core/service/utils/normalization';
+import type MetaModelDataModel from '@/meta/service/models/model_data';
 import { _lt, _t } from '../i18n';
 import { GrpcCode, SandboxErrCode, throwSandboxError } from '../error';
+
+const MetaModelData = createServiceByModel<typeof MetaModelDataModel>('meta.MetaModelData');
+
+/** Bootstrap xml_id whose ResId is the immutable category-tree lock anchor. */
+const CATEGORY_TREE_ANCHOR_XML_ID = 'sandbox.category_root';
+
+/** Stored-parent lock attempts before a parent write fails closed. */
+let categoryParentLockAttempts = 4;
+
+/**
+ * Override stored-parent lock attempts in tests.
+ * Pass `null` to restore the default of 4.
+ */
+export function __setSandboxCategoryParentLockAttemptsForTest(attempts: number | null): void {
+  categoryParentLockAttempts = attempts == null ? 4 : Math.max(0, Math.floor(attempts));
+}
 
 /** Hierarchical category tree used by record pickers and ManyToMany tree widgets. */
 @Model('SandboxCategory', { parentField: 'ParentId' })
@@ -173,10 +192,11 @@ export default class SandboxCategory extends BaseModel {
 }
 
 /**
- * Serialize category parent writes on the ROOT row, then lock mutated rows,
- * stored parents, and new parents in id order. Stored parents are re-read
- * after the lock so a parent rewrite that landed before the row lock still
- * serializes. Inclusive of soft-deleted rows so a restored child still serializes.
+ * Serialize category parent writes on the bootstrap xml_id row, then lock
+ * mutated rows, stored parents, and new parents in id order. Stored parents
+ * are re-read after the lock so a parent rewrite that landed before the row
+ * lock still serializes. Inclusive of soft-deleted rows so a restored child
+ * still serializes. Missing anchors and an unstable lock set fail closed.
  */
 async function lockCategoryParentWrites(recordIds: string[], parentIds: Array<string | null>): Promise<void> {
   const storedIds = recordIds.map(id => String(id || '').trim()).filter(Boolean);
@@ -186,7 +206,7 @@ async function lockCategoryParentWrites(recordIds: string[], parentIds: Array<st
   await lockCategoryTreeMutex();
   const locked = new Set<string>();
 
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < categoryParentLockAttempts; attempt++) {
     const storedParents = await readCategoryParentIds(storedIds);
     const lockIds = [...storedIds, ...newParentIds, ...storedParents];
     await lockRowsById(SandboxCategory as unknown as ModelCtor<BaseModel>, lockIds, { withDeleted: true });
@@ -196,18 +216,56 @@ async function lockCategoryParentWrites(recordIds: string[], parentIds: Array<st
     const lockedParents = await readCategoryParentIds(storedIds);
     if (lockedParents.every(parentId => locked.has(parentId))) return;
   }
+
+  throwSandboxError(
+    SandboxErrCode.INVALID_ARGUMENT,
+    _t('Category parent lock could not be stabilized', {
+      scope: 'service/models/sandbox_category@lockCategoryParentWrites',
+    }),
+    GrpcCode.InvalidArgument,
+    { field: 'ParentId' },
+  );
 }
 
-/** Lock the bootstrap ROOT row so concurrent parent rewrites share one wait order. */
+/**
+ * Lock the sandbox.category_root row so concurrent parent rewrites share one
+ * wait order. The xml_id ResId stays stable when Code or Name changes.
+ */
 async function lockCategoryTreeMutex(): Promise<void> {
-  const roots = await SandboxCategory.Search(['Code', '=', 'ROOT'] as any, {
+  const anchor = await resolveCategoryTreeAnchorId();
+  const rows = await SandboxCategory.Search(['Id', '=', anchor] as any, {
     fields: ['Id'],
     withDeleted: true,
     limit: 1,
   } as any);
-  const anchor = String((roots[0] as { Id?: string } | undefined)?.Id || '').trim();
-  if (!anchor) return;
+  if (!rows[0]) {
+    throwSandboxError(
+      SandboxErrCode.INVALID_ARGUMENT,
+      _t('Category tree lock anchor is missing', {
+        scope: 'service/models/sandbox_category@lockCategoryTreeMutex',
+      }),
+      GrpcCode.InvalidArgument,
+      { field: 'ParentId' },
+    );
+  }
   await lockRowsById(SandboxCategory as unknown as ModelCtor<BaseModel>, [anchor], { withDeleted: true });
+}
+
+/** Resolve sandbox.category_root to its row Id; deny-default ACL must not hide the mapping. */
+async function resolveCategoryTreeAnchorId(): Promise<string> {
+  const resId = await withPermissionGraphBypass(async () => MetaModelData.RefOrNull(CATEGORY_TREE_ANCHOR_XML_ID));
+  const anchor = String(resId || '').trim();
+  if (!anchor) {
+    throwSandboxError(
+      SandboxErrCode.INVALID_ARGUMENT,
+      _t('Category tree lock anchor is missing', {
+        scope: 'service/models/sandbox_category@lockCategoryTreeMutex',
+      }),
+      GrpcCode.InvalidArgument,
+      { field: 'ParentId' },
+    );
+  }
+  return anchor;
 }
 
 /** Read stored ParentId values, including soft-deleted rows. */

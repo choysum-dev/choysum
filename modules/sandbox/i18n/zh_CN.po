@@ -1,42 +1,42 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/sandbox_category.ts:65
+#: service/models/sandbox_category.ts:87
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/sandbox_category.ts:55
+#: service/models/sandbox_category.ts:77
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Children"
 msgstr "子分类"
 
-#: service/models/sandbox_category.ts:30
+#: service/models/sandbox_category.ts:52
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/sandbox_category.ts:66
+#: service/models/sandbox_category.ts:88
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Inactive categories stay in the tree; default pickers hide them."
 msgstr "停用分类仍保留在树中；默认选择器会隐藏它们。"
 
-#: service/models/sandbox_category.ts:44
+#: service/models/sandbox_category.ts:66
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Leave empty for a root category. A category cannot be its own parent or a descendant of itself."
 msgstr "留空表示根分类。分类不能以自己为上级，也不能指向自己的下级。"
 
-#: service/models/sandbox_category.ts:19
+#: service/models/sandbox_category.ts:41
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/sandbox_category.ts:43
+#: service/models/sandbox_category.ts:65
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Parent"
 msgstr "上级"
 
-#: service/models/sandbox_category.ts:31
+#: service/models/sandbox_category.ts:53
 msgctxt "sandbox.model.SandboxCategory.fields"
 msgid "Unique even among deleted categories."
 msgstr "即使包含已删除分类也必须唯一。"
@@ -86,7 +86,7 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Amount is stored in the selected currency."
 msgstr "金额按所选币种保存。"
 
-#: service/models/sandbox_record.ts:228
+#: service/models/sandbox_record.ts:246
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Attachment"
 msgstr "附件"
@@ -101,27 +101,27 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Body HTML"
 msgstr "正文 HTML"
 
-#: service/models/sandbox_record.ts:349
+#: service/models/sandbox_record.ts:367
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Categories"
 msgstr "分类集合"
 
-#: service/models/sandbox_record.ts:285
+#: service/models/sandbox_record.ts:303
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category"
 msgstr "分类"
 
-#: service/models/sandbox_record.ts:297
+#: service/models/sandbox_record.ts:315
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Name"
 msgstr "分类名称"
 
-#: service/models/sandbox_record.ts:374
+#: service/models/sandbox_record.ts:392
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Path"
 msgstr "分类路径"
 
-#: service/models/sandbox_record.ts:307
+#: service/models/sandbox_record.ts:325
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Category Ref"
 msgstr "分类引用"
@@ -136,17 +136,17 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/sandbox_record.ts:272
+#: service/models/sandbox_record.ts:290
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/sandbox_record.ts:258
+#: service/models/sandbox_record.ts:276
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Company Note"
 msgstr "公司备注"
 
-#: service/models/sandbox_record.ts:391
+#: service/models/sandbox_record.ts:409
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Counted from saved Lines."
 msgstr "根据已保存的明细行计数。"
@@ -171,17 +171,17 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Decimal Value"
 msgstr "小数值"
 
-#: service/models/sandbox_record.ts:286
+#: service/models/sandbox_record.ts:304
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Default picker lists active categories only."
 msgstr "默认选择器只列出启用中的分类。"
 
-#: service/models/sandbox_record.ts:410
+#: service/models/sandbox_record.ts:428
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "First saved line by Sequence, then Id."
 msgstr "按序号、再按 Id 取第一条已保存明细。"
 
-#: service/models/sandbox_record.ts:235
+#: service/models/sandbox_record.ts:253
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Image"
 msgstr "图片"
@@ -196,22 +196,22 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Int Value"
 msgstr "整数值"
 
-#: service/models/sandbox_record.ts:242
+#: service/models/sandbox_record.ts:260
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "JSON Payload"
 msgstr "JSON 载荷"
 
-#: service/models/sandbox_record.ts:205
+#: service/models/sandbox_record.ts:223
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Keep Progress on the same value as State."
 msgstr "进度须与状态保持一致。"
 
-#: service/models/sandbox_record.ts:390
+#: service/models/sandbox_record.ts:408
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Line Count"
 msgstr "明细行数"
 
-#: service/models/sandbox_record.ts:382
+#: service/models/sandbox_record.ts:400
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Lines"
 msgstr "明细行"
@@ -221,7 +221,7 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Must be zero or positive."
 msgstr "必须为零或正数。"
 
-#: service/models/sandbox_record.ts:219
+#: service/models/sandbox_record.ts:237
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Must stay equal to State."
 msgstr "必须与状态相同。"
@@ -236,22 +236,22 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Number Value"
 msgstr "浮点数值"
 
-#: service/models/sandbox_record.ts:273
+#: service/models/sandbox_record.ts:291
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Optional company reference. Company Note still follows the session company."
 msgstr "可选公司引用。公司备注仍按当前会话公司保存。"
 
-#: service/models/sandbox_record.ts:409
+#: service/models/sandbox_record.ts:427
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Primary Line"
 msgstr "主明细行"
 
-#: service/models/sandbox_record.ts:218
+#: service/models/sandbox_record.ts:236
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Progress"
 msgstr "进度"
 
-#: service/models/sandbox_record.ts:249
+#: service/models/sandbox_record.ts:267
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Properties"
 msgstr "属性"
@@ -266,32 +266,32 @@ msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Sequence"
 msgstr "序号"
 
-#: service/models/sandbox_record.ts:204
+#: service/models/sandbox_record.ts:222
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "State"
 msgstr "状态"
 
-#: service/models/sandbox_record.ts:259
+#: service/models/sandbox_record.ts:277
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Stored for the current company, independent of the Company field."
 msgstr "按当前公司保存，与公司字段无关。"
 
-#: service/models/sandbox_record.ts:335
+#: service/models/sandbox_record.ts:353
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Chips"
 msgstr "标签芯片"
 
-#: service/models/sandbox_record.ts:365
+#: service/models/sandbox_record.ts:383
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Ref Table"
 msgstr "Tag Ref 表格"
 
-#: service/models/sandbox_record.ts:357
+#: service/models/sandbox_record.ts:375
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tag Refs"
 msgstr "标签引用"
 
-#: service/models/sandbox_record.ts:321
+#: service/models/sandbox_record.ts:339
 msgctxt "sandbox.model.SandboxRecord.fields"
 msgid "Tags"
 msgstr "标签"
@@ -371,42 +371,52 @@ msgctxt "sandbox.model.SandboxTag.fields"
 msgid "Unique even among deleted tags."
 msgstr "即使包含已删除标签也必须唯一。"
 
-#: service/models/sandbox_category.ts:112
+#: service/models/sandbox_category.ts:290
 msgctxt "service/models/sandbox_category@assertCategoryParentChain"
 msgid "Category parent would create a cycle"
 msgstr "分类上级会形成循环"
 
-#: service/models/sandbox_category.ts:82
+#: service/models/sandbox_category.ts:171
 msgctxt "service/models/sandbox_category@assertParentNotCyclic"
 msgid "A category cannot be its own parent"
 msgstr "分类不能作为自己的上级"
 
-#: service/models/sandbox_category.ts:94
+#: service/models/sandbox_category.ts:183
 msgctxt "service/models/sandbox_category@assertParentNotCyclic"
 msgid "Category parent was not found"
 msgstr "未找到分类上级"
 
-#: service/models/sandbox_record.ts:580
+#: service/models/sandbox_category.ts:221
+msgctxt "service/models/sandbox_category@lockCategoryParentWrites"
+msgid "Category parent lock could not be stabilized"
+msgstr "无法稳定分类上级锁"
+
+#: service/models/sandbox_category.ts:243 service/models/sandbox_category.ts:260
+msgctxt "service/models/sandbox_category@lockCategoryTreeMutex"
+msgid "Category tree lock anchor is missing"
+msgstr "分类树锁锚点缺失"
+
+#: service/models/sandbox_record.ts:599
 msgctxt "service/models/sandbox_record@OnchangeIntValue"
 msgid "Int Value must be zero or positive."
 msgstr "整数值必须为零或正数。"
 
-#: service/models/sandbox_record.ts:493
+#: service/models/sandbox_record.ts:512
 msgctxt "service/models/sandbox_record@OnchangeIsActive"
 msgid "Inactive record: Category/Tags pickers also include inactive rows."
 msgstr "记录已停用：分类/标签选择器也会包含停用行。"
 
-#: service/models/sandbox_record.ts:519
+#: service/models/sandbox_record.ts:538
 msgctxt "service/models/sandbox_record@OnchangeState"
 msgid "Record marked done; Progress is locked to done."
 msgstr "记录已完成；进度锁定为完成。"
 
-#: service/models/sandbox_record.ts:441
+#: service/models/sandbox_record.ts:459
 msgctxt "service/models/sandbox_record@assertIntValueNonNegative"
 msgid "Int Value must be zero or positive."
 msgstr "整数值必须为零或正数。"
 
-#: service/models/sandbox_record.ts:466
+#: service/models/sandbox_record.ts:485
 msgctxt "service/models/sandbox_record@syncStateAndProgress"
 msgid "Progress must match State."
 msgstr "进度必须与状态一致。"

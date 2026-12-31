@@ -21,6 +21,7 @@
     "depends": [
       "core",
       "base",
+      "meta",
       "auth",
       "document",
       "audit",
