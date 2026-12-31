@@ -189,9 +189,18 @@ See `modules/web/web/menu/menus.ts`.
 
 #### Top-level app menu
 
-The root uses a product title (`Access Control`, `Master Data`), not the
-application id. Put the application’s **primary work collections** here:
-rows that users or admins open to do that app’s job.
+The root uses a product title (`Access Control`, `Master Data`,
+`Partners`), not the application id. Put the application’s **primary
+work collections** here: rows that users or admins open to do that
+app’s job.
+
+Collection menu leaves use the collection title (`Companies`,
+`Currencies`, `Sequences`). Related collections may sit under a
+pathless folder (`Organization`, `Localization`, `Currency`, `Units`,
+`Numbering`). Keep the folder msgid distinct from a leaf when they
+name different things (`Currency` folder vs `Currencies` leaf). Locale
+catalogs may translate that pair with different domain words; do not
+rewrite the English msgid only to match a locale.
 
 Put here:
 
@@ -202,11 +211,12 @@ Put here:
 - Admin collections that **are** the app’s product duty: auth Users, Roles,
   Access Rules, Sessions, Tokens; meta Modules Catalog
 - Companion ledgers that sit next to a primary collection:
-  `base.SequenceIdempotency` stays on Master Data beside Sequence
+  `base.SequenceIdempotency` (Issued Numbers) stays on Master Data beside
+  Sequence
 - Ordinary-user collections such as Users (`defaultRoles` includes
   `auth.user`)
 
-A top-level app may be admin-only (Master Data, Partner, Modules, Sandbox).
+A top-level app may be admin-only (Master Data, Partners, Modules, Sandbox).
 Admin-only is not enough to move a primary work surface into Settings.
 
 #### Do not
@@ -243,8 +253,9 @@ Key inventory for Parameters: [`app-setting`](../../app-setting/SKILL.md).
 - Writable business models: create / edit / delete; pair restore on soft
   delete
 - Append-only history that is inspection-only: List + Form with
-  `view-mode="display"`; no create route; omit copy. Exemplar: audit
-  `RecordEvent`
+  `view-mode="display"`; no create route; omit copy. Do not also bind a
+  mutable `viewMode` on that Form. Exemplars: audit `RecordEvent`;
+  `base.SequenceIdempotency` (Issued Numbers)
 - Catalog diagnostic ledgers: same display-only Form, omit mutating action
   ids, Settings mount only
   ([`schema-authority`](../../schema-authority/SKILL.md)). Source Snapshots

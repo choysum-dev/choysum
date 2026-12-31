@@ -21,8 +21,13 @@ adding or moving records in `modules/**/data/**/*.json` or
    auth keeps grant policy in `modules/auth/data/platform_acl.json`
    (`role × model × action × Allow`) for `auth.user` on `FieldDefault` /
    `PropertyDefinition` (FieldDefault Get + read; PropertyDefinition Search,
-   field read, and model-level record read). `base.Company` / `base.Language`
-   lookup grants live in auth bootstrap because `base` cannot seed authz.
+   field read, and model-level record read). `auth.user` lookup grants for
+   `base` catalogs that ManyToOne fields read live in
+   `modules/auth/data/bootstrap.json` because `base` cannot seed authz.
+   The current pack covers `Company`, `Language`, `Currency`, `Country`,
+   `Bank`, `UoM`, and `Address`; add a matching read grant in that file
+   when a new catalog becomes an ordinary-user lookup. Keep those grants
+   read/lookup only; Master Data mutation stays on `auth.admin`.
    That pack is **not** listed in `choysum.data`.
    `auth.admin` relies on the global bootstrap RR/FR/RMA/RUI grants instead of
    per-host platform rows. After `applyInitdata` in the install/upgrade commit,
