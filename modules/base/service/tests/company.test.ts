@@ -7,6 +7,7 @@ import { ChoysumError } from '@/core/service/error';
 import { resolveValidationSummary } from '@/core/service/api/validation';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
+import { normalizeRefId } from '@/core/service/utils/normalization';
 
 import { companyCode8, currencyCode3, uid } from './_helpers';
 
@@ -230,6 +231,7 @@ test('base.company: ParentId update rejects self and descendant cycle', async ()
   );
   const movedRow = Array.isArray(moved) ? moved[0] : moved;
   expect(String((movedRow as any)?.Id || '')).toBe(String((grandchild as any).Id));
+  expect(normalizeRefId((movedRow as any)?.ParentId)).toBe(String((other as any).Id));
 });
 
 test('base.company: enforces global uniqueness for Code (Name may repeat)', async () => {

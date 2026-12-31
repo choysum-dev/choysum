@@ -192,6 +192,10 @@ test('base.address: CountryId onchange clears state and city', async () => {
     } as any,
     ['CountryId'] as any
   );
-  expect((result as any)?.value?.StateId == null).toBe(true);
-  expect((result as any)?.value?.CityId == null).toBe(true);
+  const value = (result as any)?.value;
+  expect(value && typeof value === 'object').toBe(true);
+  expect(Object.prototype.hasOwnProperty.call(value, 'StateId')).toBe(true);
+  expect(Object.prototype.hasOwnProperty.call(value, 'CityId')).toBe(true);
+  expect(value.StateId == null).toBe(true);
+  expect(value.CityId == null).toBe(true);
 });
