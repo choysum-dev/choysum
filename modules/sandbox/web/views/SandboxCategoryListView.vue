@@ -15,6 +15,9 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'end' }" />
     <ChoyVarcharField :store="store" prop="Name" />
     <ChoyVarcharField :store="store" prop="Code" />
+    <ChoyManyToOneField :store="store" prop="ParentId">
+      <ChoyVarcharField :store="store" prop="ParentId.Name" :label="_t('Parent')" />
+    </ChoyManyToOneField>
     <ChoyBooleanField :store="store" prop="IsActive" widget="checkbox" />
   </ChoyListView>
 </template>
@@ -28,18 +31,21 @@ import { categoryActions } from './sandbox_category_actions';
 import {
   ChoyBooleanField,
   ChoyListView,
+  ChoyManyToOneField,
   ChoySearchView,
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';
+import { createTranslate } from '@/web/web/i18n';
 
 defineOptions({ name: 'SandboxCategoryListView', inheritAttrs: true });
+
+const { _t } = createTranslate('sandbox', { scope: 'web/views/SandboxCategoryListView' });
 
 const props = defineProps<{
   store?: ModelStore<SandboxCategory>;
 }>();
 const store = resolvePageStore(props.store, 'SandboxCategoryListView');
-
 
 const { listRef, expose } = useListViewExpose<SandboxCategory>();
 defineExpose(expose);

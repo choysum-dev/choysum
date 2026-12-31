@@ -16,6 +16,7 @@ import {
   ChoyFormView,
   ChoyGrid,
   ChoyManyToManyField,
+  ChoyManyToOneField,
   ChoyOneToManyField,
   ChoyOneToManyKanbanField,
   ChoySection,
@@ -31,6 +32,7 @@ import {
   type MountAppResult,
 } from '@/web/web/__tests__/mountApp';
 import SandboxTagFormView from './SandboxTagFormView.vue';
+import SandboxCategoryFormView from './SandboxCategoryFormView.vue';
 import SandboxRecordFormView from './SandboxRecordFormView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
@@ -121,6 +123,58 @@ test('SandboxTagFormView identity hosts Name, switch, and audit tab', async () =
     ).toBe(true);
     expect(mounted.q('[data-testid=sandbox-tag-form-audit-tab]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('SandboxCategoryFormView identity hosts Name, parent, switch, and audit tab', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: { path: '/sandbox/categories/c1', fullPath: '/sandbox/categories/c1', params: { id: 'c1' } },
+  });
+  const store = {
+    modelName: 'sandbox.SandboxCategory',
+    storeId: 'sandbox-category-form-sheet',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+  const stubTargets = [ChoyGrid, ChoyCol, ChoySection, ChoyBooleanField, ChoyTabs, ChoyTab, ChoyManyToOneField] as any[];
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'titleProp'],
+      setup(props: any, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView', 'data-title-prop': props.titleProp }, slots.default?.({ viewMode: 'display' }));
+      },
+    });
+
+    mounted = mountApp(SandboxCategoryFormView as any, {
+      props: { store, recordId: 'c1' },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    expect(mounted.q('[data-testid=sandbox-category-form-identity]')).not.toBeNull();
+    expect(mounted.q('[data-stub=ChoyFormView]')?.getAttribute('data-title-prop')).toBe('Name');
+    expect(
+      mounted.qa('[data-stub=ChoyVarcharField]').some(el => el.getAttribute('data-prop') === 'Name'),
+    ).toBe(true);
+    expect(mounted.q('[data-testid=sandbox-category-form-audit-tab]')).not.toBeNull();
 
     mounted.unmount();
     mounted = null;

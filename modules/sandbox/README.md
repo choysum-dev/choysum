@@ -15,15 +15,18 @@ Requires a built `choysum` binary (see root `AGENTS.md`). From the repo root:
 ./choysum run --config config.yaml
 ```
 
-Open **Sandbox → Field Kitchen Sink** (`/sandbox/records`) or **Sandbox → Tags**
-(`/sandbox/tags`). Log in as `admin` (auth.admin global ACL covers the sandbox models).
+Open **Sandbox → Field Kitchen Sink** (`/sandbox/records`), **Sandbox → Categories**
+(`/sandbox/categories`), or **Sandbox → Tags** (`/sandbox/tags`). Log in as `admin`
+(auth.admin global ACL covers the sandbox models).
 
 Bootstrap seed (always applied on install, not gated by `--with-demo`):
 
 - Categories / tags (Chinese display names)
-- **11** `SandboxRecord` rows: kitchen-sink `SAMPLE` (`record_sample`, owns O2M lines) plus
-  `SAMPLE-01` … `SAMPLE-10` (`record_01` … `record_10`) with mixed State / Active
-- Sample lines and M2M tag joins on a subset of rows
+- **1** kitchen-sink `SandboxRecord`: `SAMPLE` (`record_sample`) with two Lines and tag `ALPHA`
+- AppSetting defaults: `demo_flag=0`, `demo_label=`
+
+`--with-demo` additionally loads `SAMPLE-01` … `SAMPLE-10`, `VIRT-LINES` (48 Lines),
+and the extra tag joins.
 
 Terminology: `modules/sandbox/i18n/sandbox.pot` + `zh_CN.po`
 (`./choysum i18n extract|sync|status sandbox`). Selection option labels
@@ -64,7 +67,7 @@ Companion models: `SandboxCategory`, `SandboxTag`, `SandboxRecordTag`,
 
 - [ ] **translate** — edit `Title` / `Notes`; open field translation action
 - [ ] **companyDependent** — edit `CompanyNote`; open Company Values
-- [ ] **notNull / help** — clear required fields; hover help on `NameChar`, `CategoryId`, …
+- [ ] **notNull / help** — clear required fields; hover help on `Code`, `CompanyId`, `IsActive`, `Progress`, …
 - [ ] **selection vs statusbar** — `State` combobox vs `Progress` statusbar
 - [ ] **relation condition** — `CategoryId` picker hides inactive categories
 - [ ] **related** — `CategoryName` tracks `CategoryId`
@@ -79,9 +82,12 @@ Companion models: `SandboxCategory`, `SandboxTag`, `SandboxRecordTag`,
 - [ ] **Action → Dialog (Form)** — Form statusbar **Open demo dialog** → same `openDialog` with record context
 - [ ] **List selection chrome** — select rows → Search hides; Delete + bulk CTAs (`#selection-actions`) after the selection chip
 - [ ] **Field tracking / Comments** — open a SAMPLE row; change Title / State and save; Form Activity (`data-region="comments"`) shows create/record-event entries. auth.admin: Settings → audit → Record Events (`/audit/record-events`) lists the same rows across records.
+- [ ] **Category tree** — create a child under an existing category; saving a parent that points at itself or a descendant is rejected
+- [ ] **O2M virtualize** — requires `--with-demo`; open `VIRT-LINES` and compare with SAMPLE (2 lines)
 
 ## Notes
 
 - Do not name this module `demo` — that collides with the CLI `--with-demo` flag.
-- Keep `package.json` `choysum.data` on `data/bootstrap.json` only (no `demo/`).
+- `package.json` `choysum.data` is `data/bootstrap.json`; kitchen-sink sample rows live in `demo/demo.json`.
 - `companyDependent` and `translate` are intentionally not combined on one field.
+- Form Onchange still previews picker domains, Statusbar disable, and toasts. Persist-time rules (negative `IntValue`, State/Progress, Quantity clamp, category cycles) are Constraints.

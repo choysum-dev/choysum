@@ -21,6 +21,7 @@
     "depends": [
       "core",
       "base",
+      "meta",
       "auth",
       "document",
       "audit",
@@ -33,7 +34,18 @@
     },
     "data": [
       "data/bootstrap.json"
-    ]
+    ],
+    "demo": [
+      "demo/demo.json"
+    ],
+    "e2e": {
+      "specs": "e2e",
+      "scenarios": {
+        "default": {
+          "fixtures": []
+        }
+      }
+    }
   },
   "publishConfig": {
     "access": "public"

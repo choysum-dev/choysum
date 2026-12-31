@@ -35,6 +35,7 @@ import (
 	"github.com/choysum-dev/choysum/pkg/grpc/client"
 	grpcloader "github.com/choysum-dev/choysum/pkg/grpc/loader"
 	"github.com/choysum-dev/choysum/pkg/jsengine"
+	"github.com/choysum-dev/choysum/pkg/jsengine/quickjsengine"
 	"github.com/choysum-dev/choysum/pkg/jsengine/scripts/choysumtest"
 	"github.com/choysum-dev/choysum/pkg/jsexecutor"
 	"github.com/choysum-dev/choysum/pkg/meta"
@@ -831,37 +832,79 @@ func RunOneAppBackendTests(
 		// Execute tests within a DB session context so $choysum.db bridges work.
 		var res *jsengine.JsResponse
 		txCtx := testScope.Context()
-		if err := testScope.Transactor().Required(txCtx, func(runtimeScope scope.Scope, _ scope.Transaction) error {
+		runTests := func(runtimeScope scope.Scope, holder *unitTestTxHolder) error {
 			execCtx := scope.ContextWithScope(ctx, runtimeScope)
 			runtimeOpts := runtimeOptionsFromScope(runtimeScope)
 
 			// Start an in-process gRPC server so JS-side $choysum.grpc calls can resolve
 			// logical service names (e.g. meta.Model) without requiring an external server.
-			grpcHarness, err := startInProcessGrpcHarnessHook(execCtx, runtimeScope)
+			// Bind the harness to the pool scope so nested RPCs open their own transactions
+			// instead of inheriting the suite session.
+			grpcHarness, err := startInProcessGrpcHarnessHook(execCtx, testScope)
 			if err != nil {
 				return err
 			}
 			defer grpcHarness.Close()
 
-			// Seed incoming metadata so outbound JS->gRPC bridge marks nested calls with depth>0.
-			// Without this, internal calls look like depth=0 and can trigger top-level ACL/policy enforcement.
-			execCtx = metadata.NewIncomingContext(execCtx, metadata.Pairs("x-choysum-depth", "0"))
+			decorate := func(base context.Context) context.Context {
+				// Seed incoming metadata so outbound JS->gRPC bridge marks nested calls with depth>0.
+				// Without this, internal calls look like depth=0 and can trigger top-level ACL/policy enforcement.
+				base = metadata.NewIncomingContext(base, metadata.Pairs("x-choysum-depth", "0"))
+				return base
+			}
+			execCtx = decorate(execCtx)
 
 			// Provide an access token in trusted (Go-only) context for the JS->gRPC bridge.
 			// This token is not exposed to JS but is required to attach the Authorization header.
-			// Use a signed JWT token when auth is enabled; otherwise a dummy value is sufficient.
+			// Nested RPCs authenticate as bootstrap admin when auth is installed so they
+			// share the same principal as the unit-test JsRequest identity.
 			if runtimeOpts.authEnabled {
-				pair, err := quickjsAuthenticator.CreateTokens(execCtx, "choysum_test_runner", map[string]interface{}{"purpose": "choysum test"})
+				tokenUserID := "choysum_test_runner"
+				tokenMeta := map[string]interface{}{"purpose": "choysum test"}
+				if identity, _ := jsCtx["identity"].(map[string]interface{}); identity != nil {
+					if userID := strings.TrimSpace(fmt.Sprint(identity["userId"])); userID != "" && userID != "<nil>" {
+						tokenUserID = userID
+					}
+				}
+				if biz, _ := jsCtx["ctx"].(map[string]interface{}); biz != nil {
+					if companyID := strings.TrimSpace(fmt.Sprint(biz["activeCompanyId"])); companyID != "" && companyID != "<nil>" {
+						tokenMeta["activeCompanyId"] = companyID
+						tokenMeta["enabledCompanyIds"] = []string{companyID}
+						tokenMeta["allowedCompanyIds"] = []string{companyID}
+					}
+				}
+				pair, err := quickjsAuthenticator.CreateTokens(execCtx, tokenUserID, tokenMeta)
 				if err != nil {
 					return err
 				}
-				execCtx = auth.ContextWithAccessToken(execCtx, pair.AccessToken)
+				token := pair.AccessToken
+				prev := decorate
+				decorate = func(base context.Context) context.Context {
+					return auth.ContextWithAccessToken(prev(base), token)
+				}
+				execCtx = auth.ContextWithAccessToken(execCtx, token)
 			} else {
+				prev := decorate
+				decorate = func(base context.Context) context.Context {
+					return auth.ContextWithAccessToken(prev(base), "choysum_test_dummy")
+				}
 				execCtx = auth.ContextWithAccessToken(execCtx, "choysum_test_dummy")
 			}
 
 			// Inject service dialer so $choysum.grpc.unary can dial logical service names.
-			execCtx = client.ContextWithServiceDialer(execCtx, grpcHarness.serviceDialer)
+			dialer := grpcHarness.serviceDialer
+			prev := decorate
+			decorate = func(base context.Context) context.Context {
+				return client.ContextWithServiceDialer(prev(base), dialer)
+			}
+			execCtx = client.ContextWithServiceDialer(execCtx, dialer)
+
+			if holder != nil {
+				holder.decorate = decorate
+				if qjs, ok := engine.(*quickjsengine.QuickjsEngine); ok {
+					holder.register(qjs)
+				}
+			}
 
 			r, err := engine.Execute(execCtx, req)
 			if err != nil {
@@ -869,6 +912,19 @@ func RunOneAppBackendTests(
 			}
 			res = r
 			return nil
+		}
+
+		if unitTestSessionAvailable(testScope) {
+			holder, err := beginUnitTestTx(testScope)
+			if err != nil {
+				return false, xfmt.Errorf("begin unit test transaction: %w", err)
+			}
+			defer holder.rollback()
+			if err := runTests(holder.runtimeScope, holder); err != nil {
+				return true, xfmt.Errorf("execute tests: %w", err)
+			}
+		} else if err := testScope.Transactor().Required(txCtx, func(runtimeScope scope.Scope, _ scope.Transaction) error {
+			return runTests(runtimeScope, nil)
 		}); err != nil {
 			return true, xfmt.Errorf("execute tests: %w", err)
 		}

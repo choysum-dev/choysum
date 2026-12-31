@@ -132,39 +132,43 @@ func (s *ApplicationService) unaryHandler(packageName protoreflect.Name, service
 		runtime := s.runtime()
 		runtimeScope := s.runtimeScope.WithContext(ctx)
 		var outMsg *dynamicpb.Message
-		if err := runtimeScope.Transactor().Required(ctx, func(txScope scope.Scope, tx scope.Transaction) error {
-			txCtx := tx.Context()
-			fullMethod := fmt.Sprintf("/%s.%s/%s", packageName, serviceName, methodName)
-			txCtx, stampedHost, err := injectInternalHostIdentity(txCtx, txScope, s.resolvedRuntimeOptions(), fullMethod)
-			if err != nil {
-				return err
-			}
-			jsCtx := runtime.buildJsContext(txCtx)
-			injectAnonymousSetupIdentity(txCtx, txScope, jsCtx, fullMethod)
-			observeAuthenticatedIdentity(txCtx)
-			if stampedHost {
-				if logger := txScope.Logger(); logger != nil {
-					userID := ""
-					if identity := auth.IdentityFromContext(txCtx); identity != nil {
-						userID = strings.TrimSpace(identity.GetUserID())
-					}
-					logger.Debug("host internal identity stamped", "method", fullMethod, "user_id", userID, "purpose", "host_internal")
+		run := func() error {
+			outMsg = nil
+			return runtimeScope.Transactor().Required(ctx, func(txScope scope.Scope, tx scope.Transaction) error {
+				txCtx := tx.Context()
+				fullMethod := fmt.Sprintf("/%s.%s/%s", packageName, serviceName, methodName)
+				txCtx, stampedHost, err := injectInternalHostIdentity(txCtx, txScope, s.resolvedRuntimeOptions(), fullMethod)
+				if err != nil {
+					return err
 				}
-				systemidentity.ApplySystemExecutionPolicy(jsCtx)
-			}
+				jsCtx := runtime.buildJsContext(txCtx)
+				injectAnonymousSetupIdentity(txCtx, txScope, jsCtx, fullMethod)
+				observeAuthenticatedIdentity(txCtx)
+				if stampedHost {
+					if logger := txScope.Logger(); logger != nil {
+						userID := ""
+						if identity := auth.IdentityFromContext(txCtx); identity != nil {
+							userID = strings.TrimSpace(identity.GetUserID())
+						}
+						logger.Debug("host internal identity stamped", "method", fullMethod, "user_id", userID, "purpose", "host_internal")
+					}
+					systemidentity.ApplySystemExecutionPolicy(jsCtx)
+				}
 
-			routing, err := s.guard().authorizeUnary(txCtx, txScope, jsCtx, fullMethod)
-			if err != nil {
-				return err
-			}
+				routing, err := s.guard().authorizeUnary(txCtx, txScope, jsCtx, fullMethod)
+				if err != nil {
+					return err
+				}
 
-			msg, err := runtime.executeUnary(txCtx, txScope, jsCtx, routing, packageName, serviceName, methodName, outputMsgDesc, req.(*dynamicpb.Message))
-			if err != nil {
-				return err
-			}
-			outMsg = msg
-			return nil
-		}); err != nil {
+				msg, err := runtime.executeUnary(txCtx, txScope, jsCtx, routing, packageName, serviceName, methodName, outputMsgDesc, req.(*dynamicpb.Message))
+				if err != nil {
+					return err
+				}
+				outMsg = msg
+				return nil
+			})
+		}
+		if err := retrySQLiteBusy(runtimeScope, run); err != nil {
 			return runtime.handleError(err)
 		}
 

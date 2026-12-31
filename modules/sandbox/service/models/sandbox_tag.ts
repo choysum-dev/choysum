@@ -7,6 +7,7 @@ import { _lt } from '../i18n';
 /** Tag master for ManyToMany and ManyToManyIds Tags widget. */
 @Model('SandboxTag')
 export default class SandboxTag extends BaseModel {
+  /** Tag display name. */
   @Field({
     type: 'varchar',
     size: 80,
@@ -16,6 +17,7 @@ export default class SandboxTag extends BaseModel {
   })
   Name: string;
 
+  /** Unique tag code. */
   @Field({
     type: 'varchar',
     size: 40,
@@ -23,15 +25,22 @@ export default class SandboxTag extends BaseModel {
     unique: true,
     index: true,
     string: _lt('Code', { scope: 'sandbox.model.SandboxTag.fields' }),
+    help: _lt('Unique even among deleted tags.', {
+      scope: 'sandbox.model.SandboxTag.fields',
+    }),
   })
   Code: string;
 
+  /** Whether pickers include this tag by default. */
   @Field({
     type: 'boolean',
     notNull: true,
     default: () => true,
     index: true,
     string: _lt('Active', { scope: 'sandbox.model.SandboxTag.fields' }),
+    help: _lt('Inactive tags stay on existing records; default pickers hide them.', {
+      scope: 'sandbox.model.SandboxTag.fields',
+    }),
   })
   IsActive: boolean;
 }

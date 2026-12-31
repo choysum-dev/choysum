@@ -118,6 +118,7 @@ type ChartActionError = {
   error: Error;
 };
 
+/** Surface chart load/search failures. */
 function onActionError({ action, error }: ChartActionError) {
   ChoyMessage.error(_t('Failed to load chart'));
   console.error(`Sandbox chart ${action} failed:`, error);

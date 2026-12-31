@@ -138,6 +138,7 @@ import {
 defineOptions({ name: 'SandboxRecordListView', inheritAttrs: false });
 const { _t } = createTranslate('sandbox', { scope: 'web/views/SandboxRecordListView' });
 
+/** Open the kitchen-sink demo dialog from the list header. */
 function openDemoDialog(): void {
   openDialog({ component: SandboxRecordDemoDialog });
 }
@@ -179,10 +180,12 @@ const { busy: bulkBusy, run: runBulkWorkflow } = useListWorkflowAction({
     err instanceof Error ? err.message : String(err || _t('Failed to update state')),
 });
 
+/** Selected ids whose current State matches the workflow source. */
 function selectedIdsFor(from: SandboxWorkflowState, selectedItems: unknown): string[] {
   return selectedSandboxIdsFor(from, selectedItems);
 }
 
+/** Bulk-write State and Progress for selected rows that can take the next step. */
 async function markSelected(selectedItems: unknown, next: SandboxWorkflowState): Promise<void> {
   const ids = selectedSandboxIdsFor(sandboxWorkflowSourceState(next), selectedItems);
   if (!ids.length) return;
