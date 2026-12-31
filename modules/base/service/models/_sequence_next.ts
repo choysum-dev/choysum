@@ -265,7 +265,12 @@ export async function nextSequence(model: SequenceOps, params: SequenceNextParam
         );
         return buildSequenceNextResult(seq, items, generatedAt);
       } catch (replaceErr) {
-        const replayHit = await findIdempotencyHit(seq.Id, idemKey);
+        let replayHit: SequenceIdempotency | undefined;
+        try {
+          replayHit = await findIdempotencyHit(seq.Id, idemKey);
+        } catch {
+          throw replaceErr;
+        }
         if (replayHit?.Id && !isExpiredAt(replayHit.ExpiresAt)) {
           assertIdempotencyRequestMatch(replayHit, count, dryRun);
           const replayItems = buildItemsFromIdempotencyHit(seq, replayHit, count);
@@ -296,7 +301,12 @@ export async function nextSequence(model: SequenceOps, params: SequenceNextParam
             SequenceIdempotencyModel.UpdateById(String(hit.Id || ''), writePayload, ['Id'])
           );
         } catch (replaceErr) {
-          const replayHit = await findIdempotencyHit(seq.Id, idemKey);
+          let replayHit: SequenceIdempotency | undefined;
+          try {
+            replayHit = await findIdempotencyHit(seq.Id, idemKey);
+          } catch {
+            throw replaceErr;
+          }
           if (replayHit?.Id && !isExpiredAt(replayHit.ExpiresAt)) {
             assertIdempotencyRequestMatch(replayHit, count, dryRun);
             const replayItems = buildItemsFromIdempotencyHit(seq, replayHit, count);

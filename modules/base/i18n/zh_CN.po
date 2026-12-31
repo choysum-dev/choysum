@@ -881,7 +881,7 @@ msgctxt "service/models/_option_validators"
 msgid "Rounding.Mode must be currency or none"
 msgstr "Rounding.Mode 必须为 currency 或 none"
 
-#: service/models/_sequence_cleanup.ts:20 service/models/_sequence_cleanup.ts:38 service/models/_sequence_cleanup.ts:42
+#: service/models/_sequence_cleanup.ts:20 service/models/_sequence_cleanup.ts:38
 msgctxt "service/models/_sequence_cleanup"
 msgid "nowISO is invalid"
 msgstr "nowISO 无效"

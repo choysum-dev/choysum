@@ -38,9 +38,6 @@ export async function cleanupSequenceIdempotency(nowISO?: string): Promise<Seque
       raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
     }
     cutoff = new Date(raw);
-    if (Number.isNaN(cutoff.getTime())) {
-      raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
-    }
   }
   const deleted = await withSequenceIdempotencyInternalWrite(() =>
     SequenceIdempotency.Delete(['ExpiresAt', '<', cutoff]),
