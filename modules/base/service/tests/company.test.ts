@@ -7,6 +7,7 @@ import { ChoysumError } from '@/core/service/error';
 import { resolveValidationSummary } from '@/core/service/api/validation';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
+import { normalizeRefId } from '@/core/service/utils/normalization';
 
 import { companyCode8, currencyCode3, uid } from './_helpers';
 
@@ -171,25 +172,66 @@ test('base.company: ParentId update rejects self and descendant cycle', async ()
     ['Id'] as any
   );
 
-  await expectRepoValidationFailed('update', async () => {
-    await Company.UpdateById(
-      String((parent as any).Id),
-      {
-        ParentId: (parent as any).Id,
-      } as any,
-      ['Id'] as any
-    );
-  });
+  const parentId = String((parent as any).Id);
+  const childId = String((child as any).Id);
 
-  await expectRepoValidationFailed('update', async () => {
-    await Company.UpdateById(
-      String((parent as any).Id),
-      {
-        ParentId: (child as any).Id,
-      } as any,
-      ['Id'] as any
-    );
-  });
+  await withContext(
+    {
+      activeCompanyId: parentId,
+      enabledCompanyIds: [parentId, childId],
+    } as any,
+    async () => {
+      await expectRepoValidationFailed('update', async () => {
+        await Company.UpdateById(
+          parentId,
+          {
+            ParentId: parentId,
+          } as any,
+          ['Id'] as any
+        );
+      });
+
+      await expectRepoValidationFailed('update', async () => {
+        await Company.UpdateById(
+          parentId,
+          {
+            ParentId: childId,
+          } as any,
+          ['Id'] as any
+        );
+      });
+    }
+  );
+
+  const grandchild = await Company.Create(
+    {
+      Name: uid('GrandchildCompany'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: currency.Id,
+      ParentId: childId,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const other = await Company.Create(
+    {
+      Name: uid('OtherParentCompany'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: currency.Id,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const moved = await Company.Update(
+    ['Id', '=', String((grandchild as any).Id)] as any,
+    { ParentId: (other as any).Id } as any,
+    ['Id', 'ParentId'] as any
+  );
+  const movedRow = Array.isArray(moved) ? moved[0] : moved;
+  expect(String((movedRow as any)?.Id || '')).toBe(String((grandchild as any).Id));
+  expect(normalizeRefId((movedRow as any)?.ParentId)).toBe(String((other as any).Id));
 });
 
 test('base.company: enforces global uniqueness for Code (Name may repeat)', async () => {
@@ -253,4 +295,36 @@ test('base.company: enforces global uniqueness for Code (Name may repeat)', asyn
     ['Id'] as any
   );
   expect(Boolean((dupName as any).Id)).toBe(true);
+});
+
+test('base.company: name-only update keeps CurrencyId', async () => {
+  const currency = await Currency.Create(
+    {
+      Name: uid('CurrencyNameOnly'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+
+  const created = await Company.Create(
+    {
+      Name: uid('CompanyNameOnly'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: currency.Id,
+      IsActive: true,
+    } as any,
+    ['Id', 'CurrencyId'] as any
+  );
+
+  const id = String((created as any).Id);
+  const nextName = uid('CompanyRenamed');
+  await Company.UpdateById(id, { Name: nextName } as any, ['Id', 'Name', 'CurrencyId'] as any);
+
+  const rows = await Company.Search({ And: [['Id', '=', id]] } as any, { fields: ['Id', 'Name', 'CurrencyId'], limit: 1 } as any);
+  expect(String((rows?.[0] as any)?.Name || '')).toBe(nextName);
+  expect(String((rows?.[0] as any)?.CurrencyId?.Id || (rows?.[0] as any)?.CurrencyId || '')).toBe(String(currency.Id));
 });

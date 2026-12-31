@@ -498,6 +498,331 @@
       }
     },
     {
+      "name": "rma_user_currency_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Currency/Search" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_currency_browse",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Currency/Browse" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_currency_name_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Currency/NameSearch" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_country_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Country/Search" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_country_browse",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Country/Browse" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_country_name_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Country/NameSearch" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_bank_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Bank/Search" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_bank_browse",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Bank/Browse" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_bank_name_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Bank/NameSearch" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_uom_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.UoM/Search" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_uom_browse",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.UoM/Browse" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_uom_name_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.UoM/NameSearch" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_address_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Address/Search" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_address_browse",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Address/Browse" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rma_user_address_name_search",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleMethodAccess",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": null,
+        "MetaServiceId": { "serviceRef": "base.Address/NameSearch" },
+        "Allow": true
+      }
+    },
+    {
+      "name": "rrr_user_base_currency_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "base.Currency" },
+        "Condition": { "And": [] },
+        "PermRead": true,
+        "PermWrite": false,
+        "PermCreate": false,
+        "PermDelete": false
+      }
+    },
+    {
+      "name": "rrr_user_base_country_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "base.Country" },
+        "Condition": { "And": [] },
+        "PermRead": true,
+        "PermWrite": false,
+        "PermCreate": false,
+        "PermDelete": false
+      }
+    },
+    {
+      "name": "rrr_user_base_bank_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "base.Bank" },
+        "Condition": { "And": [] },
+        "PermRead": true,
+        "PermWrite": false,
+        "PermCreate": false,
+        "PermDelete": false
+      }
+    },
+    {
+      "name": "rrr_user_base_uom_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "base.UoM" },
+        "Condition": { "And": [] },
+        "PermRead": true,
+        "PermWrite": false,
+        "PermCreate": false,
+        "PermDelete": false
+      }
+    },
+    {
+      "name": "rrr_user_base_address_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleRecordRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "Kind": "grant",
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "base.Address" },
+        "Condition": { "And": [] },
+        "PermRead": true,
+        "PermWrite": false,
+        "PermCreate": false,
+        "PermDelete": false
+      }
+    },
+    {
+      "name": "rfr_user_base_currency_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "base.Currency" },
+        "MetaFieldId": null,
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_base_country_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "base.Country" },
+        "MetaFieldId": null,
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_base_bank_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "base.Bank" },
+        "MetaFieldId": null,
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_base_uom_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "base.UoM" },
+        "MetaFieldId": null,
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
+      "name": "rfr_user_base_address_read",
+      "comment": "auth owns this auth.user lookup pack because base cannot seed authz without an install cycle.",
+      "model": "RoleFieldRule",
+      "values": {
+        "RoleId": { "ref": "auth.role_user" },
+        "MetaApplicationId": null,
+        "MetaModelId": { "modelRef": "base.Address" },
+        "MetaFieldId": null,
+        "Op": "read",
+        "Allow": true
+      }
+    },
+    {
       "name": "rfr_user_auth_user_rw",
       "model": "RoleFieldRule",
       "values": {

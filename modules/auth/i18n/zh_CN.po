@@ -2781,107 +2781,107 @@ msgctxt "web/route/routes"
 msgid "Users"
 msgstr "用户"
 
-#: web/stores/auth/actions.ts:668
+#: web/stores/auth/actions.ts:709
 msgctxt "web/stores/auth/actions"
 msgid "Cannot load user details: missing userId"
 msgstr "无法加载用户详情：缺少 userId"
 
-#: web/stores/auth/actions.ts:372
+#: web/stores/auth/actions.ts:392
 msgctxt "web/stores/auth/actions"
 msgid "CompleteInitialSetup returned an invalid response"
 msgstr "CompleteInitialSetup 返回了无效响应"
 
-#: web/stores/auth/actions.ts:823
+#: web/stores/auth/actions.ts:896
 msgctxt "web/stores/auth/actions"
 msgid "Failed to initialize auth"
 msgstr "初始化认证失败"
 
-#: web/stores/auth/actions.ts:347
+#: web/stores/auth/actions.ts:367
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load initial setup options"
 msgstr "加载初始设置选项失败"
 
-#: web/stores/auth/actions.ts:270
+#: web/stores/auth/actions.ts:280
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load initial setup state"
 msgstr "加载初始设置状态失败"
 
-#: web/stores/auth/actions.ts:194
+#: web/stores/auth/actions.ts:202
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load permission state"
 msgstr "加载权限状态失败"
 
-#: web/stores/auth/actions.ts:737
+#: web/stores/auth/actions.ts:799
 msgctxt "web/stores/auth/actions"
 msgid "Failed to load user details"
 msgstr "加载用户详情失败"
 
-#: web/stores/auth/actions.ts:648
+#: web/stores/auth/actions.ts:689
 msgctxt "web/stores/auth/actions"
 msgid "Failed to refresh token"
 msgstr "刷新令牌失败"
 
-#: web/stores/auth/actions.ts:243
+#: web/stores/auth/actions.ts:251
 msgctxt "web/stores/auth/actions"
 msgid "Failed to switch company scope"
 msgstr "切换公司范围失败"
 
-#: web/stores/auth/actions.ts:339
+#: web/stores/auth/actions.ts:359
 msgctxt "web/stores/auth/actions"
 msgid "GetInitialSetupOptions returned an invalid response"
 msgstr "GetInitialSetupOptions 返回了无效响应"
 
-#: web/stores/auth/actions.ts:383
+#: web/stores/auth/actions.ts:403
 msgctxt "web/stores/auth/actions"
 msgid "Initial setup failed"
 msgstr "初始设置失败"
 
-#: web/stores/auth/actions.ts:476
+#: web/stores/auth/actions.ts:496
 msgctxt "web/stores/auth/actions"
 msgid "Invalid login response"
 msgstr "登录响应无效"
 
-#: web/stores/auth/actions.ts:513
+#: web/stores/auth/actions.ts:538
 msgctxt "web/stores/auth/actions"
 msgid "Login failed"
 msgstr "登录失败"
 
-#: web/stores/auth/actions.ts:554
+#: web/stores/auth/actions.ts:579
 msgctxt "web/stores/auth/actions"
 msgid "Logout failed, but local state was cleared"
 msgstr "退出失败，但本地状态已清除"
 
-#: web/stores/auth/actions.ts:578
+#: web/stores/auth/actions.ts:603
 msgctxt "web/stores/auth/actions"
 msgid "No refresh token is available"
 msgstr "没有可用的刷新令牌"
 
-#: web/stores/auth/actions.ts:207
+#: web/stores/auth/actions.ts:215
 msgctxt "web/stores/auth/actions"
 msgid "Not authenticated; cannot switch company scope"
 msgstr "未登录，无法切换公司范围"
 
-#: web/stores/auth/actions.ts:606
+#: web/stores/auth/actions.ts:634
 msgctxt "web/stores/auth/actions"
 msgid "RefreshTokens returned an invalid response"
 msgstr "刷新令牌返回了无效响应"
 
-#: web/stores/auth/actions.ts:418
+#: web/stores/auth/actions.ts:438
 msgctxt "web/stores/auth/actions"
 msgid "Register returned an invalid response"
 msgstr "注册返回了无效响应"
 
-#: web/stores/auth/actions.ts:425
+#: web/stores/auth/actions.ts:445
 msgctxt "web/stores/auth/actions"
 msgid "Registration failed"
 msgstr "注册失败"
 
-#: web/stores/auth/actions.ts:543
+#: web/stores/auth/actions.ts:568
 msgctxt "web/stores/auth/actions"
 msgid "Server-side logout failed, but local state was cleared"
 msgstr "服务端退出失败，但本地状态已清除"
 
-#: web/stores/auth/actions.ts:218
+#: web/stores/auth/actions.ts:226
 msgctxt "web/stores/auth/actions"
 msgid "SwitchCompanyScope returned an invalid response"
 msgstr "切换公司范围返回了无效响应"

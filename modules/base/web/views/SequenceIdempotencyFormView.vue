@@ -5,14 +5,10 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode }"
+    v-bind="{ store, recordId }"
+    view-mode="display"
     title-prop="DisplayName"
-    :action-ids="{
-      create: sequenceIdempotencyActions.create,
-      edit: sequenceIdempotencyActions.edit,
-      copy: sequenceIdempotencyActions.copy,
-      delete: sequenceIdempotencyActions.delete,
-    }"
+    :action-ids="{ delete: sequenceIdempotencyActions.delete }"
     v-on="$attrs"
   >
     <div data-anchor="choy.form.sheet" class="min-h-full">
@@ -87,7 +83,6 @@ import {
   ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
-import type { ChoyViewMode as ViewMode } from '@/web';
 import { sequenceIdempotencyActions } from './sequence_idempotency_actions';
 
 defineOptions({ name: 'SequenceIdempotencyFormView', inheritAttrs: true });
@@ -96,10 +91,9 @@ const props = withDefaults(
   defineProps<{
     store?: ModelStore<SequenceIdempotency>;
     recordId?: string;
-    viewMode?: ViewMode;
-}>(),
+  }>(),
   {}
 );
 const store = resolvePageStore(props.store, 'SequenceIdempotencyFormView');
-const { recordId, viewMode } = props;
+const { recordId } = props;
 </script>

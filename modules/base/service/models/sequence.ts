@@ -3,7 +3,8 @@
 
 import { BaseModel, Field, Model } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
-import { _lt } from '../i18n';
+import { _t, _lt } from '../i18n';
+import { raiseDomainError } from '@/core/service/error';
 import Company from './company';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { assertCodeRequired } from './_normalizers';
@@ -29,9 +30,13 @@ export type SequenceNextResult = {
   GeneratedAt: string;
 };
 
-export type SequenceCleanupIdempotencyParams = { OlderThan?: string };
+export type SequenceCleanExpiredIdempotencyParams = { OlderThan?: string };
 
-export type SequenceCleanupIdempotencyResult = { Deleted: number };
+export type SequenceCleanExpiredIdempotencyResult = { Deleted: number };
+
+function failPadding(): never {
+  raiseDomainError('base', 'InvalidArgument', _t('Padding must be a non-negative integer', { scope: 'service/models/sequence' }));
+}
 
 @Model('Sequence', { companyField: 'CompanyId' })
 export default class Sequence extends BaseModel {
@@ -52,7 +57,7 @@ export default class Sequence extends BaseModel {
     index: true,
     uniqueIndex: 'uidx_base_sequence_scope_code',
     string: _lt('Code', { scope: 'base.model.Sequence.fields' }),
-    help: _lt('Stable id passed to Sequence.Next; unique per company or globally.', {
+    help: _lt('Stable sequence code; unique per company or globally.', {
       scope: 'base.model.Sequence.fields',
     }),
   })
@@ -60,7 +65,7 @@ export default class Sequence extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Company },
+    relation: { targetModel: () => Company, onDelete: 'RESTRICT' },
     index: true,
     string: _lt('Company', { scope: 'base.model.Sequence.fields' }),
     help: _lt('Leave empty for a global sequence shared by all companies.', {
@@ -115,6 +120,7 @@ export default class Sequence extends BaseModel {
     notNull: true,
     default: () => 1,
     copy: false,
+    tracking: true,
     string: _lt('Next Number', { scope: 'base.model.Sequence.fields' }),
     help: _lt('Next issued number; lowering it may reuse already-assigned values.', {
       scope: 'base.model.Sequence.fields',
@@ -128,12 +134,23 @@ export default class Sequence extends BaseModel {
     default: () => true,
     index: true,
     string: _lt('Active', { scope: 'base.model.Sequence.fields' }),
+    help: _lt('Inactive sequences stay on file but cannot issue new numbers.', {
+      scope: 'base.model.Sequence.fields',
+    }),
   })
   IsActive: boolean;
 
-  @Constraint<Sequence>(['Code', 'CompanyId'])
+  @Constraint<Sequence>(['Code', 'CompanyId', 'Padding'])
   validateSequenceConstraint(): void {
     this.Code = assertCodeRequired(this.Code, { uppercase: false });
+    if (this.Padding === null || this.Padding === undefined || String(this.Padding).trim() === '') {
+      failPadding();
+    }
+    const padding = Number(this.Padding);
+    if (!Number.isInteger(padding) || padding < 0) {
+      failPadding();
+    }
+    this.Padding = padding;
     // CompanyScopeKey is always derived from CompanyId.
     this.CompanyScopeKey = normalizeRefId(this.CompanyId) || '__GLOBAL__';
   }
@@ -142,7 +159,10 @@ export default class Sequence extends BaseModel {
     return nextSequence(this as unknown as Parameters<typeof nextSequence>[0], params);
   }
 
-  static async CleanupIdempotency(params?: SequenceCleanupIdempotencyParams): Promise<SequenceCleanupIdempotencyResult> {
+  /**
+   * Delete expired issued-number ledger rows. Worker-style cleaner; keep off interactive roles.
+   */
+  static async CleanExpiredIdempotency(params?: SequenceCleanExpiredIdempotencyParams): Promise<SequenceCleanExpiredIdempotencyResult> {
     return cleanupSequenceIdempotency(params);
   }
 }

@@ -8,7 +8,7 @@ import {
   formatNumberWithLanguage,
   parseGrouping,
 } from '@/base/service/models/_language_format';
-import { companyCode8, uid } from './_helpers';
+import { companyCode8, expectBaseInvalidArgument, uid } from './_helpers';
 
 test('base.language.format: parseGrouping accepts string and array forms', () => {
   expect(parseGrouping('[3,0]')).toEqual([3, 0]);
@@ -112,6 +112,12 @@ test('base.language: Format date uses DateFormat / TimeFormat', async () => {
     Kind: 'datetime',
   });
   expect(formatted).toBe('02/01/2026 15:04');
+});
+
+test('base.language.format: Format rejects an unknown Kind', async () => {
+  await expectBaseInvalidArgument(async () => {
+    await Language.Format({ Code: 'en_US', Value: 1, Kind: 'week' as any });
+  });
 });
 
 test('base.language.format: ISO date-only strings stay on the calendar day', () => {

@@ -673,3 +673,73 @@ test('repository update write helpers handle undefined execute result as empty c
 
   expect(Array.from(result.entries())).toEqual([]);
 });
+
+test('repository update validation current rows include ManyToOne FK ids', async () => {
+  const selections: any[] = [];
+  await loadRepositoryUpdateValidationCurrentRows(
+    {
+      db: {
+        selectFrom() {
+          return {
+            select(callback: (builder: any) => any[]) {
+              const builder = {
+                ref(value: string) {
+                  return {
+                    as(alias: string) {
+                      return { kind: 'ref', value, alias };
+                    },
+                  };
+                },
+              };
+              selections.push(...callback(builder));
+              return {
+                where() {
+                  return {};
+                },
+              };
+            },
+          };
+        },
+      },
+      table: 'demo_table',
+      meta: {
+        fields: new Map([
+          ['Id', { type: 'varchar' }],
+          ['Name', { type: 'varchar' }],
+          ['CurrencyId', { type: 'ManyToOne' }],
+          ['CompanyId', { type: 'ManyToOneId' }],
+          ['LineIds', { type: 'OneToMany' }],
+          ['AccessTokenRecordId', { type: 'ManyToOne' }],
+        ]),
+        computeHandlers: new Map([['AccessTokenRecordId', { store: false }]]),
+      } as any,
+      getScalarFields() {
+        return ['Name'];
+      },
+      makeSelectCtx() {
+        return {};
+      },
+      aliasSelection(selection, alias) {
+        return { selection, alias };
+      },
+      applySoftLayer(condition) {
+        return condition;
+      },
+      isEmptyCondition() {
+        return true;
+      },
+      convertCondition() {
+        return {};
+      },
+      async execute() {
+        return [{ Id: 'row_1', Name: 'demo', CurrencyId: 'cur_1', CompanyId: 'co_1' }] as any;
+      },
+      decodeFromDb(row) {
+        return row;
+      },
+    },
+    ['row_1']
+  );
+
+  expect(selections.map(item => item.alias)).toEqual(['Id', 'Name', 'CurrencyId', 'CompanyId']);
+});

@@ -85,8 +85,33 @@ test('base page mount: every ChoyPage host mounts under choysumMount', async () 
   if (failures.length) throw new Error(`base page mount failed: ${failures.join(', ')}`);
 });
 
-test('base menus: root declares an icon and leaves stay text-only', () => {
+test('base menus: root declares an icon and nested leaves stay text-only', () => {
   expect(baseMenus.length).toBeGreaterThan(0);
   expect(baseMenus[0]!.icon).toBeTruthy();
-  expect(baseMenus[0]!.children?.every((child) => child.icon == null)).toBe(true);
+  const folders = baseMenus[0]!.children || [];
+  expect(folders.map(folder => folder.id)).toEqual([
+    'base.menu.organization',
+    'base.menu.localization',
+    'base.menu.currency_folder',
+    'base.menu.units',
+    'base.menu.numbering',
+  ]);
+  expect(folders.every(folder => folder.icon == null && folder.path == null)).toBe(true);
+  const leaves = folders.flatMap(folder => folder.children || []);
+  expect(leaves.every(leaf => leaf.icon == null && !!leaf.path)).toBe(true);
+  expect(leaves.map(leaf => leaf.path)).toEqual([
+    '/base/companies',
+    '/base/addresses',
+    '/base/banks',
+    '/base/countries',
+    '/base/states',
+    '/base/cities',
+    '/base/languages',
+    '/base/currencies',
+    '/base/exchange-rates',
+    '/base/uom-categories',
+    '/base/uoms',
+    '/base/sequences',
+    '/base/sequence-idempotencies',
+  ]);
 });

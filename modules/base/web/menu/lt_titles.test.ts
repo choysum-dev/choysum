@@ -11,6 +11,12 @@ test('base menu/route _lt titles: TermReference factory pins Master Data src', (
   expect(menuTitle.module).toBe('base');
 });
 
+test('base menu/route _lt titles: TermReference factory pins Companies src', () => {
+  const companiesTitle = createTranslate('base', { scope: 'web/menu/menus' })._lt('Companies');
+  expect(companiesTitle.src).toBe('Companies');
+  expect(companiesTitle.module).toBe('base');
+});
+
 test('base menu/route _lt titles: TermReference factory pins Company List src', () => {
   const companyListTitle = createTranslate('base', { scope: 'web/route/routes' })._lt('Company List');
   expect(companyListTitle.src).toBe('Company List');

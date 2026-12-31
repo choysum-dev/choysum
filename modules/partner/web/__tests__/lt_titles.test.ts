@@ -8,7 +8,7 @@ import { partnerRoutes } from '../route/routes';
 const listRouteTitle = createTranslate('partner', { scope: 'web/route/routes' })._lt('Partner List');
 
 test('partner menu titles: menus.ts registers shared TermReferences', () => {
-  expect(partnerRootMenuTitle.src).toBe('Partner Management');
+  expect(partnerRootMenuTitle.src).toBe('Partners');
   expect(partnerRootMenuTitle.module).toBe('partner');
   expect(partnerListMenuTitle.src).toBe('Partner List');
 });

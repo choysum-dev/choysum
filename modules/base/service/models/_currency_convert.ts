@@ -15,6 +15,7 @@ import {
   type CurrencyRoundingSpec,
 } from '@/core/service/utils/normalization';
 import { mapNormalizationToBase, assertRatePolicyMode, assertRoundingMode } from './_normalizers';
+import { resolveSessionCompanyId } from './_company_scope';
 import type Company from './company';
 import type Currency from './currency';
 import type ExchangeRate from './exchange_rate';
@@ -79,14 +80,14 @@ type CurrencyOps = {
 };
 
 export async function convertCurrency(model: CurrencyOps, params: CurrencyConvertParams): Promise<CurrencyConvertResult> {
-  const companyId = String(params?.CompanyId ?? '').trim();
+  const companyId = resolveSessionCompanyId(params?.CompanyId, { required: true });
   const fromCurrencyId = String(params?.FromCurrencyId ?? '').trim();
   const toCurrencyId = String(params?.ToCurrencyId ?? '').trim();
-  if (!companyId || !fromCurrencyId || !toCurrencyId) {
+  if (!fromCurrencyId || !toCurrencyId) {
     throw new ChoysumError({
       domain: 'base',
       code: 'InvalidArgument',
-      message: _t('CompanyId/FromCurrencyId/ToCurrencyId are required', { scope: 'service/models/_currency_convert' }),
+      message: _t('FromCurrencyId/ToCurrencyId are required', { scope: 'service/models/_currency_convert' }),
     }).withGrpcCode(GrpcCode.InvalidArgument);
   }
 

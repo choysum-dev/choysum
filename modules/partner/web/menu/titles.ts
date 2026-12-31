@@ -6,5 +6,5 @@ import { createTranslate } from '@/web/web/i18n';
 const { _lt } = createTranslate('partner', { scope: 'web/menu/menus' });
 
 /** Root and leaf menu TermReferences shared by menus.ts and FE unit tests. */
-export const partnerRootMenuTitle = _lt('Partner Management');
+export const partnerRootMenuTitle = _lt('Partners');
 export const partnerListMenuTitle = _lt('Partner List');

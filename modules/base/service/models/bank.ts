@@ -30,7 +30,7 @@ export default class Bank extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Country },
+    relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
     condition: ['IsActive', '=', true],
     index: true,
     string: _lt('Country', { scope: 'base.model.Bank.fields' }),
@@ -59,7 +59,7 @@ export default class Bank extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Address },
+    relation: { targetModel: () => Address, onDelete: 'RESTRICT' },
     index: true,
     string: _lt('Address', { scope: 'base.model.Bank.fields' }),
   })

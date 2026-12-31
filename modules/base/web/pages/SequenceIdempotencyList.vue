@@ -7,7 +7,6 @@ SPDX-License-Identifier: Apache-2.0
   <ChoyPage
     :title="pageTitle"
     :store="sequenceIdempotencyStore"
-    :action-import="true"
     :action-export="true"
   >
     <SequenceIdempotencyListView />
@@ -26,7 +25,7 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'SequenceIdempotencyListPage' });
 
 const { _t } = createTranslate('base', { scope: 'web/pages/SequenceIdempotencyList' });
-const pageTitle = _t('Sequence Idempotency List');
+const pageTitle = _t('Issued Numbers');
 
 const route = useRoute();
 const sequenceIdempotencyStore = createModelStore<typeof SequenceIdempotency>('base.SequenceIdempotency', {

@@ -29,7 +29,7 @@ export default class SequenceIdempotency extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Company },
+    relation: { targetModel: () => Company, onDelete: 'RESTRICT' },
     index: true,
     string: _lt('Company', { scope: 'base.model.SequenceIdempotency.fields' }),
   })
@@ -37,7 +37,7 @@ export default class SequenceIdempotency extends BaseModel {
 
   @Field({
     type: 'ManyToOne',
-    relation: { targetModel: () => Sequence },
+    relation: { targetModel: () => Sequence, onDelete: 'RESTRICT' },
     checkCompany: true,
     notNull: true,
     uniqueIndex: 'uidx_base_sequence_idem_seq_key',

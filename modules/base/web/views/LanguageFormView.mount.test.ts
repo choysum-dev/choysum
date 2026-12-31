@@ -19,8 +19,7 @@ test('LanguageFormView.vue mounts under choysumMount and runs script setup', asy
       wrapper.find('[data-anchor="choy.form.sheet"]').exists() ||
       wrapper.find('[data-testid="language-form-identity"]').exists() ||
       wrapper.find('[data-testid="fe-stub-child-view"]').exists() ||
-      wrapper.find('[data-testid="fe-stub-choy-page"]').exists() ||
-      wrapper.element != null
+      wrapper.find('[data-testid="fe-stub-choy-page"]').exists(),
   ).toBe(true);
   wrapper.unmount();
 });

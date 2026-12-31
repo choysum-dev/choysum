@@ -3,6 +3,7 @@
 
 import { ChoysumError } from '@/core/service/error';
 import { withContext as withModelContext } from '@/core/service/api/context';
+import { resolveValidationSummary } from '@/core/service/api/validation';
 
 import Company from '@/base/service/models/company';
 import Currency from '@/base/service/models/currency';
@@ -333,4 +334,103 @@ test('base.sequence: expired idempotency record is treated as miss', async () =>
     },
     { merge: false }
   );
+});
+
+test('base.sequence: Padding must be a non-negative integer', async () => {
+  const companyId = await createCompanyForSequence();
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      let error: unknown;
+      try {
+        await Sequence.Create(
+          {
+            Name: uid('NegPad'),
+            Code: `pad.${uid('seq')}`,
+            CompanyId: companyId,
+            Padding: -1,
+            NextNumber: '1',
+            IsActive: true,
+          } as any,
+          ['Id'] as any
+        );
+      } catch (err) {
+        error = err;
+      }
+      expect(error instanceof ChoysumError).toBe(true);
+      const oe = error as ChoysumError;
+      expect(oe.domain).toBe('core.repository');
+      expect(oe.code).toBe('validation_failed');
+      expect(oe.metadata?.mode).toBe('create');
+      const summary = resolveValidationSummary(oe);
+      const text = `${String(oe.message || '')} ${JSON.stringify(summary)}`;
+      expect(text).toMatch(/Padding must be a non-negative integer/);
+
+      let emptyError: unknown;
+      try {
+        await Sequence.Create(
+          {
+            Name: uid('EmptyPad'),
+            Code: `pad.${uid('seq')}`,
+            CompanyId: companyId,
+            Padding: '' as any,
+            NextNumber: '1',
+            IsActive: true,
+          } as any,
+          ['Id'] as any
+        );
+      } catch (err) {
+        emptyError = err;
+      }
+      expect(emptyError instanceof ChoysumError).toBe(true);
+      const emptySummary = resolveValidationSummary(emptyError as ChoysumError);
+      expect(`${String((emptyError as ChoysumError).message || '')} ${JSON.stringify(emptySummary)}`).toMatch(
+        /Padding must be a non-negative integer/
+      );
+    },
+    { merge: false }
+  );
+});
+
+test('base.sequence: Next falls back to the session company when CompanyId is omitted', async () => {
+  const companyId = await createCompanyForSequence();
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      const seqCode = `sess.${uid('seq')}`;
+      await Sequence.Create(
+        {
+          Name: uid('SessionSeq'),
+          Code: seqCode,
+          CompanyId: companyId,
+          Prefix: 'SS/',
+          Padding: 3,
+          NextNumber: '1',
+          IsActive: true,
+        } as any,
+        ['Id'] as any
+      );
+      const issued = await Sequence.Next({ Code: seqCode, Count: 1 });
+      expect(issued.Items[0]?.Value).toBe('SS/001');
+    },
+    { merge: false }
+  );
+});
+
+test('base.sequence: Next without company context resolves an empty company id', async () => {
+  await withModelContext({} as any, async () => {
+    let error: unknown;
+    try {
+      await Sequence.Next({ Code: `global.${uid('seq')}`, Count: 1 });
+    } catch (err) {
+      error = err;
+    }
+    expect(error instanceof ChoysumError).toBe(true);
+  }, { merge: false });
 });

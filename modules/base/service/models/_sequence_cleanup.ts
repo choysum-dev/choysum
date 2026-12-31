@@ -4,11 +4,11 @@
 import { assertDateString } from '@/core/service/utils/normalization';
 import { createTranslate } from '@/core/service/i18n';
 import { mapNormalizationToBase } from './_normalizers';
-import type { SequenceCleanupIdempotencyParams, SequenceCleanupIdempotencyResult } from './sequence';
+import type { SequenceCleanExpiredIdempotencyParams, SequenceCleanExpiredIdempotencyResult } from './sequence';
 
 const { _t } = createTranslate('base');
 
-export async function cleanupSequenceIdempotency(params?: SequenceCleanupIdempotencyParams): Promise<SequenceCleanupIdempotencyResult> {
+export async function cleanupSequenceIdempotency(params?: SequenceCleanExpiredIdempotencyParams): Promise<SequenceCleanExpiredIdempotencyResult> {
   const { default: SequenceIdempotency } = await import('./sequence_idempotency');
   const olderThan = String(params?.OlderThan ?? '').trim();
   let cutoff: Date;

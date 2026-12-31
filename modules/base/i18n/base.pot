@@ -7,42 +7,62 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/address.ts:47
+#: service/models/address.ts:48
 msgctxt "base.model.Address.fields"
 msgid "Address Line 1"
 msgstr ""
 
-#: service/models/address.ts:54
+#: service/models/address.ts:55
 msgctxt "base.model.Address.fields"
 msgid "Address Line 2"
 msgstr ""
 
-#: service/models/address.ts:87
+#: service/models/address.ts:97
 msgctxt "base.model.Address.fields"
 msgid "City"
 msgstr ""
 
-#: service/models/address.ts:71
+#: service/models/address.ts:75
 msgctxt "base.model.Address.fields"
 msgid "Country"
 msgstr ""
 
-#: service/models/address.ts:21
+#: service/models/address.ts:22
 msgctxt "base.model.Address.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/address.ts:40
+#: service/models/address.ts:41
 msgctxt "base.model.Address.fields"
 msgid "Label"
 msgstr ""
 
-#: service/models/address.ts:79
+#: service/models/address.ts:98
+msgctxt "base.model.Address.fields"
+msgid "Must belong to the selected country and, when set, the selected state."
+msgstr ""
+
+#: service/models/address.ts:87
+msgctxt "base.model.Address.fields"
+msgid "Must belong to the selected country. Required when that country marks state as required."
+msgstr ""
+
+#: service/models/address.ts:63
+msgctxt "base.model.Address.fields"
+msgid "Required when the selected country marks ZIP as required."
+msgstr ""
+
+#: service/models/address.ts:76
+msgctxt "base.model.Address.fields"
+msgid "Shared postal address used by companies, banks, and contacts. Changing country clears state and city."
+msgstr ""
+
+#: service/models/address.ts:86
 msgctxt "base.model.Address.fields"
 msgid "State/Province"
 msgstr ""
 
-#: service/models/address.ts:61
+#: service/models/address.ts:62
 msgctxt "base.model.Address.fields"
 msgid "ZIP"
 msgstr ""
@@ -107,87 +127,92 @@ msgctxt "base.model.City.fields"
 msgid "State/Province"
 msgstr ""
 
-#: service/models/company.ts:105
+#: service/models/company.ts:111
 msgctxt "base.model.Company.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/company.ts:131
+#: service/models/company.ts:143
 msgctxt "base.model.Company.fields"
 msgid "Address"
 msgstr ""
 
-#: service/models/company.ts:93
+#: service/models/company.ts:98
 msgctxt "base.model.Company.fields"
 msgid "Base Currency"
 msgstr ""
 
-#: service/models/company.ts:51
+#: service/models/company.ts:55
 msgctxt "base.model.Company.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/company.ts:123
+#: service/models/company.ts:135
 msgctxt "base.model.Company.fields"
 msgid "Country"
 msgstr ""
 
-#: service/models/company.ts:81
+#: service/models/company.ts:124
+msgctxt "base.model.Company.fields"
+msgid "Default language for this company. Empty uses the session language."
+msgstr ""
+
+#: service/models/company.ts:85
 msgctxt "base.model.Company.fields"
 msgid "IANA timezone for business dates and scheduled jobs in this company."
 msgstr ""
 
-#: service/models/company.ts:114
+#: service/models/company.ts:112
+msgctxt "base.model.Company.fields"
+msgid "Inactive companies stay on file but cannot be chosen as a working company."
+msgstr ""
+
+#: service/models/company.ts:123
 msgctxt "base.model.Company.fields"
 msgid "Language"
 msgstr ""
 
-#: service/models/company.ts:58
+#: service/models/company.ts:62
 msgctxt "base.model.Company.fields"
 msgid "Logo"
 msgstr ""
 
-#: service/models/company.ts:41
+#: service/models/company.ts:45
 msgctxt "base.model.Company.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/company.ts:59
-msgctxt "base.model.Company.fields"
-msgid "Optional company logo image."
-msgstr ""
-
-#: service/models/company.ts:68
+#: service/models/company.ts:71
 msgctxt "base.model.Company.fields"
 msgid "Parent Company"
 msgstr ""
 
-#: service/models/company.ts:69
+#: service/models/company.ts:72
 msgctxt "base.model.Company.fields"
 msgid "Parent in the company tree; cannot be self or a descendant."
 msgstr ""
 
-#: service/models/company.ts:94
+#: service/models/company.ts:99
 msgctxt "base.model.Company.fields"
 msgid "Reporting currency; foreign amounts convert to this currency."
 msgstr ""
 
-#: service/models/company.ts:52
+#: service/models/company.ts:56
 msgctxt "base.model.Company.fields"
 msgid "Short unique code used in references and integrations."
 msgstr ""
 
-#: service/models/company.ts:80
+#: service/models/company.ts:84
 msgctxt "base.model.Company.fields"
 msgid "Time Zone"
 msgstr ""
 
-#: service/models/country.ts:84
+#: service/models/country.ts:87
 msgctxt "base.model.Country.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/country.ts:50
+#: service/models/country.ts:53
 msgctxt "base.model.Country.fields"
 msgid "Address Format"
 msgstr ""
@@ -197,14 +222,19 @@ msgctxt "base.model.Country.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/country.ts:44
+#: service/models/country.ts:47
 msgctxt "base.model.Country.fields"
 msgid "Default Currency"
 msgstr ""
 
-#: service/models/country.ts:35
+#: service/models/country.ts:38
 msgctxt "base.model.Country.fields"
 msgid "Dialing Code"
+msgstr ""
+
+#: service/models/country.ts:29
+msgctxt "base.model.Country.fields"
+msgid "ISO country code, typically two letters (e.g. CN, US)."
 msgstr ""
 
 #: service/models/country.ts:18
@@ -212,27 +242,27 @@ msgctxt "base.model.Country.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/country.ts:72
+#: service/models/country.ts:75
 msgctxt "base.model.Country.fields"
 msgid "State/Province Required"
 msgstr ""
 
-#: service/models/country.ts:51
+#: service/models/country.ts:54
 msgctxt "base.model.Country.fields"
 msgid "Template with tokens like %(street1)s, %(cityname)s, %(zip)s."
 msgstr ""
 
-#: service/models/country.ts:62
+#: service/models/country.ts:65
 msgctxt "base.model.Country.fields"
 msgid "When enabled, addresses in this country require a ZIP code."
 msgstr ""
 
-#: service/models/country.ts:73
+#: service/models/country.ts:76
 msgctxt "base.model.Country.fields"
 msgid "When enabled, addresses in this country require a state."
 msgstr ""
 
-#: service/models/country.ts:61
+#: service/models/country.ts:64
 msgctxt "base.model.Country.fields"
 msgid "ZIP Required"
 msgstr ""
@@ -322,22 +352,22 @@ msgctxt "base.model.ExchangeRate.fields"
 msgid "Units of this currency per one unit of the company base currency."
 msgstr ""
 
-#: service/models/language.ts:233
+#: service/models/language.ts:234
 msgctxt "base.model.Language.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/language.ts:331
+#: service/models/language.ts:332
 msgctxt "base.model.Language.fields"
 msgid "After amount"
 msgstr ""
 
-#: service/models/language.ts:330
+#: service/models/language.ts:331
 msgctxt "base.model.Language.fields"
 msgid "Before amount"
 msgstr ""
 
-#: service/models/language.ts:265
+#: service/models/language.ts:266
 msgctxt "base.model.Language.fields"
 msgid "Clear the value for no thousands separator. Whitespace (space / NBSP) is allowed."
 msgstr ""
@@ -347,57 +377,57 @@ msgctxt "base.model.Language.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/language.ts:335
+#: service/models/language.ts:336
 msgctxt "base.model.Language.fields"
 msgid "Currency Symbol Position"
 msgstr ""
 
-#: service/models/language.ts:291
+#: service/models/language.ts:292
 msgctxt "base.model.Language.fields"
 msgid "Date Format"
 msgstr ""
 
-#: service/models/language.ts:257
+#: service/models/language.ts:258
 msgctxt "base.model.Language.fields"
 msgid "Decimal Separator"
 msgstr ""
 
-#: service/models/language.ts:282
+#: service/models/language.ts:283
 msgctxt "base.model.Language.fields"
 msgid "Digit grouping pattern, default [3,0] (thousands then none)."
 msgstr ""
 
-#: service/models/language.ts:247
+#: service/models/language.ts:248
 msgctxt "base.model.Language.fields"
 msgid "Direction"
 msgstr ""
 
-#: service/models/language.ts:320
+#: service/models/language.ts:321
 msgctxt "base.model.Language.fields"
 msgid "First Day of Week"
 msgstr ""
 
-#: service/models/language.ts:316
+#: service/models/language.ts:317
 msgctxt "base.model.Language.fields"
 msgid "Friday"
 msgstr ""
 
-#: service/models/language.ts:281
+#: service/models/language.ts:282
 msgctxt "base.model.Language.fields"
 msgid "Grouping"
 msgstr ""
 
-#: service/models/language.ts:275
+#: service/models/language.ts:276
 msgctxt "base.model.Language.fields"
 msgid "Indian ([3,2,0])"
 msgstr ""
 
-#: service/models/language.ts:243
+#: service/models/language.ts:244
 msgctxt "base.model.Language.fields"
 msgid "Left to right"
 msgstr ""
 
-#: service/models/language.ts:312
+#: service/models/language.ts:313
 msgctxt "base.model.Language.fields"
 msgid "Monday"
 msgstr ""
@@ -407,12 +437,12 @@ msgctxt "base.model.Language.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/language.ts:277
+#: service/models/language.ts:278
 msgctxt "base.model.Language.fields"
 msgid "None ([])"
 msgstr ""
 
-#: service/models/language.ts:365
+#: service/models/language.ts:366
 msgctxt "base.model.Language.fields"
 msgid "Number Preview"
 msgstr ""
@@ -422,162 +452,167 @@ msgctxt "base.model.Language.fields"
 msgid "POSIX locale code (e.g. en_US); cannot be changed after create."
 msgstr ""
 
-#: service/models/language.ts:353
+#: service/models/language.ts:354
 msgctxt "base.model.Language.fields"
 msgid "Person Name Format"
 msgstr ""
 
-#: service/models/language.ts:244
+#: service/models/language.ts:245
 msgctxt "base.model.Language.fields"
 msgid "Right to left"
 msgstr ""
 
-#: service/models/language.ts:317
+#: service/models/language.ts:318
 msgctxt "base.model.Language.fields"
 msgid "Saturday"
 msgstr ""
 
-#: service/models/language.ts:311
+#: service/models/language.ts:312
 msgctxt "base.model.Language.fields"
 msgid "Sunday"
 msgstr ""
 
-#: service/models/language.ts:342
+#: service/models/language.ts:343
 msgctxt "base.model.Language.fields"
 msgid "Symbol Spacing"
 msgstr ""
 
-#: service/models/language.ts:354
+#: service/models/language.ts:355
 msgctxt "base.model.Language.fields"
 msgid "Template using {FirstName} and {LastName}; e.g. {LastName}{FirstName} or {FirstName} {LastName}."
 msgstr ""
 
-#: service/models/language.ts:248
+#: service/models/language.ts:249
 msgctxt "base.model.Language.fields"
 msgid "Text direction for UI chrome that follows this language (ltr or rtl)."
 msgstr ""
 
-#: service/models/language.ts:274
+#: service/models/language.ts:275
 msgctxt "base.model.Language.fields"
 msgid "Thousands ([3,0])"
 msgstr ""
 
-#: service/models/language.ts:264
+#: service/models/language.ts:265
 msgctxt "base.model.Language.fields"
 msgid "Thousands Separator"
 msgstr ""
 
-#: service/models/language.ts:315
+#: service/models/language.ts:316
 msgctxt "base.model.Language.fields"
 msgid "Thursday"
 msgstr ""
 
-#: service/models/language.ts:301
+#: service/models/language.ts:302
 msgctxt "base.model.Language.fields"
 msgid "Time Format"
 msgstr ""
 
-#: service/models/language.ts:276
+#: service/models/language.ts:277
 msgctxt "base.model.Language.fields"
 msgid "Triples ([3,3])"
 msgstr ""
 
-#: service/models/language.ts:313
+#: service/models/language.ts:314
 msgctxt "base.model.Language.fields"
 msgid "Tuesday"
 msgstr ""
 
-#: service/models/language.ts:314
+#: service/models/language.ts:315
 msgctxt "base.model.Language.fields"
 msgid "Wednesday"
 msgstr ""
 
-#: service/models/language.ts:321
+#: service/models/language.ts:322
 msgctxt "base.model.Language.fields"
 msgid "Week start day for calendars (0 = Sunday … 6 = Saturday)."
 msgstr ""
 
-#: service/models/language.ts:234
+#: service/models/language.ts:235
 msgctxt "base.model.Language.fields"
 msgid "When enabled, the language appears in Preferences and the guest switcher. Enabling does not install PO / terminology packs."
 msgstr ""
 
-#: service/models/language.ts:292
+#: service/models/language.ts:293
 msgctxt "base.model.Language.fields"
 msgid "dayjs pattern for dates in this language (e.g. YYYY-MM-DD)."
 msgstr ""
 
-#: service/models/language.ts:302
+#: service/models/language.ts:303
 msgctxt "base.model.Language.fields"
 msgid "dayjs pattern for times in this language (e.g. HH:mm:ss)."
 msgstr ""
 
-#: service/models/sequence.ts:130
+#: service/models/sequence.ts:136
 msgctxt "base.model.Sequence.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/sequence.ts:54
+#: service/models/sequence.ts:59
 msgctxt "base.model.Sequence.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/sequence.ts:65
+#: service/models/sequence.ts:70
 msgctxt "base.model.Sequence.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/sequence.ts:66
+#: service/models/sequence.ts:137
+msgctxt "base.model.Sequence.fields"
+msgid "Inactive sequences stay on file but cannot issue new numbers."
+msgstr ""
+
+#: service/models/sequence.ts:71
 msgctxt "base.model.Sequence.fields"
 msgid "Leave empty for a global sequence shared by all companies."
 msgstr ""
 
-#: service/models/sequence.ts:96
+#: service/models/sequence.ts:101
 msgctxt "base.model.Sequence.fields"
 msgid "Literal text appended to the generated number."
 msgstr ""
 
-#: service/models/sequence.ts:86
+#: service/models/sequence.ts:91
 msgctxt "base.model.Sequence.fields"
 msgid "Literal text prepended to the generated number."
 msgstr ""
 
-#: service/models/sequence.ts:44
+#: service/models/sequence.ts:49
 msgctxt "base.model.Sequence.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/sequence.ts:118
+#: service/models/sequence.ts:124
 msgctxt "base.model.Sequence.fields"
 msgid "Next Number"
 msgstr ""
 
-#: service/models/sequence.ts:119
+#: service/models/sequence.ts:125
 msgctxt "base.model.Sequence.fields"
 msgid "Next issued number; lowering it may reuse already-assigned values."
 msgstr ""
 
-#: service/models/sequence.ts:106
+#: service/models/sequence.ts:111
 msgctxt "base.model.Sequence.fields"
 msgid "Padding Length"
 msgstr ""
 
-#: service/models/sequence.ts:85
+#: service/models/sequence.ts:90
 msgctxt "base.model.Sequence.fields"
 msgid "Prefix"
 msgstr ""
 
-#: service/models/sequence.ts:55
+#: service/models/sequence.ts:60
 msgctxt "base.model.Sequence.fields"
-msgid "Stable id passed to Sequence.Next; unique per company or globally."
+msgid "Stable sequence code; unique per company or globally."
 msgstr ""
 
-#: service/models/sequence.ts:95
+#: service/models/sequence.ts:100
 msgctxt "base.model.Sequence.fields"
 msgid "Suffix"
 msgstr ""
 
-#: service/models/sequence.ts:107
+#: service/models/sequence.ts:112
 msgctxt "base.model.Sequence.fields"
 msgid "Zero-padded numeric width between prefix and suffix."
 msgstr ""
@@ -662,7 +697,7 @@ msgctxt "base.model.State.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/uom.ts:96
+#: service/models/uom.ts:99
 msgctxt "base.model.UoM.fields"
 msgid "Active"
 msgstr ""
@@ -690,6 +725,11 @@ msgstr ""
 #: service/models/uom.ts:58
 msgctxt "base.model.UoM.fields"
 msgid "One reference unit per category; its factor must be 1."
+msgstr ""
+
+#: service/models/uom.ts:88
+msgctxt "base.model.UoM.fields"
+msgid "Optional rounding increment after conversion. Empty keeps full precision."
 msgstr ""
 
 #: service/models/uom.ts:57
@@ -737,49 +777,59 @@ msgctxt "service/models/_base_bridge"
 msgid "Name is required"
 msgstr ""
 
-#: service/models/_currency_convert.ts:120
-#: service/models/_currency_convert.ts:125
+#: service/models/_company_scope.ts:29
+msgctxt "service/models/_company_scope"
+msgid "Company is outside the current session scope"
+msgstr ""
+
+#: service/models/_company_scope.ts:21
+msgctxt "service/models/_company_scope"
+msgid "CompanyId is required"
+msgstr ""
+
+#: service/models/_currency_convert.ts:121
+#: service/models/_currency_convert.ts:126
 msgctxt "service/models/_currency_convert"
 msgid "Company not found"
 msgstr ""
 
-#: service/models/_currency_convert.ts:134
+#: service/models/_currency_convert.ts:135
 msgctxt "service/models/_currency_convert"
 msgid "Company.CurrencyId is required"
 msgstr ""
 
-#: service/models/_currency_convert.ts:89
-msgctxt "service/models/_currency_convert"
-msgid "CompanyId/FromCurrencyId/ToCurrencyId are required"
-msgstr ""
-
-#: service/models/_currency_convert.ts:97
+#: service/models/_currency_convert.ts:98
 msgctxt "service/models/_currency_convert"
 msgid "Date is invalid"
 msgstr ""
 
-#: service/models/_currency_convert.ts:96
+#: service/models/_currency_convert.ts:97
 msgctxt "service/models/_currency_convert"
 msgid "Date is required"
 msgstr ""
 
-#: service/models/_currency_convert.ts:98
+#: service/models/_currency_convert.ts:99
 msgctxt "service/models/_currency_convert"
 msgid "Date must be YYYY-MM-DD"
 msgstr ""
 
-#: service/models/_currency_convert.ts:159
-#: service/models/_currency_convert.ts:180
+#: service/models/_currency_convert.ts:160
+#: service/models/_currency_convert.ts:181
 msgctxt "service/models/_currency_convert"
 msgid "ExchangeRate not found for currency %s"
 msgstr ""
 
-#: service/models/_currency_convert.ts:103
+#: service/models/_currency_convert.ts:90
+msgctxt "service/models/_currency_convert"
+msgid "FromCurrencyId/ToCurrencyId are required"
+msgstr ""
+
+#: service/models/_currency_convert.ts:104
 msgctxt "service/models/_currency_convert"
 msgid "Invalid Amount"
 msgstr ""
 
-#: service/models/_currency_convert.ts:204
+#: service/models/_currency_convert.ts:205
 msgctxt "service/models/_currency_convert"
 msgid "Target currency %s not found"
 msgstr ""
@@ -824,53 +874,53 @@ msgctxt "service/models/_sequence_cleanup"
 msgid "OlderThan must be YYYY-MM-DD"
 msgstr ""
 
-#: service/models/_sequence_next.ts:32
+#: service/models/_sequence_next.ts:33
 msgctxt "service/models/_sequence_next"
 msgid "Count must be an integer >= 1"
 msgstr ""
 
-#: service/models/_sequence_next.ts:35
+#: service/models/_sequence_next.ts:36
 msgctxt "service/models/_sequence_next"
 msgid "Count must be within 1..1000"
 msgstr ""
 
-#: service/models/_sequence_next.ts:94
+#: service/models/_sequence_next.ts:95
 msgctxt "service/models/_sequence_next"
 msgid "IdempotencyKey conflict with different request"
 msgstr ""
 
-#: service/models/_sequence_next.ts:46
+#: service/models/_sequence_next.ts:47
 msgctxt "service/models/_sequence_next"
 msgid "IdempotencyKey is invalid"
 msgstr ""
 
-#: service/models/_sequence_next.ts:45
+#: service/models/_sequence_next.ts:46
 msgctxt "service/models/_sequence_next"
 msgid "IdempotencyKey is too long"
 msgstr ""
 
-#: service/models/_sequence_next.ts:44
+#: service/models/_sequence_next.ts:45
 msgctxt "service/models/_sequence_next"
 msgid "IdempotencyKey must be non-empty"
 msgstr ""
 
-#: service/models/_sequence_next.ts:192
+#: service/models/_sequence_next.ts:193
 msgctxt "service/models/_sequence_next"
 msgid "Sequence allocation conflicted; please retry"
 msgstr ""
 
-#: service/models/_sequence_next.ts:208
+#: service/models/_sequence_next.ts:210
 msgctxt "service/models/_sequence_next"
 msgid "Sequence is inactive"
 msgstr ""
 
-#: service/models/_sequence_next.ts:168
-#: service/models/_sequence_next.ts:232
+#: service/models/_sequence_next.ts:169
+#: service/models/_sequence_next.ts:234
 msgctxt "service/models/_sequence_next"
 msgid "Sequence not found"
 msgstr ""
 
-#: service/models/_sequence_next.ts:156
+#: service/models/_sequence_next.ts:157
 msgctxt "service/models/_sequence_next"
 msgid "Sequence not found for Code=%s"
 msgstr ""
@@ -896,42 +946,42 @@ msgctxt "service/models/_uom_convert"
 msgid "UoMs must belong to the same category"
 msgstr ""
 
-#: service/models/address.ts:135
+#: service/models/address.ts:148
 msgctxt "service/models/address"
 msgid "City not found"
 msgstr ""
 
-#: service/models/address.ts:137
+#: service/models/address.ts:150
 msgctxt "service/models/address"
 msgid "City.CountryId must equal Address.CountryId"
 msgstr ""
 
-#: service/models/address.ts:140
+#: service/models/address.ts:153
 msgctxt "service/models/address"
 msgid "City.StateId must equal Address.StateId"
 msgstr ""
 
-#: service/models/address.ts:112
+#: service/models/address.ts:125
 msgctxt "service/models/address"
 msgid "Country not found"
 msgstr ""
 
-#: service/models/address.ts:125
+#: service/models/address.ts:138
 msgctxt "service/models/address"
 msgid "State not found"
 msgstr ""
 
-#: service/models/address.ts:127
+#: service/models/address.ts:140
 msgctxt "service/models/address"
 msgid "State.CountryId must equal Address.CountryId"
 msgstr ""
 
-#: service/models/address.ts:115
+#: service/models/address.ts:128
 msgctxt "service/models/address"
 msgid "StateId is required for this country"
 msgstr ""
 
-#: service/models/address.ts:119
+#: service/models/address.ts:132
 msgctxt "service/models/address"
 msgid "Zip is required for this country"
 msgstr ""
@@ -951,7 +1001,7 @@ msgctxt "service/models/city"
 msgid "State.CountryId must equal City.CountryId"
 msgstr ""
 
-#: service/models/company.ts:138
+#: service/models/company.ts:150
 msgctxt "service/models/company"
 msgid "%s is required"
 msgstr ""
@@ -961,7 +1011,7 @@ msgctxt "service/models/company"
 msgid "Base currency is required"
 msgstr ""
 
-#: service/models/company.ts:151
+#: service/models/company.ts:163
 msgctxt "service/models/company"
 msgid "Company Code must be unique"
 msgstr ""
@@ -976,13 +1026,13 @@ msgctxt "service/models/company"
 msgid "CompanyId is required"
 msgstr ""
 
-#: service/models/company.ts:160
+#: service/models/company.ts:172
 msgctxt "service/models/company"
 msgid "CurrencyId is required"
 msgstr ""
 
 #: service/models/_company_initial_setup.ts:300
-#: service/models/company.ts:171
+#: service/models/company.ts:183
 msgctxt "service/models/company"
 msgid "Invalid IANA timezone: %s"
 msgstr ""
@@ -997,17 +1047,17 @@ msgctxt "service/models/company"
 msgid "Organization name is too long"
 msgstr ""
 
-#: service/models/company.ts:194
+#: service/models/company.ts:206
 msgctxt "service/models/company"
 msgid "ParentId cannot be a descendant of the company"
 msgstr ""
 
-#: service/models/company.ts:181
+#: service/models/company.ts:193
 msgctxt "service/models/company"
 msgid "ParentId cannot be self"
 msgstr ""
 
-#: service/models/company.ts:168
+#: service/models/company.ts:180
 msgctxt "service/models/company"
 msgid "Timezone is required"
 msgstr ""
@@ -1022,7 +1072,7 @@ msgctxt "service/models/company"
 msgid "Unknown or inactive country: %s"
 msgstr ""
 
-#: service/models/country.ts:99
+#: service/models/country.ts:102
 msgctxt "service/models/country"
 msgid "AddressFormat contains unsupported token: %s"
 msgstr ""
@@ -1082,7 +1132,7 @@ msgctxt "service/models/exchange_rate"
 msgid "Rate must be greater than 0"
 msgstr ""
 
-#: service/models/language.ts:623
+#: service/models/language.ts:640
 msgctxt "service/models/language"
 msgid "At least one language must stay active"
 msgstr ""
@@ -1102,54 +1152,70 @@ msgctxt "service/models/language"
 msgid "Cannot deactivate a language that is still referenced by inactive users."
 msgstr ""
 
-#: service/models/language.ts:479
-#: service/models/language.ts:528
+#: service/models/language.ts:480
+#: service/models/language.ts:532
 msgctxt "service/models/language"
 msgid "Code or LanguageId is required"
 msgstr ""
 
-#: service/models/language.ts:427
-#: service/models/language.ts:452
+#: service/models/language.ts:571
+#: service/models/language.ts:574
+msgctxt "service/models/language"
+msgid "Grouping must be a JSON list of non-negative integers"
+msgstr ""
+
+#: service/models/language.ts:428
+#: service/models/language.ts:453
 msgctxt "service/models/language"
 msgid "Id is required"
 msgstr ""
 
-#: service/models/language.ts:596
+#: service/models/language.ts:527
+msgctxt "service/models/language"
+msgid "Kind must be number, date, time, or datetime"
+msgstr ""
+
+#: service/models/language.ts:613
 msgctxt "service/models/language"
 msgid "Language code cannot be changed"
 msgstr ""
 
-#: service/models/language.ts:493
+#: service/models/language.ts:494
 msgctxt "service/models/language"
 msgid "Language code is required"
 msgstr ""
 
-#: service/models/language.ts:432
-#: service/models/language.ts:457
-#: service/models/language.ts:488
-#: service/models/language.ts:549
+#: service/models/language.ts:433
+#: service/models/language.ts:458
+#: service/models/language.ts:489
+#: service/models/language.ts:553
 msgctxt "service/models/language"
 msgid "Language not found"
 msgstr ""
 
-#: service/models/language.ts:577
+#: service/models/language.ts:594
 msgctxt "service/models/language"
 msgid "Person name format must include {FirstName} and/or {LastName}"
 msgstr ""
 
-#: service/models/language.ts:501
+#: service/models/language.ts:502
 msgctxt "service/models/language"
 msgid "Terminology reload is not available in this runtime"
 msgstr ""
 
-#: service/models/language.ts:628
+#: service/models/language.ts:645
 msgctxt "service/models/language"
 msgid "The root language en_US cannot be deactivated"
 msgstr ""
 
-#: service/models/language.ts:603
+#: service/models/language.ts:620
 msgctxt "service/models/language"
 msgid "Use Language.Activate or Language.Deactivate to change active state"
+msgstr ""
+
+#: service/models/sequence.ts:38
+msgctxt "service/models/sequence"
+msgid "Padding must be a non-negative integer"
 msgstr ""
 
 #: service/models/sequence_idempotency.ts:150
@@ -1187,74 +1253,79 @@ msgctxt "service/models/state"
 msgid "State Code must be unique within Country"
 msgstr ""
 
-#: service/models/uom.ts:114
+#: service/models/uom.ts:117
 msgctxt "service/models/uom"
 msgid "Each UoM category can only have one reference unit"
 msgstr ""
 
-#: service/models/uom.ts:120
+#: service/models/uom.ts:123
 msgctxt "service/models/uom"
 msgid "Each UoM category must have one reference unit"
 msgstr ""
 
-#: service/models/uom.ts:141
+#: service/models/uom.ts:144
 msgctxt "service/models/uom"
 msgid "Factor must be a valid decimal"
 msgstr ""
 
-#: service/models/uom.ts:140
+#: service/models/uom.ts:143
 msgctxt "service/models/uom"
 msgid "Factor must be greater than 0"
 msgstr ""
 
-#: service/models/uom.ts:144
+#: service/models/uom.ts:147
 msgctxt "service/models/uom"
 msgid "Reference UoM must have Factor = 1"
 msgstr ""
 
-#: service/models/uom.ts:153
+#: service/models/uom.ts:156
 msgctxt "service/models/uom"
 msgid "Rounding must be a valid decimal"
 msgstr ""
 
-#: service/models/uom.ts:152
+#: service/models/uom.ts:155
 msgctxt "service/models/uom"
 msgid "Rounding must be greater than 0"
 msgstr ""
 
-#: web/menu/menus.ts:54
-msgctxt "web/menu/menus"
-msgid "Address Management"
-msgstr ""
-
-#: web/menu/menus.ts:55
-msgctxt "web/menu/menus"
-msgid "Bank Management"
-msgstr ""
-
-#: web/menu/menus.ts:58
-msgctxt "web/menu/menus"
-msgid "City Management"
-msgstr ""
-
-#: web/menu/menus.ts:53
-msgctxt "web/menu/menus"
-msgid "Company Management"
-msgstr ""
-
-#: web/menu/menus.ts:56
-msgctxt "web/menu/menus"
-msgid "Country Management"
-msgstr ""
-
 #: web/menu/menus.ts:59
 msgctxt "web/menu/menus"
-msgid "Currency Management"
+msgid "Addresses"
 msgstr ""
 
 #: web/menu/menus.ts:60
 msgctxt "web/menu/menus"
-msgid "Exchange Rate Management"
+msgid "Banks"
+msgstr ""
+
+#: web/menu/menus.ts:70
+msgctxt "web/menu/menus"
+msgid "Cities"
+msgstr ""
+
+#: web/menu/menus.ts:58
+msgctxt "web/menu/menus"
+msgid "Companies"
+msgstr ""
+
+#: web/menu/menus.ts:68
+msgctxt "web/menu/menus"
+msgid "Countries"
+msgstr ""
+
+#: web/menu/menus.ts:79
+msgctxt "web/menu/menus"
+msgid "Currencies"
+msgstr ""
+
+#: web/menu/menus.ts:75
+msgctxt "web/menu/menus"
+msgid "Currency"
+msgstr ""
+
+#: web/menu/menus.ts:80
+msgctxt "web/menu/menus"
+msgid "Currency Rates"
 msgstr ""
 
 #: web/menu/menus.ts:38
@@ -1262,14 +1333,34 @@ msgctxt "web/menu/menus"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/menu/menus.ts:61
+#: web/menu/menus.ts:98
 msgctxt "web/menu/menus"
-msgid "Language Management"
+msgid "Issued Numbers"
+msgstr ""
+
+#: web/menu/menus.ts:71
+msgctxt "web/menu/menus"
+msgid "Languages"
+msgstr ""
+
+#: web/menu/menus.ts:64
+msgctxt "web/menu/menus"
+msgid "Localization"
 msgstr ""
 
 #: web/menu/menus.ts:48
 msgctxt "web/menu/menus"
 msgid "Master Data"
+msgstr ""
+
+#: web/menu/menus.ts:93
+msgctxt "web/menu/menus"
+msgid "Numbering"
+msgstr ""
+
+#: web/menu/menus.ts:54
+msgctxt "web/menu/menus"
+msgid "Organization"
 msgstr ""
 
 #: web/menu/menus.ts:20
@@ -1282,19 +1373,14 @@ msgctxt "web/menu/menus"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/menu/menus.ts:63
+#: web/menu/menus.ts:97
 msgctxt "web/menu/menus"
-msgid "Sequence Idempotency Record"
+msgid "Sequences"
 msgstr ""
 
-#: web/menu/menus.ts:62
+#: web/menu/menus.ts:69
 msgctxt "web/menu/menus"
-msgid "Sequence Management"
-msgstr ""
-
-#: web/menu/menus.ts:57
-msgctxt "web/menu/menus"
-msgid "State Management"
+msgid "States"
 msgstr ""
 
 #: web/menu/menus.ts:26
@@ -1302,14 +1388,19 @@ msgctxt "web/menu/menus"
 msgid "Translations"
 msgstr ""
 
-#: web/menu/menus.ts:65
+#: web/menu/menus.ts:84
 msgctxt "web/menu/menus"
-msgid "Unit of Measure"
+msgid "Units"
 msgstr ""
 
-#: web/menu/menus.ts:64
+#: web/menu/menus.ts:89
 msgctxt "web/menu/menus"
-msgid "Unit of Measure Category"
+msgid "Units of Measure"
+msgstr ""
+
+#: web/menu/menus.ts:88
+msgctxt "web/menu/menus"
+msgid "UoM Categories"
 msgstr ""
 
 #: web/pages/AddressList.vue:13
@@ -1354,7 +1445,7 @@ msgstr ""
 
 #: web/pages/SequenceIdempotencyList.vue:13
 msgctxt "web/pages/SequenceIdempotencyList"
-msgid "Sequence Idempotency List"
+msgid "Issued Numbers"
 msgstr ""
 
 #: web/pages/SequenceList.vue:13
@@ -1462,11 +1553,6 @@ msgctxt "web/route/routes"
 msgid "Create Exchange Rate"
 msgstr ""
 
-#: web/route/routes.ts:373
-msgctxt "web/route/routes"
-msgid "Create Idempotency Record"
-msgstr ""
-
 #: web/route/routes.ts:291
 msgctxt "web/route/routes"
 msgid "Create Language"
@@ -1477,17 +1563,17 @@ msgctxt "web/route/routes"
 msgid "Create Sequence"
 msgstr ""
 
-#: web/route/routes.ts:414
+#: web/route/routes.ts:392
 msgctxt "web/route/routes"
 msgid "Create State"
 msgstr ""
 
-#: web/route/routes.ts:449
+#: web/route/routes.ts:427
 msgctxt "web/route/routes"
 msgid "Create Unit of Measure"
 msgstr ""
 
-#: web/route/routes.ts:484
+#: web/route/routes.ts:462
 msgctxt "web/route/routes"
 msgid "Create Unit of Measure Category"
 msgstr ""
@@ -1512,19 +1598,24 @@ msgctxt "web/route/routes"
 msgid "Exchange Rate List"
 msgstr ""
 
-#: web/route/routes.ts:616
+#: web/route/routes.ts:594
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr ""
 
-#: web/route/routes.ts:537
+#: web/route/routes.ts:515
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/routes.ts:356
+#: web/route/routes.ts:353
 msgctxt "web/route/routes"
-msgid "Idempotency Record Details"
+msgid "Issued Number Details"
+msgstr ""
+
+#: web/route/routes.ts:339
+msgctxt "web/route/routes"
+msgid "Issued Numbers"
 msgstr ""
 
 #: web/route/routes.ts:280
@@ -1537,37 +1628,37 @@ msgctxt "web/route/routes"
 msgid "Language List"
 msgstr ""
 
-#: web/route/routes.ts:601
+#: web/route/routes.ts:579
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr ""
 
-#: web/route/routes.ts:633
+#: web/route/routes.ts:611
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr ""
 
-#: web/route/routes.ts:569
+#: web/route/routes.ts:547
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr ""
 
-#: web/route/routes.ts:648
+#: web/route/routes.ts:626
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr ""
 
-#: web/route/routes.ts:553
+#: web/route/routes.ts:531
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:584
+#: web/route/routes.ts:562
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr ""
 
-#: web/route/routes.ts:521
+#: web/route/routes.ts:499
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr ""
@@ -1577,52 +1668,47 @@ msgctxt "web/route/routes"
 msgid "Sequence Details"
 msgstr ""
 
-#: web/route/routes.ts:339
-msgctxt "web/route/routes"
-msgid "Sequence Idempotency Record"
-msgstr ""
-
 #: web/route/routes.ts:304
 msgctxt "web/route/routes"
 msgid "Sequence List"
 msgstr ""
 
-#: web/route/routes.ts:403
+#: web/route/routes.ts:381
 msgctxt "web/route/routes"
 msgid "State Details"
 msgstr ""
 
-#: web/route/routes.ts:392
+#: web/route/routes.ts:370
 msgctxt "web/route/routes"
 msgid "State List"
 msgstr ""
 
-#: web/route/routes.ts:665
+#: web/route/routes.ts:643
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr ""
 
-#: web/route/routes.ts:510
+#: web/route/routes.ts:488
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/route/routes.ts:462
+#: web/route/routes.ts:440
 msgctxt "web/route/routes"
 msgid "Unit of Measure Category"
 msgstr ""
 
-#: web/route/routes.ts:473
+#: web/route/routes.ts:451
 msgctxt "web/route/routes"
 msgid "Unit of Measure Category Details"
 msgstr ""
 
-#: web/route/routes.ts:438
+#: web/route/routes.ts:416
 msgctxt "web/route/routes"
 msgid "Unit of Measure Details"
 msgstr ""
 
-#: web/route/routes.ts:427
+#: web/route/routes.ts:405
 msgctxt "web/route/routes"
 msgid "Unit of Measure List"
 msgstr ""
@@ -1692,7 +1778,7 @@ msgctxt "web/views/BankFormView"
 msgid "Edit Bank"
 msgstr ""
 
-#: web/views/BankFormView.vue:25
+#: web/views/BankFormView.vue:26
 msgctxt "web/views/BankFormView"
 msgid "Required"
 msgstr ""
@@ -1732,7 +1818,7 @@ msgctxt "web/views/CityFormView"
 msgid "Edit City"
 msgstr ""
 
-#: web/views/CityFormView.vue:25
+#: web/views/CityFormView.vue:26
 msgctxt "web/views/CityFormView"
 msgid "Required"
 msgstr ""
@@ -1772,14 +1858,29 @@ msgctxt "web/views/CompanyFormView"
 msgid "Edit Company"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:26
+#: web/views/CompanyFormView.vue:31
 msgctxt "web/views/CompanyFormView"
 msgid "Required"
+msgstr ""
+
+#: web/views/CompanyFormView.vue:42
+msgctxt "web/views/CompanyFormView"
+msgid "Select Address"
+msgstr ""
+
+#: web/views/CompanyFormView.vue:39
+msgctxt "web/views/CompanyFormView"
+msgid "Select Country"
 msgstr ""
 
 #: web/views/CompanyFormView.vue:27
 msgctxt "web/views/CompanyFormView"
 msgid "Select Currency"
+msgstr ""
+
+#: web/views/CompanyFormView.vue:36
+msgctxt "web/views/CompanyFormView"
+msgid "Select Language"
 msgstr ""
 
 #: web/views/CompanyFormView.vue:30
@@ -1822,7 +1923,7 @@ msgctxt "web/views/CountryFormView"
 msgid "Edit Country"
 msgstr ""
 
-#: web/views/CountryFormView.vue:25
+#: web/views/CountryFormView.vue:26
 msgctxt "web/views/CountryFormView"
 msgid "Required"
 msgstr ""
@@ -1862,7 +1963,7 @@ msgctxt "web/views/CurrencyFormView"
 msgid "Edit Currency"
 msgstr ""
 
-#: web/views/CurrencyFormView.vue:24
+#: web/views/CurrencyFormView.vue:25
 msgctxt "web/views/CurrencyFormView"
 msgid "Required"
 msgstr ""
@@ -1892,7 +1993,7 @@ msgctxt "web/views/ExchangeRateFormView"
 msgid "Exchange Rate"
 msgstr ""
 
-#: web/views/ExchangeRateFormView.vue:26
+#: web/views/ExchangeRateFormView.vue:27
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Required"
 msgstr ""
@@ -1908,11 +2009,12 @@ msgid "Select Currency"
 msgstr ""
 
 #: web/views/LanguageFormView.vue:7
+#: web/views/language_actions.ts:15
 msgctxt "web/views/LanguageFormView"
 msgid "Activate"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:170
+#: web/views/LanguageFormView.vue:177
 msgctxt "web/views/LanguageFormView"
 msgid "Activate failed"
 msgstr ""
@@ -1943,11 +2045,12 @@ msgid "Date & Time"
 msgstr ""
 
 #: web/views/LanguageFormView.vue:11
+#: web/views/language_actions.ts:20
 msgctxt "web/views/LanguageFormView"
 msgid "Deactivate"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:192
+#: web/views/LanguageFormView.vue:199
 msgctxt "web/views/LanguageFormView"
 msgid "Deactivate failed"
 msgstr ""
@@ -1992,12 +2095,12 @@ msgctxt "web/views/LanguageFormView"
 msgid "POSIX locale code cannot be changed after create."
 msgstr ""
 
-#: web/views/LanguageFormView.vue:47
+#: web/views/LanguageFormView.vue:52
 msgctxt "web/views/LanguageFormView"
 msgid "Person name format must include {FirstName} and/or {LastName}"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:46
+#: web/views/LanguageFormView.vue:51
 msgctxt "web/views/LanguageFormView"
 msgid "Required"
 msgstr ""
@@ -2018,11 +2121,12 @@ msgid "This does not enable the language in Preferences or the guest switcher."
 msgstr ""
 
 #: web/views/LanguageFormView.vue:15
+#: web/views/language_actions.ts:25
 msgctxt "web/views/LanguageFormView"
 msgid "Update translations"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:217
+#: web/views/LanguageFormView.vue:224
 msgctxt "web/views/LanguageFormView"
 msgid "Update translations failed"
 msgstr ""
@@ -2052,7 +2156,7 @@ msgctxt "web/views/SequenceFormView"
 msgid "Edit Sequence"
 msgstr ""
 
-#: web/views/SequenceFormView.vue:26
+#: web/views/SequenceFormView.vue:27
 msgctxt "web/views/SequenceFormView"
 msgid "Required"
 msgstr ""
@@ -2069,42 +2173,42 @@ msgstr ""
 
 #: web/views/sequence_idempotency_actions.ts:10
 msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Copy Sequence Idempotency Record"
+msgid "Copy Issued Number"
 msgstr ""
 
 #: web/views/sequence_idempotency_actions.ts:10
 msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Create Sequence Idempotency Record"
+msgid "Create Issued Number"
 msgstr ""
 
 #: web/views/sequence_idempotency_actions.ts:10
 msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Delete Sequence Idempotency Record"
+msgid "Delete Issued Number"
 msgstr ""
 
-#: web/views/SequenceIdempotencyFormView.vue:33
+#: web/views/SequenceIdempotencyFormView.vue:28
 msgctxt "web/views/SequenceIdempotencyFormView"
 msgid "Details"
 msgstr ""
 
 #: web/views/sequence_idempotency_actions.ts:10
 msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Edit Sequence Idempotency Record"
-msgstr ""
-
-#: web/views/SequenceIdempotencyFormView.vue:22
-msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Select Company"
-msgstr ""
-
-#: web/views/SequenceIdempotencyFormView.vue:19
-msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Select Sequence"
+msgid "Edit Issued Number"
 msgstr ""
 
 #: web/views/sequence_idempotency_actions.ts:11
 msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Sequence Idempotency Record"
+msgid "Issued Number"
+msgstr ""
+
+#: web/views/SequenceIdempotencyFormView.vue:17
+msgctxt "web/views/SequenceIdempotencyFormView"
+msgid "Select Company"
+msgstr ""
+
+#: web/views/SequenceIdempotencyFormView.vue:14
+msgctxt "web/views/SequenceIdempotencyFormView"
+msgid "Select Sequence"
 msgstr ""
 
 #: web/views/state_actions.ts:10
@@ -2127,7 +2231,7 @@ msgctxt "web/views/StateFormView"
 msgid "Edit State"
 msgstr ""
 
-#: web/views/StateFormView.vue:24
+#: web/views/StateFormView.vue:25
 msgctxt "web/views/StateFormView"
 msgid "Required"
 msgstr ""
@@ -2162,7 +2266,7 @@ msgctxt "web/views/UoMCategoryFormView"
 msgid "Edit Unit of Measure Category"
 msgstr ""
 
-#: web/views/UoMCategoryFormView.vue:22
+#: web/views/UoMCategoryFormView.vue:23
 msgctxt "web/views/UoMCategoryFormView"
 msgid "Required"
 msgstr ""
@@ -2192,7 +2296,7 @@ msgctxt "web/views/UoMFormView"
 msgid "Edit Unit of Measure"
 msgstr ""
 
-#: web/views/UoMFormView.vue:25
+#: web/views/UoMFormView.vue:26
 msgctxt "web/views/UoMFormView"
 msgid "Required"
 msgstr ""
