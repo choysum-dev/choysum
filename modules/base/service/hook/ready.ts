@@ -34,6 +34,7 @@ function needsUpdate(existing: Partial<Schedule>, actorUserId: string): boolean 
   if ((existing.Timezone || '').trim() !== timezone) return true;
   if ((existing.TargetApp || '').trim() !== targetApp) return true;
   if ((existing.FullMethod || '').trim() !== fullMethod) return true;
+  if (Number(existing.TimeoutMs ?? 0) !== 0) return true;
   if (!payloadEquals(existing.PayloadTemplateJson, payloadTemplate)) return true;
   if ((existing.SchedulerUserId || '').trim() !== actorUserId) return true;
   if ((existing.TriggeredByUserId || '').trim() !== actorUserId) return true;
@@ -79,6 +80,7 @@ export class BaseSequenceIdempotencyExpireHooks {
         Timezone: timezone,
         TargetApp: targetApp,
         FullMethod: fullMethod,
+        TimeoutMs: 0,
         PayloadTemplateJson: payloadTemplate,
         SchedulerUserId: actorUserId,
         TriggeredByUserId: actorUserId,

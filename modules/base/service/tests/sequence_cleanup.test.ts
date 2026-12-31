@@ -122,6 +122,21 @@ test('base.sequence: CleanExpiredIdempotency validates nowISO and deletes expire
       await expectBaseInvalidArgument(async () => {
         await cleanupSequenceIdempotency('2026-01-01T99:00:00Z');
       });
+      await expectBaseInvalidArgument(async () => {
+        await cleanupSequenceIdempotency('2026-01-01T24:00:00Z');
+      });
+      await expectBaseInvalidArgument(async () => {
+        await cleanupSequenceIdempotency('2026-01-01T00:00:00+25:00');
+      });
+      await expectBaseInvalidArgument(async () => {
+        await cleanupSequenceIdempotency('2026-01-01T00:60:00Z');
+      });
+      await expectBaseInvalidArgument(async () => {
+        await cleanupSequenceIdempotency('2026-01-01T00:00:60Z');
+      });
+      await expectBaseInvalidArgument(async () => {
+        await cleanupSequenceIdempotency('2026-01-01T00:00:00+00:99');
+      });
 
       const cleaned = await cleanupSequenceIdempotency();
       expect(Number(cleaned.Deleted) >= 1).toBe(true);
@@ -157,7 +172,7 @@ test('base.sequence: CleanExpiredIdempotency validates nowISO and deletes expire
       const stillKept = await SequenceIdempotency.Browse(String((live as any).Id), ['Id'] as any);
       expect(String((stillKept as any)?.Id || '')).toBe(String((live as any).Id));
 
-      const leap = await cleanupSequenceIdempotency('2024-02-29T00:00:00Z');
+      const leap = await cleanupSequenceIdempotency('2024-02-29T00:00:00+00:00');
       expect(typeof leap.Deleted).toBe('number');
     },
     { merge: false }

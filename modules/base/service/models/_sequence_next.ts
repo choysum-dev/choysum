@@ -264,15 +264,26 @@ export async function nextSequence(model: SequenceOps, params: SequenceNextParam
           SequenceIdempotencyModel.UpdateById(expiredIdempotencyHitId!, writePayload, ['Id'])
         );
         return buildSequenceNextResult(seq, items, generatedAt);
-      } catch {
-        expiredIdempotencyHitId = undefined;
+      } catch (replaceErr) {
+        const replayHit = await findIdempotencyHit(seq.Id, idemKey);
+        if (replayHit?.Id && !isExpiredAt(replayHit.ExpiresAt)) {
+          assertIdempotencyRequestMatch(replayHit, count, dryRun);
+          const replayItems = buildItemsFromIdempotencyHit(seq, replayHit, count);
+          return buildSequenceNextResult(seq, replayItems, generatedAt);
+        }
+        throw replaceErr;
       }
     }
 
     try {
       await withSequenceIdempotencyInternalWrite(() => SequenceIdempotencyModel.Create(writePayload));
     } catch (err) {
-      const hit = await findIdempotencyHit(seq.Id, idemKey);
+      let hit: SequenceIdempotency | undefined;
+      try {
+        hit = await findIdempotencyHit(seq.Id, idemKey);
+      } catch {
+        throw err;
+      }
       if (hit?.Id) {
         if (!isExpiredAt(hit.ExpiresAt)) {
           assertIdempotencyRequestMatch(hit, count, dryRun);

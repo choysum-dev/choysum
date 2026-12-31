@@ -391,6 +391,86 @@ test('ExchangeRateFormView create title resolves defaulted relation ids and Date
   }
 });
 
+test('ExchangeRateFormView create title keeps Currency and Company labels apart when ids collide', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/exchange-rates/new',
+      fullPath: '/base/exchange-rates/new',
+      params: {},
+      meta: { pageKind: 'create' },
+    },
+  });
+  const store = {
+    modelName: 'base.ExchangeRate',
+    storeId: 'exchange-rate-form-create-id-collision',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+  const previousHook = (globalThis as any).__choysumFeCreateModelStore;
+  (globalThis as any).__choysumFeCreateModelStore = (modelName: string) => {
+    if (modelName === 'base.Currency') {
+      return {
+        Browse: async (id: string) => ({ Id: id, Code: 'EUR', Name: 'Euro' }),
+      };
+    }
+    if (modelName === 'base.Company') {
+      return {
+        Browse: async (id: string) => ({ Id: id, Name: 'Globex' }),
+      };
+    }
+    return null;
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'titleProp'],
+      setup(props: any, { slots }: any) {
+        return () =>
+          h(
+            'div',
+            { 'data-stub': 'ChoyFormView', 'data-title-prop': props.titleProp },
+            slots.default?.({
+              viewMode: 'create',
+              formData: {
+                CurrencyId: 'shared-id',
+                Date: '2026-12-31',
+                CompanyId: 'shared-id',
+              },
+            }),
+          );
+      },
+    });
+
+    mounted = mountApp(ExchangeRateFormView as any, {
+      props: { store },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+    await flushPromises();
+
+    const title = mounted.q('[data-testid=exchange-rate-form-create-title]')?.textContent || '';
+    expect(title).toContain('EUR · 2026-12-31 · Globex');
+    expect(title).not.toContain('shared-id');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    (globalThis as any).__choysumFeCreateModelStore = previousHook;
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
 test('ExchangeRateFormView create title keeps raw ids out when Browse throws', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);

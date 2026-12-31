@@ -30,11 +30,15 @@ function relationId(value: unknown): string {
   return '';
 }
 
-function relationText(value: unknown, keys: string[]): string {
+function relationCacheKey(modelName: string, id: string): string {
+  return `${modelName}:${id}`;
+}
+
+function relationText(modelName: string, value: unknown, keys: string[]): string {
   if (value == null) return '';
   if (typeof value === 'string' || typeof value === 'number') {
     const id = String(value).trim();
-    return id ? String(relationLabels[id] || '').trim() : '';
+    return id ? String(relationLabels[relationCacheKey(modelName, id)] || '').trim() : '';
   }
   if (typeof value !== 'object') return '';
   const rec = value as Record<string, unknown>;
@@ -57,17 +61,18 @@ function dateText(value: unknown): string {
 async function hydrateRelationLabel(modelName: string, value: unknown, keys: string[]): Promise<void> {
   if (value && typeof value === 'object') return;
   const id = relationId(value);
-  if (!id || relationLabels[id] || pendingRelationLabels.has(id)) return;
-  pendingRelationLabels.add(id);
+  const cacheKey = relationCacheKey(modelName, id);
+  if (!id || relationLabels[cacheKey] || pendingRelationLabels.has(cacheKey)) return;
+  pendingRelationLabels.add(cacheKey);
   try {
     const relStore = createModelStore(modelName);
     const row = await relStore.Browse(id, ['Id', ...keys] as any);
-    const label = relationText(row, keys);
-    if (label) relationLabels[id] = label;
+    const label = relationText(modelName, row, keys);
+    if (label) relationLabels[cacheKey] = label;
   } catch {
     // Keep the create title free of raw ids when Browse is unavailable.
   } finally {
-    pendingRelationLabels.delete(id);
+    pendingRelationLabels.delete(cacheKey);
   }
 }
 
@@ -86,9 +91,9 @@ const title = computed(() => {
   const display = String(formData?.DisplayName ?? '').trim();
   if (display) return display;
   const parts = [
-    relationText(formData?.CurrencyId, ['Code', 'Name', 'DisplayName']),
+    relationText('base.Currency', formData?.CurrencyId, ['Code', 'Name', 'DisplayName']),
     dateText(formData?.Date),
-    relationText(formData?.CompanyId, ['Name', 'DisplayName', 'Code']),
+    relationText('base.Company', formData?.CompanyId, ['Name', 'DisplayName', 'Code']),
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : _t('Create Exchange Rate');
 });

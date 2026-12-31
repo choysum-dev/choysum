@@ -354,3 +354,159 @@ test('Sequence.Next replaces an expired ledger row after Create loses the unique
   );
 });
 
+test('Sequence.Next rethrows expired replace failures when the ledger row stays expired', async () => {
+  const companyId = await createCompanyForSequence();
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      const { seqCode, sequenceId } = await seedSequence(companyId);
+      const idemKey = `idem.${uid('replace-stay-expired')}`;
+      await withSequenceIdempotencyInternalWrite(() =>
+        SequenceIdempotency.Create(
+          {
+            CompanyId: companyId,
+            SequenceId: sequenceId,
+            CodeSnapshot: seqCode,
+            FormatSnapshot: { Prefix: 'NR/', Suffix: '', Padding: 3 },
+            IdempotencyKey: idemKey,
+            Count: 1,
+            DryRun: false,
+            RangeStart: '1',
+            RangeEnd: '1',
+            ExpiresAt: new Date(Date.now() - 60 * 1000),
+          } as any,
+          ['Id'] as any
+        )
+      );
+
+      const originalSearch = SequenceIdempotency.Search.bind(SequenceIdempotency);
+      const originalCreate = SequenceIdempotency.Create.bind(SequenceIdempotency);
+      const originalUpdate = SequenceIdempotency.UpdateById.bind(SequenceIdempotency);
+      let searches = 0;
+      (SequenceIdempotency as any).Search = async (...args: unknown[]) => {
+        searches += 1;
+        if (searches === 1) return [];
+        return originalSearch(...(args as [any, any]));
+      };
+      (SequenceIdempotency as any).Create = async () => {
+        throw new Error('create race');
+      };
+      (SequenceIdempotency as any).UpdateById = async () => {
+        throw new Error('replace failed');
+      };
+      let caught: unknown;
+      try {
+        await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 1, IdempotencyKey: idemKey });
+      } catch (err) {
+        caught = err;
+      } finally {
+        (SequenceIdempotency as any).Search = originalSearch;
+        (SequenceIdempotency as any).Create = originalCreate;
+        (SequenceIdempotency as any).UpdateById = originalUpdate;
+      }
+      expect(String((caught as Error)?.message || caught)).toContain('replace failed');
+    },
+    { merge: false }
+  );
+});
+
+test('Sequence.Next keeps the Create error when the recovery Search throws', async () => {
+  const companyId = await createCompanyForSequence();
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      const { seqCode } = await seedSequence(companyId);
+      const originalCreate = SequenceIdempotency.Create.bind(SequenceIdempotency);
+      const originalSearch = SequenceIdempotency.Search.bind(SequenceIdempotency);
+      let searches = 0;
+      (SequenceIdempotency as any).Create = async () => {
+        throw new Error('create failed');
+      };
+      (SequenceIdempotency as any).Search = async (...args: unknown[]) => {
+        searches += 1;
+        if (searches === 1) return originalSearch(...(args as [any, any]));
+        throw new Error('search failed');
+      };
+      let caught: unknown;
+      try {
+        await Sequence.Next({
+          CompanyId: companyId,
+          Code: seqCode,
+          Count: 1,
+          IdempotencyKey: `idem.${uid('create-search')}`,
+        });
+      } catch (err) {
+        caught = err;
+      } finally {
+        (SequenceIdempotency as any).Create = originalCreate;
+        (SequenceIdempotency as any).Search = originalSearch;
+      }
+      expect(String((caught as Error)?.message || caught)).toContain('create failed');
+    },
+    { merge: false }
+  );
+});
+
+test('Sequence.Next replays a live ledger row when the first expired replace fails', async () => {
+  const companyId = await createCompanyForSequence();
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      const { seqCode, sequenceId } = await seedSequence(companyId);
+      const idemKey = `idem.${uid('first-replace-live')}`;
+      await withSequenceIdempotencyInternalWrite(() =>
+        SequenceIdempotency.Create(
+          {
+            CompanyId: companyId,
+            SequenceId: sequenceId,
+            CodeSnapshot: seqCode,
+            FormatSnapshot: { Prefix: 'NR/', Suffix: '', Padding: 3 },
+            IdempotencyKey: idemKey,
+            Count: 1,
+            DryRun: false,
+            RangeStart: '1',
+            RangeEnd: '1',
+            ExpiresAt: new Date(Date.now() - 60 * 1000),
+          } as any,
+          ['Id'] as any
+        )
+      );
+
+      const originalSearch = SequenceIdempotency.Search.bind(SequenceIdempotency);
+      const originalUpdate = SequenceIdempotency.UpdateById.bind(SequenceIdempotency);
+      let searches = 0;
+      (SequenceIdempotency as any).Search = async (...args: unknown[]) => {
+        searches += 1;
+        const rows = await originalSearch(...(args as [any, any]));
+        if (searches >= 2) {
+          return (rows || []).map((row: any) => ({
+            ...row,
+            ExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          }));
+        }
+        return rows;
+      };
+      (SequenceIdempotency as any).UpdateById = async () => {
+        throw new Error('replace race');
+      };
+      try {
+        const replay = await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 1, IdempotencyKey: idemKey });
+        expect(replay.Items[0]?.Value).toBe('NR/001');
+      } finally {
+        (SequenceIdempotency as any).Search = originalSearch;
+        (SequenceIdempotency as any).UpdateById = originalUpdate;
+      }
+    },
+    { merge: false }
+  );
+});
+

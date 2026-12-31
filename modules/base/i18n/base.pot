@@ -889,9 +889,9 @@ msgctxt "service/models/_option_validators"
 msgid "Rounding.Mode must be currency or none"
 msgstr ""
 
-#: service/models/_sequence_cleanup.ts:19
-#: service/models/_sequence_cleanup.ts:24
-#: service/models/_sequence_cleanup.ts:28
+#: service/models/_sequence_cleanup.ts:20
+#: service/models/_sequence_cleanup.ts:38
+#: service/models/_sequence_cleanup.ts:42
 msgctxt "service/models/_sequence_cleanup"
 msgid "nowISO is invalid"
 msgstr ""
@@ -2005,7 +2005,7 @@ msgctxt "web/views/ExchangeRateFormView"
 msgid "Copy Exchange Rate"
 msgstr ""
 
-#: web/views/ExchangeRateCreateTitle.vue:79
+#: web/views/ExchangeRateCreateTitle.vue:84
 #: web/views/exchange_rate_actions.ts:10
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Create Exchange Rate"

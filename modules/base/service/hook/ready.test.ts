@@ -24,6 +24,7 @@ async function listExpireSchedules(): Promise<Array<Record<string, unknown>>> {
         'PayloadTemplateJson',
         'SchedulerUserId',
         'TriggeredByUserId',
+        'TimeoutMs',
       ],
     } as any),
   );
@@ -125,6 +126,7 @@ test('ensureSequenceIdempotencyExpireSchedule updates when any schedule field dr
     { PayloadTemplateJson: { x: 1 } },
     { SchedulerUserId: 'other-user' },
     { TriggeredByUserId: 'other-user' },
+    { TimeoutMs: 1500 },
   ];
   for (const drift of drifts) {
     await withPermissionGraphBypass(() => Schedule.UpdateById(scheduleId, drift as any));
@@ -138,6 +140,7 @@ test('ensureSequenceIdempotencyExpireSchedule updates when any schedule field dr
     expect(String(items[0].FullMethod || '')).toBe('base.Sequence/CleanExpiredIdempotency');
     expect(String(items[0].SchedulerUserId || '')).toBe(actorUserId);
     expect(String(items[0].TriggeredByUserId || '')).toBe(actorUserId);
+    expect(Number(items[0].TimeoutMs ?? 0)).toBe(0);
     expect(items[0].PayloadTemplateJson).toEqual({});
   }
 });

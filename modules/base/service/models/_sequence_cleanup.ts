@@ -15,12 +15,26 @@ export async function cleanupSequenceIdempotency(nowISO?: string): Promise<Seque
   if (!raw) {
     cutoff = new Date();
   } else {
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(raw)) {
+    const isoMatch = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-](\d{2}):(\d{2}))$/.exec(raw);
+    if (!isoMatch) {
       raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
     }
-    const datePart = raw.slice(0, 10);
+    const datePart = isoMatch[1];
+    const hour = Number(isoMatch[2]);
+    const minute = Number(isoMatch[3]);
+    const second = Number(isoMatch[4]);
+    const offsetHour = isoMatch[7] == null ? 0 : Number(isoMatch[7]);
+    const offsetMinute = isoMatch[8] == null ? 0 : Number(isoMatch[8]);
     const calendarDay = new Date(`${datePart}T00:00:00.000Z`);
-    if (Number.isNaN(calendarDay.getTime()) || calendarDay.toISOString().slice(0, 10) !== datePart) {
+    if (
+      Number.isNaN(calendarDay.getTime()) ||
+      calendarDay.toISOString().slice(0, 10) !== datePart ||
+      hour > 23 ||
+      minute > 59 ||
+      second > 59 ||
+      offsetHour > 23 ||
+      offsetMinute > 59
+    ) {
       raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
     }
     cutoff = new Date(raw);
