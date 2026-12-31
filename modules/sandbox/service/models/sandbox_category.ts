@@ -110,6 +110,7 @@ export default class SandboxCategory extends BaseModel {
     if (Object.prototype.hasOwnProperty.call(values || {}, 'ParentId')) {
       const rows = await SandboxCategory.Search(condition as QueryCondition<SandboxCategory>, {
         fields: ['Id'],
+        forUpdate: true,
         ...(options || {}),
       });
       await lockCategoryParentWrites(
@@ -174,23 +175,28 @@ export default class SandboxCategory extends BaseModel {
 
 /**
  * Lock mutated rows, their stored parents, and each new parent.
- * Inclusive of soft-deleted rows so a restored child still serializes.
+ * Known ids are locked before stored parents are read so SQLite takes the
+ * write lock before the transaction snapshot. Inclusive of soft-deleted rows
+ * so a restored child still serializes.
  */
 async function lockCategoryParentWrites(recordIds: string[], parentIds: Array<string | null>): Promise<void> {
-  const lockIds = recordIds.map(id => String(id || '').trim()).filter(Boolean);
-  if (lockIds.length) {
-    const stored = await SandboxCategory.Search(['Id', 'in', lockIds] as any, {
-      fields: ['Id', 'ParentId'],
-      withDeleted: true,
-    } as any);
-    for (const row of stored) {
-      lockIds.push(normalizeRefId((row as { ParentId?: unknown }).ParentId) || '');
-    }
-  }
-  for (const parentId of parentIds) {
-    lockIds.push(String(parentId || '').trim());
-  }
-  await lockRowsById(SandboxCategory as unknown as ModelCtor<BaseModel>, lockIds, { withDeleted: true });
+  const knownIds = [
+    ...recordIds.map(id => String(id || '').trim()),
+    ...parentIds.map(id => String(id || '').trim()),
+  ].filter(Boolean);
+  await lockRowsById(SandboxCategory as unknown as ModelCtor<BaseModel>, knownIds, { withDeleted: true });
+
+  const storedIds = recordIds.map(id => String(id || '').trim()).filter(Boolean);
+  if (!storedIds.length) return;
+  const stored = await SandboxCategory.Search(['Id', 'in', storedIds] as any, {
+    fields: ['Id', 'ParentId'],
+    withDeleted: true,
+  } as any);
+  await lockRowsById(
+    SandboxCategory as unknown as ModelCtor<BaseModel>,
+    stored.map(row => normalizeRefId((row as { ParentId?: unknown }).ParentId) || ''),
+    { withDeleted: true },
+  );
 }
 
 /** Walk ancestors of parentId and reject a chain that reaches recordId. */

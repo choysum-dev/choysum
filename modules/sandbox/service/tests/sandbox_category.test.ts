@@ -150,3 +150,114 @@ function normalizeParentId(value: unknown): string {
   if (typeof value === 'object') return String((value as { Id?: unknown }).Id || '').trim();
   return String(value).trim();
 }
+
+type CategoryGrpc = {
+  unary: (service: string, method: string, request: Record<string, unknown>) => Promise<{ result?: unknown }>;
+};
+
+function categoryGrpc(): CategoryGrpc {
+  const grpc = (globalThis as { $choysum?: { grpc?: CategoryGrpc } }).$choysum?.grpc;
+  if (!grpc || typeof grpc.unary !== 'function') {
+    throw new Error('missing $choysum.grpc.unary');
+  }
+  return grpc;
+}
+
+async function restartUnitTransaction(): Promise<void> {
+  const restart = (globalThis as { $choysum?: { unit?: { restartTransaction?: () => unknown } } }).$choysum?.unit
+    ?.restartTransaction;
+  if (typeof restart !== 'function') {
+    throw new Error('unit test transaction restart is unavailable');
+  }
+  await Promise.resolve(restart());
+}
+
+async function categoryUnary(method: string, request: Record<string, unknown>): Promise<unknown> {
+  const resp = await categoryGrpc().unary('sandbox.SandboxCategory', method, request);
+  return resp?.result;
+}
+
+function categoryId(row: unknown): string {
+  return String((row as { Id?: string } | undefined)?.Id || '').trim();
+}
+
+function parentsAreAcyclic(rows: Array<{ Id?: string; ParentId?: unknown }>): boolean {
+  const parentById = new Map<string, string>();
+  for (const row of rows) {
+    const id = String(row.Id || '').trim();
+    if (!id) continue;
+    parentById.set(id, normalizeParentId(row.ParentId));
+  }
+  for (const start of parentById.keys()) {
+    const seen = new Set<string>();
+    let cursor = start;
+    while (cursor) {
+      if (seen.has(cursor)) return false;
+      seen.add(cursor);
+      cursor = parentById.get(cursor) || '';
+    }
+  }
+  return true;
+}
+
+test('SandboxCategory concurrent opposite parent rewrites cannot commit a cycle', async () => {
+  // Suite ORM writes hold the SQLite writer lock; commit them so independent
+  // gRPC transactions can race the parent rewrite.
+  await restartUnitTransaction();
+
+  const createdIds: string[] = [];
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const a = await categoryUnary('Create', {
+        value: { Name: 'RaceA', Code: uid(`ra${attempt}`), IsActive: true },
+        returnFields: ['Id'],
+      });
+      const b = await categoryUnary('Create', {
+        value: { Name: 'RaceB', Code: uid(`rb${attempt}`), IsActive: true },
+        returnFields: ['Id'],
+      });
+      const aId = categoryId(a);
+      const bId = categoryId(b);
+      expect(aId).toBeTruthy();
+      expect(bId).toBeTruthy();
+      createdIds.push(aId, bId);
+
+      const rewrite = (id: string, parentId: string) =>
+        categoryUnary('UpdateById', {
+          id,
+          values: { ParentId: parentId },
+          returnFields: ['Id', 'ParentId'],
+        }).then(
+          () => ({ ok: true as const, message: '' }),
+          (err: { message?: string }) => ({
+            ok: false as const,
+            message: String(err?.message || err),
+          }),
+        );
+
+      const outcomes = await Promise.all([rewrite(aId, bId), rewrite(bId, aId)]);
+      const rows = (await categoryUnary('Search', {
+        condition: ['Id', 'in', [aId, bId]],
+        options: { fields: ['Id', 'ParentId'] },
+      })) as Array<{ Id?: string; ParentId?: unknown }>;
+
+      expect(Array.isArray(rows)).toBe(true);
+      expect(rows.length).toBe(2);
+      expect(parentsAreAcyclic(rows)).toBe(true);
+
+      const parentA = normalizeParentId(rows.find(row => String(row.Id || '') === aId)?.ParentId);
+      const parentB = normalizeParentId(rows.find(row => String(row.Id || '') === bId)?.ParentId);
+      expect(parentA === bId && parentB === aId).toBe(false);
+
+      const successes = outcomes.filter(item => item.ok).length;
+      expect(successes).toBe(1);
+      const failed = outcomes.find(item => !item.ok);
+      expect(String(failed?.message || '').toLowerCase()).toContain('cycle');
+    }
+  } finally {
+    for (const id of createdIds) {
+      if (!id) continue;
+      await categoryUnary('DeleteById', { id }).catch(() => undefined);
+    }
+  }
+});
