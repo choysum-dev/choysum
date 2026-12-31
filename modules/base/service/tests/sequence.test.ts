@@ -366,8 +366,30 @@ test('base.sequence: Padding must be a non-negative integer', async () => {
       expect(oe.code).toBe('validation_failed');
       expect(oe.metadata?.mode).toBe('create');
       const summary = resolveValidationSummary(oe);
-      const codes = summary.issues.map(item => String(item?.code || ''));
-      expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
+      const text = `${String(oe.message || '')} ${JSON.stringify(summary)}`;
+      expect(text).toMatch(/Padding must be a non-negative integer/);
+
+      let emptyError: unknown;
+      try {
+        await Sequence.Create(
+          {
+            Name: uid('EmptyPad'),
+            Code: `pad.${uid('seq')}`,
+            CompanyId: companyId,
+            Padding: '' as any,
+            NextNumber: '1',
+            IsActive: true,
+          } as any,
+          ['Id'] as any
+        );
+      } catch (err) {
+        emptyError = err;
+      }
+      expect(emptyError instanceof ChoysumError).toBe(true);
+      const emptySummary = resolveValidationSummary(emptyError as ChoysumError);
+      expect(`${String((emptyError as ChoysumError).message || '')} ${JSON.stringify(emptySummary)}`).toMatch(
+        /Padding must be a non-negative integer/
+      );
     },
     { merge: false }
   );
@@ -399,4 +421,16 @@ test('base.sequence: Next falls back to the session company when CompanyId is om
     },
     { merge: false }
   );
+});
+
+test('base.sequence: Next without company context resolves an empty company id', async () => {
+  await withModelContext({} as any, async () => {
+    let error: unknown;
+    try {
+      await Sequence.Next({ Code: `global.${uid('seq')}`, Count: 1 });
+    } catch (err) {
+      error = err;
+    }
+    expect(error instanceof ChoysumError).toBe(true);
+  }, { merge: false });
 });

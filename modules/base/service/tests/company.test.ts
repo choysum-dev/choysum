@@ -201,6 +201,35 @@ test('base.company: ParentId update rejects self and descendant cycle', async ()
       });
     }
   );
+
+  const grandchild = await Company.Create(
+    {
+      Name: uid('GrandchildCompany'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: currency.Id,
+      ParentId: childId,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const other = await Company.Create(
+    {
+      Name: uid('OtherParentCompany'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: currency.Id,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const moved = await Company.Update(
+    ['Id', '=', String((grandchild as any).Id)] as any,
+    { ParentId: (other as any).Id } as any,
+    ['Id', 'ParentId'] as any
+  );
+  const movedRow = Array.isArray(moved) ? moved[0] : moved;
+  expect(String((movedRow as any)?.Id || '')).toBe(String((grandchild as any).Id));
 });
 
 test('base.company: enforces global uniqueness for Code (Name may repeat)', async () => {

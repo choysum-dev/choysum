@@ -34,6 +34,23 @@ test('base.language: Grouping must be a JSON list of non-negative integers', asy
     error = err;
   }
   expect(error instanceof ChoysumError).toBe(true);
+
+  for (const grouping of ['[true]', '["3"]', '[1.5]', '{"0":3}']) {
+    let groupingError: unknown;
+    try {
+      await Language.Create(
+        {
+          Name: uid('Language'),
+          Code: companyCode8(),
+          Grouping: grouping,
+        } as any,
+        ['Id'] as any
+      );
+    } catch (err) {
+      groupingError = err;
+    }
+    expect(groupingError instanceof ChoysumError).toBe(true);
+  }
 });
 
 test('base.language: Direction invalid is rejected', async () => {

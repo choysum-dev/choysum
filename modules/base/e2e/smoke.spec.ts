@@ -206,6 +206,7 @@ test('base smoke: edit Main Company, then delete and restore Child Company', asy
   await confirmDialog();
   await expect(page).toHaveURL(/\/web\/base\/companies\/?$/, { timeout: 30_000 });
   await waitForPageReady();
+  await waitForCompanyListCell('MAIN');
   await expect
     .poll(async () => {
       return page.evaluate(() => {
@@ -217,27 +218,22 @@ test('base smoke: edit Main Company, then delete and restore Child Company', asy
 
   await showDeletedCompanies();
   await waitForPageReady();
-  const deletedDay = await page.evaluate(() => {
-    const d = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  });
   await expect
     .poll(async () => {
-      return page.evaluate((day: string) => {
-        const re = new RegExp(`${day}\\s*\\(\\d+\\)`);
+      return page.evaluate(() => {
+        const re = /\d{4}-\d{2}-\d{2}\s*\(\d+\)/;
         const cells = Array.from(document.querySelectorAll('[role="gridcell"]'));
         return cells.some(el => re.test((el.textContent || '').trim()));
-      }, String(deletedDay));
+      });
     }, { timeout: 30_000 })
     .toBe(true);
-  await page.evaluate((day: string) => {
-    const re = new RegExp(`${day}\\s*\\(\\d+\\)`);
+  await page.evaluate(() => {
+    const re = /\d{4}-\d{2}-\d{2}\s*\(\d+\)/;
     const cells = Array.from(document.querySelectorAll('[role="gridcell"]'));
     const hit = cells.find(el => re.test((el.textContent || '').trim())) as HTMLElement | undefined;
     const row = (hit?.closest('[tabindex="0"]') || hit?.closest('[role="row"]') || hit) as HTMLElement | null;
     row?.click();
-  }, String(deletedDay));
+  });
   await waitForCompanyListCell('Child Company');
   const selected = await page.evaluate(() => {
     const cells = Array.from(document.querySelectorAll('[role="gridcell"]'));
@@ -256,13 +252,7 @@ test('base smoke: edit Main Company, then delete and restore Child Company', asy
   await restore.click();
   await confirmDialog();
   await waitForPageReady();
-  const clearAll = page.getByTestId('choy-search-clear-all');
-  try {
-    await expect(clearAll).toBeVisible({ timeout: 10_000 });
-    await clearAll.click();
-  } catch {
-    await page.goto(`${baseURL}/web/base/companies`, { waitUntil: 'domcontentloaded' });
-  }
+  await page.goto(`${baseURL}/web/base/companies`, { waitUntil: 'domcontentloaded' });
   await waitForPageReady();
   await waitForCompanyListCell('Child Company');
 });

@@ -570,7 +570,7 @@ export default class Language extends BaseModel {
       } catch {
         raiseDomainError('base', 'InvalidArgument', _t('Grouping must be a JSON list of non-negative integers', { scope: 'service/models/language' }));
       }
-      if (!Array.isArray(parsed) || parsed.some(item => !Number.isInteger(Number(item)) || Number(item) < 0)) {
+      if (!Array.isArray(parsed) || parsed.some(item => typeof item !== 'number' || !Number.isInteger(item) || item < 0)) {
         raiseDomainError('base', 'InvalidArgument', _t('Grouping must be a JSON list of non-negative integers', { scope: 'service/models/language' }));
       }
       this.Grouping = text;

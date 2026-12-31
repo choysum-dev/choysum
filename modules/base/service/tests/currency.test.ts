@@ -9,7 +9,7 @@ import { withContext as withModelContext, withContext } from '@/core/service/api
 import { resolveValidationSummary } from '@/core/service/api/validation';
 import { MetadataStorage } from '@/core/service/api/metadata';
 
-import { expectBaseInvalidArgument, uid, currencyCode3 } from './_helpers';
+import { companyCode8, expectBaseInvalidArgument, uid, currencyCode3 } from './_helpers';
 import { expectBaseNotFound } from './_helpers';
 
 async function expectRepoValidationFailed(mode: 'create' | 'update', fn: () => Promise<void>): Promise<void> {
@@ -278,6 +278,84 @@ test('base.currency: Convert falls back to the session company when CompanyId is
         ToCurrencyId: String((companyCurrency as any).Id),
       } as any);
       expect(String((result as any).Amount)).toBe('40');
+    },
+    { merge: false }
+  );
+});
+
+test('base.currency: Convert requires a session company and rejects out-of-scope CompanyId', async () => {
+  const from = await Currency.Create(
+    {
+      Name: uid('From Currency Scope'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const to = await Currency.Create(
+    {
+      Name: uid('To Currency Scope'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const company = await Company.Create(
+    {
+      Name: uid('Scope Fx Company'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: (to as any).Id,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const other = await Company.Create(
+    {
+      Name: uid('Other Fx Company'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: (to as any).Id,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+
+  await withModelContext({} as any, async () => {
+    await expectBaseInvalidArgument(async () => {
+      await Currency.Convert({
+        Date: '2026-02-25',
+        Amount: '1',
+        FromCurrencyId: String((from as any).Id),
+        ToCurrencyId: String((to as any).Id),
+      } as any);
+    });
+  }, { merge: false });
+
+  await withModelContext(
+    {
+      activeCompanyId: String((company as any).Id),
+      enabledCompanyIds: [String((company as any).Id)],
+    } as any,
+    async () => {
+      let error: unknown;
+      try {
+        await Currency.Convert({
+          CompanyId: String((other as any).Id),
+          Date: '2026-02-25',
+          Amount: '1',
+          FromCurrencyId: String((from as any).Id),
+          ToCurrencyId: String((to as any).Id),
+        } as any);
+      } catch (err) {
+        error = err;
+      }
+      expect(error instanceof ChoysumError).toBe(true);
+      expect((error as ChoysumError).code).toBe('COMPANY_OUT_OF_SCOPE');
     },
     { merge: false }
   );

@@ -61,9 +61,6 @@ func inheritCurrentEngineRequest(qctx *quickjs.Context, extra map[string]any) ma
 		return extra
 	}
 	out := cloneStringAnyMap(extra)
-	if out == nil {
-		out = map[string]any{}
-	}
 	if _, ok := out["identity"]; !ok {
 		if identity := current["identity"]; identity != nil {
 			out["identity"] = identity

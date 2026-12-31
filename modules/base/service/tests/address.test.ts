@@ -182,3 +182,16 @@ test('base.address: enforce country/state/city consistency', async () => {
   );
   expect(String((labeled as any).DisplayName)).toContain('HQ');
 });
+
+test('base.address: CountryId onchange clears state and city', async () => {
+  const result = await Address.Onchange(
+    {
+      CountryId: 'country-next',
+      StateId: 'state-prev',
+      CityId: 'city-prev',
+    } as any,
+    ['CountryId'] as any
+  );
+  expect((result as any)?.value?.StateId == null).toBe(true);
+  expect((result as any)?.value?.CityId == null).toBe(true);
+});

@@ -143,6 +143,9 @@ export default class Sequence extends BaseModel {
   @Constraint<Sequence>(['Code', 'CompanyId', 'Padding'])
   validateSequenceConstraint(): void {
     this.Code = assertCodeRequired(this.Code, { uppercase: false });
+    if (this.Padding === null || this.Padding === undefined || String(this.Padding).trim() === '') {
+      failPadding();
+    }
     const padding = Number(this.Padding);
     if (!Number.isInteger(padding) || padding < 0) {
       failPadding();
