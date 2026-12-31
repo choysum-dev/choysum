@@ -222,18 +222,27 @@ test('SandboxCategory concurrent opposite parent rewrites cannot commit a cycle'
       expect(bId).toBeTruthy();
       createdIds.push(aId, bId);
 
-      const rewrite = (id: string, parentId: string) =>
-        categoryUnary('UpdateById', {
-          id,
-          values: { ParentId: parentId },
-          returnFields: ['Id', 'ParentId'],
-        }).then(
+      const rewrite = (id: string, parentId: string) => {
+        const request =
+          attempt === 1
+            ? categoryUnary('Update', {
+                condition: ['Id', '=', id],
+                values: { ParentId: parentId },
+                returnFields: ['Id', 'ParentId'],
+              })
+            : categoryUnary('UpdateById', {
+                id,
+                values: { ParentId: parentId },
+                returnFields: ['Id', 'ParentId'],
+              });
+        return request.then(
           () => ({ ok: true as const, message: '' }),
           (err: { message?: string }) => ({
             ok: false as const,
             message: String(err?.message || err),
           }),
         );
+      };
 
       const outcomes = await Promise.all([rewrite(aId, bId), rewrite(bId, aId)]);
       const rows = (await categoryUnary('Search', {

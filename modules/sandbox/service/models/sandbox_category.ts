@@ -98,7 +98,7 @@ export default class SandboxCategory extends BaseModel {
   }
 
   /**
-   * Lock matched rows and the new parent before a ParentId rewrite.
+   * Discover matched rows, then lock them with stored and new parents in id order.
    */
   static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -110,7 +110,6 @@ export default class SandboxCategory extends BaseModel {
     if (Object.prototype.hasOwnProperty.call(values || {}, 'ParentId')) {
       const rows = await SandboxCategory.Search(condition as QueryCondition<SandboxCategory>, {
         fields: ['Id'],
-        forUpdate: true,
         ...(options || {}),
       });
       await lockCategoryParentWrites(
