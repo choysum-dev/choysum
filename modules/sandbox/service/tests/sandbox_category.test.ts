@@ -255,6 +255,15 @@ test('SandboxCategory concurrent opposite parent rewrites cannot commit a cycle'
       expect(String(failed?.message || '').toLowerCase()).toContain('cycle');
     }
   } finally {
+    // A live child restricts parent delete, so clear ParentId before cleanup.
+    for (const id of createdIds) {
+      if (!id) continue;
+      await categoryUnary('UpdateById', {
+        id,
+        values: { ParentId: null },
+        returnFields: ['Id'],
+      }).catch(() => undefined);
+    }
     for (const id of createdIds) {
       if (!id) continue;
       await categoryUnary('DeleteById', { id }).catch(() => undefined);

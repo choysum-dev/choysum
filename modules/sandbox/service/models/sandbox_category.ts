@@ -174,29 +174,43 @@ export default class SandboxCategory extends BaseModel {
 }
 
 /**
- * Lock mutated rows, their stored parents, and each new parent.
- * Known ids are locked before stored parents are read so SQLite takes the
- * write lock before the transaction snapshot. Inclusive of soft-deleted rows
- * so a restored child still serializes.
+ * Lock mutated rows, their stored parents, and each new parent in one id order.
+ * Stored parents are re-read after the lock so a parent rewrite that landed
+ * before the row lock still serializes. Inclusive of soft-deleted rows so a
+ * restored child still serializes.
  */
 async function lockCategoryParentWrites(recordIds: string[], parentIds: Array<string | null>): Promise<void> {
-  const knownIds = [
-    ...recordIds.map(id => String(id || '').trim()),
-    ...parentIds.map(id => String(id || '').trim()),
-  ].filter(Boolean);
-  await lockRowsById(SandboxCategory as unknown as ModelCtor<BaseModel>, knownIds, { withDeleted: true });
-
   const storedIds = recordIds.map(id => String(id || '').trim()).filter(Boolean);
-  if (!storedIds.length) return;
-  const stored = await SandboxCategory.Search(['Id', 'in', storedIds] as any, {
+  const newParentIds = parentIds.map(id => String(id || '').trim()).filter(Boolean);
+  const locked = new Set<string>();
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const storedParents = await readCategoryParentIds(storedIds);
+    const lockIds = [...storedIds, ...newParentIds, ...storedParents];
+    await lockRowsById(SandboxCategory as unknown as ModelCtor<BaseModel>, lockIds, { withDeleted: true });
+    for (const id of lockIds) locked.add(id);
+    if (!storedIds.length) return;
+
+    const lockedParents = await readCategoryParentIds(storedIds);
+    if (lockedParents.every(parentId => locked.has(parentId))) return;
+  }
+  await lockRowsById(
+    SandboxCategory as unknown as ModelCtor<BaseModel>,
+    [...storedIds, ...newParentIds, ...(await readCategoryParentIds(storedIds))],
+    { withDeleted: true },
+  );
+}
+
+/** Read stored ParentId values, including soft-deleted rows. */
+async function readCategoryParentIds(recordIds: string[]): Promise<string[]> {
+  if (!recordIds.length) return [];
+  const stored = await SandboxCategory.Search(['Id', 'in', recordIds] as any, {
     fields: ['Id', 'ParentId'],
     withDeleted: true,
   } as any);
-  await lockRowsById(
-    SandboxCategory as unknown as ModelCtor<BaseModel>,
-    stored.map(row => normalizeRefId((row as { ParentId?: unknown }).ParentId) || ''),
-    { withDeleted: true },
-  );
+  return stored
+    .map(row => normalizeRefId((row as { ParentId?: unknown }).ParentId) || '')
+    .filter(Boolean);
 }
 
 /** Walk ancestors of parentId and reject a chain that reaches recordId. */
