@@ -33,7 +33,8 @@ export async function cleanupSequenceIdempotency(nowISO?: string): Promise<Seque
       minute > 59 ||
       second > 59 ||
       offsetHour > 14 ||
-      offsetMinute > 59
+      offsetMinute > 59 ||
+      (offsetHour === 14 && offsetMinute > 0)
     ) {
       raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
     }

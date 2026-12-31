@@ -146,6 +146,12 @@ test('base.sequence: CleanExpiredIdempotency validates nowISO and deletes expire
       await expectBaseInvalidArgument(async () => {
         await cleanupSequenceIdempotency('2026-01-01T00:00:00-15:00');
       });
+      await expectBaseInvalidArgument(async () => {
+        await cleanupSequenceIdempotency('2026-01-01T00:00:00+14:30');
+      });
+      await expectBaseInvalidArgument(async () => {
+        await cleanupSequenceIdempotency('2026-01-01T00:00:00-14:59');
+      });
       await cleanupSequenceIdempotency('2000-01-01T00:00:00+14:00');
       const keptBeforeCleanup = await SequenceIdempotency.Browse(String((live as any).Id), ['Id'] as any);
       expect(String((keptBeforeCleanup as any)?.Id || '')).toBe(String((live as any).Id));
