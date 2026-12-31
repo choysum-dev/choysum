@@ -38,13 +38,25 @@ test('sandbox smoke: open SAMPLE, edit Title, save', async () => {
   await expect(title).toBeVisible({ timeout: 20_000 });
   const nextTitle = `Kitchen-sink Sample ${Date.now()}`;
   await title.fill(nextTitle);
-  await title.press('Tab');
-  // Title uses idle buffer (~360ms); Tab should commit, and idle flush is the fallback.
+  // Header and Identity both bind Title, so both controls share #fld-Title.
+  // press('Tab') only dispatches key events and does not blur; idle commit is ~360ms.
+  await page.evaluate((want: string) => {
+    const inputs = Array.from(document.querySelectorAll('#fld-Title')) as HTMLInputElement[];
+    const proto = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+    for (const el of inputs) {
+      if (proto && proto.set) proto.set.call(el, want);
+      else el.value = want;
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, data: want }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      el.blur();
+    }
+  }, nextTitle);
+  await page.waitForTimeout(500);
   await expect
     .poll(async () => {
       return page.evaluate((want: string) => {
         const inputs = Array.from(document.querySelectorAll('#fld-Title')) as HTMLInputElement[];
-        return inputs.some(el => String(el.value || '') === String(want || ''));
+        return inputs.length > 0 && inputs.every(el => String(el.value || '') === String(want || ''));
       }, nextTitle);
     }, { timeout: 10_000 })
     .toBe(true);

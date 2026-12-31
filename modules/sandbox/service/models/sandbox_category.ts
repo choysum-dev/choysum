@@ -173,9 +173,8 @@ export default class SandboxCategory extends BaseModel {
 }
 
 /**
- * Serialize category parent writes on one anchor row, then lock mutated rows,
- * stored parents, and new parents in id order. The anchor is the ROOT category
- * when it exists, otherwise the lowest category id. Stored parents are re-read
+ * Serialize category parent writes on the ROOT row, then lock mutated rows,
+ * stored parents, and new parents in id order. Stored parents are re-read
  * after the lock so a parent rewrite that landed before the row lock still
  * serializes. Inclusive of soft-deleted rows so a restored child still serializes.
  */
@@ -197,31 +196,16 @@ async function lockCategoryParentWrites(recordIds: string[], parentIds: Array<st
     const lockedParents = await readCategoryParentIds(storedIds);
     if (lockedParents.every(parentId => locked.has(parentId))) return;
   }
-  await lockRowsById(
-    SandboxCategory as unknown as ModelCtor<BaseModel>,
-    [...storedIds, ...newParentIds, ...(await readCategoryParentIds(storedIds))],
-    { withDeleted: true },
-  );
 }
 
-/** Lock one shared category row so concurrent parent rewrites cannot invert wait order. */
+/** Lock the bootstrap ROOT row so concurrent parent rewrites share one wait order. */
 async function lockCategoryTreeMutex(): Promise<void> {
   const roots = await SandboxCategory.Search(['Code', '=', 'ROOT'] as any, {
     fields: ['Id'],
     withDeleted: true,
     limit: 1,
   } as any);
-  let anchor = String((roots[0] as { Id?: string } | undefined)?.Id || '').trim();
-  if (!anchor) {
-    const rows = await SandboxCategory.Search([] as any, {
-      fields: ['Id'],
-      withDeleted: true,
-    } as any);
-    anchor = rows
-      .map(row => String((row as { Id?: string }).Id || '').trim())
-      .filter(Boolean)
-      .sort()[0] || '';
-  }
+  const anchor = String((roots[0] as { Id?: string } | undefined)?.Id || '').trim();
   if (!anchor) return;
   await lockRowsById(SandboxCategory as unknown as ModelCtor<BaseModel>, [anchor], { withDeleted: true });
 }
