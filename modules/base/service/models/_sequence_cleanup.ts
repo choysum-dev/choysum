@@ -18,6 +18,11 @@ export async function cleanupSequenceIdempotency(nowISO?: string): Promise<Seque
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/.test(raw)) {
       raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
     }
+    const datePart = raw.slice(0, 10);
+    const calendarDay = new Date(`${datePart}T00:00:00.000Z`);
+    if (Number.isNaN(calendarDay.getTime()) || calendarDay.toISOString().slice(0, 10) !== datePart) {
+      raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
+    }
     cutoff = new Date(raw);
     if (Number.isNaN(cutoff.getTime())) {
       raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));

@@ -385,26 +385,8 @@ test('base.currency: Convert returns NotFound when CompanyId does not exist', as
 });
 
 test('base.currency: Convert maps a Company.Browse failure to NotFound', async () => {
-  const from = await Currency.Create(
-    {
-      Name: uid('BrowseThrow From'),
-      Code: currencyCode3(),
-      DecimalDigits: 2,
-      Rounding: '0.01',
-      IsActive: true,
-    } as any,
-    ['Id'] as any
-  );
-  const to = await Currency.Create(
-    {
-      Name: uid('BrowseThrow To'),
-      Code: currencyCode3(),
-      DecimalDigits: 2,
-      Rounding: '0.01',
-      IsActive: true,
-    } as any,
-    ['Id'] as any
-  );
+  const [from] = await Currency.Search(['Code', '=', 'USD'] as any, { fields: ['Id'], limit: 1 } as any);
+  const [to] = await Currency.Search(['Code', '=', 'EUR'] as any, { fields: ['Id'], limit: 1 } as any);
   const originalBrowse = Company.Browse.bind(Company);
   (Company as any).Browse = async () => {
     throw new Error('browse failed');
@@ -430,6 +412,173 @@ test('base.currency: Convert maps a Company.Browse failure to NotFound', async (
     );
   } finally {
     (Company as any).Browse = originalBrowse;
+  }
+});
+
+test('base.currency: Convert rejects missing currency ids and missing rates', async () => {
+  const [companyCurrency] = await Currency.Search(['Code', '=', 'CNY'] as any, { fields: ['Id'], limit: 1 } as any);
+  const [fromCurrency] = await Currency.Search(['Code', '=', 'USD'] as any, { fields: ['Id'], limit: 1 } as any);
+  const [toCurrency] = await Currency.Search(['Code', '=', 'EUR'] as any, { fields: ['Id'], limit: 1 } as any);
+  const company = await Company.Create(
+    {
+      Name: uid('MissingRate Company'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: (companyCurrency as any).Id,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const companyId = String((company as any).Id);
+
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      await expectBaseInvalidArgument(async () => {
+        await Currency.Convert({
+          CompanyId: companyId,
+          Date: '2026-02-25',
+          Amount: '1',
+          FromCurrencyId: '',
+          ToCurrencyId: String((toCurrency as any).Id),
+        } as any);
+      });
+      await expectBaseNotFound(async () => {
+        await Currency.Convert({
+          CompanyId: companyId,
+          Date: '2026-02-25',
+          Amount: '1',
+          FromCurrencyId: String((fromCurrency as any).Id),
+          ToCurrencyId: String((companyCurrency as any).Id),
+          RatePolicy: { AllowFallbackToGlobal: false },
+        } as any);
+      });
+      await expectBaseNotFound(async () => {
+        await Currency.Convert({
+          CompanyId: companyId,
+          Date: '2026-02-25',
+          Amount: '1',
+          FromCurrencyId: String((companyCurrency as any).Id),
+          ToCurrencyId: String((toCurrency as any).Id),
+          RatePolicy: { AllowFallbackToGlobal: false },
+        } as any);
+      });
+    },
+    { merge: false }
+  );
+});
+
+test('base.currency: Convert rejects a missing company and a company without CurrencyId', async () => {
+  const [companyCurrency] = await Currency.Search(['Code', '=', 'CNY'] as any, { fields: ['Id'], limit: 1 } as any);
+  const [fromCurrency] = await Currency.Search(['Code', '=', 'USD'] as any, { fields: ['Id'], limit: 1 } as any);
+  const company = await Company.Create(
+    {
+      Name: uid('MissingCompany Currency Convert'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: (companyCurrency as any).Id,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const companyId = String((company as any).Id);
+  const originalBrowse = Company.Browse.bind(Company);
+
+  try {
+    await withModelContext(
+      {
+        activeCompanyId: companyId,
+        enabledCompanyIds: [companyId],
+      } as any,
+      async () => {
+        (Company as any).Browse = async () => null;
+        await expectBaseNotFound(async () => {
+          await Currency.Convert({
+            CompanyId: companyId,
+            Date: '2026-02-25',
+            Amount: '1',
+            FromCurrencyId: String((fromCurrency as any).Id),
+            ToCurrencyId: String((companyCurrency as any).Id),
+          } as any);
+        });
+
+        (Company as any).Browse = async () => ({ Id: companyId, CurrencyId: null });
+        let missingCurrency: unknown;
+        try {
+          await Currency.Convert({
+            CompanyId: companyId,
+            Date: '2026-02-25',
+            Amount: '1',
+            FromCurrencyId: String((fromCurrency as any).Id),
+            ToCurrencyId: String((companyCurrency as any).Id),
+          } as any);
+        } catch (err) {
+          missingCurrency = err;
+        }
+        expect(missingCurrency instanceof ChoysumError).toBe(true);
+        expect((missingCurrency as ChoysumError).code).toBe('FailedPrecondition');
+      },
+      { merge: false }
+    );
+  } finally {
+    (Company as any).Browse = originalBrowse;
+  }
+});
+
+test('base.currency: Convert reports NotFound when the target currency row is missing', async () => {
+  const [companyCurrency] = await Currency.Search(['Code', '=', 'CNY'] as any, { fields: ['Id'], limit: 1 } as any);
+  const [toCurrency] = await Currency.Search(['Code', '=', 'USD'] as any, { fields: ['Id'], limit: 1 } as any);
+  const company = await Company.Create(
+    {
+      Name: uid('MissingTarget Currency Convert'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: (companyCurrency as any).Id,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const companyId = String((company as any).Id);
+  const toCurrencyId = String((toCurrency as any).Id);
+  const originalBrowse = Currency.Browse.bind(Currency);
+
+  try {
+    await withModelContext(
+      {
+        activeCompanyId: companyId,
+        enabledCompanyIds: [companyId],
+      } as any,
+      async () => {
+        await ExchangeRate.Create(
+          {
+            CompanyId: companyId,
+            CurrencyId: toCurrencyId,
+            Date: '2026-02-25',
+            Rate: '7',
+          } as any,
+          ['Id'] as any
+        );
+        (Currency as any).Browse = async (id: string, fields?: unknown) => {
+          if (String(id) === toCurrencyId) return null;
+          return originalBrowse(id as any, fields as any);
+        };
+        await expectBaseNotFound(async () => {
+          await Currency.Convert({
+            CompanyId: companyId,
+            Date: '2026-02-25',
+            Amount: '1',
+            FromCurrencyId: String((companyCurrency as any).Id),
+            ToCurrencyId: toCurrencyId,
+          } as any);
+        });
+      },
+      { merge: false }
+    );
+  } finally {
+    (Currency as any).Browse = originalBrowse;
   }
 });
 

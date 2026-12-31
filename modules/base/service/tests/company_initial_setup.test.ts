@@ -220,6 +220,14 @@ test('ApplyInitialSetup: rejects invalid input with field metadata', async () =>
   await expectFieldError(() => Company.ApplyInitialSetup({ ...base, CountryCode: 'Q0' }), 'CountryCode');
   await expectFieldError(() => Company.ApplyInitialSetup({ ...base, Timezone: 'Mars/Base' }), 'Timezone');
   await expectFieldError(() => Company.ApplyInitialSetup({ ...base, CompanyId: '' }), 'CompanyId');
+  let missing: unknown;
+  try {
+    await Company.ApplyInitialSetup({ ...base, CompanyId: 'missing-setup-company' });
+  } catch (err) {
+    missing = err;
+  }
+  expect(missing instanceof ChoysumError).toBe(true);
+  expect((missing as ChoysumError).code).toBe('NotFound');
 });
 
 test('ApplyInitialSetup: inactive country is rejected', async () => {

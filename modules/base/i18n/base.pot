@@ -889,7 +889,9 @@ msgctxt "service/models/_option_validators"
 msgid "Rounding.Mode must be currency or none"
 msgstr ""
 
-#: service/models/_sequence_cleanup.ts:20
+#: service/models/_sequence_cleanup.ts:19
+#: service/models/_sequence_cleanup.ts:24
+#: service/models/_sequence_cleanup.ts:28
 msgctxt "service/models/_sequence_cleanup"
 msgid "nowISO is invalid"
 msgstr ""
@@ -1588,17 +1590,17 @@ msgctxt "web/route/routes"
 msgid "Create Sequence"
 msgstr ""
 
-#: web/route/routes.ts:392
+#: web/route/routes.ts:386
 msgctxt "web/route/routes"
 msgid "Create State"
 msgstr ""
 
-#: web/route/routes.ts:427
+#: web/route/routes.ts:421
 msgctxt "web/route/routes"
 msgid "Create Unit of Measure"
 msgstr ""
 
-#: web/route/routes.ts:462
+#: web/route/routes.ts:456
 msgctxt "web/route/routes"
 msgid "Create Unit of Measure Category"
 msgstr ""
@@ -1623,17 +1625,17 @@ msgctxt "web/route/routes"
 msgid "Exchange Rate Details"
 msgstr ""
 
-#: web/route/routes.ts:594
+#: web/route/routes.ts:588
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr ""
 
-#: web/route/routes.ts:515
+#: web/route/routes.ts:509
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/routes.ts:353
+#: web/route/routes.ts:350
 msgctxt "web/route/routes"
 msgid "Issued Number Details"
 msgstr ""
@@ -1653,37 +1655,37 @@ msgctxt "web/route/routes"
 msgid "Languages"
 msgstr ""
 
-#: web/route/routes.ts:579
+#: web/route/routes.ts:573
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr ""
 
-#: web/route/routes.ts:611
+#: web/route/routes.ts:605
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr ""
 
-#: web/route/routes.ts:547
+#: web/route/routes.ts:541
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr ""
 
-#: web/route/routes.ts:626
+#: web/route/routes.ts:620
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr ""
 
-#: web/route/routes.ts:531
+#: web/route/routes.ts:525
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:562
+#: web/route/routes.ts:556
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr ""
 
-#: web/route/routes.ts:499
+#: web/route/routes.ts:493
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr ""
@@ -1698,42 +1700,42 @@ msgctxt "web/route/routes"
 msgid "Sequences"
 msgstr ""
 
-#: web/route/routes.ts:381
+#: web/route/routes.ts:375
 msgctxt "web/route/routes"
 msgid "State Details"
 msgstr ""
 
-#: web/route/routes.ts:370
+#: web/route/routes.ts:364
 msgctxt "web/route/routes"
 msgid "States"
 msgstr ""
 
-#: web/route/routes.ts:643
+#: web/route/routes.ts:637
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr ""
 
-#: web/route/routes.ts:488
+#: web/route/routes.ts:482
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
 
-#: web/route/routes.ts:451
+#: web/route/routes.ts:445
 msgctxt "web/route/routes"
 msgid "Unit of Measure Category Details"
 msgstr ""
 
-#: web/route/routes.ts:416
+#: web/route/routes.ts:410
 msgctxt "web/route/routes"
 msgid "Unit of Measure Details"
 msgstr ""
 
-#: web/route/routes.ts:405
+#: web/route/routes.ts:399
 msgctxt "web/route/routes"
 msgid "Units of Measure"
 msgstr ""
 
-#: web/route/routes.ts:440
+#: web/route/routes.ts:434
 msgctxt "web/route/routes"
 msgid "UoM Categories"
 msgstr ""
@@ -2003,7 +2005,7 @@ msgctxt "web/views/ExchangeRateFormView"
 msgid "Copy Exchange Rate"
 msgstr ""
 
-#: web/views/ExchangeRateFormView.vue:72
+#: web/views/ExchangeRateCreateTitle.vue:79
 #: web/views/exchange_rate_actions.ts:10
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Create Exchange Rate"
@@ -2024,17 +2026,17 @@ msgctxt "web/views/ExchangeRateFormView"
 msgid "Exchange Rate"
 msgstr ""
 
-#: web/views/ExchangeRateFormView.vue:27
+#: web/views/ExchangeRateFormView.vue:28
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/ExchangeRateFormView.vue:21
+#: web/views/ExchangeRateFormView.vue:19
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Select Company"
 msgstr ""
 
-#: web/views/ExchangeRateFormView.vue:18
+#: web/views/ExchangeRateFormView.vue:16
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Select Currency"
 msgstr ""
@@ -2182,29 +2184,9 @@ msgctxt "web/views/SequenceFormView"
 msgid "Sequence"
 msgstr ""
 
-#: web/views/sequence_idempotency_actions.ts:10
-msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Copy Issued Number"
-msgstr ""
-
-#: web/views/sequence_idempotency_actions.ts:10
-msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Create Issued Number"
-msgstr ""
-
-#: web/views/sequence_idempotency_actions.ts:10
-msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Delete Issued Number"
-msgstr ""
-
 #: web/views/SequenceIdempotencyFormView.vue:28
 msgctxt "web/views/SequenceIdempotencyFormView"
 msgid "Details"
-msgstr ""
-
-#: web/views/sequence_idempotency_actions.ts:10
-msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Edit Issued Number"
 msgstr ""
 
 #: web/views/sequence_idempotency_actions.ts:11

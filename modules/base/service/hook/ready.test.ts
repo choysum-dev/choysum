@@ -81,7 +81,7 @@ test('ensureSequenceIdempotencyExpireSchedule creates, updates, and leaves a mat
   const scheduleId = String(items[0].Id || '');
   await withPermissionGraphBypass(() =>
     Schedule.UpdateById(scheduleId, {
-      PayloadTemplateJson: [],
+      PayloadTemplateJson: null,
     } as any),
   );
   await BaseSequenceIdempotencyExpireHooks.ensureSequenceIdempotencyExpireSchedule();
@@ -94,6 +94,19 @@ test('ensureSequenceIdempotencyExpireSchedule creates, updates, and leaves a mat
   await BaseSequenceIdempotencyExpireHooks.ensureSequenceIdempotencyExpireSchedule();
   items = await listExpireSchedules();
   expect(JSON.stringify(items[0])).toBe(before);
+
+  const originalSearch = Schedule.Search.bind(Schedule);
+  (Schedule as any).Search = async () => [
+    {
+      ...items[0],
+      PayloadTemplateJson: [],
+    },
+  ];
+  try {
+    await BaseSequenceIdempotencyExpireHooks.ensureSequenceIdempotencyExpireSchedule();
+  } finally {
+    (Schedule as any).Search = originalSearch;
+  }
 });
 
 test('ensureSequenceIdempotencyExpireSchedule updates when any schedule field drifts', async () => {

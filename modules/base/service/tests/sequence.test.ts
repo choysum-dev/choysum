@@ -397,6 +397,53 @@ test('base.sequence: Padding must be a non-negative integer', async () => {
   );
 });
 
+test('base.sequence: DryRun previews without consuming NextNumber', async () => {
+  const companyId = await createCompanyForSequence();
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      const seqCode = `dry.${uid('seq')}`;
+      await Sequence.Create(
+        {
+          Name: uid('DrySeq'),
+          Code: seqCode,
+          CompanyId: companyId,
+          Prefix: 'DR/',
+          Padding: 3,
+          NextNumber: '1',
+          IsActive: true,
+        } as any,
+        ['Id'] as any
+      );
+      const preview = await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 2, DryRun: true });
+      expect(preview.Items[0]?.Value).toBe('DR/001');
+      expect(preview.Items[1]?.Value).toBe('DR/002');
+      const issued = await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 1 });
+      expect(issued.Items[0]?.Value).toBe('DR/001');
+    },
+    { merge: false }
+  );
+});
+
+test('base.sequence: Next reports missing Code', async () => {
+  const companyId = await createCompanyForSequence();
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      await expectBaseCode(async () => {
+        await Sequence.Next({ CompanyId: companyId, Code: `missing.${uid('seq')}`, Count: 1 });
+      }, 'SEQUENCE_NOT_FOUND');
+    },
+    { merge: false }
+  );
+});
+
 test('base.sequence: Next falls back to the session company when CompanyId is omitted', async () => {
   const companyId = await createCompanyForSequence();
   await withModelContext(

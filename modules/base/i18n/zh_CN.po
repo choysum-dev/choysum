@@ -881,7 +881,7 @@ msgctxt "service/models/_option_validators"
 msgid "Rounding.Mode must be currency or none"
 msgstr "Rounding.Mode 必须为 currency 或 none"
 
-#: service/models/_sequence_cleanup.ts:20
+#: service/models/_sequence_cleanup.ts:19 service/models/_sequence_cleanup.ts:24 service/models/_sequence_cleanup.ts:28
 msgctxt "service/models/_sequence_cleanup"
 msgid "nowISO is invalid"
 msgstr "nowISO 无效"
@@ -1571,17 +1571,17 @@ msgctxt "web/route/routes"
 msgid "Create Sequence"
 msgstr "新建编号规则"
 
-#: web/route/routes.ts:392
+#: web/route/routes.ts:386
 msgctxt "web/route/routes"
 msgid "Create State"
 msgstr "新建州/省"
 
-#: web/route/routes.ts:427
+#: web/route/routes.ts:421
 msgctxt "web/route/routes"
 msgid "Create Unit of Measure"
 msgstr "新建计量单位"
 
-#: web/route/routes.ts:462
+#: web/route/routes.ts:456
 msgctxt "web/route/routes"
 msgid "Create Unit of Measure Category"
 msgstr "新建计量单位类别"
@@ -1606,17 +1606,17 @@ msgctxt "web/route/routes"
 msgid "Exchange Rate Details"
 msgstr "汇率详情"
 
-#: web/route/routes.ts:594
+#: web/route/routes.ts:588
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:515
+#: web/route/routes.ts:509
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:353
+#: web/route/routes.ts:350
 msgctxt "web/route/routes"
 msgid "Issued Number Details"
 msgstr "发号记录详情"
@@ -1636,37 +1636,37 @@ msgctxt "web/route/routes"
 msgid "Languages"
 msgstr "语言"
 
-#: web/route/routes.ts:579
+#: web/route/routes.ts:573
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr "新建字段默认值"
 
-#: web/route/routes.ts:611
+#: web/route/routes.ts:605
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr "新建参数"
 
-#: web/route/routes.ts:547
+#: web/route/routes.ts:541
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr "新建属性定义"
 
-#: web/route/routes.ts:626
+#: web/route/routes.ts:620
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/route/routes.ts:531
+#: web/route/routes.ts:525
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:562
+#: web/route/routes.ts:556
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/route/routes.ts:499
+#: web/route/routes.ts:493
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
@@ -1681,42 +1681,42 @@ msgctxt "web/route/routes"
 msgid "Sequences"
 msgstr "编号规则"
 
-#: web/route/routes.ts:381
+#: web/route/routes.ts:375
 msgctxt "web/route/routes"
 msgid "State Details"
 msgstr "州/省详情"
 
-#: web/route/routes.ts:370
+#: web/route/routes.ts:364
 msgctxt "web/route/routes"
 msgid "States"
 msgstr "州/省"
 
-#: web/route/routes.ts:643
+#: web/route/routes.ts:637
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr "翻译详情"
 
-#: web/route/routes.ts:488
+#: web/route/routes.ts:482
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
 
-#: web/route/routes.ts:451
+#: web/route/routes.ts:445
 msgctxt "web/route/routes"
 msgid "Unit of Measure Category Details"
 msgstr "计量单位类别详情"
 
-#: web/route/routes.ts:416
+#: web/route/routes.ts:410
 msgctxt "web/route/routes"
 msgid "Unit of Measure Details"
 msgstr "计量单位详情"
 
-#: web/route/routes.ts:405
+#: web/route/routes.ts:399
 msgctxt "web/route/routes"
 msgid "Units of Measure"
 msgstr "计量单位"
 
-#: web/route/routes.ts:440
+#: web/route/routes.ts:434
 msgctxt "web/route/routes"
 msgid "UoM Categories"
 msgstr "计量单位类别"
@@ -1986,7 +1986,7 @@ msgctxt "web/views/ExchangeRateFormView"
 msgid "Copy Exchange Rate"
 msgstr "复制汇率"
 
-#: web/views/ExchangeRateFormView.vue:72 web/views/exchange_rate_actions.ts:10
+#: web/views/ExchangeRateCreateTitle.vue:79 web/views/exchange_rate_actions.ts:10
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Create Exchange Rate"
 msgstr "新建汇率"
@@ -2006,17 +2006,17 @@ msgctxt "web/views/ExchangeRateFormView"
 msgid "Exchange Rate"
 msgstr "汇率"
 
-#: web/views/ExchangeRateFormView.vue:27
+#: web/views/ExchangeRateFormView.vue:28
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/ExchangeRateFormView.vue:21
+#: web/views/ExchangeRateFormView.vue:19
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Select Company"
 msgstr "选择公司"
 
-#: web/views/ExchangeRateFormView.vue:18
+#: web/views/ExchangeRateFormView.vue:16
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Select Currency"
 msgstr "选择币种"
@@ -2161,30 +2161,10 @@ msgctxt "web/views/SequenceFormView"
 msgid "Sequence"
 msgstr "编号规则"
 
-#: web/views/sequence_idempotency_actions.ts:10
-msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Copy Issued Number"
-msgstr "复制发号记录"
-
-#: web/views/sequence_idempotency_actions.ts:10
-msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Create Issued Number"
-msgstr "创建发号记录"
-
-#: web/views/sequence_idempotency_actions.ts:10
-msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Delete Issued Number"
-msgstr "删除发号记录"
-
 #: web/views/SequenceIdempotencyFormView.vue:28
 msgctxt "web/views/SequenceIdempotencyFormView"
 msgid "Details"
 msgstr "详情"
-
-#: web/views/sequence_idempotency_actions.ts:10
-msgctxt "web/views/SequenceIdempotencyFormView"
-msgid "Edit Issued Number"
-msgstr "编辑发号记录"
 
 #: web/views/sequence_idempotency_actions.ts:11
 msgctxt "web/views/SequenceIdempotencyFormView"
@@ -2862,16 +2842,32 @@ msgstr "属性定义"
 #~ msgstr "序列配置"
 
 #~ msgctxt "web/views/SequenceIdempotencyFormView"
+#~ msgid "Copy Issued Number"
+#~ msgstr "复制发号记录"
+
+#~ msgctxt "web/views/SequenceIdempotencyFormView"
 #~ msgid "Copy Sequence Idempotency Record"
 #~ msgstr "复制序列幂等记录"
+
+#~ msgctxt "web/views/SequenceIdempotencyFormView"
+#~ msgid "Create Issued Number"
+#~ msgstr "创建发号记录"
 
 #~ msgctxt "web/views/SequenceIdempotencyFormView"
 #~ msgid "Create Sequence Idempotency Record"
 #~ msgstr "创建序列幂等记录"
 
 #~ msgctxt "web/views/SequenceIdempotencyFormView"
+#~ msgid "Delete Issued Number"
+#~ msgstr "删除发号记录"
+
+#~ msgctxt "web/views/SequenceIdempotencyFormView"
 #~ msgid "Delete Sequence Idempotency Record"
 #~ msgstr "删除序列幂等记录"
+
+#~ msgctxt "web/views/SequenceIdempotencyFormView"
+#~ msgid "Edit Issued Number"
+#~ msgstr "编辑发号记录"
 
 #~ msgctxt "web/views/SequenceIdempotencyFormView"
 #~ msgid "Edit Sequence Idempotency Record"

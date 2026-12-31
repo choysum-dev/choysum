@@ -391,6 +391,75 @@ test('ExchangeRateFormView create title resolves defaulted relation ids and Date
   }
 });
 
+test('ExchangeRateFormView create title keeps raw ids out when Browse throws', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/exchange-rates/new',
+      fullPath: '/base/exchange-rates/new',
+      params: {},
+      meta: { pageKind: 'create' },
+    },
+  });
+  const store = {
+    modelName: 'base.ExchangeRate',
+    storeId: 'exchange-rate-form-create-browse-fail',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+  const previousHook = (globalThis as any).__choysumFeCreateModelStore;
+  (globalThis as any).__choysumFeCreateModelStore = () => ({
+    Browse: async () => {
+      throw new Error('browse failed');
+    },
+  });
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'titleProp'],
+      setup(props: any, { slots }: any) {
+        return () =>
+          h(
+            'div',
+            { 'data-stub': 'ChoyFormView', 'data-title-prop': props.titleProp },
+            slots.default?.({
+              viewMode: 'create',
+              formData: { CurrencyId: 'cur-eur', Date: '2026-12-31', CompanyId: 'co-globex' },
+            }),
+          );
+      },
+    });
+
+    mounted = mountApp(ExchangeRateFormView as any, {
+      props: { store },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+    await flushPromises();
+
+    const title = mounted.q('[data-testid=exchange-rate-form-create-title]')?.textContent || '';
+    expect(title).toContain('2026-12-31');
+    expect(title).not.toContain('cur-eur');
+    expect(title).not.toContain('co-globex');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    (globalThis as any).__choysumFeCreateModelStore = previousHook;
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
 test('ExchangeRateFormView create title falls back when draft fields are empty', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
@@ -424,7 +493,7 @@ test('ExchangeRateFormView create title falls back when draft fields are empty',
             { 'data-stub': 'ChoyFormView', 'data-title-prop': props.titleProp },
             slots.default?.({
               viewMode: 'create',
-              formData: { CurrencyId: null, Date: 'not-a-date', CompanyId: true },
+              formData: { CurrencyId: {}, Date: 'not-a-date', CompanyId: true },
             }),
           );
       },

@@ -296,6 +296,34 @@ test('base.sequence_idempotency: interactive Create, UpdateById, and Delete are 
       }
       expect(deleteErr instanceof ChoysumError).toBe(true);
       expect((deleteErr as ChoysumError).code).toBe('FailedPrecondition');
+
+      const denied: Array<() => Promise<unknown>> = [
+        () => SequenceIdempotency.Update(['Id', '=', String((seeded as any).Id)] as any, { Count: 1 } as any),
+        () => SequenceIdempotency.DeleteById(String((seeded as any).Id)),
+        () => SequenceIdempotency.Restore(['Id', '=', String((seeded as any).Id)] as any),
+        () => SequenceIdempotency.RestoreById(String((seeded as any).Id)),
+      ];
+      for (const call of denied) {
+        let err: unknown;
+        try {
+          await call();
+        } catch (caught) {
+          err = caught;
+        }
+        expect(err instanceof ChoysumError).toBe(true);
+        expect((err as ChoysumError).code).toBe('FailedPrecondition');
+      }
+
+      const seededId = String((seeded as any).Id);
+      await withSequenceIdempotencyInternalWrite(async () => {
+        await SequenceIdempotency.Update(['Id', '=', seededId] as any, { Count: 1 } as any);
+        await SequenceIdempotency.DeleteById(seededId);
+        await SequenceIdempotency.RestoreById(seededId, { withDeleted: true } as any);
+        await SequenceIdempotency.Delete(['Id', '=', seededId] as any);
+        await SequenceIdempotency.Restore(['Id', '=', seededId] as any, { withDeleted: true } as any);
+      });
+      const restored = await SequenceIdempotency.Browse(seededId, ['Id'] as any);
+      expect(String((restored as any)?.Id || '')).toBe(seededId);
     },
     { merge: false }
   );
