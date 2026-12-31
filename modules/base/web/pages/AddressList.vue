@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
+import { computed } from 'vue';
 import { createModelStore } from '@/web/web/stores/registry';
 import AddressListView from '../views/AddressListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -26,11 +26,10 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'AddressListPage' });
 
 const { _t } = createTranslate('base', { scope: 'web/pages/AddressList' });
-const pageTitle = _t('Address List');
+const pageTitle = computed(() => _t('Addresses'));
 
-const route = useRoute();
 const addressStore = createModelStore<typeof Address>('base.Address', {
-  storeId: `Address_${route.fullPath}`,
+  storeId: 'Address_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

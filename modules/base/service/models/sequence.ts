@@ -7,7 +7,7 @@ import { _t, _lt } from '../i18n';
 import { raiseDomainError } from '@/core/service/error';
 import Company from './company';
 import { normalizeRefId } from '@/core/service/utils/normalization';
-import { assertCodeRequired } from './_normalizers';
+import { assertCodeRequired } from './_base_bridge';
 import { nextSequence } from './_sequence_next';
 import { cleanupSequenceIdempotency } from './_sequence_cleanup';
 
@@ -30,15 +30,19 @@ export type SequenceNextResult = {
   GeneratedAt: string;
 };
 
-export type SequenceCleanExpiredIdempotencyParams = { OlderThan?: string };
-
 export type SequenceCleanExpiredIdempotencyResult = { Deleted: number };
 
 function failPadding(): never {
   raiseDomainError('base', 'InvalidArgument', _t('Padding must be a non-negative integer', { scope: 'service/models/sequence' }));
 }
 
-@Model('Sequence', { companyField: 'CompanyId' })
+@Model('Sequence', {
+  companyField: 'CompanyId',
+  orderBy: [
+    { field: 'IsActive', order: 'desc' },
+    { field: 'Name', order: 'asc' },
+  ],
+})
 export default class Sequence extends BaseModel {
   @Field({
     type: 'varchar',
@@ -155,14 +159,15 @@ export default class Sequence extends BaseModel {
     this.CompanyScopeKey = normalizeRefId(this.CompanyId) || '__GLOBAL__';
   }
 
-  static async Next(params: SequenceNextParams): Promise<SequenceNextResult> {
+  public static async Next(params: SequenceNextParams): Promise<SequenceNextResult> {
     return nextSequence(this as unknown as Parameters<typeof nextSequence>[0], params);
   }
 
   /**
-   * Delete expired issued-number ledger rows. Worker-style cleaner; keep off interactive roles.
+   * Worker routing target that deletes expired issued-number ledger rows.
+   * Interactive roles cannot call this method.
    */
-  static async CleanExpiredIdempotency(params?: SequenceCleanExpiredIdempotencyParams): Promise<SequenceCleanExpiredIdempotencyResult> {
-    return cleanupSequenceIdempotency(params);
+  private static async CleanExpiredIdempotency(nowISO?: string): Promise<SequenceCleanExpiredIdempotencyResult> {
+    return cleanupSequenceIdempotency(nowISO);
   }
 }

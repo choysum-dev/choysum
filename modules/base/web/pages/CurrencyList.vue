@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
+import { computed } from 'vue';
 import { createModelStore } from '@/web/web/stores/registry';
 import CurrencyListView from '../views/CurrencyListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -26,11 +26,10 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'CurrencyListPage' });
 
 const { _t } = createTranslate('base', { scope: 'web/pages/CurrencyList' });
-const pageTitle = _t('Currency List');
+const pageTitle = computed(() => _t('Currencies'));
 
-const route = useRoute();
 const currencyStore = createModelStore<typeof Currency>('base.Currency', {
-  storeId: `Currency_${route.fullPath}`,
+  storeId: 'Currency_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

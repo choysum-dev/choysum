@@ -7,7 +7,8 @@ import { withContext as withModelContext } from '@/core/service/api/context';
 import Company from '@/base/service/models/company';
 import Currency from '@/base/service/models/currency';
 import Sequence from '@/base/service/models/sequence';
-import SequenceIdempotency from '@/base/service/models/sequence_idempotency';
+import SequenceIdempotency, { withSequenceIdempotencyInternalWrite } from '@/base/service/models/sequence_idempotency';
+import { cleanupSequenceIdempotency } from '@/base/service/models/_sequence_cleanup';
 
 import { companyCode8, currencyCode3, uid } from './_helpers';
 
@@ -46,10 +47,11 @@ async function expectBaseInvalidArgument(fn: () => Promise<any>): Promise<void> 
     const oe = err as ChoysumError;
     expect(oe.domain).toBe('base');
     expect(oe.code).toBe('InvalidArgument');
+    expect(String(oe.message || '')).toContain('nowISO is invalid');
   }
 }
 
-test('base.sequence: CleanExpiredIdempotency validates OlderThan and deletes expired records', async () => {
+test('base.sequence: CleanExpiredIdempotency validates nowISO and deletes expired records', async () => {
   const companyId = await createCompanyForSequence();
 
   await withModelContext(
@@ -72,28 +74,56 @@ test('base.sequence: CleanExpiredIdempotency validates OlderThan and deletes exp
         ['Id'] as any
       );
 
-      await SequenceIdempotency.Create(
-        {
-          CompanyId: companyId,
-          SequenceId: (sequence as any).Id,
-          CodeSnapshot: seqCode,
-          FormatSnapshot: { Prefix: 'CL/', Suffix: '', Padding: 4 },
-          IdempotencyKey: `cleanup.idem.${uid('k')}`,
-          Count: 1,
-          DryRun: false,
-          RangeStart: '1',
-          RangeEnd: '1',
-          ExpiresAt: new Date(Date.now() - 60 * 1000),
-        } as any,
-        ['Id'] as any
+      const expired = await withSequenceIdempotencyInternalWrite(() =>
+        SequenceIdempotency.Create(
+          {
+            CompanyId: companyId,
+            SequenceId: (sequence as any).Id,
+            CodeSnapshot: seqCode,
+            FormatSnapshot: { Prefix: 'CL/', Suffix: '', Padding: 4 },
+            IdempotencyKey: `cleanup.idem.${uid('k')}`,
+            Count: 1,
+            DryRun: false,
+            RangeStart: '1',
+            RangeEnd: '1',
+            ExpiresAt: new Date(Date.now() - 60 * 1000),
+          } as any,
+          ['Id'] as any
+        )
+      );
+
+      const live = await withSequenceIdempotencyInternalWrite(() =>
+        SequenceIdempotency.Create(
+          {
+            CompanyId: companyId,
+            SequenceId: (sequence as any).Id,
+            CodeSnapshot: seqCode,
+            FormatSnapshot: { Prefix: 'CL/', Suffix: '', Padding: 4 },
+            IdempotencyKey: `cleanup.live.${uid('k')}`,
+            Count: 1,
+            DryRun: false,
+            RangeStart: '2',
+            RangeEnd: '2',
+            ExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+          } as any,
+          ['Id'] as any
+        )
       );
 
       await expectBaseInvalidArgument(async () => {
-        await Sequence.CleanExpiredIdempotency({ OlderThan: '2026/01/01' });
+        await cleanupSequenceIdempotency('not-a-date');
       });
 
-      const cleaned = await Sequence.CleanExpiredIdempotency();
+      const cleaned = await cleanupSequenceIdempotency();
       expect(Number(cleaned.Deleted) >= 1).toBe(true);
+
+      const gone = await SequenceIdempotency.Search(['Id', '=', String((expired as any).Id)], { fields: ['Id'] } as any);
+      expect(Array.isArray(gone) ? gone.length : 0).toBe(0);
+      const kept = await SequenceIdempotency.Browse(String((live as any).Id), ['Id'] as any);
+      expect(String((kept as any)?.Id || '')).toBe(String((live as any).Id));
+
+      const worker = await (Sequence as any).CleanExpiredIdempotency(new Date().toISOString());
+      expect(Number(worker?.Deleted || 0) >= 0).toBe(true);
     },
     { merge: false }
   );

@@ -3,11 +3,17 @@
 
 import Language from '@/base/service/models/language';
 import { ChoysumError } from '@/core/service/error';
-import { resolveValidationSummary } from '@/core/service/api/validation';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
 
-import { companyCode8, uid } from './_helpers';
+import { companyCode8, expectRepoValidationFailed, uid } from './_helpers';
+
+test('base.language: NumberPreview is a non-searchable runtime compute', () => {
+  const meta = MetadataStorage.instance.getModelMetadata(Language);
+  const handler = meta.computeHandlers?.get('NumberPreview') as { store?: boolean; searchable?: boolean } | undefined;
+  expect(handler?.store).toBe(false);
+  expect(handler?.searchable).toBe(false);
+});
 
 test('base.language: Direction selection uses _lt msgid labels', () => {
   const field = MetadataStorage.instance.getModelMetadata(Language).fields.get('Direction');
@@ -54,8 +60,7 @@ test('base.language: Grouping must be a JSON list of non-negative integers', asy
 });
 
 test('base.language: Direction invalid is rejected', async () => {
-  let error: unknown;
-  try {
+  await expectRepoValidationFailed('create', async () => {
     await Language.Create(
       {
         Name: uid('Language'),
@@ -64,19 +69,7 @@ test('base.language: Direction invalid is rejected', async () => {
       } as any,
       ['Id'] as any
     );
-  } catch (err) {
-    error = err;
-  }
-
-  expect(error instanceof ChoysumError).toBe(true);
-  const oe = error as ChoysumError;
-  expect(oe.domain).toBe('core.repository');
-  expect(oe.code).toBe('validation_failed');
-  expect(oe.metadata?.mode).toBe('create');
-
-  const summary = resolveValidationSummary(oe);
-  const codes = summary.issues.map(item => String(item?.code || ''));
-  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
+  }, 'Direction must be ltr or rtl');
 });
 
 test('base.language: Direction ltr is accepted', async () => {
@@ -104,8 +97,7 @@ test('base.language: CurrencySymbolPosition selection uses _lt msgid labels', ()
 });
 
 test('base.language: CurrencySymbolPosition invalid is rejected', async () => {
-  let error: unknown;
-  try {
+  await expectRepoValidationFailed('create', async () => {
     await Language.Create(
       {
         Name: uid('Language'),
@@ -115,18 +107,7 @@ test('base.language: CurrencySymbolPosition invalid is rejected', async () => {
       } as any,
       ['Id'] as any
     );
-  } catch (err) {
-    error = err;
-  }
-
-  expect(error instanceof ChoysumError).toBe(true);
-  const oe = error as ChoysumError;
-  expect(oe.domain).toBe('core.repository');
-  expect(oe.code).toBe('validation_failed');
-  expect(oe.metadata?.mode).toBe('create');
-  const summary = resolveValidationSummary(oe);
-  const codes = summary.issues.map(item => String(item?.code || ''));
-  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
+  }, 'CurrencySymbolPosition must be before or after');
 });
 
 test('base.language: CurrencySymbolPosition defaults + spacing defaults', async () => {
@@ -146,8 +127,7 @@ test('base.language: CurrencySymbolPosition defaults + spacing defaults', async 
 });
 
 test('base.language: CurrencySymbolPosition blank is rejected', async () => {
-  let error: unknown;
-  try {
+  await expectRepoValidationFailed('create', async () => {
     await Language.Create(
       {
         Name: uid('LanguageBlank'),
@@ -158,18 +138,7 @@ test('base.language: CurrencySymbolPosition blank is rejected', async () => {
       } as any,
       ['Id', 'CurrencySymbolPosition'] as any
     );
-  } catch (err) {
-    error = err;
-  }
-
-  expect(error instanceof ChoysumError).toBe(true);
-  const oe = error as ChoysumError;
-  expect(oe.domain).toBe('core.repository');
-  expect(oe.code).toBe('validation_failed');
-  expect(oe.metadata?.mode).toBe('create');
-  const summary = resolveValidationSummary(oe);
-  const codes = summary.issues.map(item => String(item?.code || ''));
-  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
+  }, 'outside the allowed selection values');
 });
 
 test('base.language: Create with format fields succeeds', async () => {

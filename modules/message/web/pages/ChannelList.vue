@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import ChannelListView from '../views/ChannelListView.vue';
@@ -22,7 +23,7 @@ import { applyCreatedAtDescListOrder } from './createdAtListOrder';
 defineOptions({ name: 'ChannelListPage' });
 
 const { _t } = createTranslate('message', { scope: 'web/pages/ChannelList' });
-const pageTitle = _t('Channels');
+const pageTitle = computed(() => _t('Channels'));
 
 const route = useRoute();
 const channelStore = createModelStore<typeof Channel>('message.Channel', {

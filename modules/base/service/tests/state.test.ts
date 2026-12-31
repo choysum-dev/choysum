@@ -3,30 +3,10 @@
 
 import Country from '@/base/service/models/country';
 import State from '@/base/service/models/state';
-import { ChoysumError } from '@/core/service/error';
-import { resolveValidationSummary } from '@/core/service/api/validation';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
 
-import { countryCode8, uid } from './_helpers';
-
-async function expectRepoValidationFailed(fn: () => Promise<void>): Promise<void> {
-  let error: unknown;
-  try {
-    await fn();
-  } catch (err) {
-    error = err;
-  }
-
-  expect(error instanceof ChoysumError).toBe(true);
-  const oe = error as ChoysumError;
-  expect(oe.domain).toBe('core.repository');
-  expect(oe.code).toBe('validation_failed');
-  expect(oe.metadata?.mode).toBe('create');
-  const summary = resolveValidationSummary(oe);
-  const codes = summary.issues.map(item => String(item?.code || ''));
-  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
-}
+import { countryCode8, expectRepoValidationFailed, uid } from './_helpers';
 
 test('base.state: Name translate; Code unique within Country', async () => {
   const nameField = MetadataStorage.instance.getModelMetadata(State).fields.get('Name');
@@ -85,7 +65,7 @@ test('base.state: Name translate; Code unique within Country', async () => {
       } as any,
       ['Id'] as any
     );
-  });
+  }, 'State Code must be unique within Country');
 
   // Same display Name allowed within Country (unique moved off Name)
   const sameName = await State.Create(

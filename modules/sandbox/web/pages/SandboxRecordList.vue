@@ -16,6 +16,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { createModelStore } from '@/web/web/stores/registry';
 import SandboxRecordListView from '../views/SandboxRecordListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -26,7 +27,7 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'SandboxRecordListPage' });
 
 const { _t } = createTranslate('sandbox', { scope: 'web/pages/SandboxRecordList' });
-const pageTitle = _t('Field Kitchen Sink');
+const pageTitle = computed(() => _t('Field Kitchen Sink'));
 const importUploadHint = _t(
   'Upload a UTF-8 CSV with columns such as NameChar, Title, Code, State, IsActive, Sequence.',
 );

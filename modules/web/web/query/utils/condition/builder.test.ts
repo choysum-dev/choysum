@@ -32,6 +32,20 @@ describe('deriveKeywordFieldsFromMeta', () => {
     expect(fields).not.toContain('DisplayName');
   });
 
+  test('skips virtualRuntime compute fields such as NumberPreview from type fallback', () => {
+    const fieldsMeta = {
+      Name: { type: 'varchar' },
+      NumberPreview: { type: 'varchar', storageKind: 'virtualRuntime' },
+      Code: { type: 'varchar' },
+    };
+
+    const fields = deriveKeywordFieldsFromMeta(fieldsMeta, { textTypes: ['char', 'varchar'] });
+
+    expect(fields).toContain('Name');
+    expect(fields).toContain('Code');
+    expect(fields).not.toContain('NumberPreview');
+  });
+
   test('falls back to derived searchable fields when preferred fields are filtered out', () => {
     const fieldsMeta = {
       Name: { type: 'Char' },

@@ -19,8 +19,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyManyToOneField :store="store" prop="ParentId">
       <ChoyVarcharField :store="store" prop="ParentId.Name" :label="_t('Name')" />
     </ChoyManyToOneField>
-    <ChoyDatetimeField :store="store" prop="CreatedAt" />
-    <ChoyDatetimeField :store="store" prop="UpdatedAt" />
+    <ChoyBooleanField :store="store" prop="IsActive" />
   </ChoyListView>
 </template>
 
@@ -32,7 +31,7 @@ import { companyActions } from './company_actions';
 
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField} from '@/web';
+import { ChoyBooleanField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField} from '@/web';
 
 defineOptions({ name: 'CompanyListView', inheritAttrs: true });
 const { _t } = createTranslate('base', { scope: 'web/views/CompanyListView' });

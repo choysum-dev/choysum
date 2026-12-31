@@ -9,9 +9,14 @@ import Country from './country';
 import State from './state';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { _t, _lt } from '../i18n';
-import { fail, normalizeNullableString, assertRefId } from './_normalizers';
+import { fail, normalizeNullableString, assertRefId } from './_base_bridge';
 
-@Model('Address')
+@Model('Address', {
+  orderBy: [
+    { field: 'Label', order: 'asc' },
+    { field: 'Street1', order: 'asc' },
+  ],
+})
 export default class Address extends BaseModel {
   /**
    * Chrome title: Label, else street and ZIP. Address has no Name column.
@@ -164,6 +169,12 @@ export default class Address extends BaseModel {
   @Onchange<Address>('CountryId')
   onchangeCountryId() {
     this.StateId = undefined as unknown as State;
+    this.CityId = undefined as unknown as City;
+  }
+
+  /** Changing state invalidates the previous city. */
+  @Onchange<Address>('StateId')
+  onchangeStateId() {
     this.CityId = undefined as unknown as City;
   }
 }

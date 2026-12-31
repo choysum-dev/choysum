@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { ChoysumError, GrpcCode, raiseDomainError } from '@/core/service/error';
+import { raiseDomainError } from '@/core/service/error';
 import { createTranslate } from '@/core/service/i18n';
 import { condition } from '@/core/service/api/query';
 import { asBigInt, isExpiredAt, assertOptionalNonEmptyString, parsePositiveInt } from '@/core/service/utils/normalization';
 import { buildPaddedNumberItems, resolvePaddedNumberFormat } from '@/core/service/utils/format';
 import { getBackendEnvPositiveInt } from '@/core/service/runtime/env/backend_env';
-import { mapNormalizationToBase, assertCodeRequired } from './_normalizers';
+import { mapNormalizationToBase, assertCodeRequired } from './_base_bridge';
 import { resolveSessionCompanyId } from './_company_scope';
 import { buildSequenceIdempotencyPayload, buildSequenceNextResult } from './_sequence_next_payload';
+import { newBaseError, BaseErrCode, GrpcCode } from '../error';
 import type Sequence from './sequence';
 import type SequenceIdempotency from './sequence_idempotency';
 import type { SequenceNextItem, SequenceNextParams, SequenceNextResult } from './sequence';
@@ -89,9 +90,8 @@ function buildItemsFromIdempotencyHit(seq: Sequence, hit: SequenceIdempotency, c
 
 function assertIdempotencyRequestMatch(hit: SequenceIdempotency, count: number, dryRun: boolean): void {
   if (Number(hit?.Count) !== count || Boolean(hit?.DryRun) !== dryRun) {
-    throw new ChoysumError({
-      domain: 'base',
-      code: 'Conflict',
+    throw newBaseError({
+      code: BaseErrCode.CONFLICT,
       message: _t('IdempotencyKey conflict with different request', { scope: 'service/models/_sequence_next' }),
     }).withGrpcCode(GrpcCode.Aborted);
   }
@@ -151,9 +151,8 @@ async function resolveSequence(model: SequenceOps, companyId: string | undefined
   );
   if (global?.[0]) return global[0];
 
-  throw new ChoysumError({
-    domain: 'base',
-    code: 'NotFound',
+  throw newBaseError({
+    code: BaseErrCode.SEQUENCE_NOT_FOUND,
     message: _t('Sequence not found for Code=%s', { scope: 'service/models/_sequence_next' }, code),
   }).withGrpcCode(GrpcCode.NotFound);
 }
@@ -166,9 +165,10 @@ async function allocateRangeAtomic(
   for (let attempt = 0; attempt < 20; attempt++) {
     const current = attempt === 0 ? seq : await model.Browse(seq.Id, ['Id', 'NextNumber']);
     if (!current) {
-      throw new ChoysumError({ domain: 'base', code: 'NotFound', message: _t('Sequence not found', { scope: 'service/models/_sequence_next' }) }).withGrpcCode(
-        GrpcCode.NotFound
-      );
+      throw newBaseError({
+        code: BaseErrCode.SEQUENCE_NOT_FOUND,
+        message: _t('Sequence not found', { scope: 'service/models/_sequence_next' }),
+      }).withGrpcCode(GrpcCode.NotFound);
     }
     const currentNext = asBigInt(current.NextNumber);
     const rangeStart = currentNext;
@@ -187,9 +187,8 @@ async function allocateRangeAtomic(
     }
   }
 
-  throw new ChoysumError({
-    domain: 'base',
-    code: 'Conflict',
+  throw newBaseError({
+    code: BaseErrCode.CONFLICT,
     message: _t('Sequence allocation conflicted; please retry', { scope: 'service/models/_sequence_next' }),
   }).withGrpcCode(GrpcCode.Aborted);
 }
@@ -204,9 +203,8 @@ export async function nextSequence(model: SequenceOps, params: SequenceNextParam
   const companyId = resolveSessionCompanyId(params?.CompanyId);
   const seq = await resolveSequence(model, companyId || undefined, code);
   if (seq.IsActive !== true) {
-    throw new ChoysumError({
-      domain: 'base',
-      code: 'FailedPrecondition',
+    throw newBaseError({
+      code: BaseErrCode.SEQUENCE_INACTIVE,
       message: _t('Sequence is inactive', { scope: 'service/models/_sequence_next' }),
     }).withGrpcCode(GrpcCode.FailedPrecondition);
   }
@@ -231,9 +229,10 @@ export async function nextSequence(model: SequenceOps, params: SequenceNextParam
   if (dryRun) {
     const cur = await model.Browse(seq.Id, ['Id', 'NextNumber']);
     if (!cur) {
-      throw new ChoysumError({ domain: 'base', code: 'NotFound', message: _t('Sequence not found', { scope: 'service/models/_sequence_next' }) }).withGrpcCode(
-        GrpcCode.NotFound
-      );
+      throw newBaseError({
+        code: BaseErrCode.SEQUENCE_NOT_FOUND,
+        message: _t('Sequence not found', { scope: 'service/models/_sequence_next' }),
+      }).withGrpcCode(GrpcCode.NotFound);
     }
     const start = asBigInt(cur.NextNumber);
     const items = buildPaddedNumberItems(start, count, seq.Prefix, seq.Suffix, seq.Padding);
@@ -246,7 +245,7 @@ export async function nextSequence(model: SequenceOps, params: SequenceNextParam
 
   // Persist idempotency record (strong consistency)
   if (idemKey) {
-    const { default: SequenceIdempotencyModel } = await import('./sequence_idempotency');
+    const { default: SequenceIdempotencyModel, withSequenceIdempotencyInternalWrite } = await import('./sequence_idempotency');
     const ttlDays = getBackendEnvPositiveInt(IDEMPOTENCY_TTL_ENV_KEY, DEFAULT_IDEMPOTENCY_TTL_DAYS);
     const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
     const payload: SequenceIdempotencyPayload = buildSequenceIdempotencyPayload(seq, {
@@ -261,7 +260,9 @@ export async function nextSequence(model: SequenceOps, params: SequenceNextParam
 
     if (expiredIdempotencyHitId) {
       try {
-        await SequenceIdempotencyModel.UpdateById(expiredIdempotencyHitId, writePayload, ['Id']);
+        await withSequenceIdempotencyInternalWrite(() =>
+          SequenceIdempotencyModel.UpdateById(expiredIdempotencyHitId!, writePayload, ['Id'])
+        );
         return buildSequenceNextResult(seq, items, generatedAt);
       } catch {
         expiredIdempotencyHitId = undefined;
@@ -269,7 +270,7 @@ export async function nextSequence(model: SequenceOps, params: SequenceNextParam
     }
 
     try {
-      await SequenceIdempotencyModel.Create(writePayload);
+      await withSequenceIdempotencyInternalWrite(() => SequenceIdempotencyModel.Create(writePayload));
     } catch (err) {
       const hit = await findIdempotencyHit(seq.Id, idemKey);
       if (hit?.Id) {
@@ -280,7 +281,9 @@ export async function nextSequence(model: SequenceOps, params: SequenceNextParam
         }
 
         try {
-          await SequenceIdempotencyModel.UpdateById(String(hit.Id || ''), writePayload, ['Id']);
+          await withSequenceIdempotencyInternalWrite(() =>
+            SequenceIdempotencyModel.UpdateById(String(hit.Id || ''), writePayload, ['Id'])
+          );
         } catch (replaceErr) {
           const replayHit = await findIdempotencyHit(seq.Id, idemKey);
           if (replayHit?.Id && !isExpiredAt(replayHit.ExpiresAt)) {

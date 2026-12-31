@@ -925,6 +925,84 @@ test('gift pack: auth.user can look up Language and UpdateById self; Count stays
   expect(out.companyCount?.allowed).toBe(false);
 });
 
+test('gift pack: auth.user can look up Company Browse/NameSearch and State/City/UoMCategory', async () => {
+  resetRequestContext();
+  setupAllowlistForFixtures();
+  const admin = await withPermissionGraphBypass(async () => resolveUserByUsername('admin'));
+  const out = await withModelContext(
+    { activeCompanyId: admin.companyId, enabledCompanyIds: [admin.companyId] } as any,
+    async () => {
+      const userId = await withPermissionGraphBypass(async () => createBareUser(admin.companyId));
+      const roleId = await withPermissionGraphBypass(async () => resolveRoleByCode('auth.user'));
+      await withPermissionGraphBypass(async () => {
+        await UserRole.Create(
+          { UserId: { Id: userId } as any, RoleId: { Id: roleId } as any, GrantAllCompanies: true } as any,
+          ['Id'] as any
+        );
+      });
+      setIdentity(userId);
+      clearAuthzCaches();
+      disableAllowlist();
+
+      const check = async (fullName: string) =>
+        User.CheckMethodAccess({
+          CompanyId: admin.companyId,
+          ServiceFullName: fullName,
+        });
+
+      return {
+        companyBrowse: await check('/base.Company/Browse'),
+        companyNameSearch: await check('/base.Company/NameSearch'),
+        companyCount: await check('/base.Company/Count'),
+        stateRr: await User.GetRecordRuleCondition({ Model: 'base.State', Op: 'read' }),
+        stateFr: await User.GetFieldRuleSpec('base.State'),
+        stateSearch: await check('/base.State/Search'),
+        stateBrowse: await check('/base.State/Browse'),
+        stateNameSearch: await check('/base.State/NameSearch'),
+        stateCount: await check('/base.State/Count'),
+        cityRr: await User.GetRecordRuleCondition({ Model: 'base.City', Op: 'read' }),
+        cityFr: await User.GetFieldRuleSpec('base.City'),
+        citySearch: await check('/base.City/Search'),
+        cityBrowse: await check('/base.City/Browse'),
+        cityNameSearch: await check('/base.City/NameSearch'),
+        cityCount: await check('/base.City/Count'),
+        uomCategoryRr: await User.GetRecordRuleCondition({ Model: 'base.UoMCategory', Op: 'read' }),
+        uomCategoryFr: await User.GetFieldRuleSpec('base.UoMCategory'),
+        uomCategorySearch: await check('/base.UoMCategory/Search'),
+        uomCategoryBrowse: await check('/base.UoMCategory/Browse'),
+        uomCategoryNameSearch: await check('/base.UoMCategory/NameSearch'),
+        uomCategoryCount: await check('/base.UoMCategory/Count'),
+      };
+    },
+    { merge: false }
+  );
+
+  expect(out.companyBrowse?.allowed).toBe(true);
+  expect(out.companyNameSearch?.allowed).toBe(true);
+  expect(out.companyCount?.allowed).toBe(false);
+
+  expect(String((out.stateRr as any)?.kind || '')).not.toBe('false');
+  expect(((out.stateFr as any)?.denyReadFields || []).includes('Name')).toBe(false);
+  expect(out.stateSearch?.allowed).toBe(true);
+  expect(out.stateBrowse?.allowed).toBe(true);
+  expect(out.stateNameSearch?.allowed).toBe(true);
+  expect(out.stateCount?.allowed).toBe(false);
+
+  expect(String((out.cityRr as any)?.kind || '')).not.toBe('false');
+  expect(((out.cityFr as any)?.denyReadFields || []).includes('Name')).toBe(false);
+  expect(out.citySearch?.allowed).toBe(true);
+  expect(out.cityBrowse?.allowed).toBe(true);
+  expect(out.cityNameSearch?.allowed).toBe(true);
+  expect(out.cityCount?.allowed).toBe(false);
+
+  expect(String((out.uomCategoryRr as any)?.kind || '')).not.toBe('false');
+  expect(((out.uomCategoryFr as any)?.denyReadFields || []).includes('Name')).toBe(false);
+  expect(out.uomCategorySearch?.allowed).toBe(true);
+  expect(out.uomCategoryBrowse?.allowed).toBe(true);
+  expect(out.uomCategoryNameSearch?.allowed).toBe(true);
+  expect(out.uomCategoryCount?.allowed).toBe(false);
+});
+
 test('gift pack: auth.user cannot EnsureImportExternalId; auth.admin still can', async () => {
   resetRequestContext();
   setupAllowlistForFixtures();

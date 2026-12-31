@@ -6,9 +6,14 @@ import { Constraint } from '@/core/service/api/constraint';
 import { condition } from '@/core/service/api/query';
 import { _t, _lt } from '../i18n';
 import Country from './country';
-import { fail, normalizeCodeOptional, assertRequiredTranslatedText, assertRefId } from './_normalizers';
+import { fail, normalizeCodeOptional, assertRequiredTranslatedText, assertRefId } from './_base_bridge';
 
-@Model('State')
+@Model('State', {
+  orderBy: [
+    { field: 'IsActive', order: 'desc' },
+    { field: 'Name', order: 'asc' },
+  ],
+})
 export default class State extends BaseModel {
   @Field({
     type: 'varchar',
@@ -26,6 +31,9 @@ export default class State extends BaseModel {
     index: true,
     uniqueIndex: 'uidx_base_state_country_code',
     string: _lt('Code', { scope: 'base.model.State.fields' }),
+    help: _lt('Unique within the same country.', {
+      scope: 'base.model.State.fields',
+    }),
   })
   Code?: string;
 
@@ -37,6 +45,9 @@ export default class State extends BaseModel {
     index: true,
     uniqueIndex: 'uidx_base_state_country_code',
     string: _lt('Country', { scope: 'base.model.State.fields' }),
+    help: _lt('Country this state or province belongs to.', {
+      scope: 'base.model.State.fields',
+    }),
   })
   CountryId: Country;
 

@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import DataTransferJobListView from '../views/DataTransferJobListView.vue';
@@ -21,7 +22,7 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'DataTransferJobListPage' });
 
 const { _t } = createTranslate('task', { scope: 'web/pages/DataTransferJobList' });
-const pageTitle = _t('Data Transfer Jobs');
+const pageTitle = computed(() => _t('Data Transfer Jobs'));
 
 const route = useRoute();
 const transferStore = createModelStore<typeof DataTransferJob>('task.DataTransferJob', {

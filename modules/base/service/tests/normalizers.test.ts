@@ -8,14 +8,16 @@ import {
   mapNormalizationToBase,
   normalizeCodeOptional,
   assertCodeRequired,
+  assertName,
+  assertRefId,
+} from '@/base/service/models/_base_bridge';
+import {
   assertCurrencySymbolPosition,
   assertCurrencySymbolSpacing,
   assertDirection,
-  assertName,
   assertRatePolicyMode,
-  assertRefId,
   assertRoundingMode,
-} from '@/base/service/models/_normalizers';
+} from '@/base/service/models/_option_validators';
 
 // ---------------------------------------------------------------------------
 // fail

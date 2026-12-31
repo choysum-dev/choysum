@@ -6,29 +6,9 @@ import Company from '@/base/service/models/company';
 import ExchangeRate from '@/base/service/models/exchange_rate';
 import { ChoysumError } from '@/core/service/error';
 import { withContext as withModelContext, withContext } from '@/core/service/api/context';
-import { resolveValidationSummary } from '@/core/service/api/validation';
 import { MetadataStorage } from '@/core/service/api/metadata';
 
-import { companyCode8, expectBaseInvalidArgument, uid, currencyCode3 } from './_helpers';
-import { expectBaseNotFound } from './_helpers';
-
-async function expectRepoValidationFailed(mode: 'create' | 'update', fn: () => Promise<void>): Promise<void> {
-  let error: unknown;
-  try {
-    await fn();
-  } catch (err) {
-    error = err;
-  }
-
-  expect(error instanceof ChoysumError).toBe(true);
-  const oe = error as ChoysumError;
-  expect(oe.domain).toBe('core.repository');
-  expect(oe.code).toBe('validation_failed');
-  expect(oe.metadata?.mode).toBe(mode);
-  const summary = resolveValidationSummary(oe);
-  const codes = summary.issues.map(item => String(item?.code || ''));
-  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
-}
+import { companyCode8, expectBaseInvalidArgument, expectBaseNotFound, expectRepoValidationFailed, uid, currencyCode3 } from './_helpers';
 
 test('base.currency: code normalized to upper + trim', async () => {
   const created = await Currency.Create(
@@ -52,7 +32,7 @@ test('base.currency: code normalized to upper + trim', async () => {
       } as any,
       ['Id'] as any
     );
-  });
+  }, 'DecimalDigits must be a non-negative integer');
 });
 
 test('base.currency: Convert validates enum modes', async () => {

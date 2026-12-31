@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import NotificationListView from '../views/NotificationListView.vue';
 import { createTranslate } from '@/web/web/i18n';
 import { ChoyPage } from '@/web';
@@ -17,5 +18,5 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'NotificationListPage' });
 
 const { _t } = createTranslate('message', { scope: 'web/pages/NotificationList' });
-const pageTitle = _t('Notifications');
+const pageTitle = computed(() => _t('Notifications'));
 </script>

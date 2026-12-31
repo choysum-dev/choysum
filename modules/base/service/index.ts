@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import './hook/ready';
+
 export { default as Company } from './models/company';
 export { default as Country } from './models/country';
 export { default as State } from './models/state';

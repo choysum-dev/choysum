@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import MessageListView from '../views/MessageListView.vue';
@@ -22,7 +23,7 @@ import { applyCreatedAtDescListOrder } from './createdAtListOrder';
 defineOptions({ name: 'MessageListPage' });
 
 const { _t } = createTranslate('message', { scope: 'web/pages/MessageList' });
-const pageTitle = _t('Messages');
+const pageTitle = computed(() => _t('Messages'));
 
 const route = useRoute();
 const messageStore = createModelStore<typeof Message>('message.Message', {

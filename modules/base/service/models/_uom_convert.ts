@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Decimal } from '@/core/service';
-import { ChoysumError, GrpcCode } from '@/core/service/error';
+import { ChoysumError } from '@/core/service/error';
+import { newBaseError, BaseErrCode, GrpcCode } from '../error';
 import { createTranslate } from '@/core/service/i18n';
 import type { FieldSelection, Projected } from '@/core/service/api/selection';
 import { parseDecimalInput, resolveModelRefId } from '@/core/service/utils/normalization';
-import { mapNormalizationToBase, assertRefId } from './_normalizers';
+import { mapNormalizationToBase, assertRefId } from './_base_bridge';
 import type UoM from './uom';
 import type { UoMConvertParams, UoMConvertResult } from './uom';
 
@@ -20,11 +21,11 @@ type UoMOps = {
 };
 
 function notFound(message: string): never {
-  throw new ChoysumError({ domain: 'base', code: 'NotFound', message }).withGrpcCode(GrpcCode.NotFound);
+  throw newBaseError({ code: BaseErrCode.NOT_FOUND, message }).withGrpcCode(GrpcCode.NotFound);
 }
 
 function invalid(message: string): never {
-  throw new ChoysumError({ domain: 'base', code: 'InvalidArgument', message }).withGrpcCode(GrpcCode.InvalidArgument);
+  throw newBaseError({ code: BaseErrCode.INVALID_ARGUMENT, message }).withGrpcCode(GrpcCode.InvalidArgument);
 }
 
 /**

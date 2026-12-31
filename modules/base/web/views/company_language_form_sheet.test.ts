@@ -63,13 +63,22 @@ function stubPassthrough(Comp: any) {
 function stubFormSheetHeader() {
   stubSfc(ChoyFormSheetHeader as any, {
     name: 'ChoyFormSheetHeader',
-    setup(_: unknown, { slots }: any) {
+    props: ['emphasizeTitle', 'class'],
+    setup(props: any, { slots }: any) {
       return () =>
-        h('div', { 'data-stub': 'ChoyFormSheetHeader', 'data-testid': 'choy-form-sheet-header' }, [
-          slots.title
-            ? h('div', { 'data-testid': 'choy-form-sheet-title' }, slots.title())
-            : null,
-        ]);
+        h(
+          'div',
+          {
+            'data-stub': 'ChoyFormSheetHeader',
+            'data-testid': 'choy-form-sheet-header',
+            'data-emphasize': props.emphasizeTitle === false ? 'false' : 'true',
+          },
+          [
+            slots.title
+              ? h('div', { 'data-testid': 'choy-form-sheet-title' }, slots.title())
+              : null,
+          ],
+        );
     },
   });
 }
@@ -132,6 +141,7 @@ test('CompanyFormView identity hosts Logo and Name with audit tab', async () => 
 
     expect(mounted.q('[data-testid=company-form-identity]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-sheet-header]')).not.toBeNull();
+    expect(mounted.q('[data-testid=choy-form-sheet-header]')?.getAttribute('data-emphasize')).toBe('true');
     expect(mounted.q('[data-testid=company-form-logo]')).not.toBeNull();
     expect(mounted.q('[data-stub=ChoyFormView]')?.getAttribute('data-title-prop')).toBe('Name');
     expect(

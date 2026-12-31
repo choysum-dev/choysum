@@ -8,9 +8,12 @@ import { businessToday } from '@/core/service/utils/datetime';
 import { _t, _lt } from '../i18n';
 import Company from './company';
 import Currency from './currency';
-import { fail, mapNormalizationToBase } from './_normalizers';
+import { fail, mapNormalizationToBase } from './_base_bridge';
 
-@Model('ExchangeRate', { companyField: 'CompanyId' })
+@Model('ExchangeRate', {
+  companyField: 'CompanyId',
+  orderBy: [{ field: 'Date', order: 'desc' }],
+})
 export default class ExchangeRate extends BaseModel {
   /**
    * Chrome title: currency code · business date · company name.

@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import moment from 'moment-timezone';
-import { ChoysumError, GrpcCode } from '@/core/service/error';
+import type { ChoysumError } from '@/core/service/error';
+import { newBaseError, BaseErrCode, GrpcCode } from '../error';
 import { createServiceByModel, getServiceFactory } from '@/core/service/rpc';
 import { getContextLang, withContext } from '@/core/service/runtime/context';
 import { isIanaTimezone, listIanaTimezoneSelection } from '@/core/service/utils/datetime';
@@ -120,7 +121,7 @@ type MetaModelDataRefService = { RefOrNull(xmlId: string): Promise<string | null
  * InitialSetupOrganization key so callers can map it to a form field.
  */
 function fieldError(field: InitialSetupOrganizationField | 'CompanyId', message: string): ChoysumError {
-  return new ChoysumError({ domain: 'base', code: 'InvalidArgument', message })
+  return newBaseError({ code: BaseErrCode.INVALID_ARGUMENT, message })
     .withGrpcCode(GrpcCode.InvalidArgument)
     .withMetadata({ Field: field });
 }
@@ -321,9 +322,8 @@ export async function applyInitialSetup(CompanyModel: CompanyCtor, req: ApplyIni
   const org = await resolveInitialSetupOrganization(req);
   const existing = await CompanyModel.Search(['Id', '=', companyId] as any, { fields: ['Id'], limit: 1 } as any);
   if (!existing?.length) {
-    throw new ChoysumError({
-      domain: 'base',
-      code: 'NotFound',
+    throw newBaseError({
+      code: BaseErrCode.NOT_FOUND,
       message: _t('Company not found: %s', { scope: 'service/models/company' }, companyId),
     })
       .withGrpcCode(GrpcCode.NotFound)

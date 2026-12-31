@@ -2,15 +2,50 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
+import type { ModelCtor, RowOf } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
+import { type QueryCondition, type SoftDeleteOptions } from '@/core/service/api/query';
+import type { Insertable, Updateable } from '@/core/service/api/input';
+import type { FieldSelection } from '@/core/service/api/selection';
 import { raiseDomainError } from '@/core/service/error';
 import { normalizeRefId, parseBigInt, parsePositiveInt } from '@/core/service/utils/normalization';
+import { newBaseError, BaseErrCode, GrpcCode } from '../error';
 import { _t, _lt } from '../i18n';
 import Company from './company';
 import Sequence from './sequence';
-import { mapNormalizationToBase } from './_normalizers';
+import { mapNormalizationToBase } from './_base_bridge';
 
-@Model('SequenceIdempotency', { companyField: 'CompanyId' })
+let sequenceIdempotencyInternalWriteDepth = 0;
+
+/** True while Sequence.Next is writing an issued-number ledger row. */
+export function isSequenceIdempotencyInternalWrite(): boolean {
+  return sequenceIdempotencyInternalWriteDepth > 0;
+}
+
+/** Allow Sequence.Next (and tests) to Create/Update ledger rows. */
+export async function withSequenceIdempotencyInternalWrite<T>(fn: () => Promise<T>): Promise<T> {
+  sequenceIdempotencyInternalWriteDepth += 1;
+  try {
+    return await fn();
+  } finally {
+    sequenceIdempotencyInternalWriteDepth -= 1;
+  }
+}
+
+function assertInteractiveWriteDenied(): void {
+  if (isSequenceIdempotencyInternalWrite()) return;
+  throw newBaseError({
+    code: BaseErrCode.FAILED_PRECONDITION,
+    message: _t('Issued numbers are written by Sequence.Next', {
+      scope: 'service/models/sequence_idempotency',
+    }),
+  }).withGrpcCode(GrpcCode.FailedPrecondition);
+}
+
+@Model('SequenceIdempotency', {
+  companyField: 'CompanyId',
+  orderBy: [{ field: 'CreatedAt', order: 'desc' }],
+})
 export default class SequenceIdempotency extends BaseModel {
   /**
    * Chrome title: the idempotency key (no Name column).
@@ -154,5 +189,36 @@ export default class SequenceIdempotency extends BaseModel {
   @Constraint<SequenceIdempotency>(['SequenceId', 'CompanyId', 'Count', 'RangeStart', 'RangeEnd'])
   async validateSequenceIdempotencyConstraint(): Promise<void> {
     await SequenceIdempotency.validateWriteEntity(this);
+  }
+
+  static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    value: Partial<Insertable<RowOf<C>>>,
+    returnFields?: F,
+  ): Promise<any> {
+    assertInteractiveWriteDenied();
+    return super.Create(value as any, returnFields as any);
+  }
+
+  static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    query: QueryCondition<RowOf<C>>,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    assertInteractiveWriteDenied();
+    return super.Update(query as any, values as any, returnFields as any, options);
+  }
+
+  static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    id: string,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    assertInteractiveWriteDenied();
+    return super.UpdateById(id, values as any, returnFields as any, options);
   }
 }

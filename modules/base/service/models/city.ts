@@ -3,14 +3,20 @@
 
 import { BaseModel, Field, Model } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
+import { Onchange } from '@/core/service/api/onchange';
 import { condition } from '@/core/service/api/query';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { _t, _lt } from '../i18n';
 import Country from './country';
 import State from './state';
-import { fail, normalizeCodeOptional, assertRequiredTranslatedText, assertRefId } from './_normalizers';
+import { fail, normalizeCodeOptional, assertRequiredTranslatedText, assertRefId } from './_base_bridge';
 
-@Model('City')
+@Model('City', {
+  orderBy: [
+    { field: 'IsActive', order: 'desc' },
+    { field: 'Name', order: 'asc' },
+  ],
+})
 export default class City extends BaseModel {
   @Field({
     type: 'varchar',
@@ -28,6 +34,9 @@ export default class City extends BaseModel {
     index: true,
     uniqueIndex: 'uidx_base_city_country_state_code',
     string: _lt('Code', { scope: 'base.model.City.fields' }),
+    help: _lt('Unique within the same country and state.', {
+      scope: 'base.model.City.fields',
+    }),
   })
   Code?: string;
 
@@ -39,6 +48,9 @@ export default class City extends BaseModel {
     index: true,
     uniqueIndex: 'uidx_base_city_country_state_code',
     string: _lt('Country', { scope: 'base.model.City.fields' }),
+    help: _lt('Country this city belongs to. Changing country clears the state.', {
+      scope: 'base.model.City.fields',
+    }),
   })
   CountryId: Country;
 
@@ -48,6 +60,9 @@ export default class City extends BaseModel {
     index: true,
     uniqueIndex: 'uidx_base_city_country_state_code',
     string: _lt('State/Province', { scope: 'base.model.City.fields' }),
+    help: _lt('Must belong to the selected country.', {
+      scope: 'base.model.City.fields',
+    }),
   })
   StateId?: State;
 
@@ -102,5 +117,11 @@ export default class City extends BaseModel {
     const currentId = String(this.Id || '').trim() || undefined;
 
     await City.ensureUniqueness(this, currentId);
+  }
+
+  /** Changing country invalidates the previous state. */
+  @Onchange<City>('CountryId')
+  onchangeCountryId() {
+    this.StateId = undefined as unknown as State;
   }
 }

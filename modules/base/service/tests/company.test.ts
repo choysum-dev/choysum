@@ -3,31 +3,11 @@
 
 import Company from '@/base/service/models/company';
 import Currency from '@/base/service/models/currency';
-import { ChoysumError } from '@/core/service/error';
-import { resolveValidationSummary } from '@/core/service/api/validation';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 
-import { companyCode8, currencyCode3, uid } from './_helpers';
-
-async function expectRepoValidationFailed(mode: 'create' | 'update', fn: () => Promise<void>): Promise<void> {
-  let error: unknown;
-  try {
-    await fn();
-  } catch (err) {
-    error = err;
-  }
-
-  expect(error instanceof ChoysumError).toBe(true);
-  const oe = error as ChoysumError;
-  expect(oe.domain).toBe('core.repository');
-  expect(oe.code).toBe('validation_failed');
-  expect(oe.metadata?.mode).toBe(mode);
-  const summary = resolveValidationSummary(oe);
-  const codes = summary.issues.map(item => String(item?.code || ''));
-  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
-}
+import { companyCode8, currencyCode3, expectRepoValidationFailed, uid } from './_helpers';
 
 test('base.company: invalid timezone is rejected', async () => {
   const currency = await Currency.Create(
@@ -135,6 +115,34 @@ test('base.company: missing CurrencyId is rejected', async () => {
       ['Id'] as any
     );
   });
+});
+
+test('base.company: Create rejects ParentId that points at the new row Id', async () => {
+  const currency = await Currency.Create(
+    {
+      Name: uid('CurrencySelf'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const selfId = uid('SelfCompany').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20);
+  await expectRepoValidationFailed('create', async () => {
+    await Company.Create(
+      {
+        Id: selfId,
+        Name: uid('SelfParentCompany'),
+        Code: companyCode8(),
+        Timezone: 'UTC',
+        CurrencyId: currency.Id,
+        ParentId: selfId,
+        IsActive: true,
+      } as any,
+      ['Id'] as any
+    );
+  }, 'ParentId cannot be self');
 });
 
 test('base.company: ParentId update rejects self and descendant cycle', async () => {

@@ -3,31 +3,12 @@
 
 import { ChoysumError } from '@/core/service/error';
 import { withContext as withModelContext } from '@/core/service/api/context';
-import { resolveValidationSummary } from '@/core/service/api/validation';
 
 import Company from '@/base/service/models/company';
 import Currency from '@/base/service/models/currency';
 import ExchangeRate from '@/base/service/models/exchange_rate';
 
-import { companyCode8, currencyCode3, uid } from './_helpers';
-
-async function expectRepoValidationFailed(mode: 'create' | 'update', fn: () => Promise<void>): Promise<void> {
-  let error: unknown;
-  try {
-    await fn();
-  } catch (err) {
-    error = err;
-  }
-
-  expect(error instanceof ChoysumError).toBe(true);
-  const oe = error as ChoysumError;
-  expect(oe.domain).toBe('core.repository');
-  expect(oe.code).toBe('validation_failed');
-  expect(oe.metadata?.mode).toBe(mode);
-  const summary = resolveValidationSummary(oe);
-  const codes = summary.issues.map(item => String(item?.code || ''));
-  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
-}
+import { companyCode8, currencyCode3, expectRepoValidationFailed, uid } from './_helpers';
 
 test('base.exchange_rate: validates DateString and positive Rate', async () => {
   const companyCurrency = await Currency.Create(
@@ -79,7 +60,7 @@ test('base.exchange_rate: validates DateString and positive Rate', async () => {
           } as any,
           ['Id'] as any
         );
-      });
+      }, 'Date must be YYYY-MM-DD');
 
       await expectRepoValidationFailed('create', async () => {
         await ExchangeRate.Create(

@@ -5,9 +5,14 @@ import { BaseModel, Field, Model } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { _t, _lt } from '../i18n';
 import Currency from './currency';
-import { fail, assertCodeRequired } from './_normalizers';
+import { fail, assertCodeRequired } from './_base_bridge';
 
-@Model('Country')
+@Model('Country', {
+  orderBy: [
+    { field: 'IsActive', order: 'desc' },
+    { field: 'Code', order: 'asc' },
+  ],
+})
 export default class Country extends BaseModel {
   @Field({
     type: 'varchar',

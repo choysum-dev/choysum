@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import UploadSessionListView from '../views/UploadSessionListView.vue';
@@ -21,7 +22,7 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'UploadSessionListPage' });
 
 const { _t } = createTranslate('document', { scope: 'web/pages/UploadSessionList' });
-const pageTitle = _t('Upload Sessions');
+const pageTitle = computed(() => _t('Upload Sessions'));
 
 const route = useRoute();
 const sessionStore = createModelStore<typeof UploadSession>('document.UploadSession', {

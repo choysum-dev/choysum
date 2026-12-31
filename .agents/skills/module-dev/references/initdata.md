@@ -25,9 +25,11 @@ adding or moving records in `modules/**/data/**/*.json` or
    `base` catalogs that ManyToOne fields read live in
    `modules/auth/data/bootstrap.json` because `base` cannot seed authz.
    The current pack covers `Company`, `Language`, `Currency`, `Country`,
-   `Bank`, `UoM`, and `Address`; add a matching read grant in that file
-   when a new catalog becomes an ordinary-user lookup. Keep those grants
-   read/lookup only; Master Data mutation stays on `auth.admin`.
+   `Bank`, `UoM`, `UoMCategory`, `Address`, `State`, and `City`; add a
+   matching read grant in that file when a new catalog becomes an
+   ordinary-user lookup. `Company` lookup includes Search, Browse, and
+   NameSearch. Keep those grants read/lookup only; Master Data mutation
+   stays on `auth.admin`.
    That pack is **not** listed in `choysum.data`.
    `auth.admin` relies on the global bootstrap RR/FR/RMA/RUI grants instead of
    per-host platform rows. After `applyInitdata` in the install/upgrade commit,

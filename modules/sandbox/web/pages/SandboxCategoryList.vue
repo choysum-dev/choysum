@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { createModelStore } from '@/web/web/stores/registry';
 import SandboxCategoryListView from '../views/SandboxCategoryListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -20,7 +21,7 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'SandboxCategoryListPage' });
 
 const { _t } = createTranslate('sandbox', { scope: 'web/pages/SandboxCategoryList' });
-const pageTitle = _t('Categories');
+const pageTitle = computed(() => _t('Categories'));
 
 const categoryStore = createModelStore<typeof SandboxCategory>('sandbox.SandboxCategory', {
   storeId: 'SandboxCategory_List',

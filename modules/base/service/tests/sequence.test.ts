@@ -8,7 +8,7 @@ import { resolveValidationSummary } from '@/core/service/api/validation';
 import Company from '@/base/service/models/company';
 import Currency from '@/base/service/models/currency';
 import Sequence from '@/base/service/models/sequence';
-import SequenceIdempotency from '@/base/service/models/sequence_idempotency';
+import SequenceIdempotency, { withSequenceIdempotencyInternalWrite } from '@/base/service/models/sequence_idempotency';
 
 import { companyCode8, currencyCode3, expectBaseInvalidArgument, uid } from './_helpers';
 
@@ -207,7 +207,7 @@ test('base.sequence: validates count bounds and inactive sequence', async () => 
 
       await expectBaseCode(async () => {
         await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 1 });
-      }, 'FailedPrecondition');
+      }, 'SEQUENCE_INACTIVE');
     },
     { merge: false }
   );
@@ -320,12 +320,14 @@ test('base.sequence: expired idempotency record is treated as miss', async () =>
       );
       expect(hits.length).toBe(1);
 
-      await SequenceIdempotency.UpdateById(
-        String((hits[0] as any).Id),
-        {
-          ExpiresAt: new Date(Date.now() - 60 * 1000),
-        } as any,
-        ['Id'] as any
+      await withSequenceIdempotencyInternalWrite(() =>
+        SequenceIdempotency.UpdateById(
+          String((hits[0] as any).Id),
+          {
+            ExpiresAt: new Date(Date.now() - 60 * 1000),
+          } as any,
+          ['Id'] as any
+        )
       );
 
       const second = await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 1, IdempotencyKey: idemKey });

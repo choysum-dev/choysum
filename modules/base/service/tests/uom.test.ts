@@ -3,30 +3,10 @@
 
 import UoM from '@/base/service/models/uom';
 import UoMCategory from '@/base/service/models/uom_category';
-import { ChoysumError } from '@/core/service/error';
-import { resolveValidationSummary } from '@/core/service/api/validation';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
 
-import { uid } from './_helpers';
-
-async function expectRepoValidationFailed(mode: 'create' | 'update', fn: () => Promise<void>): Promise<void> {
-  let error: unknown;
-  try {
-    await fn();
-  } catch (err) {
-    error = err;
-  }
-
-  expect(error instanceof ChoysumError).toBe(true);
-  const oe = error as ChoysumError;
-  expect(oe.domain).toBe('core.repository');
-  expect(oe.code).toBe('validation_failed');
-  expect(oe.metadata?.mode).toBe(mode);
-  const summary = resolveValidationSummary(oe);
-  const codes = summary.issues.map(item => String(item?.code || ''));
-  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
-}
+import { expectRepoValidationFailed, uid } from './_helpers';
 
 async function createCategory(): Promise<string> {
   const category = await UoMCategory.Create(
@@ -54,7 +34,7 @@ test('base.uom: validates Factor and Rounding must be positive', async () => {
       } as any,
       ['Id'] as any
     );
-  });
+  }, 'Factor must be greater than 0');
 
   await expectRepoValidationFailed('create', async () => {
     await UoM.Create(
