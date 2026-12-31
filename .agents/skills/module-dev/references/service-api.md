@@ -206,7 +206,7 @@ Per model:
 | --- | --- |
 | P4 actor identity | Is “who is calling” taken from session, not `principal` / client actor ids? |
 | Target vs actor | Resource ids on the wire (e.g. admin `UserId` target) need RMA + record rules — and preferably negative tests — never as a substitute for session identity |
-| Company context | Does `companyId` default to session `activeCompanyId`? Can arbitrary client company ids probe ACL? |
+| Company context | Does `companyId` default to session `activeCompanyId`? An explicit id must stay in the session enabled set when that set is present. Can arbitrary client company ids probe ACL? |
 | ACL narrative | Which Method Access / Record Rule gates the verb? Does the UI action id match? Soft-delete models: is Restore seeded with Delete ([initdata](./initdata.md))? |
 
 ### Boundary and leakage

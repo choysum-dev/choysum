@@ -9,7 +9,7 @@ On-demand procedures and repository policies live under [`.agents/skills/`](.age
 | --- | --- |
 | [`git-commit`](.agents/skills/git-commit/SKILL.md) | Creating commits with conventional message format |
 | [`code-comment`](.agents/skills/code-comment/SKILL.md) | Reviewing or cleaning up source comments |
-| [`module-dev`](.agents/skills/module-dev/SKILL.md) | Creating or extending modules (layout, IMD, web resources, Messages panel unread/caps, initdata, Service API, i18n/tests) |
+| [`module-dev`](.agents/skills/module-dev/SKILL.md) | Creating or extending modules (layout, IMD, web resources, Messages panel unread/caps, initdata, Service API, i18n/tests, tree parent locks, Master Data menus) |
 | [`app-setting`](.agents/skills/app-setting/SKILL.md) | Reviewing or setting per-app Parameters / AppSetting keys, seeds, and client delivery |
 | [`schema-authority`](.agents/skills/schema-authority/SKILL.md) | Deciding table DDL owners, catalog mappings (`autoMigrate` / `readonly`), SchemaPlan skip, `--with-demo` latch order, JWT/`auth_token` runtime, and fixture seed rules |
 | [`js-peer`](.agents/skills/js-peer/SKILL.md) | Upgrading module JS `peerDependencies`, coupled TipTap majors, FE unit stubs, and exact vs caret runtime pins |

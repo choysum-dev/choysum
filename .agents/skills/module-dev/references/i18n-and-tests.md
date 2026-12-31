@@ -63,7 +63,8 @@ tests that lock:
 | CRUD bypass / secrets | Bypass scoped to the intended column; inbound hash/secret rejected outside install/`trusted*` / internal flags. |
 | Authz cache (permission-graph models) | Successful write triggers invalidate (targeted or all) — spy/helper assertion, not only “no throw”. |
 | Custom RPC + ACL | Positive path for the allowed role; **negative** path for a role missing RMA / blocked by RR (target id ≠ actor). |
-| Domain errors | User-visible failures surface stable `*ErrCode` (not opaque bare `Error` messages alone). |
+| Domain errors | User-visible failures surface stable `*ErrCode` (not opaque bare `Error` messages alone). Negative tests assert that code or the domain message, not only a generic validation failure. |
+| Onchange / reparent | After `@Onchange`, assert the sibling fields were cleared or filled. After a parent rewrite, assert the stored `ParentId`. |
 
 Do not require a separate file per axis — extend the existing model/RPC test
 closest to the behavior. Campaign / wave names stay out of filenames (repo
@@ -104,7 +105,11 @@ suite. Prefer:
 
 Keep fixtures minimal and deterministic under `e2e/`; declare specs in
 `choysum.e2e`. Prefer stable `data-testid` / roles over brittle CSS selectors
-([web-resources](./web-resources.md)).
+([web-resources](./web-resources.md)). After a list delete, wait until a
+remaining known row is visible before asserting the deleted row is gone.
+Soft-delete trash that groups by date should match the date-group shape,
+not the CI runner’s local calendar day. After Restore, reload the
+unfiltered collection list before asserting the live row.
 E2e fixtures insert through ORM `Create`. Do not fixture-insert `@Model({ readonly: true })`
 catalog rows, and do not AutoMigrate catalog tables from e2e seed
 ([`schema-authority`](../../schema-authority/SKILL.md)).
