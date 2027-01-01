@@ -21,6 +21,12 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyIntField :store="store" prop="Padding" />
     <ChoyBigintField :store="store" prop="NextNumber" />
     <ChoyBooleanField :store="store" prop="IsActive" />
+    <template #empty>
+      <ChoyEmpty
+        class="w-full !gap-3 !p-4 md:!p-6"
+        :description="_t('No sequences yet. Create a sequence with a code such as DOC so documents can take the next number.')"
+      />
+    </template>
   </ChoyListView>
 </template>
 
@@ -30,7 +36,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Sequence from '@/base/service/models/sequence';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyListView, ChoyManyToOneField, ChoyNumberField, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyIntField, ChoyBigintField} from '@/web';
+import { ChoyBooleanField, ChoyEmpty, ChoyListView, ChoyManyToOneField, ChoyNumberField, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyIntField, ChoyBigintField} from '@/web';
 import { sequenceActions } from './sequence_actions';
 
 defineOptions({ name: 'SequenceListView', inheritAttrs: true });

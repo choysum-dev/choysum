@@ -7,6 +7,7 @@ import { assertDecimalDigits, toPositiveDecimal } from '@/core/service/utils/nor
 import { _t, _lt } from '../i18n';
 import { mapNormalizationToBase, assertCodeRequired } from './_base_bridge';
 import { convertCurrency } from './_currency_convert';
+import ExchangeRate from './exchange_rate';
 
 export type CurrencyConvertRatePolicy = {
   Mode?: 'exact' | 'latest_before';
@@ -104,6 +105,13 @@ export default class Currency extends BaseModel {
     string: _lt('Active', { scope: 'base.model.Currency.fields' }),
   })
   IsActive: boolean;
+
+  @Field({
+    type: 'OneToMany',
+    relation: { targetModel: () => ExchangeRate, inverseField: 'CurrencyId' },
+    string: _lt('Rates', { scope: 'base.model.Currency.fields' }),
+  })
+  Rates?: ExchangeRate[];
 
   @Constraint<Currency>(['Code', 'DecimalDigits', 'Rounding'])
   validateCurrencyConstraint(): void {

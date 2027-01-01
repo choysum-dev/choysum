@@ -1,6 +1,6 @@
 {
   "name": "@choysum-dev/base",
-  "version": "0.0.0-20260626031438",
+  "version": "0.0.0-20270101124000",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/choysum-dev/choysum.git"
@@ -31,7 +31,12 @@
       "data/bootstrap.json",
       "data/languages.json",
       "data/currencies.json",
-      "data/countries.json"
+      "data/countries.json",
+      "data/states.json",
+      "data/cities.json",
+      "data/uoms.json",
+      "data/uom_units.json",
+      "data/sequences.json"
     ],
     "demo": [
       "demo/demo.json"

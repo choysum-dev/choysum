@@ -369,3 +369,29 @@ test('base.uom: concurrent reference creates leave at most one reference', async
   );
   expect((refs || []).length).toBe(1);
 });
+
+test('base.uom: CreateMany inserts the category reference before conversion units', async () => {
+  const categoryId = await createCategory();
+  const created = await UoM.CreateMany(
+    [
+      {
+        Name: uid('UomDozenMany'),
+        CategoryId: categoryId,
+        IsReference: false,
+        Factor: '12',
+        IsActive: true,
+      },
+      {
+        Name: uid('UomUnitMany'),
+        CategoryId: categoryId,
+        IsReference: true,
+        Factor: '1',
+        IsActive: true,
+      },
+    ] as any,
+    ['Id', 'IsReference', 'Factor'] as any
+  );
+  expect(created.length).toBe(2);
+  expect((created[0] as any)?.IsReference).toBe(false);
+  expect((created[1] as any)?.IsReference).toBe(true);
+});

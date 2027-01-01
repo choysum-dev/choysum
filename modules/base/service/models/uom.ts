@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Decimal, Field, Model } from '@/core/service';
+import type { ModelCtor, RowOf } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
+import type { Insertable } from '@/core/service/api/input';
+import type { FieldSelection } from '@/core/service/api/selection';
 import { condition } from '@/core/service/api/query';
 import { toPositiveDecimal } from '@/core/service/utils/normalization';
 import { _t, _lt } from '../i18n';
@@ -178,6 +181,41 @@ export default class UoM extends BaseModel {
   async validateUoMConstraint(): Promise<void> {
     const currentId = String(this.Id || '').trim() || undefined;
     await UoM.validateEntity(this, currentId);
+  }
+
+  /**
+   * Create reference units before conversion units.
+   * CreateMany validates the whole batch before insert, so a non-reference row
+   * cannot see a sibling reference created in the same call.
+   */
+  static override async CreateMany<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    values: Partial<Insertable<RowOf<C>>>[],
+    returnFields?: F,
+  ): Promise<any> {
+    const rows = values || [];
+    if (rows.length <= 1) return super.CreateMany(rows as any, returnFields as any);
+
+    const refIndexes: number[] = [];
+    const otherIndexes: number[] = [];
+    rows.forEach((row, index) => {
+      if ((row as { IsReference?: unknown })?.IsReference === true) refIndexes.push(index);
+      else otherIndexes.push(index);
+    });
+    if (!refIndexes.length || !otherIndexes.length) {
+      return super.CreateMany(rows as any, returnFields as any);
+    }
+
+    const created: any[] = new Array(rows.length);
+    const refs = await super.CreateMany(refIndexes.map(index => rows[index]) as any, returnFields as any);
+    refIndexes.forEach((index, i) => {
+      created[index] = refs[i];
+    });
+    const others = await super.CreateMany(otherIndexes.map(index => rows[index]) as any, returnFields as any);
+    otherIndexes.forEach((index, i) => {
+      created[index] = others[i];
+    });
+    return created;
   }
 
   /** Convert an amount between two units in the same category. */

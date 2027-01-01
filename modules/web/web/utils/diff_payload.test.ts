@@ -44,6 +44,25 @@ test('FE buildUpdatePayload ManyToOneId / ManyToOne', () => {
   ).toBeNull();
 });
 
+test('FE buildUpdatePayload ManyToOne nested fields submit the nested object', () => {
+  const payload = buildUpdatePayload(
+    { AddressId: { Id: 'addr-1', Street1: 'Old', DisplayName: 'Old' } },
+    { AddressId: { Id: 'addr-1', Street1: 'New', DisplayName: 'New' } },
+    { AddressId: { relation: 'ManyToOne' } },
+  );
+  expect(payload.AddressId).toEqual({ Id: 'addr-1', Street1: 'New', DisplayName: 'New' });
+});
+
+test('FE buildUpdatePayload ManyToOne ignores client-only nested markers', () => {
+  expect(
+    buildUpdatePayload(
+      { AddressId: { Id: 'addr-1' } },
+      { AddressId: { __choysum_plain: true } },
+      { AddressId: { relation: 'ManyToOne' } },
+    ).AddressId,
+  ).toBeNull();
+});
+
 test('FE buildUpdatePayload m2m create/update/delete with decimals and client keys', () => {
   const payload = buildUpdatePayload(
     {

@@ -168,6 +168,17 @@ function isValidReferenceScalar(value: unknown): boolean {
   return typeof value === 'number' || typeof value === 'bigint';
 }
 
+/**
+ * Nested ManyToOne / ManyToOneId create payload: a non-empty object with no Id yet.
+ * `{ Id, ...fields }` stays on the reference-object path.
+ */
+function isNestedRelationWriteObject(value: unknown): boolean {
+  const record = asObjectRecord(value);
+  if (!record) return false;
+  if (hasOwnKey(record, 'Id') || hasOwnKey(record, 'id')) return false;
+  return Object.keys(record).length > 0;
+}
+
 export function validateRelationShapeFields(meta: ModelMetadata, input: SelectResult): void {
   const inputRecord = asObjectRecord(input);
   if (!inputRecord) return;
@@ -180,14 +191,14 @@ export function validateRelationShapeFields(meta: ModelMetadata, input: SelectRe
     const fieldType = fieldMeta.type;
     if (fieldType !== 'ManyToOne' && fieldType !== 'ManyToOneId') return;
 
-    if (isValidReferenceScalar(value) || isValidReferenceObject(value)) {
+    if (isValidReferenceScalar(value) || isValidReferenceObject(value) || isNestedRelationWriteObject(value)) {
       return;
     }
 
     throw new KernelValidationError(
       'kernel_relation_shape_invalid',
       _t(
-        'Field "%s" has an invalid reference shape and must be an Id or an object containing Id/id',
+        'Field "%s" has an invalid reference shape and must be an Id, an object containing Id/id, or a nested record',
         { scope: 'service/orm/repository/validation/kernel' },
         fieldName
       ),

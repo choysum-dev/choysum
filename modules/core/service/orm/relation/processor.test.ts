@@ -3,7 +3,7 @@
 
 import BaseModel from '../model/model';
 import type { ModelClass, ModelCtor, RowOf } from '../model/types';
-import type { FieldSelection, Insertable, Updateable, RowOrProjected } from '../repository/types';
+import type { FieldSelection, Insertable, Updateable, PartialOrProjected, RowOrProjected } from '../repository/types';
 import { Field, Model } from '../decorator';
 import { RelationProcessor } from './processor';
 import type { RelationFieldType } from './types';
@@ -97,6 +97,8 @@ class RelationProcessorInvalidParent extends BaseModel {
 @Model('test.RelationProcessorCreateTarget')
 class RelationProcessorCreateTarget extends BaseModel {
   static calls = 0;
+  static createValues: Array<Record<string, any>> = [];
+  static updateCalls: Array<{ id: string; values: Record<string, any> }> = [];
 
   static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -104,10 +106,21 @@ class RelationProcessorCreateTarget extends BaseModel {
     _returnFields?: F
   ): Promise<RowOrProjected<RowOf<C>, F>> {
     RelationProcessorCreateTarget.calls += 1;
+    RelationProcessorCreateTarget.createValues.push({ ...(value as any) });
     return {
       Id: `crt-${RelationProcessorCreateTarget.calls}`,
       ...value,
     } as RowOrProjected<RowOf<C>, F>;
+  }
+
+  static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    id: string,
+    values: Partial<Updateable<RowOf<C>>>,
+    _returnFields?: F
+  ): Promise<PartialOrProjected<RowOf<C>, F>> {
+    RelationProcessorCreateTarget.updateCalls.push({ id, values: { ...(values as any) } });
+    return { Id: id, ...(values as any) } as PartialOrProjected<RowOf<C>, F>;
   }
 }
 
@@ -464,8 +477,19 @@ test('relation processor value helpers and getOrCreateId branches are handled', 
   expect(processor.exposeIsModelRelationItem({ Id: 'id-only' })).toBe(false);
 
   RelationProcessorCreateTarget.calls = 0;
+  RelationProcessorCreateTarget.createValues = [];
+  RelationProcessorCreateTarget.updateCalls = [];
   expect(await processor.exposeGetOrCreateId('id-7', RelationProcessorCreateTarget as any)).toBe('id-7');
   expect(await processor.exposeGetOrCreateId({ Name: 'created' }, RelationProcessorCreateTarget as any)).toBe('crt-1');
+  expect(
+    await processor.exposeGetOrCreateId(
+      { Name: 'created-plain', __choysum_plain: true },
+      RelationProcessorCreateTarget as any,
+    ),
+  ).toBe('crt-2');
+  expect(RelationProcessorCreateTarget.createValues[1]).toEqual({ Name: 'created-plain' });
+  expect(await processor.exposeGetOrCreateId({ Id: 'id-8', Name: 'updated' }, RelationProcessorCreateTarget as any)).toBe('id-8');
+  expect(RelationProcessorCreateTarget.updateCalls).toEqual([{ id: 'id-8', values: { Name: 'updated' } }]);
 
   let createFailMessage = '';
   try {

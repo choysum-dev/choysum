@@ -9,6 +9,7 @@ import type { UntypedQueryCondition } from '../repository/types';
 import type { ModelCtor } from '../model/types';
 import { asObjectRecord } from '../../../utils/object';
 import type { ObjectRecord } from '../../../utils/types';
+import { resolveModelConstructor } from '../model/model_registry';
 
 type ManyToOneBatchGroup = {
   targetModel: ModelCtor;
@@ -18,10 +19,19 @@ type ManyToOneBatchGroup = {
 
 function resolveManyToOneTargetModel(value: unknown): ModelCtor | undefined {
   const relation = asObjectRecord(value);
-  const targetModelFn = relation?.targetModel;
-  if (typeof targetModelFn !== 'function') return undefined;
-  const targetModel = targetModelFn();
-  return typeof targetModel === 'function' ? (targetModel as ModelCtor) : undefined;
+  const targetModel = relation?.targetModel;
+  if (typeof targetModel === 'function') {
+    const resolved = targetModel();
+    return typeof resolved === 'function' ? (resolved as ModelCtor) : undefined;
+  }
+  if (typeof targetModel === 'string' && targetModel.trim()) {
+    return resolveModelConstructor(targetModel.trim());
+  }
+  return undefined;
+}
+
+function isManyToOneWriteField(type: unknown): boolean {
+  return type === 'ManyToOne' || type === 'ManyToOneId';
 }
 
 /**
@@ -41,12 +51,12 @@ export class ManyToOneProcessor<T extends BaseModel = BaseModel> extends Relatio
 
     // Normalize ManyToOne foreign-key assignments.
     for (const [fieldName, field] of this.metadata.fields || []) {
-      if (field.type !== 'ManyToOne') continue;
+      if (!isManyToOneWriteField(field.type)) continue;
 
       const fieldValue = value[fieldName];
 
       // null detaches the relation.
-      if (fieldValue === null) {
+      if (fieldValue === null || this.isBlankNestedRelationWrite(fieldValue)) {
         processedValue[fieldName] = null;
         continue;
       }
@@ -81,13 +91,13 @@ export class ManyToOneProcessor<T extends BaseModel = BaseModel> extends Relatio
 
     for (const [fieldName, field] of this.metadata.fields || []) {
       if (!fieldsToProcess.includes(fieldName)) continue;
-      if (field.type !== 'ManyToOne') continue;
+      if (!isManyToOneWriteField(field.type)) continue;
       if (!(fieldName in value)) continue;
 
       const fieldValue = value[fieldName];
 
       // null detaches the relation.
-      if (fieldValue === null) {
+      if (fieldValue === null || this.isBlankNestedRelationWrite(fieldValue)) {
         processedValue[fieldName] = null;
         continue;
       }
@@ -126,7 +136,7 @@ export class ManyToOneProcessor<T extends BaseModel = BaseModel> extends Relatio
       const repository = RepositoryFactory.getRepository(this.modelClass);
 
       // null detaches the relation.
-      if (fieldValue === null) {
+      if (fieldValue === null || this.isBlankNestedRelationWrite(fieldValue)) {
         const result = await repository.update({ [fieldName]: null }, ['Id', '=', parentId]);
         return {
           affectedCount: result.length,
@@ -201,7 +211,7 @@ export class ManyToOneProcessor<T extends BaseModel = BaseModel> extends Relatio
 
         for (const [parentId, fieldValue] of items.entries()) {
           try {
-            if (fieldValue === null) {
+            if (fieldValue === null || this.isBlankNestedRelationWrite(fieldValue)) {
               if (!updatesByValue.has(null)) updatesByValue.set(null, []);
               updatesByValue.get(null)!.push(parentId);
               continue;

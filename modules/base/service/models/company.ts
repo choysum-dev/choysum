@@ -4,10 +4,11 @@
 import { BaseModel, Field, Model } from '@/core/service';
 import type { ModelCtor, RowOf } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
+import { Onchange } from '@/core/service/api/onchange';
 import { condition, type QueryCondition, type SoftDeleteOptions } from '@/core/service/api/query';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection } from '@/core/service/api/selection';
-import { normalizeRefId, assertRequiredText as assertRequiredTextCore } from '@/core/service/utils/normalization';
+import { normalizeRefId, assertRequiredText as assertRequiredTextCore, normalizeOptionalText } from '@/core/service/utils/normalization';
 import { isIanaTimezone, listIanaTimezoneSelection } from '@/core/service/utils/datetime';
 import { raiseDomainError } from '@/core/service/error';
 import { BaseErrCode } from '../error';
@@ -16,8 +17,10 @@ import Address from './address';
 import Country from './country';
 import Currency from './currency';
 import Language from './language';
+import CompanyBankAccount from './company_bank_account';
 import { fail, mapNormalizationToBase, assertRequiredTranslatedText } from './_base_bridge';
 import { lockCompanyTreeWrite } from './_company_tree_lock';
+import { ensureCurrencyActive } from './_ensure_currency_active';
 import {
   applyInitialSetup,
   getInitialSetupOptions,
@@ -99,7 +102,6 @@ export default class Company extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Currency, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
     tracking: true,
@@ -151,6 +153,52 @@ export default class Company extends BaseModel {
     string: _lt('Address', { scope: 'base.model.Company.fields' }),
   })
   AddressId?: Address;
+
+  @Field({
+    type: 'varchar',
+    size: 40,
+    index: true,
+    string: _lt('Phone', { scope: 'base.model.Company.fields' }),
+  })
+  Phone?: string;
+
+  @Field({
+    type: 'varchar',
+    size: 120,
+    index: true,
+    string: _lt('Email', { scope: 'base.model.Company.fields' }),
+  })
+  Email?: string;
+
+  @Field({
+    type: 'varchar',
+    size: 200,
+    string: _lt('Website', { scope: 'base.model.Company.fields' }),
+  })
+  Website?: string;
+
+  @Field({
+    type: 'varchar',
+    size: 40,
+    index: true,
+    string: _lt('Tax ID', { scope: 'base.model.Company.fields' }),
+    help: _lt('Company tax / VAT identifier.', { scope: 'base.model.Company.fields' }),
+  })
+  Vat?: string;
+
+  @Field({
+    type: 'OneToMany',
+    relation: { targetModel: () => Company, inverseField: 'ParentId' },
+    string: _lt('Branches', { scope: 'base.model.Company.fields' }),
+  })
+  ChildCompanies?: Company[];
+
+  @Field({
+    type: 'OneToMany',
+    relation: { targetModel: () => CompanyBankAccount, inverseField: 'CompanyId' },
+    string: _lt('Bank Accounts', { scope: 'base.model.Company.fields' }),
+  })
+  BankAccounts?: CompanyBankAccount[];
 
   private static assertRequiredText(value: unknown, fieldName: string): string {
     return mapNormalizationToBase(
@@ -215,15 +263,18 @@ export default class Company extends BaseModel {
     }
   }
 
-  @Constraint<Company>(['Name', 'Code', 'Timezone', 'CurrencyId', 'ParentId'])
+  @Constraint<Company>(['Name', 'Code', 'Timezone', 'CurrencyId', 'ParentId', 'Phone', 'Email', 'Website', 'Vat'])
   async validateCompanyConstraint(): Promise<void> {
     const currentId = String(this.Id || '').trim() || undefined;
-    const isCreate = !currentId;
 
     // Timezone and CurrencyId are always required; normalize on `this`
     // so the draft proxy auto-collects the writeback.
     this.Timezone = Company.assertTimezone(this.Timezone);
     this.CurrencyId = Company.assertCurrencyId(this.CurrencyId) as unknown as Currency;
+    this.Phone = normalizeOptionalText(this.Phone) ?? undefined;
+    this.Email = normalizeOptionalText(this.Email, { lower: true }) ?? undefined;
+    this.Website = normalizeOptionalText(this.Website) ?? undefined;
+    this.Vat = normalizeOptionalText(this.Vat) ?? undefined;
 
     await Company.ensureUnique(this, currentId);
 
@@ -239,6 +290,7 @@ export default class Company extends BaseModel {
   ): Promise<any> {
     const parentId = normalizeRefId((value as { ParentId?: unknown }).ParentId);
     if (parentId) await lockCompanyTreeWrite([], [parentId]);
+    await ensureCurrencyActive((value as { CurrencyId?: unknown }).CurrencyId);
     return super.Create(value as any, returnFields as any);
   }
 
@@ -262,6 +314,9 @@ export default class Company extends BaseModel {
         parentId ? [parentId] : [],
       );
     }
+    if (Object.prototype.hasOwnProperty.call(values || {}, 'CurrencyId')) {
+      await ensureCurrencyActive((values as { CurrencyId?: unknown }).CurrencyId);
+    }
     return super.Update(query as any, values as any, returnFields as any, options);
   }
 
@@ -277,7 +332,24 @@ export default class Company extends BaseModel {
       const parentId = normalizeRefId((values as { ParentId?: unknown }).ParentId);
       await lockCompanyTreeWrite([String(id || '')], parentId ? [parentId] : []);
     }
+    if (Object.prototype.hasOwnProperty.call(values || {}, 'CurrencyId')) {
+      await ensureCurrencyActive((values as { CurrencyId?: unknown }).CurrencyId);
+    }
     return super.UpdateById(id, values as any, returnFields as any, options);
+  }
+
+  /** Fill the reporting currency from the selected country's default when creating or when currency is empty. */
+  @Onchange<Company>('CountryId')
+  async onchangeCountryId() {
+    const countryId = normalizeRefId(this.CountryId);
+    if (!countryId) return;
+    const country = await Country.Browse(countryId, ['Id', 'DefaultCurrencyId'] as any);
+    const next = normalizeRefId((country as any)?.DefaultCurrencyId);
+    if (!next) return;
+    const current = normalizeRefId(this.CurrencyId);
+    if (!current || !this.Id) {
+      this.CurrencyId = next as unknown as Currency;
+    }
   }
 
   /**

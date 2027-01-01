@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import Company from '@/base/service/models/company';
+import Address from '@/base/service/models/address';
+import Bank from '@/base/service/models/bank';
+import CompanyBankAccount from '@/base/service/models/company_bank_account';
+import Country from '@/base/service/models/country';
 import Currency from '@/base/service/models/currency';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
@@ -335,4 +339,167 @@ test('base.company: name-only update keeps CurrencyId', async () => {
   const rows = await Company.Search({ And: [['Id', '=', id]] } as any, { fields: ['Id', 'Name', 'CurrencyId'], limit: 1 } as any);
   expect(String((rows?.[0] as any)?.Name || '')).toBe(nextName);
   expect(String((rows?.[0] as any)?.CurrencyId?.Id || (rows?.[0] as any)?.CurrencyId || '')).toBe(String(currency.Id));
+});
+
+test('base.company: nested AddressId create and in-place update share one write', async () => {
+  const currency = await Currency.Create(
+    {
+      Name: uid('CurrencyAddr'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const [country] = await Country.Search({ And: [['Code', '=', 'CN']] } as any, { fields: ['Id'] } as any);
+
+  const created = await Company.Create(
+    {
+      Name: uid('CompanyAddr'),
+      Code: companyCode8(),
+      Timezone: 'Asia/Shanghai',
+      CurrencyId: currency.Id,
+      IsActive: true,
+      AddressId: { CountryId: (country as any).Id, Street1: 'Old Street' },
+    } as any,
+    ['Id', 'AddressId'] as any
+  );
+  const addressId = String((created as any)?.AddressId?.Id || (created as any)?.AddressId || '');
+  expect(addressId).not.toBe('');
+
+  await Company.UpdateById(String((created as any).Id), {
+    AddressId: { Id: addressId, CountryId: (country as any).Id, Street1: 'New Street' },
+  } as any);
+
+  const address = await Address.Browse(addressId, ['Id', 'Street1'] as any);
+  expect(String((address as any)?.Street1 || '')).toBe('New Street');
+});
+
+test('base.company: selecting an inactive currency activates it', async () => {
+  const currency = await Currency.Create(
+    {
+      Name: uid('CurrencyInactive'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: false,
+    } as any,
+    ['Id'] as any
+  );
+
+  await Company.Create(
+    {
+      Name: uid('CompanyInactiveCur'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: currency.Id,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+
+  const row = await Currency.Browse(String(currency.Id), ['Id', 'IsActive'] as any);
+  expect((row as any)?.IsActive).toBe(true);
+});
+
+test('base.company: contact fields normalize and child company keeps ParentId', async () => {
+  const currency = await Currency.Create(
+    {
+      Name: uid('CurrencyHub'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const parent = await Company.Create(
+    {
+      Name: uid('CompanyHub'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: currency.Id,
+      IsActive: true,
+      Phone: '  13800000000  ',
+      Email: '  Sales@Example.COM ',
+      Website: ' https://example.com ',
+      Vat: '  TAX-1 ',
+    } as any,
+    ['Id', 'Phone', 'Email', 'Website', 'Vat'] as any
+  );
+  expect(String((parent as any).Phone || '')).toBe('13800000000');
+  expect(String((parent as any).Email || '')).toBe('sales@example.com');
+  expect(String((parent as any).Vat || '')).toBe('TAX-1');
+
+  const child = await Company.Create(
+    {
+      Name: uid('CompanyBranch'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: currency.Id,
+      ParentId: (parent as any).Id,
+      IsActive: true,
+    } as any,
+    ['Id', 'ParentId'] as any
+  );
+  expect(String((child as any)?.ParentId?.Id || (child as any)?.ParentId || '')).toBe(String((parent as any).Id));
+});
+
+test('base.company bank account: required fields and masked number', async () => {
+  const currency = await Currency.Create(
+    {
+      Name: uid('CurrencyBankAcct'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const company = await Company.Create(
+    {
+      Name: uid('CompanyBankAcct'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: currency.Id,
+      IsActive: true,
+    } as any,
+    ['Id'] as any
+  );
+  const bank = await Bank.Create({ Name: uid('Bank'), IsActive: true } as any, ['Id'] as any);
+  const companyId = String((company as any).Id);
+
+  await withContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      const account = await CompanyBankAccount.Create(
+        {
+          CompanyId: companyId,
+          BankId: (bank as any).Id,
+          AccountName: 'Main',
+          AccountNo: '6222000011112222',
+          IsActive: true,
+        } as any,
+        ['Id', 'AccountNoMasked'] as any
+      );
+      expect(String((account as any).AccountNoMasked || '')).toContain('2222');
+
+      await expectRepoValidationFailed('create', async () => {
+        await CompanyBankAccount.Create(
+          {
+            CompanyId: companyId,
+            BankId: (bank as any).Id,
+            AccountName: '',
+            AccountNo: '1',
+            IsActive: true,
+          } as any,
+          ['Id'] as any
+        );
+      });
+    }
+  );
 });

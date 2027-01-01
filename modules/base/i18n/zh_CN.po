@@ -136,187 +136,302 @@ msgctxt "base.model.City.fields"
 msgid "Unique within the same country and state."
 msgstr "在同一国家/地区和州/省内唯一。"
 
-#: service/models/company.ts:118
+#: service/models/company.ts:121
 msgctxt "base.model.Company.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/company.ts:150
+#: service/models/company.ts:153
 msgctxt "base.model.Company.fields"
 msgid "Address"
 msgstr "地址"
 
-#: service/models/company.ts:105
+#: service/models/company.ts:199
+msgctxt "base.model.Company.fields"
+msgid "Bank Accounts"
+msgstr "银行账户"
+
+#: service/models/company.ts:108
 msgctxt "base.model.Company.fields"
 msgid "Base Currency"
 msgstr "本位币"
 
-#: service/models/company.ts:61
+#: service/models/company.ts:192
+msgctxt "base.model.Company.fields"
+msgid "Branches"
+msgstr "分支机构"
+
+#: service/models/company.ts:65
 msgctxt "base.model.Company.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/company.ts:142
+#: service/models/company.ts:185
+msgctxt "base.model.Company.fields"
+msgid "Company tax / VAT identifier."
+msgstr "公司税号 / 增值税识别号。"
+
+#: service/models/company.ts:145
 msgctxt "base.model.Company.fields"
 msgid "Country"
 msgstr "国家/地区"
 
-#: service/models/company.ts:131
+#: service/models/company.ts:134
 msgctxt "base.model.Company.fields"
 msgid "Default language for this company. Empty uses the session language."
 msgstr "该公司的默认语言。留空则使用会话语言。"
 
-#: service/models/company.ts:92
+#: service/models/company.ts:169
+msgctxt "base.model.Company.fields"
+msgid "Email"
+msgstr "邮箱"
+
+#: service/models/company.ts:96
 msgctxt "base.model.Company.fields"
 msgid "IANA timezone for business dates and scheduled jobs in this company."
 msgstr "该公司业务日期与计划任务使用的 IANA 时区。"
 
-#: service/models/company.ts:119
+#: service/models/company.ts:122
 msgctxt "base.model.Company.fields"
 msgid "Inactive companies stay on file but cannot be chosen as a working company."
 msgstr "停用的公司仍保留，但不能再选为工作公司。"
 
-#: service/models/company.ts:130
+#: service/models/company.ts:133
 msgctxt "base.model.Company.fields"
 msgid "Language"
 msgstr "语言"
 
-#: service/models/company.ts:68
+#: service/models/company.ts:72
 msgctxt "base.model.Company.fields"
 msgid "Logo"
 msgstr "徽标"
 
-#: service/models/company.ts:51
+#: service/models/company.ts:55
 msgctxt "base.model.Company.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/company.ts:78
+#: service/models/company.ts:82
 msgctxt "base.model.Company.fields"
 msgid "Parent Company"
 msgstr "上级公司"
 
-#: service/models/company.ts:79
+#: service/models/company.ts:83
 msgctxt "base.model.Company.fields"
 msgid "Parent in the company tree; cannot be self or a descendant."
 msgstr "公司树中的上级公司；不能是自身或下级。"
 
-#: service/models/company.ts:106
+#: service/models/company.ts:161
+msgctxt "base.model.Company.fields"
+msgid "Phone"
+msgstr "电话"
+
+#: service/models/company.ts:109
 msgctxt "base.model.Company.fields"
 msgid "Reporting currency; foreign amounts convert to this currency."
 msgstr "报表货币；外币金额会换算到此货币。"
 
-#: service/models/company.ts:62
+#: service/models/company.ts:66
 msgctxt "base.model.Company.fields"
 msgid "Short unique code used in references and integrations."
 msgstr "用于引用与集成的短唯一编码。"
 
-#: service/models/company.ts:91
+#: service/models/company.ts:184
+msgctxt "base.model.Company.fields"
+msgid "Tax ID"
+msgstr "税号"
+
+#: service/models/company.ts:95
 msgctxt "base.model.Company.fields"
 msgid "Time Zone"
 msgstr "时区"
 
-#: service/models/country.ts:92
+#: service/models/company.ts:176
+msgctxt "base.model.Company.fields"
+msgid "Website"
+msgstr "网站"
+
+#: service/models/company_bank_account.ts:55
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Account Name"
+msgstr "账户名称"
+
+#: service/models/company_bank_account.ts:64 service/models/company_bank_account.ts:71
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Account Number"
+msgstr "账号"
+
+#: service/models/company_bank_account.ts:86
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Account Type"
+msgstr "账户类型"
+
+#: service/models/company_bank_account.ts:127
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Active"
+msgstr "启用"
+
+#: service/models/company_bank_account.ts:46
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Bank"
+msgstr "银行"
+
+#: service/models/company_bank_account.ts:110
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Branch Name"
+msgstr "开户行名称"
+
+#: service/models/company_bank_account.ts:79
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Checking"
+msgstr "支票账户"
+
+#: service/models/company_bank_account.ts:36
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Company"
+msgstr "公司"
+
+#: service/models/company_bank_account.ts:81
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Corporate"
+msgstr "对公账户"
+
+#: service/models/company_bank_account.ts:118
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Currency"
+msgstr "币种"
+
+#: service/models/company_bank_account.ts:94
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "IBAN"
+msgstr "IBAN"
+
+#: service/models/company_bank_account.ts:72
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Masked account number for display."
+msgstr "用于展示的掩码账号。"
+
+#: service/models/company_bank_account.ts:82
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Other"
+msgstr "其他"
+
+#: service/models/company_bank_account.ts:102
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Routing Code"
+msgstr "联行号"
+
+#: service/models/company_bank_account.ts:80
+msgctxt "base.model.CompanyBankAccount.fields"
+msgid "Savings"
+msgstr "储蓄账户"
+
+#: service/models/country.ts:95
 msgctxt "base.model.Country.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/country.ts:58
+#: service/models/country.ts:61
 msgctxt "base.model.Country.fields"
 msgid "Address Format"
 msgstr "地址格式"
 
-#: service/models/country.ts:33
+#: service/models/country.ts:37
 msgctxt "base.model.Country.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/country.ts:52
+#: service/models/country.ts:55
 msgctxt "base.model.Country.fields"
 msgid "Default Currency"
 msgstr "默认币种"
 
-#: service/models/country.ts:43
+#: service/models/country.ts:47
 msgctxt "base.model.Country.fields"
 msgid "Dialing Code"
 msgstr "国际区号"
 
-#: service/models/country.ts:34
+#: service/models/country.ts:38
 msgctxt "base.model.Country.fields"
 msgid "ISO country code, typically two letters (e.g. CN, US)."
 msgstr "ISO 国家/地区代码，通常为两位字母（如 CN、US）。"
 
-#: service/models/country.ts:23
+#: service/models/country.ts:27
 msgctxt "base.model.Country.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/country.ts:80
+#: service/models/country.ts:83
 msgctxt "base.model.Country.fields"
 msgid "State/Province Required"
 msgstr "州/省必填"
 
-#: service/models/country.ts:59
+#: service/models/country.ts:62
 msgctxt "base.model.Country.fields"
 msgid "Template with tokens like %(street1)s, %(cityname)s, %(zip)s."
 msgstr "地址模板，可使用 %(street1)s、%(cityname)s、%(zip)s 等占位符。"
 
-#: service/models/country.ts:70
+#: service/models/country.ts:73
 msgctxt "base.model.Country.fields"
 msgid "When enabled, addresses in this country require a ZIP code."
 msgstr "启用后，该国家/地区的地址必须填写邮编。"
 
-#: service/models/country.ts:81
+#: service/models/country.ts:84
 msgctxt "base.model.Country.fields"
 msgid "When enabled, addresses in this country require a state."
 msgstr "启用后，该国家/地区的地址必须填写州/省。"
 
-#: service/models/country.ts:69
+#: service/models/country.ts:72
 msgctxt "base.model.Country.fields"
 msgid "ZIP Required"
 msgstr "邮政编码必填"
 
-#: service/models/currency.ts:104
+#: service/models/currency.ts:105
 msgctxt "base.model.Currency.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/currency.ts:66
+#: service/models/currency.ts:67
 msgctxt "base.model.Currency.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/currency.ts:82
+#: service/models/currency.ts:83
 msgctxt "base.model.Currency.fields"
 msgid "Decimal Digits"
 msgstr "小数位数"
 
-#: service/models/currency.ts:83
+#: service/models/currency.ts:84
 msgctxt "base.model.Currency.fields"
 msgid "Decimal places used when rounding amounts in this currency."
 msgstr "该货币金额舍入时使用的小数位数。"
 
-#: service/models/currency.ts:67
+#: service/models/currency.ts:68
 msgctxt "base.model.Currency.fields"
 msgid "ISO 4217 code (e.g. USD, EUR)."
 msgstr "ISO 4217 货币代码（如 USD、EUR）。"
 
-#: service/models/currency.ts:56
+#: service/models/currency.ts:57
 msgctxt "base.model.Currency.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/currency.ts:92
+#: service/models/currency.ts:112
+msgctxt "base.model.Currency.fields"
+msgid "Rates"
+msgstr "汇率"
+
+#: service/models/currency.ts:93
 msgctxt "base.model.Currency.fields"
 msgid "Rounding Precision"
 msgstr "舍入精度"
 
-#: service/models/currency.ts:93
+#: service/models/currency.ts:94
 msgctxt "base.model.Currency.fields"
 msgid "Smallest rounding increment; must be greater than zero."
 msgstr "最小舍入步长；必须大于零。"
 
-#: service/models/currency.ts:74
+#: service/models/currency.ts:75
 msgctxt "base.model.Currency.fields"
 msgid "Symbol"
 msgstr "符号"
@@ -361,267 +476,267 @@ msgctxt "base.model.ExchangeRate.fields"
 msgid "Units of this currency per one unit of the company base currency."
 msgstr "每 1 单位公司本位币对应的该币种数量。"
 
-#: service/models/language.ts:239
+#: service/models/language.ts:245
 msgctxt "base.model.Language.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/language.ts:337
+#: service/models/language.ts:343
 msgctxt "base.model.Language.fields"
 msgid "After amount"
 msgstr "金额后"
 
-#: service/models/language.ts:336
+#: service/models/language.ts:342
 msgctxt "base.model.Language.fields"
 msgid "Before amount"
 msgstr "金额前"
 
-#: service/models/language.ts:271
+#: service/models/language.ts:277
 msgctxt "base.model.Language.fields"
 msgid "Clear the value for no thousands separator. Whitespace (space / NBSP) is allowed."
 msgstr "清空表示无千位分隔符。允许空白（空格 / NBSP）。"
 
-#: service/models/language.ts:226
+#: service/models/language.ts:232
 msgctxt "base.model.Language.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/language.ts:341
+#: service/models/language.ts:347
 msgctxt "base.model.Language.fields"
 msgid "Currency Symbol Position"
 msgstr "货币符号位置"
 
-#: service/models/language.ts:297
+#: service/models/language.ts:303
 msgctxt "base.model.Language.fields"
 msgid "Date Format"
 msgstr "日期格式"
 
-#: service/models/language.ts:263
+#: service/models/language.ts:269
 msgctxt "base.model.Language.fields"
 msgid "Decimal Separator"
 msgstr "小数分隔符"
 
-#: service/models/language.ts:288
+#: service/models/language.ts:294
 msgctxt "base.model.Language.fields"
 msgid "Digit grouping pattern, default [3,0] (thousands then none)."
 msgstr "数字分组模式，默认 [3,0]（千分位后不再分组）。"
 
-#: service/models/language.ts:253
+#: service/models/language.ts:259
 msgctxt "base.model.Language.fields"
 msgid "Direction"
 msgstr "文字方向"
 
-#: service/models/language.ts:326
+#: service/models/language.ts:332
 msgctxt "base.model.Language.fields"
 msgid "First Day of Week"
 msgstr "每周第一天"
 
-#: service/models/language.ts:322
+#: service/models/language.ts:328
 msgctxt "base.model.Language.fields"
 msgid "Friday"
 msgstr "星期五"
 
-#: service/models/language.ts:287
+#: service/models/language.ts:293
 msgctxt "base.model.Language.fields"
 msgid "Grouping"
 msgstr "分组"
 
-#: service/models/language.ts:281
+#: service/models/language.ts:287
 msgctxt "base.model.Language.fields"
 msgid "Indian ([3,2,0])"
 msgstr "印度式 ([3,2,0])"
 
-#: service/models/language.ts:249
+#: service/models/language.ts:255
 msgctxt "base.model.Language.fields"
 msgid "Left to right"
 msgstr "从左到右"
 
-#: service/models/language.ts:318
+#: service/models/language.ts:324
 msgctxt "base.model.Language.fields"
 msgid "Monday"
 msgstr "星期一"
 
-#: service/models/language.ts:216
+#: service/models/language.ts:222
 msgctxt "base.model.Language.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/language.ts:283
+#: service/models/language.ts:289
 msgctxt "base.model.Language.fields"
 msgid "None ([])"
 msgstr "无 ([])"
 
-#: service/models/language.ts:371
+#: service/models/language.ts:377
 msgctxt "base.model.Language.fields"
 msgid "Number Preview"
 msgstr "数字预览"
 
-#: service/models/language.ts:227
+#: service/models/language.ts:233
 msgctxt "base.model.Language.fields"
 msgid "POSIX locale code (e.g. en_US); cannot be changed after create. Catalog languages already exist — open them from the list to activate or edit."
 msgstr "POSIX 区域代码（如 en_US）；创建后不能更改。目录语言已存在，请从列表中打开以启用或编辑。"
 
-#: service/models/language.ts:359
+#: service/models/language.ts:365
 msgctxt "base.model.Language.fields"
 msgid "Person Name Format"
 msgstr "姓名格式"
 
-#: service/models/language.ts:250
+#: service/models/language.ts:256
 msgctxt "base.model.Language.fields"
 msgid "Right to left"
 msgstr "从右到左"
 
-#: service/models/language.ts:323
+#: service/models/language.ts:329
 msgctxt "base.model.Language.fields"
 msgid "Saturday"
 msgstr "星期六"
 
-#: service/models/language.ts:317
+#: service/models/language.ts:323
 msgctxt "base.model.Language.fields"
 msgid "Sunday"
 msgstr "星期日"
 
-#: service/models/language.ts:348
+#: service/models/language.ts:354
 msgctxt "base.model.Language.fields"
 msgid "Symbol Spacing"
 msgstr "符号间距"
 
-#: service/models/language.ts:360
+#: service/models/language.ts:366
 msgctxt "base.model.Language.fields"
 msgid "Template using {FirstName} and {LastName}; e.g. {LastName}{FirstName} or {FirstName} {LastName}."
 msgstr "使用 {FirstName} 与 {LastName} 的模板，例如 {LastName}{FirstName} 或 {FirstName} {LastName}。"
 
-#: service/models/language.ts:254
+#: service/models/language.ts:260
 msgctxt "base.model.Language.fields"
 msgid "Text direction for UI chrome that follows this language (ltr or rtl)."
 msgstr "跟随该语言的 UI 文本方向（ltr 或 rtl）。"
 
-#: service/models/language.ts:280
+#: service/models/language.ts:286
 msgctxt "base.model.Language.fields"
 msgid "Thousands ([3,0])"
 msgstr "千分位 ([3,0])"
 
-#: service/models/language.ts:270
+#: service/models/language.ts:276
 msgctxt "base.model.Language.fields"
 msgid "Thousands Separator"
 msgstr "千位分隔符"
 
-#: service/models/language.ts:321
+#: service/models/language.ts:327
 msgctxt "base.model.Language.fields"
 msgid "Thursday"
 msgstr "星期四"
 
-#: service/models/language.ts:307
+#: service/models/language.ts:313
 msgctxt "base.model.Language.fields"
 msgid "Time Format"
 msgstr "时间格式"
 
-#: service/models/language.ts:282
+#: service/models/language.ts:288
 msgctxt "base.model.Language.fields"
 msgid "Triples ([3,3])"
 msgstr "三位一组 ([3,3])"
 
-#: service/models/language.ts:319
+#: service/models/language.ts:325
 msgctxt "base.model.Language.fields"
 msgid "Tuesday"
 msgstr "星期二"
 
-#: service/models/language.ts:320
+#: service/models/language.ts:326
 msgctxt "base.model.Language.fields"
 msgid "Wednesday"
 msgstr "星期三"
 
-#: service/models/language.ts:327
+#: service/models/language.ts:333
 msgctxt "base.model.Language.fields"
 msgid "Week start day for calendars (0 = Sunday … 6 = Saturday)."
 msgstr "日历周起始日（0=周日 … 6=周六）。"
 
-#: service/models/language.ts:240
+#: service/models/language.ts:246
 msgctxt "base.model.Language.fields"
 msgid "When enabled, the language appears in Preferences and the guest switcher. Enabling does not install PO / terminology packs."
 msgstr "启用后可在偏好设置与访客切换器中选择。启用不会安装 PO / 术语包。"
 
-#: service/models/language.ts:298
+#: service/models/language.ts:304
 msgctxt "base.model.Language.fields"
 msgid "dayjs pattern for dates in this language (e.g. YYYY-MM-DD)."
 msgstr "该语言的 dayjs 日期格式（例如 YYYY-MM-DD）。"
 
-#: service/models/language.ts:308
+#: service/models/language.ts:314
 msgctxt "base.model.Language.fields"
 msgid "dayjs pattern for times in this language (e.g. HH:mm:ss)."
 msgstr "该语言的 dayjs 时间格式（例如 HH:mm:ss）。"
 
-#: service/models/sequence.ts:140
+#: service/models/sequence.ts:141
 msgctxt "base.model.Sequence.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/sequence.ts:63
+#: service/models/sequence.ts:64
 msgctxt "base.model.Sequence.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/sequence.ts:74
+#: service/models/sequence.ts:75
 msgctxt "base.model.Sequence.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/sequence.ts:141
+#: service/models/sequence.ts:142
 msgctxt "base.model.Sequence.fields"
 msgid "Inactive sequences stay on file but cannot issue new numbers."
 msgstr "停用的编号规则仍保留，但不能再发放新号码。"
 
-#: service/models/sequence.ts:75
+#: service/models/sequence.ts:76
 msgctxt "base.model.Sequence.fields"
 msgid "Leave empty for a global sequence shared by all companies."
 msgstr "留空表示所有公司共享的全局编号规则。"
 
-#: service/models/sequence.ts:105
+#: service/models/sequence.ts:106
 msgctxt "base.model.Sequence.fields"
 msgid "Literal text appended to the generated number."
 msgstr "添加到生成号码后的固定文本。"
 
-#: service/models/sequence.ts:95
+#: service/models/sequence.ts:96
 msgctxt "base.model.Sequence.fields"
 msgid "Literal text prepended to the generated number."
 msgstr "添加到生成号码前的固定文本。"
 
-#: service/models/sequence.ts:53
+#: service/models/sequence.ts:54
 msgctxt "base.model.Sequence.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/sequence.ts:128
+#: service/models/sequence.ts:129
 msgctxt "base.model.Sequence.fields"
 msgid "Next Number"
 msgstr "下一个编号"
 
-#: service/models/sequence.ts:129
+#: service/models/sequence.ts:130
 msgctxt "base.model.Sequence.fields"
 msgid "Next issued number; lowering it may reuse already-assigned values."
 msgstr "下一个将发出的号码；调低可能导致已分配号码被重用。"
 
-#: service/models/sequence.ts:115
+#: service/models/sequence.ts:116
 msgctxt "base.model.Sequence.fields"
 msgid "Padding Length"
 msgstr "补零长度"
 
-#: service/models/sequence.ts:94
+#: service/models/sequence.ts:95
 msgctxt "base.model.Sequence.fields"
 msgid "Prefix"
 msgstr "前缀"
 
-#: service/models/sequence.ts:64
+#: service/models/sequence.ts:65
 msgctxt "base.model.Sequence.fields"
 msgid "Stable sequence code; unique per company or globally."
 msgstr "稳定的编号规则代码；在公司内或全局唯一。"
 
-#: service/models/sequence.ts:104
+#: service/models/sequence.ts:105
 msgctxt "base.model.Sequence.fields"
 msgid "Suffix"
 msgstr "后缀"
 
-#: service/models/sequence.ts:116
+#: service/models/sequence.ts:117
 msgctxt "base.model.Sequence.fields"
 msgid "Zero-padded numeric width between prefix and suffix."
 msgstr "前缀与后缀之间数字部分的零填充宽度。"
@@ -881,7 +996,7 @@ msgctxt "service/models/_option_validators"
 msgid "Rounding.Mode must be currency or none"
 msgstr "Rounding.Mode 必须为 currency 或 none"
 
-#: service/models/_sequence_cleanup.ts:20 service/models/_sequence_cleanup.ts:38
+#: service/models/_sequence_cleanup.ts:21 service/models/_sequence_cleanup.ts:40
 msgctxt "service/models/_sequence_cleanup"
 msgid "nowISO is invalid"
 msgstr "nowISO 无效"
@@ -1011,7 +1126,7 @@ msgctxt "service/models/city"
 msgid "State.CountryId must equal City.CountryId"
 msgstr "State.CountryId 必须与 City.CountryId 相同"
 
-#: service/models/company.ts:157
+#: service/models/company.ts:206
 msgctxt "service/models/company"
 msgid "%s is required"
 msgstr "%s 为必填项"
@@ -1021,7 +1136,7 @@ msgctxt "service/models/company"
 msgid "Base currency is required"
 msgstr "本位币不能为空"
 
-#: service/models/company.ts:170
+#: service/models/company.ts:219
 msgctxt "service/models/company"
 msgid "Company Code must be unique"
 msgstr "公司编码必须唯一"
@@ -1036,12 +1151,12 @@ msgctxt "service/models/company"
 msgid "CompanyId is required"
 msgstr "CompanyId 不能为空"
 
-#: service/models/company.ts:179
+#: service/models/company.ts:228
 msgctxt "service/models/company"
 msgid "CurrencyId is required"
 msgstr "CurrencyId 为必填项"
 
-#: service/models/_company_initial_setup.ts:301 service/models/company.ts:190
+#: service/models/_company_initial_setup.ts:301 service/models/company.ts:239
 msgctxt "service/models/company"
 msgid "Invalid IANA timezone: %s"
 msgstr "无效的 IANA 时区：%s"
@@ -1056,17 +1171,17 @@ msgctxt "service/models/company"
 msgid "Organization name is too long"
 msgstr "组织名称过长"
 
-#: service/models/company.ts:213
+#: service/models/company.ts:262
 msgctxt "service/models/company"
 msgid "ParentId cannot be a descendant of the company"
 msgstr "ParentId 不能是该公司的下级公司"
 
-#: service/models/company.ts:200
+#: service/models/company.ts:249
 msgctxt "service/models/company"
 msgid "ParentId cannot be self"
 msgstr "ParentId 不能指向自身"
 
-#: service/models/company.ts:187
+#: service/models/company.ts:236
 msgctxt "service/models/company"
 msgid "Timezone is required"
 msgstr "时区为必填项"
@@ -1081,27 +1196,52 @@ msgctxt "service/models/company"
 msgid "Unknown or inactive country: %s"
 msgstr "国家/地区未知或未启用：%s"
 
-#: service/models/country.ts:107
+#: service/models/company_bank_account.ts:140
+msgctxt "service/models/company_bank_account"
+msgid "AccountName is required"
+msgstr "账户名称为必填项"
+
+#: service/models/company_bank_account.ts:143
+msgctxt "service/models/company_bank_account"
+msgid "AccountNo is required"
+msgstr "账号为必填项"
+
+#: service/models/company_bank_account.ts:148
+msgctxt "service/models/company_bank_account"
+msgid "AccountType must be one of checking, savings, corporate, other"
+msgstr "账户类型必须是支票、储蓄、对公或其他"
+
+#: service/models/company_bank_account.ts:137
+msgctxt "service/models/company_bank_account"
+msgid "BankId is required"
+msgstr "银行为必填项"
+
+#: service/models/company_bank_account.ts:134
+msgctxt "service/models/company_bank_account"
+msgid "CompanyId is required"
+msgstr "公司为必填项"
+
+#: service/models/country.ts:110
 msgctxt "service/models/country"
 msgid "AddressFormat contains unsupported token: %s"
 msgstr "AddressFormat 包含不支持的标记：%s"
 
-#: service/models/currency.ts:115
+#: service/models/currency.ts:123
 msgctxt "service/models/currency"
 msgid "DecimalDigits is required"
 msgstr "DecimalDigits 为必填项"
 
-#: service/models/currency.ts:116
+#: service/models/currency.ts:124
 msgctxt "service/models/currency"
 msgid "DecimalDigits must be a non-negative integer"
 msgstr "DecimalDigits 必须为非负整数"
 
-#: service/models/currency.ts:123
+#: service/models/currency.ts:131
 msgctxt "service/models/currency"
 msgid "Rounding must be a valid decimal"
 msgstr "Rounding 必须为有效的小数"
 
-#: service/models/currency.ts:122
+#: service/models/currency.ts:130
 msgctxt "service/models/currency"
 msgid "Rounding must be greater than 0"
 msgstr "Rounding 必须大于 0"
@@ -1141,82 +1281,82 @@ msgctxt "service/models/exchange_rate"
 msgid "Rate must be greater than 0"
 msgstr "Rate 必须大于 0"
 
-#: service/models/language.ts:646
+#: service/models/language.ts:652
 msgctxt "service/models/language"
 msgid "At least one language must stay active"
 msgstr "至少需要保留一门启用的语言"
 
-#: service/models/language.ts:63
+#: service/models/language.ts:64
 msgctxt "service/models/language"
 msgid "Cannot deactivate a language that is currently used by contacts."
 msgstr "无法停用仍被联系人使用的语言。"
 
-#: service/models/language.ts:42
+#: service/models/language.ts:43
 msgctxt "service/models/language"
 msgid "Cannot deactivate a language that is currently used by users."
 msgstr "无法停用仍被用户使用的语言。"
 
-#: service/models/language.ts:78
+#: service/models/language.ts:79
 msgctxt "service/models/language"
 msgid "Cannot deactivate a language that is still referenced by inactive users."
 msgstr "无法停用仍被停用用户引用的语言。"
 
-#: service/models/language.ts:486 service/models/language.ts:538
+#: service/models/language.ts:492 service/models/language.ts:544
 msgctxt "service/models/language"
 msgid "Code or LanguageId is required"
 msgstr "必须提供 Code 或 LanguageId"
 
-#: service/models/language.ts:577 service/models/language.ts:580
+#: service/models/language.ts:583 service/models/language.ts:586
 msgctxt "service/models/language"
 msgid "Grouping must be a JSON list of non-negative integers"
 msgstr "分组必须是非负整数的 JSON 列表"
 
-#: service/models/language.ts:434 service/models/language.ts:459
+#: service/models/language.ts:440 service/models/language.ts:465
 msgctxt "service/models/language"
 msgid "Id is required"
 msgstr "必须提供 Id"
 
-#: service/models/language.ts:533
+#: service/models/language.ts:539
 msgctxt "service/models/language"
 msgid "Kind must be number, date, time, or datetime"
 msgstr "Kind 必须是 number、date、time 或 datetime"
 
-#: service/models/language.ts:619
+#: service/models/language.ts:625
 msgctxt "service/models/language"
 msgid "Language code cannot be changed"
 msgstr "语言代码不可修改"
 
-#: service/models/language.ts:500
+#: service/models/language.ts:506
 msgctxt "service/models/language"
 msgid "Language code is required"
 msgstr "必须提供语言代码"
 
-#: service/models/language.ts:439 service/models/language.ts:464 service/models/language.ts:495 service/models/language.ts:559
+#: service/models/language.ts:445 service/models/language.ts:470 service/models/language.ts:501 service/models/language.ts:565
 msgctxt "service/models/language"
 msgid "Language not found"
 msgstr "未找到语言"
 
-#: service/models/language.ts:600
+#: service/models/language.ts:606
 msgctxt "service/models/language"
 msgid "Person name format must include {FirstName} and/or {LastName}"
 msgstr "姓名格式必须包含 {FirstName} 和/或 {LastName}"
 
-#: service/models/language.ts:508
+#: service/models/language.ts:514
 msgctxt "service/models/language"
 msgid "Terminology reload is not available in this runtime"
 msgstr "当前运行时不可用术语重载"
 
-#: service/models/language.ts:651
+#: service/models/language.ts:657
 msgctxt "service/models/language"
 msgid "The root language en_US cannot be deactivated"
 msgstr "根语言 en_US 不可停用"
 
-#: service/models/language.ts:626
+#: service/models/language.ts:632
 msgctxt "service/models/language"
 msgid "Use Language.Activate or Language.Deactivate to change active state"
 msgstr "请使用 Language.Activate 或 Language.Deactivate 更改启用状态"
 
-#: service/models/sequence.ts:36
+#: service/models/sequence.ts:37
 msgctxt "service/models/sequence"
 msgid "Padding must be a non-negative integer"
 msgstr "补零长度必须是非负整数"
@@ -1791,7 +1931,7 @@ msgctxt "web/views/BankFormView"
 msgid "Edit Bank"
 msgstr "编辑银行"
 
-#: web/views/BankFormView.vue:26
+#: web/views/BankFormView.vue:27
 msgctxt "web/views/BankFormView"
 msgid "Required"
 msgstr "必填"
@@ -1846,6 +1986,41 @@ msgctxt "web/views/CityFormView"
 msgid "Select State/Province"
 msgstr "选择州/省"
 
+#: web/views/CompanyBankAccountFormView.vue:24
+msgctxt "web/views/CompanyBankAccountFormView"
+msgid "Required"
+msgstr "必填"
+
+#: web/views/CompanyBankAccountFormView.vue:7
+msgctxt "web/views/CompanyBankAccountFormView"
+msgid "Select Bank"
+msgstr "选择银行"
+
+#: web/views/CompanyBankAccountFormView.vue:17
+msgctxt "web/views/CompanyBankAccountFormView"
+msgid "Select Currency"
+msgstr "选择币种"
+
+#: web/views/CompanyChildFormView.vue:23
+msgctxt "web/views/CompanyChildFormView"
+msgid "Required"
+msgstr "必填"
+
+#: web/views/CompanyChildFormView.vue:12
+msgctxt "web/views/CompanyChildFormView"
+msgid "Select Currency"
+msgstr "选择币种"
+
+#: web/views/CompanyFormView.vue:64
+msgctxt "web/views/CompanyFormView"
+msgid "Bank Account"
+msgstr "银行账户"
+
+#: web/views/CompanyFormView.vue:57
+msgctxt "web/views/CompanyFormView"
+msgid "Branch"
+msgstr "分支机构"
+
 #: web/views/company_actions.ts:11
 msgctxt "web/views/CompanyFormView"
 msgid "Company"
@@ -1866,42 +2041,62 @@ msgctxt "web/views/CompanyFormView"
 msgid "Delete Company"
 msgstr "删除公司"
 
+#: web/views/CompanyFormView.vue:64
+msgctxt "web/views/CompanyFormView"
+msgid "Edit Bank Account"
+msgstr "编辑银行账户"
+
+#: web/views/CompanyFormView.vue:57
+msgctxt "web/views/CompanyFormView"
+msgid "Edit Branch"
+msgstr "编辑分支机构"
+
 #: web/views/company_actions.ts:10
 msgctxt "web/views/CompanyFormView"
 msgid "Edit Company"
 msgstr "编辑公司"
 
-#: web/views/CompanyFormView.vue:31
+#: web/views/CompanyFormView.vue:64
+msgctxt "web/views/CompanyFormView"
+msgid "New Bank Account"
+msgstr "新建银行账户"
+
+#: web/views/CompanyFormView.vue:57
+msgctxt "web/views/CompanyFormView"
+msgid "New Branch"
+msgstr "新建分支机构"
+
+#: web/views/CompanyFormView.vue:36
 msgctxt "web/views/CompanyFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/CompanyFormView.vue:42
+#: web/views/CompanyFormView.vue:44
 msgctxt "web/views/CompanyFormView"
 msgid "Select Address"
 msgstr "选择地址"
 
-#: web/views/CompanyFormView.vue:39
+#: web/views/CompanyFormView.vue:41
 msgctxt "web/views/CompanyFormView"
 msgid "Select Country"
 msgstr "选择国家/地区"
 
-#: web/views/CompanyFormView.vue:27
+#: web/views/CompanyFormView.vue:29
 msgctxt "web/views/CompanyFormView"
 msgid "Select Currency"
 msgstr "选择币种"
 
-#: web/views/CompanyFormView.vue:36
+#: web/views/CompanyFormView.vue:38
 msgctxt "web/views/CompanyFormView"
 msgid "Select Language"
 msgstr "选择语言"
 
-#: web/views/CompanyFormView.vue:30
+#: web/views/CompanyFormView.vue:32
 msgctxt "web/views/CompanyFormView"
 msgid "Select Parent Company"
 msgstr "选择上级公司"
 
-#: web/views/CompanyFormView.vue:24
+#: web/views/CompanyFormView.vue:26
 msgctxt "web/views/CompanyFormView"
 msgid "Select a time zone"
 msgstr "选择时区"
@@ -1936,7 +2131,7 @@ msgctxt "web/views/CountryFormView"
 msgid "Edit Country"
 msgstr "编辑国家/地区"
 
-#: web/views/CountryFormView.vue:26
+#: web/views/CountryFormView.vue:27
 msgctxt "web/views/CountryFormView"
 msgid "Required"
 msgstr "必填"
@@ -1946,10 +2141,40 @@ msgctxt "web/views/CountryFormView"
 msgid "Select Currency"
 msgstr "选择币种"
 
+#: web/views/CountryFormView.vue:18
+msgctxt "web/views/CountryFormView"
+msgid "This default currency is inactive. Saving the country will enable it."
+msgstr "该默认币种尚未启用。保存国家/地区后会自动启用。"
+
 #: web/views/CountryListView.vue:8
 msgctxt "web/views/CountryListView"
 msgid "Currency"
 msgstr "币种"
+
+#: web/views/CurrencyFormView.vue:33
+msgctxt "web/views/CurrencyFormView"
+msgid "Amount"
+msgstr "金额"
+
+#: web/views/CurrencyFormView.vue:47
+msgctxt "web/views/CurrencyFormView"
+msgid "Convert"
+msgstr "换算"
+
+#: web/views/CurrencyFormView.vue:30
+msgctxt "web/views/CurrencyFormView"
+msgid "Convert an amount from this currency."
+msgstr "将金额从当前币种换算到目标币种。"
+
+#: web/views/CurrencyFormView.vue:98
+msgctxt "web/views/CurrencyFormView"
+msgid "Convert failed"
+msgstr "换算失败"
+
+#: web/views/CurrencyFormView.vue:89
+msgctxt "web/views/CurrencyFormView"
+msgid "Convert is unavailable"
+msgstr "换算不可用"
 
 #: web/views/currency_actions.ts:10
 msgctxt "web/views/CurrencyFormView"
@@ -1976,10 +2201,60 @@ msgctxt "web/views/CurrencyFormView"
 msgid "Edit Currency"
 msgstr "编辑币种"
 
-#: web/views/CurrencyFormView.vue:25
+#: web/views/CurrencyFormView.vue:22
+msgctxt "web/views/CurrencyFormView"
+msgid "Edit Rate"
+msgstr "编辑汇率"
+
+#: web/views/CurrencyFormView.vue:22
+msgctxt "web/views/CurrencyFormView"
+msgid "New Rate"
+msgstr "新建汇率"
+
+#: web/views/CurrencyFormView.vue:22
+msgctxt "web/views/CurrencyFormView"
+msgid "Rate"
+msgstr "汇率"
+
+#: web/views/CurrencyFormView.vue:33
 msgctxt "web/views/CurrencyFormView"
 msgid "Required"
 msgstr "必填"
+
+#: web/views/CurrencyFormView.vue:39
+msgctxt "web/views/CurrencyFormView"
+msgid "Select a currency"
+msgstr "选择币种"
+
+#: web/views/CurrencyFormView.vue:84
+msgctxt "web/views/CurrencyFormView"
+msgid "Select a target currency"
+msgstr "请选择目标币种"
+
+#: web/views/CurrencyFormView.vue:37
+msgctxt "web/views/CurrencyFormView"
+msgid "To currency"
+msgstr "目标币种"
+
+#: web/views/CurrencyListView.vue:8
+msgctxt "web/views/CurrencyListView"
+msgid "Disable"
+msgstr "停用"
+
+#: web/views/CurrencyListView.vue:5
+msgctxt "web/views/CurrencyListView"
+msgid "Enable"
+msgstr "启用"
+
+#: web/views/CurrencyListView.vue:20
+msgctxt "web/views/CurrencyListView"
+msgid "No currencies yet. Install seeds load the catalog; enable a currency before using it on companies or rates."
+msgstr "暂无币种。安装种子会载入币种目录；在公司或汇率中使用前请先启用币种。"
+
+#: web/views/CurrencyListView.vue:27
+msgctxt "web/views/CurrencyListView"
+msgid "Update failed"
+msgstr "更新失败"
 
 #: web/views/exchange_rate_actions.ts:10
 msgctxt "web/views/ExchangeRateFormView"
@@ -2006,7 +2281,7 @@ msgctxt "web/views/ExchangeRateFormView"
 msgid "Exchange Rate"
 msgstr "汇率"
 
-#: web/views/ExchangeRateFormView.vue:28
+#: web/views/ExchangeRateFormView.vue:29
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Required"
 msgstr "必填"
@@ -2020,6 +2295,11 @@ msgstr "选择公司"
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Select Currency"
 msgstr "选择币种"
+
+#: web/views/ExchangeRateListView.vue:10
+msgctxt "web/views/ExchangeRateListView"
+msgid "No exchange rates yet. Enable a foreign currency, then add a rate for that currency."
+msgstr "暂无汇率。请先启用外币，再为该币种添加汇率。"
 
 #: web/views/LanguageFormView.vue:7 web/views/language_actions.ts:15
 msgctxt "web/views/LanguageFormView"
@@ -2180,6 +2460,16 @@ msgstr "选择公司"
 msgctxt "web/views/SequenceIdempotencyFormView"
 msgid "Select Sequence"
 msgstr "选择编号规则"
+
+#: web/views/SequenceIdempotencyListView.vue:13
+msgctxt "web/views/SequenceIdempotencyListView"
+msgid "No issued numbers yet. Numbers appear here after Sequence.Next runs for a document."
+msgstr "暂无已发号记录。单据调用发号后会显示在这里。"
+
+#: web/views/SequenceListView.vue:14
+msgctxt "web/views/SequenceListView"
+msgid "No sequences yet. Create a sequence with a code such as DOC so documents can take the next number."
+msgstr "暂无编号规则。请创建编码如 DOC 的规则，以便单据取下一号。"
 
 #: web/views/state_actions.ts:10
 msgctxt "web/views/StateFormView"
@@ -2726,8 +3016,16 @@ msgstr "属性定义"
 #~ msgstr "编辑国家/地区"
 
 #~ msgctxt "web/views/CurrencyFormView"
+#~ msgid "Currency Id"
+#~ msgstr ""
+
+#~ msgctxt "web/views/CurrencyFormView"
 #~ msgid "Currency Information"
 #~ msgstr "币种信息"
+
+#~ msgctxt "web/views/CurrencyFormView"
+#~ msgid "Select a target currency Id"
+#~ msgstr ""
 
 #~ msgctxt "web/views/CurrencyListView"
 #~ msgid "Copy Currency"

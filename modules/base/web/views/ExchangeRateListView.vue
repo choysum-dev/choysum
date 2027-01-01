@@ -19,6 +19,12 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyManyToOneField :store="store" prop="CompanyId"><ChoyVarcharField :store="store" prop="CompanyId.Name" /></ChoyManyToOneField>
     <ChoyDateField :store="store" prop="Date" />
     <ChoyDecimalField :store="store" prop="Rate" />
+    <template #empty>
+      <ChoyEmpty
+        class="w-full !gap-3 !p-4 md:!p-6"
+        :description="_t('No exchange rates yet. Enable a foreign currency, then add a rate for that currency.')"
+      />
+    </template>
   </ChoyListView>
 </template>
 
@@ -28,7 +34,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type ExchangeRate from '@/base/service/models/exchange_rate';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyDateField, ChoyDecimalField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneField} from '@/web';
+import { ChoyDateField, ChoyDecimalField, ChoyEmpty, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneField} from '@/web';
 import { exchangeRateActions } from './exchange_rate_actions';
 
 defineOptions({ name: 'ExchangeRateListView', inheritAttrs: true });

@@ -102,13 +102,16 @@ let cachedIanaTimezoneSelection: Array<{ value: string; label: string }> | null 
 /**
  * Lists IANA timezone identifiers as FieldsGet / selection items.
  *
- * Labels are bare technical codes (value === label); do not wrap in `_lt`.
+ * Values stay IANA names. Labels append the current UTC offset, e.g. `Asia/Shanghai (UTC+08:00)`.
  * The mapped list is cached for the process lifetime (moment-timezone names are static).
  */
 export function listIanaTimezoneSelection(): Array<{ value: string; label: string }> {
   if (!cachedIanaTimezoneSelection) {
     cachedIanaTimezoneSelection = Object.freeze(
-      moment.tz.names().map(name => Object.freeze({ value: name, label: name }))
+      moment.tz.names().map(name => {
+        const offset = moment.tz(name).format('Z');
+        return Object.freeze({ value: name, label: `${name} (UTC${offset})` });
+      })
     ) as Array<{ value: string; label: string }>;
   }
   return cachedIanaTimezoneSelection;

@@ -2,10 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Field, Model } from '@/core/service';
+import type { ModelCtor, RowOf } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
+import type { FieldSelection, Insertable, Updateable } from '@/core/service/api';
+import type { QueryCondition, SoftDeleteOptions } from '@/core/service/api/query';
 import { _t, _lt } from '../i18n';
 import Currency from './currency';
 import { fail, assertCodeRequired } from './_base_bridge';
+import { ensureCurrencyActive } from './_ensure_currency_active';
 
 @Model('Country', {
   orderBy: [
@@ -47,7 +51,6 @@ export default class Country extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Currency, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     index: true,
     string: _lt('Default Currency', { scope: 'base.model.Country.fields' }),
   })
@@ -117,5 +120,40 @@ export default class Country extends BaseModel {
       // Preserve null so clearing AddressFormat on update persists SQL NULL.
       this.AddressFormat = this.validateAddressFormat(this.AddressFormat);
     }
+  }
+
+  static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    value: Partial<Insertable<RowOf<C>>>,
+    returnFields?: F,
+  ): Promise<any> {
+    await ensureCurrencyActive((value as { DefaultCurrencyId?: unknown }).DefaultCurrencyId);
+    return super.Create(value as any, returnFields as any);
+  }
+
+  static override async Update<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    query: QueryCondition<RowOf<C>>,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    if (Object.prototype.hasOwnProperty.call(values || {}, 'DefaultCurrencyId')) {
+      await ensureCurrencyActive((values as { DefaultCurrencyId?: unknown }).DefaultCurrencyId);
+    }
+    return super.Update(query as any, values as any, returnFields as any, options);
+  }
+
+  static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    id: string,
+    values: Partial<Updateable<RowOf<C>>>,
+    returnFields?: F,
+    options?: SoftDeleteOptions,
+  ): Promise<any> {
+    if (Object.prototype.hasOwnProperty.call(values || {}, 'DefaultCurrencyId')) {
+      await ensureCurrencyActive((values as { DefaultCurrencyId?: unknown }).DefaultCurrencyId);
+    }
+    return super.UpdateById(id, values as any, returnFields as any, options);
   }
 }

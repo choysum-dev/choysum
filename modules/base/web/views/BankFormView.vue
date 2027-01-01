@@ -33,12 +33,14 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyCol :span="4">
             <ChoyManyToOneField :store="store" prop="CountryId" :search-view="CountryListView" :search-view-title="_t('Select Country')" />
           </ChoyCol>
-          <ChoyCol :span="4">
+          <ChoyCol :span="12">
             <ChoyManyToOneField
               :store="store"
               prop="AddressId"
               :search-view="AddressListView"
               :search-view-title="_t('Select Address')"
+              :form-view="AddressFormView"
+              form-presentation="inline"
             />
           </ChoyCol>
           <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" widget="switch" /></ChoyCol>
@@ -60,6 +62,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Bank from '@/base/service/models/bank';
 import CountryListView from './CountryListView.vue';
 import AddressListView from './AddressListView.vue';
+import AddressFormView from './AddressFormView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyBooleanField,

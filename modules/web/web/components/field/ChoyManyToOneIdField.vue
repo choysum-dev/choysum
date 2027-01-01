@@ -54,25 +54,47 @@ SPDX-License-Identifier: Apache-2.0
             </div>
           </template>
         </RelationCombobox>
+        <ChoyManyToOneNestedForm
+          v-if="showNestedForm"
+          :form-view="formView"
+          :form-view-props="formViewProps"
+          :form-presentation="formPresentation"
+          :relation-model-name="relationOpenTargetModel"
+          :parent-value="fieldValue().value"
+          :view-mode="binding.env?.viewMode || 'edit'"
+          @update:parent-value="(row) => onNestedParentValue(fieldValue, row)"
+        />
       </div>
     </template>
     <template #display="{ fieldValue }">
-      <span
-        class="choy-field-display-text break-all whitespace-normal p-0 leading-[inherit]"
-        :class="
-          isDisplayOpenable(fieldValue().value)
-            ? 'choy-field-display-text--clickable cursor-pointer text-primary transition-colors hover:text-primary-dark focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-muted'
-            : getDisplayId(fieldValue().value) && displayLabelFor(fieldValue().value)
-              ? 'text-foreground'
-              : 'text-muted-foreground'
-        "
-        :role="isDisplayOpenable(fieldValue().value) ? 'button' : undefined"
-        :tabindex="isDisplayOpenable(fieldValue().value) ? 0 : undefined"
-        @click="onDisplayValueClick(fieldValue().value as any, $event)"
-        @keydown="onDisplayValueKeydown(fieldValue().value as any, $event)"
-      >
-        {{ displayLabelFor(fieldValue().value) }}
-      </span>
+      <div class="w-full">
+        <span
+          class="choy-field-display-text break-all whitespace-normal p-0 leading-[inherit]"
+          :class="
+            isDisplayOpenable(fieldValue().value)
+              ? 'choy-field-display-text--clickable cursor-pointer text-primary transition-colors hover:text-primary-dark focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-muted'
+              : getDisplayId(fieldValue().value) && displayLabelFor(fieldValue().value)
+                ? 'text-foreground'
+                : 'text-muted-foreground'
+          "
+          :role="isDisplayOpenable(fieldValue().value) ? 'button' : undefined"
+          :tabindex="isDisplayOpenable(fieldValue().value) ? 0 : undefined"
+          @click="onDisplayValueClick(fieldValue().value as any, $event)"
+          @keydown="onDisplayValueKeydown(fieldValue().value as any, $event)"
+        >
+          {{ displayLabelFor(fieldValue().value) }}
+        </span>
+        <ChoyManyToOneNestedForm
+          v-if="showNestedForm"
+          :form-view="formView"
+          :form-view-props="formViewProps"
+          :form-presentation="formPresentation"
+          :relation-model-name="relationOpenTargetModel"
+          :parent-value="fieldValue().value"
+          view-mode="display"
+          disabled
+        />
+      </div>
     </template>
   </ChoyFieldBase>
 
@@ -148,6 +170,7 @@ import { runNameCreateQuickCreate, trimSearchKeyword } from '@/web/web/component
 import { usePermission } from '@/auth/web/composables/usePermission';
 import { useRelationDisplayOpen } from '@/web/web/composables/useRelationDisplayOpen';
 import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
+import ChoyManyToOneNestedForm from './ChoyManyToOneNestedForm.vue';
 import {
   mapNameSearchRows,
   type RelationOption,
@@ -183,6 +206,10 @@ const props = withDefaults(
     searchView?: Component;
     searchViewTitle?: string;
     searchViewWidth?: string | number;
+    /** Nested editor for the related row. Writes back to the parent draft; does not save. */
+    formView?: Component;
+    formViewProps?: Record<string, unknown>;
+    formPresentation?: 'inline' | 'dialog';
 
     /** Quick-create via NameCreate. Default false (opt-in); gated by create UI action. */
     allowCreate?: boolean;
@@ -225,6 +252,9 @@ const props = withDefaults(
     width: '100%',
     searchViewTitle: '',
     searchViewWidth: '70%',
+    formView: undefined,
+    formViewProps: () => ({}),
+    formPresentation: 'inline',
     allowCreate: false,
     required: false,
     readonly: false,
@@ -241,6 +271,7 @@ const props = withDefaults(
 );
 
 const effectivePlaceholder = computed(() => props.placeholder || _t('Please select...'));
+const showNestedForm = computed(() => !!props.formView);
 const effectiveSearchViewTitle = computed(() => props.searchViewTitle || _t('Select record'));
 
 const binding = (props.binding ??
@@ -724,6 +755,10 @@ async function relationSearch(query: string, opts: { limit: number }, recordRef?
 
 function makeRelationSearch(recordRef?: any) {
   return (query: string, opts: { limit: number }) => relationSearch(query, opts, recordRef);
+}
+
+function onNestedParentValue(getter: () => WritableComputedRef<V | null>, row: Record<string, unknown> | null) {
+  getter().value = (row ?? null) as any;
 }
 
 function onUpdate(getter: () => WritableComputedRef<V | null>, v: V | null) {

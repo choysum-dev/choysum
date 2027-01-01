@@ -366,42 +366,42 @@ msgctxt "web/components/field/ChoyFieldBase"
 msgid "Translate: %s"
 msgstr "翻译：%s"
 
-#: web/components/field/ChoyHtmlField.vue:358
+#: web/components/field/ChoyHtmlField.vue:357
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Apply"
 msgstr "应用"
 
-#: web/components/field/ChoyHtmlField.vue:300
+#: web/components/field/ChoyHtmlField.vue:299
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Blockquote"
 msgstr "引用"
 
-#: web/components/field/ChoyHtmlField.vue:281
+#: web/components/field/ChoyHtmlField.vue:280
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Bold"
 msgstr "粗体"
 
-#: web/components/field/ChoyHtmlField.vue:304
+#: web/components/field/ChoyHtmlField.vue:303
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Bullet list"
 msgstr "无序列表"
 
-#: web/components/field/ChoyHtmlField.vue:371
+#: web/components/field/ChoyHtmlField.vue:370
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/components/field/ChoyHtmlField.vue:294
+#: web/components/field/ChoyHtmlField.vue:293
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Heading 2"
 msgstr "二级标题"
 
-#: web/components/field/ChoyHtmlField.vue:297
+#: web/components/field/ChoyHtmlField.vue:296
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Heading 3"
 msgstr "三级标题"
 
-#: web/components/field/ChoyHtmlField.vue:290
+#: web/components/field/ChoyHtmlField.vue:289
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Inline code"
 msgstr "行内代码"
@@ -411,37 +411,37 @@ msgctxt "web/components/field/ChoyHtmlField"
 msgid "Invalid URL"
 msgstr "无效 URL"
 
-#: web/components/field/ChoyHtmlField.vue:284
+#: web/components/field/ChoyHtmlField.vue:283
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Italic"
 msgstr "斜体"
 
-#: web/components/field/ChoyHtmlField.vue:310
+#: web/components/field/ChoyHtmlField.vue:309
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Link"
 msgstr "链接"
 
-#: web/components/field/ChoyHtmlField.vue:307
+#: web/components/field/ChoyHtmlField.vue:306
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Ordered list"
 msgstr "有序列表"
 
-#: web/components/field/ChoyHtmlField.vue:313
+#: web/components/field/ChoyHtmlField.vue:312
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Redo"
 msgstr "重做"
 
-#: web/components/field/ChoyHtmlField.vue:287
+#: web/components/field/ChoyHtmlField.vue:286
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Strikethrough"
 msgstr "删除线"
 
-#: web/components/field/ChoyHtmlField.vue:332 web/components/field/ChoyHtmlField.vue:333
+#: web/components/field/ChoyHtmlField.vue:331 web/components/field/ChoyHtmlField.vue:332
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "URL"
 msgstr "URL"
 
-#: web/components/field/ChoyHtmlField.vue:312
+#: web/components/field/ChoyHtmlField.vue:311
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Undo"
 msgstr "撤销"
@@ -761,65 +761,75 @@ msgctxt "web/components/field/ChoyManyToManyTreeField"
 msgid "No data"
 msgstr "暂无数据"
 
-#: web/components/field/ChoyManyToOneField.vue:36
+#: web/components/field/ChoyManyToOneField.vue:40
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Cancel"
 msgstr "取消"
-
-#: web/components/field/ChoyManyToOneField.vue:154
-msgctxt "web/components/field/ChoyManyToOneField"
-msgid "Create \"%s\""
-msgstr "创建“%s”"
 
 #: web/components/field/ChoyManyToOneField.vue:163
 msgctxt "web/components/field/ChoyManyToOneField"
+msgid "Create \"%s\""
+msgstr "创建“%s”"
+
+#: web/components/field/ChoyManyToOneField.vue:172
+msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Create failed"
 msgstr "创建失败"
 
-#: web/components/field/ChoyManyToOneField.vue:37
+#: web/components/field/ChoyManyToOneField.vue:41
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "OK"
 msgstr "确定"
 
-#: web/components/field/ChoyManyToOneField.vue:124
+#: web/components/field/ChoyManyToOneField.vue:132
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Please select..."
 msgstr "请选择…"
 
-#: web/components/field/ChoyManyToOneField.vue:125
+#: web/components/field/ChoyManyToOneField.vue:133
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Select record"
 msgstr "选择记录"
 
-#: web/components/field/ChoyManyToOneIdField.vue:38
+#: web/components/field/ChoyManyToOneIdField.vue:42
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/components/field/ChoyManyToOneIdField.vue:172
+#: web/components/field/ChoyManyToOneIdField.vue:181
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Create \"%s\""
 msgstr "创建“%s”"
 
-#: web/components/field/ChoyManyToOneIdField.vue:181
+#: web/components/field/ChoyManyToOneIdField.vue:190
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Create failed"
 msgstr "创建失败"
 
-#: web/components/field/ChoyManyToOneIdField.vue:39
+#: web/components/field/ChoyManyToOneIdField.vue:43
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "OK"
 msgstr "确定"
 
-#: web/components/field/ChoyManyToOneIdField.vue:128
+#: web/components/field/ChoyManyToOneIdField.vue:136
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Please select..."
 msgstr "请选择…"
 
-#: web/components/field/ChoyManyToOneIdField.vue:129
+#: web/components/field/ChoyManyToOneIdField.vue:138
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Select record"
 msgstr "选择记录"
+
+#: web/components/field/ChoyManyToOneNestedForm.vue:4
+msgctxt "web/components/field/ChoyManyToOneNestedForm"
+msgid "Edit related record"
+msgstr "编辑关联记录"
+
+#: web/components/field/ChoyManyToOneNestedForm.vue:4
+msgctxt "web/components/field/ChoyManyToOneNestedForm"
+msgid "View related record"
+msgstr "查看关联记录"
 
 #: web/components/field/ChoyNumberField.vue:202
 msgctxt "web/components/field/ChoyNumberField"

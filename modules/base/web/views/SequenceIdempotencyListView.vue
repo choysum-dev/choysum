@@ -22,6 +22,12 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyBigintField :store="store" prop="RangeStart" />
     <ChoyBigintField :store="store" prop="RangeEnd" />
     <ChoyDatetimeField :store="store" prop="ExpiresAt" />
+    <template #empty>
+      <ChoyEmpty
+        class="w-full !gap-3 !p-4 md:!p-6"
+        :description="_t('No issued numbers yet. Numbers appear here after Sequence.Next runs for a document.')"
+      />
+    </template>
   </ChoyListView>
 </template>
 
@@ -31,7 +37,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type SequenceIdempotency from '@/base/service/models/sequence_idempotency';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoyNumberField, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyIntField, ChoyBigintField} from '@/web';
+import { ChoyBooleanField, ChoyDatetimeField, ChoyEmpty, ChoyListView, ChoyManyToOneField, ChoyNumberField, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyIntField, ChoyBigintField} from '@/web';
 
 defineOptions({ name: 'SequenceIdempotencyListView', inheritAttrs: true });
 const { _t } = createTranslate('base', { scope: 'web/views/SequenceIdempotencyListView' });

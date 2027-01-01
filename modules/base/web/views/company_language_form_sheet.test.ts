@@ -16,6 +16,7 @@ import {
   ChoyGrid,
   ChoyImageField,
   ChoyManyToOneField,
+  ChoyOneToManyField,
   ChoySection,
   ChoySelectionField,
   ChoyTab,
@@ -44,6 +45,7 @@ const stubTargets = [
   ChoyTabs,
   ChoyTab,
   ChoyImageField,
+  ChoyOneToManyField,
 ] as any[];
 
 function stubPassthrough(Comp: any) {
@@ -106,7 +108,7 @@ function stubFormView() {
       return () =>
         h('div', { 'data-stub': 'ChoyFormView', 'data-title-prop': props.titleProp }, [
           slots['statusbar-buttons']?.({ formData: { IsActive: false }, recordId: 'r1', loading: false }),
-          slots.default?.({ viewMode: props.viewMode || 'display' }),
+          slots.default?.({ viewMode: props.viewMode || 'display', formData: {} }),
         ]);
     },
   });
@@ -131,10 +133,11 @@ test('CompanyFormView identity hosts Logo and Name with audit tab', async () => 
     stubField(ChoyVarcharField);
     stubField(ChoyBooleanField);
     stubField(ChoyManyToOneField);
+    stubField(ChoyOneToManyField);
     stubFormSheetHeader();
     stubFormView();
     mounted = mountApp(CompanyFormView as any, {
-      props: { store, recordId: 'c1' },
+      props: { store, recordId: 'c1', viewMode: 'display' },
       plugins: [pinia, router as any],
     });
     await flushPromises();
@@ -154,6 +157,9 @@ test('CompanyFormView identity hosts Logo and Name with audit tab', async () => 
     expect(companyProps.includes('LanguageId')).toBe(true);
     expect(companyProps.includes('CountryId')).toBe(true);
     expect(companyProps.includes('AddressId')).toBe(true);
+    expect(companyProps.includes('Phone')).toBe(true);
+    expect(companyProps.includes('Email')).toBe(true);
+    expect(companyProps.includes('Vat')).toBe(true);
 
     mounted.unmount();
     mounted = null;
@@ -163,6 +169,7 @@ test('CompanyFormView identity hosts Logo and Name with audit tab', async () => 
     restoreSfc(ChoyVarcharField as any);
     restoreSfc(ChoyBooleanField as any);
     restoreSfc(ChoyManyToOneField as any);
+    restoreSfc(ChoyOneToManyField as any);
     restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
   }

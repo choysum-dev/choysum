@@ -61,6 +61,7 @@ test('seed countries: ISO 3166-1 alpha-2 and resolvable default currency refs', 
     if (v.DefaultCurrencyId !== undefined) {
       expect(currencyXmlIds.has(String(v.DefaultCurrencyId.ref))).toBe(true);
     }
+    expect(String(v.AddressFormat || '').trim() === '').toBe(false);
   }
 });
 
