@@ -471,7 +471,7 @@ test('base.language: Activate/Deactivate require Id', async () => {
     activateErr = err;
   }
   expect(activateErr instanceof ChoysumError).toBe(true);
-  expect(String((activateErr as ChoysumError).code || '')).toMatch(/InvalidArgument/i);
+  expect((activateErr as ChoysumError).code).toBe('INVALID_ARGUMENT');
   expect(String((activateErr as ChoysumError).message || '')).toMatch(/Id is required/i);
 
   let deactivateErr: unknown;
@@ -481,7 +481,7 @@ test('base.language: Activate/Deactivate require Id', async () => {
     deactivateErr = err;
   }
   expect(deactivateErr instanceof ChoysumError).toBe(true);
-  expect(String((deactivateErr as ChoysumError).code || '')).toMatch(/InvalidArgument/i);
+  expect((deactivateErr as ChoysumError).code).toBe('INVALID_ARGUMENT');
   expect(String((deactivateErr as ChoysumError).message || '')).toMatch(/Id is required/i);
 });
 

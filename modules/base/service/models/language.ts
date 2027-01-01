@@ -5,6 +5,7 @@ import { BaseModel, Compute, Field, Model } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { condition } from '@/core/service/api/query';
 import { raiseDomainError } from '@/core/service/error';
+import { BaseErrCode } from '../error';
 import { createServiceByModel, getServiceFactory } from '@/core/service/rpc';
 import { _t, _lt } from '../i18n';
 import { assertCurrencySymbolPosition, assertCurrencySymbolSpacing, assertDirection } from './_option_validators';
@@ -39,7 +40,7 @@ async function assertLanguageNotReferencedOnDeactivate(languageId: string): Prom
     if (activeUsers > 0) {
       raiseDomainError(
         'base',
-        'InvalidArgument',
+        BaseErrCode.INVALID_ARGUMENT,
         _t('Cannot deactivate a language that is currently used by users.', {
           scope: 'service/models/language',
         })
@@ -60,7 +61,7 @@ async function assertLanguageNotReferencedOnDeactivate(languageId: string): Prom
     if (activePartners > 0) {
       raiseDomainError(
         'base',
-        'InvalidArgument',
+        BaseErrCode.INVALID_ARGUMENT,
         _t('Cannot deactivate a language that is currently used by contacts.', {
           scope: 'service/models/language',
         })
@@ -75,7 +76,7 @@ async function assertLanguageNotReferencedOnDeactivate(languageId: string): Prom
     if (anyUsers > 0) {
       raiseDomainError(
         'base',
-        'InvalidArgument',
+        BaseErrCode.INVALID_ARGUMENT,
         _t('Cannot deactivate a language that is still referenced by inactive users.', {
           scope: 'service/models/language',
         })
@@ -431,12 +432,12 @@ export default class Language extends BaseModel {
   public static async Activate(req: LanguageActivateReq): Promise<LanguageActivateResp> {
     const id = String(req?.Id || '').trim();
     if (!id) {
-      raiseDomainError('base', 'InvalidArgument', _t('Id is required', { scope: 'service/models/language' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Id is required', { scope: 'service/models/language' }));
     }
     return withLanguageIsActiveInternalWrite(id, async () => {
       const row = await this.Browse(id, ['Id', 'Code', 'IsActive'] as const);
       if (!row) {
-        raiseDomainError('base', 'NotFound', _t('Language not found', { scope: 'service/models/language' }));
+        raiseDomainError('base', BaseErrCode.NOT_FOUND, _t('Language not found', { scope: 'service/models/language' }));
       }
       // Always write so overlapping Activate/Deactivate cannot return a stale early success.
       const updated = await this.UpdateById(id, { IsActive: true } as Partial<Language>, ['Id', 'Code', 'IsActive'] as const);
@@ -456,12 +457,12 @@ export default class Language extends BaseModel {
   public static async Deactivate(req: LanguageDeactivateReq): Promise<LanguageDeactivateResp> {
     const id = String(req?.Id || '').trim();
     if (!id) {
-      raiseDomainError('base', 'InvalidArgument', _t('Id is required', { scope: 'service/models/language' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Id is required', { scope: 'service/models/language' }));
     }
     return withLanguageIsActiveInternalWrite(id, async () => {
       const row = await this.Browse(id, ['Id', 'Code', 'IsActive'] as const);
       if (!row) {
-        raiseDomainError('base', 'NotFound', _t('Language not found', { scope: 'service/models/language' }));
+        raiseDomainError('base', BaseErrCode.NOT_FOUND, _t('Language not found', { scope: 'service/models/language' }));
       }
       // Always write so overlapping Activate/Deactivate cannot return a stale early success.
       const updated = await this.UpdateById(id, { IsActive: false } as Partial<Language>, ['Id', 'Code', 'IsActive'] as const);
@@ -483,7 +484,7 @@ export default class Language extends BaseModel {
     if (!codeParam && !languageId) {
       raiseDomainError(
         'base',
-        'InvalidArgument',
+        BaseErrCode.INVALID_ARGUMENT,
         _t('Code or LanguageId is required', { scope: 'service/models/language' })
       );
     }
@@ -492,12 +493,12 @@ export default class Language extends BaseModel {
     if (!code) {
       const row = await this.Browse(languageId, ['Id', 'Code', 'IsActive'] as const);
       if (!row) {
-        raiseDomainError('base', 'NotFound', _t('Language not found', { scope: 'service/models/language' }));
+        raiseDomainError('base', BaseErrCode.NOT_FOUND, _t('Language not found', { scope: 'service/models/language' }));
       }
       code = String((row as Language).Code || '').trim();
     }
     if (!code) {
-      raiseDomainError('base', 'InvalidArgument', _t('Language code is required', { scope: 'service/models/language' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Language code is required', { scope: 'service/models/language' }));
     }
 
     const host = reloadTerminologyHost();
@@ -505,7 +506,7 @@ export default class Language extends BaseModel {
     if (typeof reload !== 'function') {
       raiseDomainError(
         'base',
-        'InvalidArgument',
+        BaseErrCode.INVALID_ARGUMENT,
         _t('Terminology reload is not available in this runtime', { scope: 'service/models/language' })
       );
     }
@@ -530,12 +531,12 @@ export default class Language extends BaseModel {
   public static async Format(params: LanguageFormatParams): Promise<string> {
     const kind = params?.Kind || 'number';
     if (kind !== 'number' && kind !== 'date' && kind !== 'time' && kind !== 'datetime') {
-      raiseDomainError('base', 'InvalidArgument', _t('Kind must be number, date, time, or datetime', { scope: 'service/models/language' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Kind must be number, date, time, or datetime', { scope: 'service/models/language' }));
     }
     const code = String(params?.Code || '').trim();
     const languageId = String(params?.LanguageId || '').trim();
     if (!code && !languageId) {
-      raiseDomainError('base', 'InvalidArgument', _t('Code or LanguageId is required', { scope: 'service/models/language' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Code or LanguageId is required', { scope: 'service/models/language' }));
     }
 
     const lookup = languageId
@@ -556,7 +557,7 @@ export default class Language extends BaseModel {
     });
     const row = (rows || [])[0];
     if (!row) {
-      raiseDomainError('base', 'NotFound', _t('Language not found', { scope: 'service/models/language' }));
+      raiseDomainError('base', BaseErrCode.NOT_FOUND, _t('Language not found', { scope: 'service/models/language' }));
     }
 
     if (kind === 'number') {
@@ -574,10 +575,10 @@ export default class Language extends BaseModel {
       try {
         parsed = JSON.parse(text);
       } catch {
-        raiseDomainError('base', 'InvalidArgument', _t('Grouping must be a JSON list of non-negative integers', { scope: 'service/models/language' }));
+        raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Grouping must be a JSON list of non-negative integers', { scope: 'service/models/language' }));
       }
       if (!Array.isArray(parsed) || parsed.some(item => typeof item !== 'number' || !Number.isInteger(item) || item < 0)) {
-        raiseDomainError('base', 'InvalidArgument', _t('Grouping must be a JSON list of non-negative integers', { scope: 'service/models/language' }));
+        raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Grouping must be a JSON list of non-negative integers', { scope: 'service/models/language' }));
       }
       this.Grouping = text;
     }
@@ -597,7 +598,7 @@ export default class Language extends BaseModel {
       if (!isValidPersonNameFormat(text)) {
         raiseDomainError(
           'base',
-          'InvalidArgument',
+          BaseErrCode.INVALID_ARGUMENT,
           _t('Person name format must include {FirstName} and/or {LastName}', {
             scope: 'service/models/language',
           })
@@ -616,14 +617,14 @@ export default class Language extends BaseModel {
       const prevActive = Boolean(existingRows[0]?.IsActive);
 
       if (this.Code != null && prev && prev !== String(this.Code)) {
-        raiseDomainError('base', 'InvalidArgument', _t('Language code cannot be changed', { scope: 'service/models/language' }));
+        raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Language code cannot be changed', { scope: 'service/models/language' }));
       }
 
       if (this.IsActive !== undefined && Boolean(this.IsActive) !== prevActive) {
         if (!isLanguageIsActiveInternalWrite(this.Id)) {
           raiseDomainError(
             'base',
-            'InvalidArgument',
+            BaseErrCode.INVALID_ARGUMENT,
             _t('Use Language.Activate or Language.Deactivate to change active state', {
               scope: 'service/models/language',
             })
@@ -643,12 +644,12 @@ export default class Language extends BaseModel {
           { fields: ['Id'], limit: 1 }
         );
         if (!others?.length) {
-          raiseDomainError('base', 'InvalidArgument', _t('At least one language must stay active', { scope: 'service/models/language' }));
+          raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('At least one language must stay active', { scope: 'service/models/language' }));
         }
       }
 
       if (prev === 'en_US' && this.IsActive === false && prevActive) {
-        raiseDomainError('base', 'InvalidArgument', _t('The root language en_US cannot be deactivated', { scope: 'service/models/language' }));
+        raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('The root language en_US cannot be deactivated', { scope: 'service/models/language' }));
       }
 
       if (this.IsActive === false && prevActive) {

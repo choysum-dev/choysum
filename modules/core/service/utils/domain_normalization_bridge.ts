@@ -21,19 +21,22 @@ const DEFAULT_SCOPE = 'service/models/_normalization_bridge';
 export type DomainNormalizationBridgeOptions = {
   /** i18n scope for default required / validation messages. */
   scope?: string;
+  /** Domain error code for required / validation failures. Defaults to PascalCase InvalidArgument. */
+  invalidArgumentCode?: string;
 };
 
 /**
  * Build a module-domain normalization bridge over core pure helpers.
  *
  * Pure logic stays in {@link ./normalization}; this factory only binds
- * `raiseDomainError(domain, 'InvalidArgument', …)` and `_t(...)` messages.
+ * `raiseDomainError(domain, invalidArgumentCode, …)` and `_t(...)` messages.
  */
 export function createDomainNormalizationBridge(domain: string, _t: TranslateFn, options?: DomainNormalizationBridgeOptions) {
   const scope = options?.scope ?? DEFAULT_SCOPE;
+  const invalidArgumentCode = options?.invalidArgumentCode ?? 'InvalidArgument';
 
   function fail(message: string): never {
-    raiseDomainError(domain, 'InvalidArgument', message);
+    raiseDomainError(domain, invalidArgumentCode, message);
   }
 
   function mapNormalizationError<T>(fn: () => T, mapMessage: (err: NormalizationError) => string): T {

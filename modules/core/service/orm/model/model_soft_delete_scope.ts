@@ -8,6 +8,7 @@ import type { Repository } from '../repository';
 import type { SoftDeleteOptions } from '../repository/types';
 import type { ModelCtor } from './types';
 import { _t } from '@/core/service/i18n_binder';
+import { ormGenericErrorCode } from './domain_error_code';
 
 function resolveErrorDomain(ModelCtor: unknown): string {
   const meta = MetadataStorage.instance.getModelMetadata(ModelCtor as Parameters<typeof MetadataStorage.instance.getModelMetadata>[0]);
@@ -17,9 +18,10 @@ function resolveErrorDomain(ModelCtor: unknown): string {
 function assertSoftDeleteOptionsValid(ModelCtor: unknown, options?: SoftDeleteOptions): void {
   if (!options) return;
   if (options.withDeleted && options.onlyDeleted) {
+    const domain = resolveErrorDomain(ModelCtor);
     throw new ChoysumError({
-      domain: resolveErrorDomain(ModelCtor),
-      code: 'InvalidArgument',
+      domain,
+      code: ormGenericErrorCode(domain, 'InvalidArgument'),
       message: _t('withDeleted and onlyDeleted cannot both be true', { scope: 'service/orm/model/model_soft_delete_scope' }),
     }).withGrpcCode(GrpcCode.InvalidArgument);
   }

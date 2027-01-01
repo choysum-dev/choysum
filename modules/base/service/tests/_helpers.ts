@@ -99,7 +99,7 @@ export async function expectBaseInvalidArgument(fn: () => Promise<any>): Promise
     expect(err instanceof ChoysumError).toBe(true);
     const oe = err as ChoysumError;
     expect(oe.domain).toBe('base');
-    expect(oe.code).toBe('InvalidArgument');
+    expect(oe.code).toBe('INVALID_ARGUMENT');
   }
 }
 
@@ -111,7 +111,7 @@ export async function expectBaseNotFound(fn: () => Promise<any>): Promise<void> 
     expect(err instanceof ChoysumError).toBe(true);
     const oe = err as ChoysumError;
     expect(oe.domain).toBe('base');
-    expect(oe.code).toBe('NotFound');
+    expect(oe.code).toBe('NOT_FOUND');
   }
 }
 

@@ -68,6 +68,32 @@ test('resolveRepositoryWithSoftDeleteOptions throws InvalidArgument ChoysumError
   }
 });
 
+test('resolveRepositoryWithSoftDeleteOptions uses INVALID_ARGUMENT when application is base', () => {
+  const originalGetRepository = RepositoryFactory.getRepository;
+
+  try {
+    MetadataStorage.instance.setModelMetadata(SoftDeleteScopeAuthModel as any, { application: 'base' } as any);
+    RepositoryFactory.getRepository = (() => ({ withDeleted: () => ({}), onlyDeleted: () => ({}) }) as any) as any;
+
+    let error: unknown;
+    try {
+      resolveRepositoryWithSoftDeleteOptions(SoftDeleteScopeAuthModel as any, {
+        withDeleted: true,
+        onlyDeleted: true,
+      });
+    } catch (e) {
+      error = e;
+    }
+
+    expect(error instanceof ChoysumError).toBe(true);
+    expect((error as ChoysumError).domain).toBe('base');
+    expect((error as ChoysumError).code).toBe('INVALID_ARGUMENT');
+    expect((error as ChoysumError).grpcCode).toBe(GrpcCode.InvalidArgument);
+  } finally {
+    RepositoryFactory.getRepository = originalGetRepository;
+  }
+});
+
 test('resolveRepositoryWithSoftDeleteOptions falls back to core domain when application is empty', () => {
   const originalGetRepository = RepositoryFactory.getRepository;
 

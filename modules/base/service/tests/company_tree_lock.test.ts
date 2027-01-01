@@ -39,6 +39,6 @@ test('lockCompanyTreeWrite fails closed when the ancestor set keeps changing', a
     (Company as any).Search = originalSearch;
   }
   expect(caught instanceof ChoysumError).toBe(true);
-  expect((caught as ChoysumError).code).toBe('FailedPrecondition');
+  expect((caught as ChoysumError).code).toBe('FAILED_PRECONDITION');
   expect(String((caught as ChoysumError).message || '')).toContain('could not be stabilized');
 });

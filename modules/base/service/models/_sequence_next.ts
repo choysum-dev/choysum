@@ -34,7 +34,7 @@ function assertCount(count: unknown): number {
     () => _t('Count must be an integer >= 1', { scope: 'service/models/_sequence_next' })
   );
   if (n > 1000) {
-    raiseDomainError('base', 'InvalidArgument', _t('Count must be within 1..1000', { scope: 'service/models/_sequence_next' }));
+    raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Count must be within 1..1000', { scope: 'service/models/_sequence_next' }));
   }
   return n;
 }

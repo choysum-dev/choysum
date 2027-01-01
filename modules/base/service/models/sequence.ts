@@ -5,6 +5,7 @@ import { BaseModel, Field, Model } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { _t, _lt } from '../i18n';
 import { raiseDomainError } from '@/core/service/error';
+import { BaseErrCode } from '../error';
 import Company from './company';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 import { assertCodeRequired } from './_base_bridge';
@@ -33,7 +34,7 @@ export type SequenceNextResult = {
 export type SequenceCleanExpiredIdempotencyResult = { Deleted: number };
 
 function failPadding(): never {
-  raiseDomainError('base', 'InvalidArgument', _t('Padding must be a non-negative integer', { scope: 'service/models/sequence' }));
+  raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Padding must be a non-negative integer', { scope: 'service/models/sequence' }));
 }
 
 @Model('Sequence', {

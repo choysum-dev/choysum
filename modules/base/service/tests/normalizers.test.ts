@@ -33,7 +33,7 @@ test('base._normalizers: fail throws ChoysumError with domain=base code=InvalidA
   expect(err instanceof ChoysumError).toBe(true);
   const ce = err as ChoysumError;
   expect(ce.domain).toBe('base');
-  expect(ce.code).toBe('InvalidArgument');
+  expect(ce.code).toBe('INVALID_ARGUMENT');
   expect(ce.message).toBe('something wrong');
 });
 
@@ -56,7 +56,7 @@ test('base._normalizers: mapNormalizationToBase maps normalization errors to bas
   expect(err instanceof ChoysumError).toBe(true);
   const ce = err as ChoysumError;
   expect(ce.domain).toBe('base');
-  expect(ce.code).toBe('InvalidArgument');
+  expect(ce.code).toBe('INVALID_ARGUMENT');
   expect(ce.message).toBe('Mapped required message');
 });
 

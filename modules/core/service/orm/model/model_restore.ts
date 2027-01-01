@@ -8,6 +8,7 @@ import { resolveRepositoryWithSoftDeleteOptions } from './model_soft_delete_scop
 import type { ModelCtor } from './types';
 import { ChoysumError, GrpcCode } from '@/core/service/error';
 import { _t } from '@/core/service/i18n_binder';
+import { ormGenericErrorCode } from './domain_error_code';
 
 type RestoreRepositoryLike = {
   update(vals: unknown, condition: unknown): Promise<Array<unknown>>;
@@ -36,7 +37,7 @@ export class RestoreOperations {
           : 'core';
       throw new ChoysumError({
         domain,
-        code: 'InvalidArgument',
+        code: ormGenericErrorCode(domain, 'InvalidArgument'),
         message: _t('Restore is only available on soft-delete models', {
           scope: 'service/orm/model/model_restore',
         }),

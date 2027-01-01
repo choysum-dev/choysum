@@ -12,11 +12,11 @@ import {
 } from '@/core/service/utils/normalization';
 
 const { _t } = createTranslate('base');
-const bridge = createDomainNormalizationBridge('base', _t);
-/** Throw a base-domain InvalidArgument error. */
+const bridge = createDomainNormalizationBridge('base', _t, { invalidArgumentCode: 'INVALID_ARGUMENT' });
+/** Throw a base-domain INVALID_ARGUMENT error. */
 export const fail = bridge.fail;
 
-/** Map a domain-agnostic normalization failure into base-domain InvalidArgument. */
+/** Map a domain-agnostic normalization failure into base-domain INVALID_ARGUMENT. */
 export const mapNormalizationToBase = bridge.mapNormalizationError;
 
 /** Validate a required translated field: string or `{ lang: string }` map. */
@@ -49,7 +49,7 @@ export function assertName(value: unknown): string {
 }
 
 /**
- * Resolve and require a reference ID, failing with InvalidArgument if empty.
+ * Resolve and require a reference ID, failing with INVALID_ARGUMENT if empty.
  */
 export function assertRefId(value: unknown, fieldName: string): string {
   return mapNormalizationToBase(

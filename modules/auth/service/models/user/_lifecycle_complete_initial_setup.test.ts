@@ -238,7 +238,7 @@ test('runCompleteInitialSetup: base field error maps to Organization.* and nothi
       deps({
         order,
         applyOrganization: async () => {
-          throw new ChoysumError({ domain: 'base', code: 'InvalidArgument', message: 'Unknown currency: ZZZ' }).withMetadata({
+          throw new ChoysumError({ domain: 'base', code: 'INVALID_ARGUMENT', message: 'Unknown currency: ZZZ' }).withMetadata({
             Field: 'CurrencyCode',
           });
         },

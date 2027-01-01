@@ -14,7 +14,7 @@ async function expectInvalidArgument(fn: () => Promise<any>): Promise<void> {
   } catch (err) {
     expect(err instanceof ChoysumError).toBe(true);
     const oe = err as ChoysumError;
-    expect(oe.code).toBe('InvalidArgument');
+    expect(oe.code).toBe('INVALID_ARGUMENT');
   }
 }
 
@@ -87,7 +87,7 @@ test('base.soft_delete_options: withDeleted/onlyDeleted read and update deleted 
   } catch (err) {
     expect(err instanceof ChoysumError).toBe(true);
     const oe = err as ChoysumError;
-    expect(oe.code).toBe('NotFound');
+    expect(oe.code).toBe('NOT_FOUND');
   }
 
   const deletedBrowseWithDeleted = await UoMCategory.Browse(deletedId, ['Id'] as any, { withDeleted: true });
@@ -354,7 +354,7 @@ test('base.soft_delete_options: conflict options error domain is base', async ()
   } catch (err) {
     expect(err instanceof ChoysumError).toBe(true);
     const oe = err as ChoysumError;
-    expect(oe.code).toBe('InvalidArgument');
+    expect(oe.code).toBe('INVALID_ARGUMENT');
     expect(oe.domain).toBe('base');
   }
 });

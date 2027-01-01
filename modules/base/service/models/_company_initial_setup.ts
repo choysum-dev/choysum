@@ -117,7 +117,7 @@ type CompanyCtor = typeof Company;
 type MetaModelDataRefService = { RefOrNull(xmlId: string): Promise<string | null> };
 
 /**
- * Field-level InvalidArgument; metadata `Field` names the offending
+ * Field-level INVALID_ARGUMENT; metadata `Field` names the offending
  * InitialSetupOrganization key so callers can map it to a form field.
  */
 function fieldError(field: InitialSetupOrganizationField | 'CompanyId', message: string): ChoysumError {

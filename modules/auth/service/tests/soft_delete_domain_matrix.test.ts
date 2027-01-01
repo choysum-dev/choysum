@@ -45,7 +45,7 @@ async function expectInvalidArgumentDomain(fn: () => Promise<any>, expectedDomai
   } catch (err) {
     expect(err instanceof ChoysumError).toBe(true);
     const oe = err as ChoysumError;
-    expect(oe.code).toBe('InvalidArgument');
+    expect(oe.code).toBe(expectedDomain === 'base' ? 'INVALID_ARGUMENT' : 'InvalidArgument');
     expect(oe.domain).toBe(expectedDomain);
   }
 }

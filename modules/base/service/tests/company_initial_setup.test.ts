@@ -227,7 +227,7 @@ test('ApplyInitialSetup: rejects invalid input with field metadata', async () =>
     missing = err;
   }
   expect(missing instanceof ChoysumError).toBe(true);
-  expect((missing as ChoysumError).code).toBe('NotFound');
+  expect((missing as ChoysumError).code).toBe('NOT_FOUND');
 });
 
 test('ApplyInitialSetup: inactive country is rejected', async () => {
