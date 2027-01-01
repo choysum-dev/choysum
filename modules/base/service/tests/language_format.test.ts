@@ -49,7 +49,7 @@ test('base.language: Format reads Language separators after update', async () =>
   );
 
   const before = await Language.Format({ Code: code, Value: 1234.5, Kind: 'number', Digits: 1 });
-  expect(before).toBe('1,234.5');
+  expect(before.Text).toBe('1,234.5');
 
   await Language.UpdateById(
     (created as any).Id,
@@ -62,7 +62,7 @@ test('base.language: Format reads Language separators after update', async () =>
   );
 
   const after = await Language.Format({ Code: code, Value: 1234.5, Kind: 'number', Digits: 1 });
-  expect(after).toBe('1.234,5');
+  expect(after.Text).toBe('1.234,5');
 });
 
 test('base.language: Format respects Grouping changes (T2.1)', async () => {
@@ -80,7 +80,7 @@ test('base.language: Format respects Grouping changes (T2.1)', async () => {
     ['Id'] as any
   );
 
-  expect(await Language.Format({ Code: code, Value: 1234567, Kind: 'number', Digits: 0 })).toBe('1,234,567');
+  expect((await Language.Format({ Code: code, Value: 1234567, Kind: 'number', Digits: 0 })).Text).toBe('1,234,567');
 
   await Language.UpdateById(
     (created as any).Id,
@@ -89,7 +89,7 @@ test('base.language: Format respects Grouping changes (T2.1)', async () => {
   );
 
   // First group 3 from right, then groups of 2: 12,34,567
-  expect(await Language.Format({ Code: code, Value: 1234567, Kind: 'number', Digits: 0 })).toBe('12,34,567');
+  expect((await Language.Format({ Code: code, Value: 1234567, Kind: 'number', Digits: 0 })).Text).toBe('12,34,567');
 });
 
 test('base.language: Format date uses DateFormat / TimeFormat', async () => {
@@ -111,7 +111,7 @@ test('base.language: Format date uses DateFormat / TimeFormat', async () => {
     Value: new Date(2026, 0, 2, 15, 4, 0),
     Kind: 'datetime',
   });
-  expect(formatted).toBe('02/01/2026 15:04');
+  expect(formatted.Text).toBe('02/01/2026 15:04');
 });
 
 test('base.language.format: Format rejects an unknown Kind', async () => {

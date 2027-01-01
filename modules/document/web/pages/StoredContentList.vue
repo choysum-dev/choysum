@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import StoredContentListView from '../views/StoredContentListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -24,9 +23,8 @@ defineOptions({ name: 'StoredContentListPage' });
 const { _t } = createTranslate('document', { scope: 'web/pages/StoredContentList' });
 const pageTitle = computed(() => _t('Stored Contents'));
 
-const route = useRoute();
 const storedStore = createModelStore<typeof StoredContent>('document.StoredContent', {
-  storeId: `StoredContent_List_${route.fullPath}`,
+  storeId: 'StoredContent_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

@@ -77,7 +77,7 @@ test('nextSequence fails closed after repeated allocation conflicts', async () =
         },
         { Code: 'STUB', Count: 1 }
       ),
-    'Conflict'
+    'CONFLICT'
   );
 });
 

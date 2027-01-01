@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { raiseDomainError } from '@/core/service/error';
+import { BaseErrCode } from '../error';
 import { createTranslate } from '@/core/service/i18n';
 import type { SequenceCleanExpiredIdempotencyResult } from './sequence';
 
@@ -17,7 +18,7 @@ export async function cleanupSequenceIdempotency(nowISO?: string): Promise<Seque
   } else {
     const isoMatch = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-](\d{2}):(\d{2}))$/.exec(raw);
     if (!isoMatch) {
-      raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
     }
     const datePart = isoMatch[1];
     const hour = Number(isoMatch[2]);
@@ -36,7 +37,7 @@ export async function cleanupSequenceIdempotency(nowISO?: string): Promise<Seque
       offsetMinute > 59 ||
       (offsetHour === 14 && offsetMinute > 0)
     ) {
-      raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
     }
     cutoff = new Date(raw);
   }

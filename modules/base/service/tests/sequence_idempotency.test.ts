@@ -258,7 +258,7 @@ test('base.sequence_idempotency: interactive Create, UpdateById, and Delete are 
       }
       expect(createErr instanceof ChoysumError).toBe(true);
       expect((createErr as ChoysumError).domain).toBe('base');
-      expect((createErr as ChoysumError).code).toBe('FailedPrecondition');
+      expect((createErr as ChoysumError).code).toBe('FAILED_PRECONDITION');
       expect(String((createErr as ChoysumError).message || '')).toContain('Issued numbers are written by Sequence.Next');
 
       const seeded = await withSequenceIdempotencyInternalWrite(() =>
@@ -286,7 +286,7 @@ test('base.sequence_idempotency: interactive Create, UpdateById, and Delete are 
         updateErr = err;
       }
       expect(updateErr instanceof ChoysumError).toBe(true);
-      expect((updateErr as ChoysumError).code).toBe('FailedPrecondition');
+      expect((updateErr as ChoysumError).code).toBe('FAILED_PRECONDITION');
 
       let deleteErr: unknown;
       try {
@@ -295,7 +295,7 @@ test('base.sequence_idempotency: interactive Create, UpdateById, and Delete are 
         deleteErr = err;
       }
       expect(deleteErr instanceof ChoysumError).toBe(true);
-      expect((deleteErr as ChoysumError).code).toBe('FailedPrecondition');
+      expect((deleteErr as ChoysumError).code).toBe('FAILED_PRECONDITION');
 
       const denied: Array<() => Promise<unknown>> = [
         () => SequenceIdempotency.Update(['Id', '=', String((seeded as any).Id)] as any, { Count: 1 } as any),
@@ -311,7 +311,7 @@ test('base.sequence_idempotency: interactive Create, UpdateById, and Delete are 
           err = caught;
         }
         expect(err instanceof ChoysumError).toBe(true);
-        expect((err as ChoysumError).code).toBe('FailedPrecondition');
+        expect((err as ChoysumError).code).toBe('FAILED_PRECONDITION');
       }
 
       const seededId = String((seeded as any).Id);

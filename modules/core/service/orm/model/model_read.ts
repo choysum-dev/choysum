@@ -38,6 +38,7 @@ import type { ModelCtor } from './types';
 import { createServiceByModel } from '../../rpc';
 import type { ModelConstructor } from '../../../rpc/types';
 import { _t } from '@/core/service/i18n_binder';
+import { ormGenericErrorCode } from './domain_error_code';
 import { mergeCallerConditionWithRelationConditionSource } from './model_for_field_condition';
 import { isIanaTimezone, wallClockRangeToUtc } from '@/core/service/utils/datetime';
 
@@ -400,7 +401,7 @@ export class ReadOperations {
       const modelLabel = meta?.fullModelName || meta?.modelName || meta?.name || 'Record';
       throw new ChoysumError({
         domain,
-        code: 'NotFound',
+        code: ormGenericErrorCode(domain, 'NotFound'),
         message: _t('%s not found', { scope: 'service/orm/model/model_read' }, modelLabel),
       }).withGrpcCode(GrpcCode.NotFound);
     }

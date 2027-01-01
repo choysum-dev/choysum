@@ -9,6 +9,20 @@ import { NormalizationError } from '@/core/service/utils/normalization';
 const { _t } = createTranslate('core');
 const bridge = createDomainNormalizationBridge('core', _t);
 
+test('createDomainNormalizationBridge invalidArgumentCode overrides the default', () => {
+  const screaming = createDomainNormalizationBridge('base', _t, { invalidArgumentCode: 'INVALID_ARGUMENT' });
+  let err: unknown;
+  try {
+    screaming.fail('bad input');
+  } catch (e) {
+    err = e;
+  }
+  expect(err instanceof ChoysumError).toBe(true);
+  const ce = err as ChoysumError;
+  expect(ce.domain).toBe('base');
+  expect(ce.code).toBe('INVALID_ARGUMENT');
+});
+
 test('createDomainNormalizationBridge fail raises domain InvalidArgument', () => {
   let err: unknown;
   try {

@@ -10,6 +10,7 @@ import type { FieldSelection } from '@/core/service/api/selection';
 import { normalizeRefId, assertRequiredText as assertRequiredTextCore } from '@/core/service/utils/normalization';
 import { isIanaTimezone, listIanaTimezoneSelection } from '@/core/service/utils/datetime';
 import { raiseDomainError } from '@/core/service/error';
+import { BaseErrCode } from '../error';
 import { _t, _lt } from '../i18n';
 import Address from './address';
 import Country from './country';
@@ -176,7 +177,7 @@ export default class Company extends BaseModel {
   private static assertCurrencyId(value: unknown): string {
     const id = normalizeRefId(value);
     if (!id) {
-      raiseDomainError('base', 'InvalidArgument', _t('CurrencyId is required', { scope: 'service/models/company' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('CurrencyId is required', { scope: 'service/models/company' }));
     }
     return id;
   }
@@ -184,10 +185,10 @@ export default class Company extends BaseModel {
   private static assertTimezone(value: unknown): string {
     const timezone = String(value ?? '').trim();
     if (!timezone) {
-      raiseDomainError('base', 'InvalidArgument', _t('Timezone is required', { scope: 'service/models/company' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Timezone is required', { scope: 'service/models/company' }));
     }
     if (!isIanaTimezone(timezone)) {
-      raiseDomainError('base', 'InvalidArgument', _t('Invalid IANA timezone: %s', { scope: 'service/models/company' }, timezone));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Invalid IANA timezone: %s', { scope: 'service/models/company' }, timezone));
     }
     return timezone;
   }
@@ -197,7 +198,7 @@ export default class Company extends BaseModel {
     if (!parentId) return;
 
     if (parentId === targetId) {
-      raiseDomainError('base', 'InvalidArgument', _t('ParentId cannot be self', { scope: 'service/models/company' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('ParentId cannot be self', { scope: 'service/models/company' }));
     }
 
     const found = await this.Search(
@@ -210,7 +211,7 @@ export default class Company extends BaseModel {
       { limit: 1, fields: ['Id'], withDeleted: true }
     );
     if (found?.[0]) {
-      raiseDomainError('base', 'InvalidArgument', _t('ParentId cannot be a descendant of the company', { scope: 'service/models/company' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('ParentId cannot be a descendant of the company', { scope: 'service/models/company' }));
     }
   }
 

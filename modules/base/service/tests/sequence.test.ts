@@ -165,7 +165,7 @@ test('base.sequence: idempotency returns same result and rejects mismatched requ
 
       await expectBaseCode(async () => {
         await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 1, IdempotencyKey: idemKey });
-      }, 'Conflict');
+      }, 'CONFLICT');
     },
     { merge: false }
   );

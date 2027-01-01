@@ -519,7 +519,7 @@ test('base.currency: Convert rejects a missing company and a company without Cur
           missingCurrency = err;
         }
         expect(missingCurrency instanceof ChoysumError).toBe(true);
-        expect((missingCurrency as ChoysumError).code).toBe('FailedPrecondition');
+        expect((missingCurrency as ChoysumError).code).toBe('FAILED_PRECONDITION');
       },
       { merge: false }
     );

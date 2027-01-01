@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import ChannelMemberListView from '../views/ChannelMemberListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -25,9 +24,8 @@ defineOptions({ name: 'ChannelMemberListPage' });
 const { _t } = createTranslate('message', { scope: 'web/pages/ChannelMemberList' });
 const pageTitle = computed(() => _t('Channel Members'));
 
-const route = useRoute();
 const channelMemberStore = createModelStore<typeof ChannelMember>('message.ChannelMember', {
-  storeId: `ChannelMember_List_${route.fullPath}`,
+  storeId: 'ChannelMember_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 applyCreatedAtDescListOrder(channelMemberStore);

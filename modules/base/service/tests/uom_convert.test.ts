@@ -75,7 +75,7 @@ test('base.UoM Convert notFound helper reports NotFound when Browse returns null
     error = err;
   }
   expect(error instanceof ChoysumError).toBe(true);
-  expect((error as ChoysumError).code).toBe('NotFound');
+  expect((error as ChoysumError).code).toBe('NOT_FOUND');
 });
 
 test('base.UoM Convert reports NotFound when a UoM id is missing', async () => {
@@ -88,7 +88,7 @@ test('base.UoM Convert reports NotFound when a UoM id is missing', async () => {
     error = err;
   }
   expect(error instanceof ChoysumError).toBe(true);
-  expect((error as ChoysumError).code).toBe('NotFound');
+  expect((error as ChoysumError).code).toBe('NOT_FOUND');
 });
 
 test('base.UoM Convert rejects units from different categories', async () => {
@@ -105,7 +105,7 @@ test('base.UoM Convert rejects units from different categories', async () => {
   }
   expect(error instanceof ChoysumError).toBe(true);
   expect((error as ChoysumError).domain).toBe('base');
-  expect((error as ChoysumError).code).toBe('InvalidArgument');
+  expect((error as ChoysumError).code).toBe('INVALID_ARGUMENT');
 });
 
 test('base.UoM Convert rejects a malformed amount', async () => {
@@ -118,7 +118,7 @@ test('base.UoM Convert rejects a malformed amount', async () => {
     error = err;
   }
   expect(error instanceof ChoysumError).toBe(true);
-  expect((error as ChoysumError).code).toBe('InvalidArgument');
+  expect((error as ChoysumError).code).toBe('INVALID_ARGUMENT');
 });
 
 test('base.UoM Convert rejects a non-decimal Factor as InvalidArgument', async () => {
@@ -152,7 +152,7 @@ test('base.UoM Convert rejects a non-decimal Factor as InvalidArgument', async (
     error = err;
   }
   expect(error instanceof ChoysumError).toBe(true);
-  expect((error as ChoysumError).code).toBe('InvalidArgument');
+  expect((error as ChoysumError).code).toBe('INVALID_ARGUMENT');
 });
 
 test('base.UoM Convert rejects a non-positive Factor as InvalidArgument', async () => {
@@ -172,7 +172,7 @@ test('base.UoM Convert rejects a non-positive Factor as InvalidArgument', async 
     error = err;
   }
   expect(error instanceof ChoysumError).toBe(true);
-  expect((error as ChoysumError).code).toBe('InvalidArgument');
+  expect((error as ChoysumError).code).toBe('INVALID_ARGUMENT');
 });
 
 test('base.UoM Convert ignores a non-numeric rounding step', async () => {

@@ -158,7 +158,7 @@ export default class SequenceIdempotency extends BaseModel {
   private static async validateWriteEntity(values: SequenceIdempotency): Promise<void> {
     const sequenceId = normalizeRefId(values.SequenceId);
     if (!sequenceId) {
-      raiseDomainError('base', 'InvalidArgument', _t('SequenceId is required', { scope: 'service/models/sequence_idempotency' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('SequenceId is required', { scope: 'service/models/sequence_idempotency' }));
     }
 
     const count = mapNormalizationToBase(
@@ -175,14 +175,14 @@ export default class SequenceIdempotency extends BaseModel {
     );
     const expectedRangeEnd = rangeStart + BigInt(count) - 1n;
     if (rangeEnd !== expectedRangeEnd) {
-      raiseDomainError('base', 'InvalidArgument', _t('RangeEnd must equal RangeStart + Count - 1', { scope: 'service/models/sequence_idempotency' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('RangeEnd must equal RangeStart + Count - 1', { scope: 'service/models/sequence_idempotency' }));
     }
 
     const sequence = await Sequence.Browse(sequenceId, ['Id', 'CompanyId']);
     const sequenceCompanyId = normalizeRefId(sequence?.CompanyId);
     const companyId = normalizeRefId(values.CompanyId) ?? null;
     if (companyId !== sequenceCompanyId) {
-      raiseDomainError('base', 'InvalidArgument', _t('CompanyId must match Sequence.CompanyId', { scope: 'service/models/sequence_idempotency' }));
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('CompanyId must match Sequence.CompanyId', { scope: 'service/models/sequence_idempotency' }));
     }
   }
 

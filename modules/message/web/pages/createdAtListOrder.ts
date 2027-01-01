@@ -5,6 +5,10 @@ type OrderableListStore = {
   state?: { queryState?: { orderBy?: unknown } | null } | null;
 };
 
+function isEmptyOrderBy(orderBy: unknown): boolean {
+  return orderBy == null || (Array.isArray(orderBy) && orderBy.length === 0);
+}
+
 /** Default list sort for message technical lists (newest first). */
 export function applyCreatedAtDescListOrder(store: OrderableListStore): void {
   const state = store.state;
@@ -12,5 +16,6 @@ export function applyCreatedAtDescListOrder(store: OrderableListStore): void {
   if (!state.queryState) {
     state.queryState = { orderBy: undefined };
   }
+  if (!isEmptyOrderBy(state.queryState.orderBy)) return;
   state.queryState.orderBy = [{ field: 'CreatedAt', direction: 'desc' }];
 }
