@@ -3,8 +3,14 @@
 
 import { applyCreatedAtDescListOrder } from './createdAtListOrder';
 
-test('applyCreatedAtDescListOrder sets CreatedAt desc when queryState exists', () => {
+test('applyCreatedAtDescListOrder keeps an existing user sort', () => {
   const store = { state: { queryState: { orderBy: [{ field: 'Name', direction: 'asc' }] } } };
+  applyCreatedAtDescListOrder(store);
+  expect(store.state.queryState.orderBy).toEqual([{ field: 'Name', direction: 'asc' }]);
+});
+
+test('applyCreatedAtDescListOrder sets CreatedAt desc when orderBy is empty', () => {
+  const store = { state: { queryState: { orderBy: [] as unknown[] } } };
   applyCreatedAtDescListOrder(store);
   expect(store.state.queryState.orderBy).toEqual([{ field: 'CreatedAt', direction: 'desc' }]);
 });

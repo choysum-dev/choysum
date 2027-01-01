@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import MessageSubtypeListView from '../views/MessageSubtypeListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -24,9 +23,8 @@ defineOptions({ name: 'MessageSubtypeListPage' });
 const { _t } = createTranslate('message', { scope: 'web/pages/MessageSubtypeList' });
 const pageTitle = computed(() => _t('Subtypes'));
 
-const route = useRoute();
 const subtypeStore = createModelStore<typeof MessageSubtype>('message.MessageSubtype', {
-  storeId: `MessageSubtype_List_${route.fullPath}`,
+  storeId: 'MessageSubtype_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

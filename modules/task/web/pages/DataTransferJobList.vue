@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import DataTransferJobListView from '../views/DataTransferJobListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -24,9 +23,8 @@ defineOptions({ name: 'DataTransferJobListPage' });
 const { _t } = createTranslate('task', { scope: 'web/pages/DataTransferJobList' });
 const pageTitle = computed(() => _t('Data Transfer Jobs'));
 
-const route = useRoute();
 const transferStore = createModelStore<typeof DataTransferJob>('task.DataTransferJob', {
-  storeId: `DataTransferJob_List_${route.fullPath}`,
+  storeId: 'DataTransferJob_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

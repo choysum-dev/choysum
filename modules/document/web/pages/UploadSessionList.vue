@@ -11,7 +11,6 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import UploadSessionListView from '../views/UploadSessionListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -24,9 +23,8 @@ defineOptions({ name: 'UploadSessionListPage' });
 const { _t } = createTranslate('document', { scope: 'web/pages/UploadSessionList' });
 const pageTitle = computed(() => _t('Upload Sessions'));
 
-const route = useRoute();
 const sessionStore = createModelStore<typeof UploadSession>('document.UploadSession', {
-  storeId: `UploadSession_List_${route.fullPath}`,
+  storeId: 'UploadSession_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>
