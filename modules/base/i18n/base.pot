@@ -7,62 +7,62 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/address.ts:53
+#: service/models/address.ts:64
 msgctxt "base.model.Address.fields"
 msgid "Address Line 1"
 msgstr ""
 
-#: service/models/address.ts:60
+#: service/models/address.ts:71
 msgctxt "base.model.Address.fields"
 msgid "Address Line 2"
 msgstr ""
 
-#: service/models/address.ts:102
+#: service/models/address.ts:115
 msgctxt "base.model.Address.fields"
 msgid "City"
 msgstr ""
 
-#: service/models/address.ts:80
+#: service/models/address.ts:91
 msgctxt "base.model.Address.fields"
 msgid "Country"
 msgstr ""
 
-#: service/models/address.ts:27
+#: service/models/address.ts:28
 msgctxt "base.model.Address.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/address.ts:46
+#: service/models/address.ts:57
 msgctxt "base.model.Address.fields"
 msgid "Label"
 msgstr ""
 
-#: service/models/address.ts:103
+#: service/models/address.ts:116
 msgctxt "base.model.Address.fields"
 msgid "Must belong to the selected country and, when set, the selected state."
 msgstr ""
 
-#: service/models/address.ts:92
+#: service/models/address.ts:104
 msgctxt "base.model.Address.fields"
 msgid "Must belong to the selected country. Required when that country marks state as required."
 msgstr ""
 
-#: service/models/address.ts:68
+#: service/models/address.ts:79
 msgctxt "base.model.Address.fields"
 msgid "Required when the selected country marks ZIP as required."
 msgstr ""
 
-#: service/models/address.ts:81
+#: service/models/address.ts:92
 msgctxt "base.model.Address.fields"
 msgid "Shared postal address used by companies, banks, and contacts. Changing country clears state and city."
 msgstr ""
 
-#: service/models/address.ts:91
+#: service/models/address.ts:103
 msgctxt "base.model.Address.fields"
 msgid "State/Province"
 msgstr ""
 
-#: service/models/address.ts:67
+#: service/models/address.ts:78
 msgctxt "base.model.Address.fields"
 msgid "ZIP"
 msgstr ""
@@ -1083,42 +1083,42 @@ msgctxt "service/models/_uom_convert"
 msgid "UoMs must belong to the same category"
 msgstr ""
 
-#: service/models/address.ts:153
+#: service/models/address.ts:166
 msgctxt "service/models/address"
 msgid "City not found"
 msgstr ""
 
-#: service/models/address.ts:155
+#: service/models/address.ts:168
 msgctxt "service/models/address"
 msgid "City.CountryId must equal Address.CountryId"
 msgstr ""
 
-#: service/models/address.ts:158
+#: service/models/address.ts:171
 msgctxt "service/models/address"
 msgid "City.StateId must equal Address.StateId"
 msgstr ""
 
-#: service/models/address.ts:130
+#: service/models/address.ts:143
 msgctxt "service/models/address"
 msgid "Country not found"
 msgstr ""
 
-#: service/models/address.ts:143
+#: service/models/address.ts:156
 msgctxt "service/models/address"
 msgid "State not found"
 msgstr ""
 
-#: service/models/address.ts:145
+#: service/models/address.ts:158
 msgctxt "service/models/address"
 msgid "State.CountryId must equal Address.CountryId"
 msgstr ""
 
-#: service/models/address.ts:133
+#: service/models/address.ts:146
 msgctxt "service/models/address"
 msgid "StateId is required for this country"
 msgstr ""
 
-#: service/models/address.ts:137
+#: service/models/address.ts:150
 msgctxt "service/models/address"
 msgid "Zip is required for this country"
 msgstr ""
@@ -1925,6 +1925,51 @@ msgctxt "web/views/AddressFormView"
 msgid "Select State/Province"
 msgstr ""
 
+#: web/views/AddressInlineFormView.vue:20
+msgctxt "web/views/AddressInlineFormView"
+msgid "Address Line 1"
+msgstr ""
+
+#: web/views/AddressInlineFormView.vue:23
+msgctxt "web/views/AddressInlineFormView"
+msgid "Address Line 2"
+msgstr ""
+
+#: web/views/AddressInlineFormView.vue:14
+msgctxt "web/views/AddressInlineFormView"
+msgid "City"
+msgstr ""
+
+#: web/views/AddressInlineFormView.vue:8
+msgctxt "web/views/AddressInlineFormView"
+msgid "Country"
+msgstr ""
+
+#: web/views/AddressInlineFormView.vue:14
+msgctxt "web/views/AddressInlineFormView"
+msgid "Select City"
+msgstr ""
+
+#: web/views/AddressInlineFormView.vue:8
+msgctxt "web/views/AddressInlineFormView"
+msgid "Select Country"
+msgstr ""
+
+#: web/views/AddressInlineFormView.vue:11
+msgctxt "web/views/AddressInlineFormView"
+msgid "Select State/Province"
+msgstr ""
+
+#: web/views/AddressInlineFormView.vue:11
+msgctxt "web/views/AddressInlineFormView"
+msgid "State/Province"
+msgstr ""
+
+#: web/views/AddressInlineFormView.vue:17
+msgctxt "web/views/AddressInlineFormView"
+msgid "ZIP"
+msgstr ""
+
 #: web/views/bank_actions.ts:11
 msgctxt "web/views/BankFormView"
 msgid "Bank"
@@ -1990,17 +2035,17 @@ msgctxt "web/views/CityFormView"
 msgid "Edit City"
 msgstr ""
 
-#: web/views/CityFormView.vue:26
+#: web/views/CityFormView.vue:27
 msgctxt "web/views/CityFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/CityFormView.vue:16
+#: web/views/CityFormView.vue:17
 msgctxt "web/views/CityFormView"
 msgid "Select Country"
 msgstr ""
 
-#: web/views/CityFormView.vue:19
+#: web/views/CityFormView.vue:20
 msgctxt "web/views/CityFormView"
 msgid "Select State/Province"
 msgstr ""

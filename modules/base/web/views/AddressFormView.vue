@@ -40,8 +40,8 @@ SPDX-License-Identifier: Apache-2.0
         </div>
         <ChoySection>
           <ChoyGrid :cols="12">
-            <ChoyCol v-if="embedded || mode !== 'create'" :span="4"><ChoyVarcharField :store="store" prop="Label" /></ChoyCol>
-            <ChoyCol :span="4">
+            <ChoyCol v-if="showBodyLabel(mode)" :span="3"><ChoyVarcharField :store="store" prop="Label" /></ChoyCol>
+            <ChoyCol :span="3">
               <ChoyManyToOneField
                 :store="store"
                 prop="CountryId"
@@ -49,7 +49,7 @@ SPDX-License-Identifier: Apache-2.0
                 :search-view-title="_t('Select Country')"
               />
             </ChoyCol>
-            <ChoyCol :span="4">
+            <ChoyCol :span="3">
               <ChoyManyToOneField
                 :store="store"
                 prop="StateId"
@@ -58,7 +58,7 @@ SPDX-License-Identifier: Apache-2.0
                 :condition="statePickerCondition(formData)"
               />
             </ChoyCol>
-            <ChoyCol :span="4">
+            <ChoyCol :span="3">
               <ChoyManyToOneField
                 :store="store"
                 prop="CityId"
@@ -67,9 +67,10 @@ SPDX-License-Identifier: Apache-2.0
                 :condition="cityPickerCondition(formData)"
               />
             </ChoyCol>
+            <ChoyCol v-if="!showBodyLabel(mode)" :span="3"><ChoyVarcharField :store="store" prop="Zip" /></ChoyCol>
             <ChoyCol :span="6"><ChoyVarcharField :store="store" prop="Street1" /></ChoyCol>
             <ChoyCol :span="6"><ChoyVarcharField :store="store" prop="Street2" /></ChoyCol>
-            <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Zip" /></ChoyCol>
+            <ChoyCol v-if="showBodyLabel(mode)" :span="3"><ChoyVarcharField :store="store" prop="Zip" /></ChoyCol>
           </ChoyGrid>
         </ChoySection>
         <ChoySection v-if="!embedded">
@@ -104,7 +105,7 @@ import {
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import type { FormSubmitHandler } from '@/web/web/components/view/formViewTypes';
-import type { QueryCondition } from '@/core/service/api/query';
+import { cityPickerCondition, statePickerCondition } from './addressPicker';
 import { addressActions } from './address_actions';
 
 defineOptions({ name: 'AddressFormView', inheritAttrs: true });
@@ -135,40 +136,11 @@ const props = withDefaults(
 
 const store = resolvePageStore(props.store, 'AddressFormView');
 
-/** Read a ManyToOne Id from a form draft value. */
-function relationId(value: unknown): string {
-  if (value == null) return '';
-  if (typeof value === 'string' || typeof value === 'number') return String(value).trim();
-  if (typeof value === 'object' && 'Id' in (value as Record<string, unknown>)) {
-    return String((value as { Id?: unknown }).Id ?? '').trim();
-  }
-  return '';
+/** Create keeps Label in the sheet title; browse and nested hosts show it on the grid. */
+function showBodyLabel(mode: string | undefined): boolean {
+  return props.embedded || mode !== 'create';
 }
 
-/** Limit state options to the selected country; empty country matches no rows. */
-function statePickerCondition(formData: Record<string, unknown> | undefined): QueryCondition<any> {
-  const countryId = relationId(formData?.CountryId);
-  if (!countryId) return ['CountryId', '=', ''] as unknown as QueryCondition<any>;
-  return {
-    And: [
-      ['IsActive', '=', true],
-      ['CountryId', '=', countryId],
-    ],
-  } as unknown as QueryCondition<any>;
-}
-
-/** Limit city options to the selected country and, when set, state. */
-function cityPickerCondition(formData: Record<string, unknown> | undefined): QueryCondition<any> {
-  const countryId = relationId(formData?.CountryId);
-  const stateId = relationId(formData?.StateId);
-  if (!countryId) return ['CountryId', '=', ''] as unknown as QueryCondition<any>;
-  const parts: QueryCondition<any>[] = [
-    ['IsActive', '=', true] as unknown as QueryCondition<any>,
-    ['CountryId', '=', countryId] as unknown as QueryCondition<any>,
-  ];
-  if (stateId) parts.push(['StateId', '=', stateId] as unknown as QueryCondition<any>);
-  return { And: parts };
-}
 const formViewRef = ref<{
   submit?: (...args: unknown[]) => unknown;
   getFormData?: () => unknown;

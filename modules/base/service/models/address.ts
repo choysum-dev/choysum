@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { sql } from 'kysely';
 import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { Onchange } from '@/core/service/api/onchange';
@@ -30,12 +31,22 @@ export default class Address extends BaseModel {
 
   @SqlCompute<Address>('DisplayName')
   sqlDisplayName() {
-    return this.$sql.str.concatWs!(
-      ' · ',
-      this.$sql.field('Label'),
-      this.$sql.field('Street1'),
-      this.$sql.field('Zip'),
-    );
+    const label = sql`nullif(trim(coalesce(${this.$sql.field('Label')}, '')), '')`;
+    const street = sql`nullif(trim(coalesce(${this.$sql.field('Street1')}, '')), '')`;
+    const zip = sql`nullif(trim(coalesce(${this.$sql.field('Zip')}, '')), '')`;
+    return sql<unknown>`
+      CASE
+        WHEN ${label} IS NOT NULL AND ${street} IS NOT NULL AND ${zip} IS NOT NULL
+          THEN ${label} || ' · ' || ${street} || ' · ' || ${zip}
+        WHEN ${label} IS NOT NULL AND ${street} IS NOT NULL
+          THEN ${label} || ' · ' || ${street}
+        WHEN ${label} IS NOT NULL AND ${zip} IS NOT NULL
+          THEN ${label} || ' · ' || ${zip}
+        WHEN ${street} IS NOT NULL AND ${zip} IS NOT NULL
+          THEN ${street} || ' · ' || ${zip}
+        ELSE coalesce(${label}, ${street}, ${zip}, '')
+      END
+    `;
   }
 
   @Field({

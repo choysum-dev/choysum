@@ -109,7 +109,7 @@ SPDX-License-Identifier: Apache-2.0
                 prop="AddressId"
                 :search-view="AddressListView"
                 :search-view-title="_t('Select Address')"
-                :form-view="AddressFormView"
+                :form-view="AddressInlineFormView"
                 form-presentation="inline"
               />
             </ChoyCol>
@@ -186,7 +186,7 @@ import CurrencyListView from './CurrencyListView.vue';
 import LanguageListView from './LanguageListView.vue';
 import CountryListView from './CountryListView.vue';
 import AddressListView from './AddressListView.vue';
-import AddressFormView from './AddressFormView.vue';
+import AddressInlineFormView from './AddressInlineFormView.vue';
 import CompanyChildFormView from './CompanyChildFormView.vue';
 import CompanyBankAccountFormView from './CompanyBankAccountFormView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';

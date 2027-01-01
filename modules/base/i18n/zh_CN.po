@@ -1,62 +1,62 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/address.ts:53
+#: service/models/address.ts:64
 msgctxt "base.model.Address.fields"
 msgid "Address Line 1"
 msgstr "地址行 1"
 
-#: service/models/address.ts:60
+#: service/models/address.ts:71
 msgctxt "base.model.Address.fields"
 msgid "Address Line 2"
 msgstr "地址行 2"
 
-#: service/models/address.ts:102
+#: service/models/address.ts:115
 msgctxt "base.model.Address.fields"
 msgid "City"
 msgstr "城市"
 
-#: service/models/address.ts:80
+#: service/models/address.ts:91
 msgctxt "base.model.Address.fields"
 msgid "Country"
 msgstr "国家/地区"
 
-#: service/models/address.ts:27
+#: service/models/address.ts:28
 msgctxt "base.model.Address.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/address.ts:46
+#: service/models/address.ts:57
 msgctxt "base.model.Address.fields"
 msgid "Label"
 msgstr "标签"
 
-#: service/models/address.ts:103
+#: service/models/address.ts:116
 msgctxt "base.model.Address.fields"
 msgid "Must belong to the selected country and, when set, the selected state."
 msgstr "必须属于所选国家/地区；若已选州/省，还必须属于该州/省。"
 
-#: service/models/address.ts:92
+#: service/models/address.ts:104
 msgctxt "base.model.Address.fields"
 msgid "Must belong to the selected country. Required when that country marks state as required."
 msgstr "必须属于所选国家/地区。该国家/地区要求填写州/省时必填。"
 
-#: service/models/address.ts:68
+#: service/models/address.ts:79
 msgctxt "base.model.Address.fields"
 msgid "Required when the selected country marks ZIP as required."
 msgstr "该国家/地区要求填写邮政编码时必填。"
 
-#: service/models/address.ts:81
+#: service/models/address.ts:92
 msgctxt "base.model.Address.fields"
 msgid "Shared postal address used by companies, banks, and contacts. Changing country clears state and city."
 msgstr "公司、银行和联系人共用的通讯地址。更改国家/地区会清空州/省和城市。"
 
-#: service/models/address.ts:91
+#: service/models/address.ts:103
 msgctxt "base.model.Address.fields"
 msgid "State/Province"
 msgstr "州/省"
 
-#: service/models/address.ts:67
+#: service/models/address.ts:78
 msgctxt "base.model.Address.fields"
 msgid "ZIP"
 msgstr "邮政编码"
@@ -1071,42 +1071,42 @@ msgctxt "service/models/_uom_convert"
 msgid "UoMs must belong to the same category"
 msgstr "计量单位必须属于同一类别"
 
-#: service/models/address.ts:153
+#: service/models/address.ts:166
 msgctxt "service/models/address"
 msgid "City not found"
 msgstr "未找到城市"
 
-#: service/models/address.ts:155
+#: service/models/address.ts:168
 msgctxt "service/models/address"
 msgid "City.CountryId must equal Address.CountryId"
 msgstr "City.CountryId 必须与 Address.CountryId 相同"
 
-#: service/models/address.ts:158
+#: service/models/address.ts:171
 msgctxt "service/models/address"
 msgid "City.StateId must equal Address.StateId"
 msgstr "City.StateId 必须与 Address.StateId 相同"
 
-#: service/models/address.ts:130
+#: service/models/address.ts:143
 msgctxt "service/models/address"
 msgid "Country not found"
 msgstr "未找到国家/地区"
 
-#: service/models/address.ts:143
+#: service/models/address.ts:156
 msgctxt "service/models/address"
 msgid "State not found"
 msgstr "未找到州/省"
 
-#: service/models/address.ts:145
+#: service/models/address.ts:158
 msgctxt "service/models/address"
 msgid "State.CountryId must equal Address.CountryId"
 msgstr "State.CountryId 必须与 Address.CountryId 相同"
 
-#: service/models/address.ts:133
+#: service/models/address.ts:146
 msgctxt "service/models/address"
 msgid "StateId is required for this country"
 msgstr "此国家/地区要求填写 StateId"
 
-#: service/models/address.ts:137
+#: service/models/address.ts:150
 msgctxt "service/models/address"
 msgid "Zip is required for this country"
 msgstr "此国家/地区要求填写邮政编码"
@@ -1906,6 +1906,51 @@ msgctxt "web/views/AddressFormView"
 msgid "Select State/Province"
 msgstr "选择州/省"
 
+#: web/views/AddressInlineFormView.vue:20
+msgctxt "web/views/AddressInlineFormView"
+msgid "Address Line 1"
+msgstr "地址行 1"
+
+#: web/views/AddressInlineFormView.vue:23
+msgctxt "web/views/AddressInlineFormView"
+msgid "Address Line 2"
+msgstr "地址行 2"
+
+#: web/views/AddressInlineFormView.vue:14
+msgctxt "web/views/AddressInlineFormView"
+msgid "City"
+msgstr "城市"
+
+#: web/views/AddressInlineFormView.vue:8
+msgctxt "web/views/AddressInlineFormView"
+msgid "Country"
+msgstr "国家/地区"
+
+#: web/views/AddressInlineFormView.vue:14
+msgctxt "web/views/AddressInlineFormView"
+msgid "Select City"
+msgstr "选择城市"
+
+#: web/views/AddressInlineFormView.vue:8
+msgctxt "web/views/AddressInlineFormView"
+msgid "Select Country"
+msgstr "选择国家/地区"
+
+#: web/views/AddressInlineFormView.vue:11
+msgctxt "web/views/AddressInlineFormView"
+msgid "Select State/Province"
+msgstr "选择州/省"
+
+#: web/views/AddressInlineFormView.vue:11
+msgctxt "web/views/AddressInlineFormView"
+msgid "State/Province"
+msgstr "州/省"
+
+#: web/views/AddressInlineFormView.vue:17
+msgctxt "web/views/AddressInlineFormView"
+msgid "ZIP"
+msgstr "邮政编码"
+
 #: web/views/bank_actions.ts:11
 msgctxt "web/views/BankFormView"
 msgid "Bank"
@@ -1971,17 +2016,17 @@ msgctxt "web/views/CityFormView"
 msgid "Edit City"
 msgstr "编辑城市"
 
-#: web/views/CityFormView.vue:26
+#: web/views/CityFormView.vue:27
 msgctxt "web/views/CityFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/CityFormView.vue:16
+#: web/views/CityFormView.vue:17
 msgctxt "web/views/CityFormView"
 msgid "Select Country"
 msgstr "选择国家/地区"
 
-#: web/views/CityFormView.vue:19
+#: web/views/CityFormView.vue:20
 msgctxt "web/views/CityFormView"
 msgid "Select State/Province"
 msgstr "选择州/省"

@@ -161,6 +161,16 @@ test('base.address: enforce country/state/city consistency', async () => {
     ['Id', 'DisplayName'] as any
   );
   expect(String((labeled as any).DisplayName)).toContain('HQ');
+
+  const unlabeled = await Address.Create(
+    {
+      CountryId: (countryB as any).Id,
+      Street1: '天河路 2 号',
+      Zip: '510000',
+    } as any,
+    ['Id', 'DisplayName'] as any
+  );
+  expect(String((unlabeled as any).DisplayName)).toBe('天河路 2 号 · 510000');
 });
 
 test('base.address: CountryId onchange clears state and city', async () => {
