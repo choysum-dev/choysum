@@ -98,6 +98,11 @@ export type LanguageFormatParams = {
   Digits?: number;
 };
 
+/** Format result: display text for the requested Kind. */
+export type LanguageFormatResult = {
+  Text: string;
+};
+
 /** Activate command envelope (gRPC: base.Language/Activate). */
 export type LanguageActivateReq = {
   Id: string;
@@ -528,7 +533,7 @@ export default class Language extends BaseModel {
    * Format a value using a Language row's separators / grouping / date patterns.
    * gRPC: base.Language/Format
    */
-  public static async Format(params: LanguageFormatParams): Promise<string> {
+  public static async Format(params: LanguageFormatParams): Promise<LanguageFormatResult> {
     const kind = params?.Kind || 'number';
     if (kind !== 'number' && kind !== 'date' && kind !== 'time' && kind !== 'datetime') {
       raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Kind must be number, date, time, or datetime', { scope: 'service/models/language' }));
@@ -562,9 +567,9 @@ export default class Language extends BaseModel {
 
     if (kind === 'number') {
       const num = typeof params.Value === 'number' ? params.Value : Number(params.Value);
-      return formatNumberWithLanguage(num, row, { digits: params.Digits });
+      return { Text: formatNumberWithLanguage(num, row, { digits: params.Digits }) };
     }
-    return formatDateWithLanguage(params.Value, row, kind);
+    return { Text: formatDateWithLanguage(params.Value, row, kind) };
   }
 
   @Constraint<Language>(['Direction', 'CurrencySymbolPosition', 'CurrencySymbolSpacing', 'PersonNameFormat', 'IsActive', 'Code', 'Grouping'])
