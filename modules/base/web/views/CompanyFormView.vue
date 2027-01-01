@@ -123,39 +123,51 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyCol :span="3"><ChoyVarcharField :store="store" prop="Vat" /></ChoyCol>
           </ChoyGrid>
         </ChoySection>
-        <ChoySection v-if="mode !== 'create'">
-          <ChoyOneToManyField
-            :store="store"
-            prop="ChildCompanies"
-            :form-view="CompanyChildFormView"
-            :default-record="childDefaultRecord"
-            :create-dialog-title="_t('New Branch')"
-            :edit-dialog-title="_t('Edit Branch')"
-            :display-dialog-title="_t('Branch')"
-          >
-            <ChoyVarcharField :store="store" prop="ChildCompanies.Name" />
-            <ChoyVarcharField :store="store" prop="ChildCompanies.Code" />
-            <ChoyBooleanField :store="store" prop="ChildCompanies.IsActive" />
-          </ChoyOneToManyField>
-        </ChoySection>
-        <ChoySection v-if="mode !== 'create'">
-          <ChoyOneToManyField
-            :store="store"
-            prop="BankAccounts"
-            :form-view="CompanyBankAccountFormView"
-            :default-record="{ IsActive: true }"
-            :create-dialog-title="_t('New Bank Account')"
-            :edit-dialog-title="_t('Edit Bank Account')"
-            :display-dialog-title="_t('Bank Account')"
-          >
-            <ChoyManyToOneField :store="store" prop="BankAccounts.BankId" />
-            <ChoyVarcharField :store="store" prop="BankAccounts.AccountName" />
-            <ChoyVarcharField :store="store" prop="BankAccounts.AccountNoMasked" />
-            <ChoyBooleanField :store="store" prop="BankAccounts.IsActive" />
-          </ChoyOneToManyField>
-        </ChoySection>
         <ChoySection>
-          <ChoyTabs default-value="audit">
+          <ChoyTabs :default-value="mode === 'create' ? 'audit' : 'branches'">
+            <ChoyTab
+              v-if="mode !== 'create'"
+              :label="_t('Branches')"
+              value="branches"
+              data-testid="company-form-branches-tab"
+            >
+              <ChoyOneToManyField
+                :store="store"
+                prop="ChildCompanies"
+                hide-label
+                :form-view="CompanyChildFormView"
+                :default-record="childDefaultRecord"
+                :create-dialog-title="_t('New Branch')"
+                :edit-dialog-title="_t('Edit Branch')"
+                :display-dialog-title="_t('Branch')"
+              >
+                <ChoyVarcharField :store="store" prop="ChildCompanies.Name" />
+                <ChoyVarcharField :store="store" prop="ChildCompanies.Code" />
+                <ChoyBooleanField :store="store" prop="ChildCompanies.IsActive" />
+              </ChoyOneToManyField>
+            </ChoyTab>
+            <ChoyTab
+              v-if="mode !== 'create'"
+              :label="_t('Bank Accounts')"
+              value="banks"
+              data-testid="company-form-banks-tab"
+            >
+              <ChoyOneToManyField
+                :store="store"
+                prop="BankAccounts"
+                hide-label
+                :form-view="CompanyBankAccountFormView"
+                :default-record="{ IsActive: true }"
+                :create-dialog-title="_t('New Bank Account')"
+                :edit-dialog-title="_t('Edit Bank Account')"
+                :display-dialog-title="_t('Bank Account')"
+              >
+                <ChoyManyToOneField :store="store" prop="BankAccounts.BankId" />
+                <ChoyVarcharField :store="store" prop="BankAccounts.AccountName" />
+                <ChoyVarcharField :store="store" prop="BankAccounts.AccountNoMasked" />
+                <ChoyBooleanField :store="store" prop="BankAccounts.IsActive" />
+              </ChoyOneToManyField>
+            </ChoyTab>
             <ChoyFormAuditTab :store="store" data-testid="company-form-audit-tab" />
           </ChoyTabs>
         </ChoySection>
@@ -192,6 +204,7 @@ import {
   ChoyOneToManyField,
   ChoySection,
   ChoySelectionField,
+  ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
 } from '@/web';

@@ -122,6 +122,11 @@ const props = withDefaults(
   }>(),
   {
     embedded: false,
+    // Keep omitted chrome flags unset; Vue boolean props otherwise default to false.
+    showHeader: undefined,
+    showActions: undefined,
+    showMessages: undefined,
+    resolveRecordIdFromRoute: undefined,
   }
 );
 
@@ -133,18 +138,24 @@ const formViewRef = ref<{
   validate?: () => unknown;
   cancel?: (...args: unknown[]) => unknown;
 } | null>(null);
-const formBind = computed(() => ({
-  store,
-  recordId: props.recordId,
-  viewMode: props.viewMode,
-  initialValues: props.initialValues,
-  embedded: props.embedded,
-  showHeader: props.showHeader,
-  showActions: props.showActions,
-  showMessages: props.showMessages,
-  resolveRecordIdFromRoute: props.resolveRecordIdFromRoute,
-  submitHandler: props.submitHandler,
-}));
+/** Omit unset chrome flags so the page Form still resolves the route id. */
+const formBind = computed(() => {
+  const bind: Record<string, unknown> = {
+    store,
+    embedded: props.embedded,
+  };
+  if (props.recordId !== undefined) bind.recordId = props.recordId;
+  if (props.viewMode !== undefined) bind.viewMode = props.viewMode;
+  if (props.initialValues !== undefined) bind.initialValues = props.initialValues;
+  if (props.showHeader !== undefined) bind.showHeader = props.showHeader;
+  if (props.showActions !== undefined) bind.showActions = props.showActions;
+  if (props.showMessages !== undefined) bind.showMessages = props.showMessages;
+  if (props.resolveRecordIdFromRoute !== undefined) {
+    bind.resolveRecordIdFromRoute = props.resolveRecordIdFromRoute;
+  }
+  if (props.submitHandler !== undefined) bind.submitHandler = props.submitHandler;
+  return bind;
+});
 
 defineExpose({
   submit: (...args: unknown[]) => formViewRef.value?.submit?.(...args),

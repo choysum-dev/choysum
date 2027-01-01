@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { computed, h, nextTick, ref } from 'vue';
+import { computed, defineComponent, h, nextTick, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 
 import type { UseField } from '@/web/web/composables/useField';
@@ -10,6 +10,7 @@ import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/
 import ChoyFieldBase from './ChoyFieldBase.vue';
 import ChoyManyToOneIdField from './ChoyManyToOneIdField.vue';
 import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
+import ChoyManyToOneNestedForm from './ChoyManyToOneNestedForm.vue';
 
 function makeBinding(opts?: {
   value?: any;
@@ -411,5 +412,33 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     expect(typeof ss.unresolvedIdLabel).toBe('function');
     expect(ss.unresolvedIdLabel('cur-pending')).toBe('');
     m.unmount();
+  });
+
+  test('inline formView hides the relation picker', async () => {
+    const DummyForm = defineComponent({
+      name: 'DummyForm',
+      setup: () => () => h('div'),
+    });
+    stubSfc(ChoyManyToOneNestedForm as any, {
+      name: 'ChoyManyToOneNestedForm',
+      setup: () => () => h('div', { 'data-testid': 'choy-m2o-nested-form' }),
+    });
+    try {
+      const { binding } = makeBinding({
+        value: 'addr-1',
+        relationStore: { Browse: fnRecorder(async () => null), fullModelName: 'base.Address' },
+      });
+      const m = mountApp(ChoyManyToOneIdField as any, {
+        props: { binding, renderMode: 'form', formView: DummyForm, formPresentation: 'inline' },
+      });
+      await flushPromises();
+      await nextTick();
+      expect(m.q('.select-stub')).toBeNull();
+      expect(m.q('.choy-field-display-text')).toBeNull();
+      expect(m.q('[data-testid="choy-m2o-nested-form"]')).not.toBeNull();
+      m.unmount();
+    } finally {
+      restoreSfc(ChoyManyToOneNestedForm as any);
+    }
   });
 });

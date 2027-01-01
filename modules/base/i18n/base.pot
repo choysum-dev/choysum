@@ -838,52 +838,52 @@ msgctxt "base.model.State.fields"
 msgid "Unique within the same country."
 msgstr ""
 
-#: service/models/uom.ts:104
+#: service/models/uom.ts:107
 msgctxt "base.model.UoM.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/uom.ts:54
+#: service/models/uom.ts:57
 msgctxt "base.model.UoM.fields"
 msgid "Category"
 msgstr ""
 
-#: service/models/uom.ts:83
+#: service/models/uom.ts:86
 msgctxt "base.model.UoM.fields"
 msgid "Conversion Factor"
 msgstr ""
 
-#: service/models/uom.ts:84
+#: service/models/uom.ts:87
 msgctxt "base.model.UoM.fields"
 msgid "Multiplier to convert this unit to the category reference unit."
 msgstr ""
 
-#: service/models/uom.ts:36
+#: service/models/uom.ts:39
 msgctxt "base.model.UoM.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/uom.ts:63
+#: service/models/uom.ts:66
 msgctxt "base.model.UoM.fields"
 msgid "One reference unit per category; its factor must be 1."
 msgstr ""
 
-#: service/models/uom.ts:93
+#: service/models/uom.ts:96
 msgctxt "base.model.UoM.fields"
 msgid "Optional rounding increment after conversion. Empty keeps full precision."
 msgstr ""
 
-#: service/models/uom.ts:62
+#: service/models/uom.ts:65
 msgctxt "base.model.UoM.fields"
 msgid "Reference Unit"
 msgstr ""
 
-#: service/models/uom.ts:92
+#: service/models/uom.ts:95
 msgctxt "base.model.UoM.fields"
 msgid "Rounding"
 msgstr ""
 
-#: service/models/uom.ts:43
+#: service/models/uom.ts:46
 msgctxt "base.model.UoM.fields"
 msgid "Symbol"
 msgstr ""
@@ -1420,37 +1420,37 @@ msgctxt "service/models/state"
 msgid "State Code must be unique within Country"
 msgstr ""
 
-#: service/models/uom.ts:122
+#: service/models/uom.ts:125
 msgctxt "service/models/uom"
 msgid "Each UoM category can only have one reference unit"
 msgstr ""
 
-#: service/models/uom.ts:128
+#: service/models/uom.ts:131
 msgctxt "service/models/uom"
 msgid "Each UoM category must have one reference unit"
 msgstr ""
 
-#: service/models/uom.ts:149
+#: service/models/uom.ts:152
 msgctxt "service/models/uom"
 msgid "Factor must be a valid decimal"
 msgstr ""
 
-#: service/models/uom.ts:148
+#: service/models/uom.ts:151
 msgctxt "service/models/uom"
 msgid "Factor must be greater than 0"
 msgstr ""
 
-#: service/models/uom.ts:152
+#: service/models/uom.ts:155
 msgctxt "service/models/uom"
 msgid "Reference UoM must have Factor = 1"
 msgstr ""
 
-#: service/models/uom.ts:161
+#: service/models/uom.ts:164
 msgctxt "service/models/uom"
 msgid "Rounding must be a valid decimal"
 msgstr ""
 
-#: service/models/uom.ts:160
+#: service/models/uom.ts:163
 msgctxt "service/models/uom"
 msgid "Rounding must be greater than 0"
 msgstr ""
@@ -2030,14 +2030,24 @@ msgctxt "web/views/CompanyChildFormView"
 msgid "Select Currency"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:64
+#: web/views/CompanyFormView.vue:66
 msgctxt "web/views/CompanyFormView"
 msgid "Bank Account"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:57
+#: web/views/CompanyFormView.vue:65
+msgctxt "web/views/CompanyFormView"
+msgid "Bank Accounts"
+msgstr ""
+
+#: web/views/CompanyFormView.vue:59
 msgctxt "web/views/CompanyFormView"
 msgid "Branch"
+msgstr ""
+
+#: web/views/CompanyFormView.vue:58
+msgctxt "web/views/CompanyFormView"
+msgid "Branches"
 msgstr ""
 
 #: web/views/company_actions.ts:11
@@ -2060,12 +2070,12 @@ msgctxt "web/views/CompanyFormView"
 msgid "Delete Company"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:64
+#: web/views/CompanyFormView.vue:66
 msgctxt "web/views/CompanyFormView"
 msgid "Edit Bank Account"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:57
+#: web/views/CompanyFormView.vue:59
 msgctxt "web/views/CompanyFormView"
 msgid "Edit Branch"
 msgstr ""
@@ -2075,17 +2085,17 @@ msgctxt "web/views/CompanyFormView"
 msgid "Edit Company"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:64
+#: web/views/CompanyFormView.vue:66
 msgctxt "web/views/CompanyFormView"
 msgid "New Bank Account"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:57
+#: web/views/CompanyFormView.vue:59
 msgctxt "web/views/CompanyFormView"
 msgid "New Branch"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:36
+#: web/views/CompanyFormView.vue:37
 msgctxt "web/views/CompanyFormView"
 msgid "Required"
 msgstr ""
@@ -2155,12 +2165,12 @@ msgctxt "web/views/CountryFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/CountryFormView.vue:16
+#: web/views/CountryFormView.vue:17
 msgctxt "web/views/CountryFormView"
 msgid "Select Currency"
 msgstr ""
 
-#: web/views/CountryFormView.vue:18
+#: web/views/CountryFormView.vue:19
 msgctxt "web/views/CountryFormView"
 msgid "This default currency is inactive. Saving the country will enable it."
 msgstr ""
@@ -2185,12 +2195,12 @@ msgctxt "web/views/CurrencyFormView"
 msgid "Convert an amount from this currency."
 msgstr ""
 
-#: web/views/CurrencyFormView.vue:98
+#: web/views/CurrencyFormView.vue:113
 msgctxt "web/views/CurrencyFormView"
 msgid "Convert failed"
 msgstr ""
 
-#: web/views/CurrencyFormView.vue:89
+#: web/views/CurrencyFormView.vue:104
 msgctxt "web/views/CurrencyFormView"
 msgid "Convert is unavailable"
 msgstr ""
@@ -2245,7 +2255,7 @@ msgctxt "web/views/CurrencyFormView"
 msgid "Select a currency"
 msgstr ""
 
-#: web/views/CurrencyFormView.vue:84
+#: web/views/CurrencyFormView.vue:99
 msgctxt "web/views/CurrencyFormView"
 msgid "Select a target currency"
 msgstr ""
@@ -2270,7 +2280,7 @@ msgctxt "web/views/CurrencyListView"
 msgid "No currencies yet. Install seeds load the catalog; enable a currency before using it on companies or rates."
 msgstr ""
 
-#: web/views/CurrencyListView.vue:27
+#: web/views/CurrencyListView.vue:28
 msgctxt "web/views/CurrencyListView"
 msgid "Update failed"
 msgstr ""

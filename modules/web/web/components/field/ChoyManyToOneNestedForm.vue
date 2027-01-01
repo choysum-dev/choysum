@@ -6,7 +6,8 @@ SPDX-License-Identifier: Apache-2.0
 <template>
   <div
     v-if="formView && nestedStore"
-    class="choy-m2o-nested-form mt-2 w-full"
+    class="choy-m2o-nested-form w-full"
+    :class="formPresentation === 'dialog' ? 'mt-2' : undefined"
     data-testid="choy-m2o-nested-form"
   >
     <ChoyButton

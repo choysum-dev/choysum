@@ -831,52 +831,52 @@ msgctxt "base.model.State.fields"
 msgid "Unique within the same country."
 msgstr "在同一国家/地区内唯一。"
 
-#: service/models/uom.ts:104
+#: service/models/uom.ts:107
 msgctxt "base.model.UoM.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/uom.ts:54
+#: service/models/uom.ts:57
 msgctxt "base.model.UoM.fields"
 msgid "Category"
 msgstr "类别"
 
-#: service/models/uom.ts:83
+#: service/models/uom.ts:86
 msgctxt "base.model.UoM.fields"
 msgid "Conversion Factor"
 msgstr "换算系数"
 
-#: service/models/uom.ts:84
+#: service/models/uom.ts:87
 msgctxt "base.model.UoM.fields"
 msgid "Multiplier to convert this unit to the category reference unit."
 msgstr "换算到该类别基准单位的乘数。"
 
-#: service/models/uom.ts:36
+#: service/models/uom.ts:39
 msgctxt "base.model.UoM.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/uom.ts:63
+#: service/models/uom.ts:66
 msgctxt "base.model.UoM.fields"
 msgid "One reference unit per category; its factor must be 1."
 msgstr "每个类别仅一个基准单位；其换算因子必须为 1。"
 
-#: service/models/uom.ts:93
+#: service/models/uom.ts:96
 msgctxt "base.model.UoM.fields"
 msgid "Optional rounding increment after conversion. Empty keeps full precision."
 msgstr "换算后的可选舍入增量。留空则保持完整精度。"
 
-#: service/models/uom.ts:62
+#: service/models/uom.ts:65
 msgctxt "base.model.UoM.fields"
 msgid "Reference Unit"
 msgstr "基准单位"
 
-#: service/models/uom.ts:92
+#: service/models/uom.ts:95
 msgctxt "base.model.UoM.fields"
 msgid "Rounding"
 msgstr "舍入精度"
 
-#: service/models/uom.ts:43
+#: service/models/uom.ts:46
 msgctxt "base.model.UoM.fields"
 msgid "Symbol"
 msgstr "符号"
@@ -1401,37 +1401,37 @@ msgctxt "service/models/state"
 msgid "State Code must be unique within Country"
 msgstr "州/省编码在同一国家/地区内必须唯一"
 
-#: service/models/uom.ts:122
+#: service/models/uom.ts:125
 msgctxt "service/models/uom"
 msgid "Each UoM category can only have one reference unit"
 msgstr "每个计量单位类别只能有一个基准单位"
 
-#: service/models/uom.ts:128
+#: service/models/uom.ts:131
 msgctxt "service/models/uom"
 msgid "Each UoM category must have one reference unit"
 msgstr "每个计量单位类别必须有一个基准单位"
 
-#: service/models/uom.ts:149
+#: service/models/uom.ts:152
 msgctxt "service/models/uom"
 msgid "Factor must be a valid decimal"
 msgstr "Factor 必须为有效的小数"
 
-#: service/models/uom.ts:148
+#: service/models/uom.ts:151
 msgctxt "service/models/uom"
 msgid "Factor must be greater than 0"
 msgstr "Factor 必须大于 0"
 
-#: service/models/uom.ts:152
+#: service/models/uom.ts:155
 msgctxt "service/models/uom"
 msgid "Reference UoM must have Factor = 1"
 msgstr "基准计量单位的 Factor 必须等于 1"
 
-#: service/models/uom.ts:161
+#: service/models/uom.ts:164
 msgctxt "service/models/uom"
 msgid "Rounding must be a valid decimal"
 msgstr "Rounding 必须为有效的小数"
 
-#: service/models/uom.ts:160
+#: service/models/uom.ts:163
 msgctxt "service/models/uom"
 msgid "Rounding must be greater than 0"
 msgstr "Rounding 必须大于 0"
@@ -2011,14 +2011,24 @@ msgctxt "web/views/CompanyChildFormView"
 msgid "Select Currency"
 msgstr "选择币种"
 
-#: web/views/CompanyFormView.vue:64
+#: web/views/CompanyFormView.vue:66
 msgctxt "web/views/CompanyFormView"
 msgid "Bank Account"
 msgstr "银行账户"
 
-#: web/views/CompanyFormView.vue:57
+#: web/views/CompanyFormView.vue:65
+msgctxt "web/views/CompanyFormView"
+msgid "Bank Accounts"
+msgstr "银行账户"
+
+#: web/views/CompanyFormView.vue:59
 msgctxt "web/views/CompanyFormView"
 msgid "Branch"
+msgstr "分支机构"
+
+#: web/views/CompanyFormView.vue:58
+msgctxt "web/views/CompanyFormView"
+msgid "Branches"
 msgstr "分支机构"
 
 #: web/views/company_actions.ts:11
@@ -2041,12 +2051,12 @@ msgctxt "web/views/CompanyFormView"
 msgid "Delete Company"
 msgstr "删除公司"
 
-#: web/views/CompanyFormView.vue:64
+#: web/views/CompanyFormView.vue:66
 msgctxt "web/views/CompanyFormView"
 msgid "Edit Bank Account"
 msgstr "编辑银行账户"
 
-#: web/views/CompanyFormView.vue:57
+#: web/views/CompanyFormView.vue:59
 msgctxt "web/views/CompanyFormView"
 msgid "Edit Branch"
 msgstr "编辑分支机构"
@@ -2056,17 +2066,17 @@ msgctxt "web/views/CompanyFormView"
 msgid "Edit Company"
 msgstr "编辑公司"
 
-#: web/views/CompanyFormView.vue:64
+#: web/views/CompanyFormView.vue:66
 msgctxt "web/views/CompanyFormView"
 msgid "New Bank Account"
 msgstr "新建银行账户"
 
-#: web/views/CompanyFormView.vue:57
+#: web/views/CompanyFormView.vue:59
 msgctxt "web/views/CompanyFormView"
 msgid "New Branch"
 msgstr "新建分支机构"
 
-#: web/views/CompanyFormView.vue:36
+#: web/views/CompanyFormView.vue:37
 msgctxt "web/views/CompanyFormView"
 msgid "Required"
 msgstr "必填"
@@ -2136,12 +2146,12 @@ msgctxt "web/views/CountryFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/CountryFormView.vue:16
+#: web/views/CountryFormView.vue:17
 msgctxt "web/views/CountryFormView"
 msgid "Select Currency"
 msgstr "选择币种"
 
-#: web/views/CountryFormView.vue:18
+#: web/views/CountryFormView.vue:19
 msgctxt "web/views/CountryFormView"
 msgid "This default currency is inactive. Saving the country will enable it."
 msgstr "该默认币种尚未启用。保存国家/地区后会自动启用。"
@@ -2166,12 +2176,12 @@ msgctxt "web/views/CurrencyFormView"
 msgid "Convert an amount from this currency."
 msgstr "将金额从当前币种换算到目标币种。"
 
-#: web/views/CurrencyFormView.vue:98
+#: web/views/CurrencyFormView.vue:113
 msgctxt "web/views/CurrencyFormView"
 msgid "Convert failed"
 msgstr "换算失败"
 
-#: web/views/CurrencyFormView.vue:89
+#: web/views/CurrencyFormView.vue:104
 msgctxt "web/views/CurrencyFormView"
 msgid "Convert is unavailable"
 msgstr "换算不可用"
@@ -2226,7 +2236,7 @@ msgctxt "web/views/CurrencyFormView"
 msgid "Select a currency"
 msgstr "选择币种"
 
-#: web/views/CurrencyFormView.vue:84
+#: web/views/CurrencyFormView.vue:99
 msgctxt "web/views/CurrencyFormView"
 msgid "Select a target currency"
 msgstr "请选择目标币种"
@@ -2251,7 +2261,7 @@ msgctxt "web/views/CurrencyListView"
 msgid "No currencies yet. Install seeds load the catalog; enable a currency before using it on companies or rates."
 msgstr "暂无币种。安装种子会载入币种目录；在公司或汇率中使用前请先启用币种。"
 
-#: web/views/CurrencyListView.vue:27
+#: web/views/CurrencyListView.vue:28
 msgctxt "web/views/CurrencyListView"
 msgid "Update failed"
 msgstr "更新失败"

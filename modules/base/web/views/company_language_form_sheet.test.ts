@@ -150,6 +150,8 @@ test('CompanyFormView identity hosts Logo and Name with audit tab', async () => 
     expect(
       mounted.qa('[data-stub=ChoyVarcharField]').some(el => el.getAttribute('data-prop') === 'Name'),
     ).toBe(true);
+    expect(mounted.q('[data-testid=company-form-branches-tab]')).not.toBeNull();
+    expect(mounted.q('[data-testid=company-form-banks-tab]')).not.toBeNull();
     expect(mounted.q('[data-testid=company-form-audit-tab]')).not.toBeNull();
     expect(mounted.q('[data-testid=choy-form-audit-section]')).not.toBeNull();
     const companyProps = mounted.qa('[data-prop]').map(el => el.getAttribute('data-prop'));

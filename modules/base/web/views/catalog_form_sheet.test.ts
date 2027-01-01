@@ -253,6 +253,85 @@ test('AddressFormView create uses Label as the sheet title', async () => {
   }
 });
 
+test('AddressFormView page bind leaves route identity chrome unset', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/addresses/r1',
+      fullPath: '/base/addresses/r1',
+      params: { id: 'r1' },
+      meta: { pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'base.Address',
+    storeId: 'address-form-route',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubField(ChoyManyToOneField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      inheritAttrs: false,
+      props: [
+        'store',
+        'recordId',
+        'viewMode',
+        'embedded',
+        'showHeader',
+        'showActions',
+        'showMessages',
+        'resolveRecordIdFromRoute',
+        'titleProp',
+      ],
+      setup(props: any, { slots }: any) {
+        return () =>
+          h(
+            'div',
+            {
+              'data-stub': 'ChoyFormView',
+              'data-record-id': props.recordId ?? '',
+              'data-show-actions': props.showActions === undefined ? 'unset' : String(props.showActions),
+              'data-resolve-route':
+                props.resolveRecordIdFromRoute === undefined
+                  ? 'unset'
+                  : String(props.resolveRecordIdFromRoute),
+            },
+            slots.default?.({ viewMode: 'display' }),
+          );
+      },
+    });
+
+    mounted = mountApp(AddressFormView as any, {
+      props: { store },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    const form = mounted.q('[data-stub=ChoyFormView]');
+    expect(form?.getAttribute('data-record-id')).toBe('');
+    expect(form?.getAttribute('data-show-actions')).toBe('unset');
+    expect(form?.getAttribute('data-resolve-route')).toBe('unset');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyManyToOneField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
 test('ExchangeRateFormView create shows a composite draft title', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);

@@ -25,6 +25,7 @@ SPDX-License-Identifier: Apache-2.0
     <template #edit="{ fieldValue, record, inputId, inputName, describedBy, invalid}">
       <div class="w-full" :style="{ width: width || '100%' }">
         <RelationCombobox
+          v-if="showRelationPicker"
           :id="inputId"
           :name="inputName"
           :aria-describedby="describedBy || undefined"
@@ -69,6 +70,7 @@ SPDX-License-Identifier: Apache-2.0
     <template #display="{ fieldValue }">
       <div class="w-full">
         <span
+          v-if="showRelationPicker"
           class="choy-field-display-text break-all whitespace-normal p-0 leading-[inherit]"
           :class="
             isDisplayOpenable(fieldValue().value)
@@ -272,6 +274,10 @@ const props = withDefaults(
 
 const effectivePlaceholder = computed(() => props.placeholder || _t('Please select...'));
 const showNestedForm = computed(() => !!props.formView);
+/** Inline nested forms replace the picker; dialog nested forms keep it. */
+const showRelationPicker = computed(
+  () => !showNestedForm.value || props.formPresentation === 'dialog',
+);
 const effectiveSearchViewTitle = computed(() => props.searchViewTitle || _t('Select record'));
 
 const binding = (props.binding ??
