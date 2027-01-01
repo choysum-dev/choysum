@@ -16,6 +16,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { ChoyPage } from '@/web';
 import SandboxRecordKanbanView from '../views/SandboxRecordKanbanView.vue';
 import { createModelStore } from '@/web/web/stores/registry';
@@ -26,7 +27,7 @@ import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
 defineOptions({ name: 'SandboxRecordKanbanPage' });
 
 const { _t } = createTranslate('sandbox', { scope: 'web/pages/SandboxRecordKanban' });
-const pageTitle = _t('Sandbox Record Kanban');
+const pageTitle = computed(() => _t('Sandbox Record Kanban'));
 const importUploadHint = _t(
   'Upload a UTF-8 CSV with columns such as NameChar, Title, Code, State, IsActive, Sequence.',
 );

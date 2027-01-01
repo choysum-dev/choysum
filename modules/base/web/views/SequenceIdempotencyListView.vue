@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
     v-bind="$attrs"
     :store="store"
     :searchView="ChoySearchView"
-    :action-ids="{ delete: sequenceIdempotencyActions.delete }"
+    :action-ids="{}"
   >
     <ChoyTableColumn type="selection" :vColumnProps="{ align: 'center' }" />
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
@@ -32,7 +32,6 @@ import type SequenceIdempotency from '@/base/service/models/sequence_idempotency
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { ChoyBooleanField, ChoyDatetimeField, ChoyListView, ChoyManyToOneField, ChoyNumberField, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyIntField, ChoyBigintField} from '@/web';
-import { sequenceIdempotencyActions } from './sequence_idempotency_actions';
 
 defineOptions({ name: 'SequenceIdempotencyListView', inheritAttrs: true });
 const { _t } = createTranslate('base', { scope: 'web/views/SequenceIdempotencyListView' });

@@ -27,6 +27,7 @@ func TestAuthorizeUnaryDeniesWorkerOnlyMethods(t *testing.T) {
 	for _, fullMethod := range []string{
 		"/document.Attachment/RunGarbageCollection",
 		"/auth.Session/CleanExpiredSessions",
+		"/base.Sequence/CleanExpiredIdempotency",
 		"/task.DataTransferJob/ExecuteImport",
 		"/task.DataTransferJob/ExecuteExport",
 	} {

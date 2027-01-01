@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import StoredContentListView from '../views/StoredContentListView.vue';
@@ -21,7 +22,7 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'StoredContentListPage' });
 
 const { _t } = createTranslate('document', { scope: 'web/pages/StoredContentList' });
-const pageTitle = _t('Stored Contents');
+const pageTitle = computed(() => _t('Stored Contents'));
 
 const route = useRoute();
 const storedStore = createModelStore<typeof StoredContent>('document.StoredContent', {

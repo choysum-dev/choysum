@@ -10,50 +10,57 @@ SPDX-License-Identifier: Apache-2.0
     :action-ids="{ create: exchangeRateActions.create, edit: exchangeRateActions.edit, copy: exchangeRateActions.copy, delete: exchangeRateActions.delete }"
     v-on="$attrs"
   >
-    <div data-anchor="choy.form.sheet" class="min-h-full">
-      <div data-testid="exchange-rate-form-identity">
-        <ChoyFormSheetHeader>
-          <template #title>
-            <ChoyVarcharField
-              :store="store"
-              prop="DisplayName"
-              hide-label
-              hide-help
-              :show-word-limit="false"
-              readonly
-              data-testid="exchange-rate-form-display-name"
-            />
-          </template>
-        </ChoyFormSheetHeader>
+    <template #default="{ formData, viewMode: mode }">
+      <div data-anchor="choy.form.sheet" class="min-h-full">
+        <div data-testid="exchange-rate-form-identity">
+          <ChoyFormSheetHeader>
+            <template #title>
+              <ChoyVarcharField
+                v-if="mode !== 'create'"
+                :store="store"
+                prop="DisplayName"
+                hide-label
+                hide-help
+                :show-word-limit="false"
+                readonly
+                data-testid="exchange-rate-form-display-name"
+              />
+              <ExchangeRateCreateTitle
+                v-else
+                :form-data="formData"
+              />
+            </template>
+          </ChoyFormSheetHeader>
+        </div>
+        <ChoySection>
+          <ChoyGrid :cols="12">
+            <ChoyCol :span="4">
+              <ChoyManyToOneField
+                :store="store"
+                prop="CurrencyId"
+                :search-view="CurrencyListView"
+                :search-view-title="_t('Select Currency')"
+              />
+            </ChoyCol>
+            <ChoyCol :span="4">
+              <ChoyManyToOneField
+                :store="store"
+                prop="CompanyId"
+                :search-view="CompanyListView"
+                :search-view-title="_t('Select Company')"
+              />
+            </ChoyCol>
+            <ChoyCol :span="4"><ChoyDateField :store="store" prop="Date" /></ChoyCol>
+            <ChoyCol :span="4"><ChoyDecimalField :store="store" prop="Rate" :rules="requiredRules" /></ChoyCol>
+          </ChoyGrid>
+        </ChoySection>
+        <ChoySection>
+          <ChoyTabs default-value="audit">
+            <ChoyFormAuditTab :store="store" data-testid="exchange-rate-form-audit-tab" />
+          </ChoyTabs>
+        </ChoySection>
       </div>
-      <ChoySection>
-        <ChoyGrid :cols="12">
-          <ChoyCol :span="4">
-            <ChoyManyToOneField
-              :store="store"
-              prop="CurrencyId"
-              :search-view="CurrencyListView"
-              :search-view-title="_t('Select Currency')"
-            />
-          </ChoyCol>
-          <ChoyCol :span="4">
-            <ChoyManyToOneField
-              :store="store"
-              prop="CompanyId"
-              :search-view="CompanyListView"
-              :search-view-title="_t('Select Company')"
-            />
-          </ChoyCol>
-          <ChoyCol :span="4"><ChoyDateField :store="store" prop="Date" /></ChoyCol>
-          <ChoyCol :span="4"><ChoyDecimalField :store="store" prop="Rate" :rules="requiredRules" /></ChoyCol>
-        </ChoyGrid>
-      </ChoySection>
-      <ChoySection>
-        <ChoyTabs default-value="audit">
-          <ChoyFormAuditTab :store="store" data-testid="exchange-rate-form-audit-tab" />
-        </ChoyTabs>
-      </ChoySection>
-    </div>
+    </template>
   </ChoyFormView>
 </template>
 
@@ -64,6 +71,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type ExchangeRate from '@/base/service/models/exchange_rate';
 import CurrencyListView from './CurrencyListView.vue';
 import CompanyListView from './CompanyListView.vue';
+import ExchangeRateCreateTitle from './ExchangeRateCreateTitle.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyCol,
@@ -89,7 +97,7 @@ const props = withDefaults(
     store?: ModelStore<ExchangeRate>;
     recordId?: string;
     viewMode?: ViewMode;
-}>(),
+  }>(),
   {}
 );
 const store = resolvePageStore(props.store, 'ExchangeRateFormView');

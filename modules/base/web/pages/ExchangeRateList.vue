@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
+import { computed } from 'vue';
 import { createModelStore } from '@/web/web/stores/registry';
 import ExchangeRateListView from '../views/ExchangeRateListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -26,11 +26,10 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'ExchangeRateListPage' });
 
 const { _t } = createTranslate('base', { scope: 'web/pages/ExchangeRateList' });
-const pageTitle = _t('Exchange Rate List');
+const pageTitle = computed(() => _t('Currency Rates'));
 
-const route = useRoute();
 const exchangeRateStore = createModelStore<typeof ExchangeRate>('base.ExchangeRate', {
-  storeId: `ExchangeRate_${route.fullPath}`,
+  storeId: 'ExchangeRate_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

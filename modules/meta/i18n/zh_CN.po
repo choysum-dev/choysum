@@ -1611,6 +1611,11 @@ msgctxt "web/pages/MetaModuleSourceSnapshotList"
 msgid "Source Snapshots"
 msgstr "来源快照"
 
+#: web/pages/module_catalog_page.ts:38
+msgctxt "web/pages/ModuleCatalog"
+msgid "Catalog"
+msgstr "模块目录"
+
 #: web/pages/ModuleCatalog.vue:3
 msgctxt "web/pages/ModuleCatalog"
 msgid "Loading…"
@@ -1620,6 +1625,11 @@ msgstr "加载中…"
 msgctxt "web/pages/ModuleCatalog"
 msgid "Module"
 msgstr "模块"
+
+#: web/pages/module_catalog_page.ts:38
+msgctxt "web/pages/ModuleCatalog"
+msgid "Module List"
+msgstr "模块列表"
 
 #: web/pages/ModuleCatalog.vue:5
 msgctxt "web/pages/ModuleCatalog"
@@ -2953,14 +2963,6 @@ msgstr "属性定义"
 #~ msgctxt "web/menu/menus"
 #~ msgid "Operation History"
 #~ msgstr "操作历史"
-
-#~ msgctxt "web/pages/ModuleCatalog"
-#~ msgid "Catalog"
-#~ msgstr "模块目录"
-
-#~ msgctxt "web/pages/ModuleCatalog"
-#~ msgid "Module List"
-#~ msgstr "模块列表"
 
 #~ msgctxt "web/pages/ModuleHistory"
 #~ msgid "Module History"

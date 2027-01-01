@@ -5,7 +5,7 @@ import { BaseModel, Decimal, Field, Model } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { assertDecimalDigits, toPositiveDecimal } from '@/core/service/utils/normalization';
 import { _t, _lt } from '../i18n';
-import { mapNormalizationToBase, assertCodeRequired } from './_normalizers';
+import { mapNormalizationToBase, assertCodeRequired } from './_base_bridge';
 import { convertCurrency } from './_currency_convert';
 
 export type CurrencyConvertRatePolicy = {
@@ -40,7 +40,12 @@ export type CurrencyConvertResult = {
   Warnings?: string[];
 };
 
-@Model('Currency')
+@Model('Currency', {
+  orderBy: [
+    { field: 'IsActive', order: 'desc' },
+    { field: 'Code', order: 'asc' },
+  ],
+})
 export default class Currency extends BaseModel {
   @Field({
     type: 'varchar',
@@ -119,7 +124,7 @@ export default class Currency extends BaseModel {
     );
   }
 
-  static async Convert(params: CurrencyConvertParams): Promise<CurrencyConvertResult> {
+  public static async Convert(params: CurrencyConvertParams): Promise<CurrencyConvertResult> {
     return convertCurrency(this as unknown as Parameters<typeof convertCurrency>[0], params);
   }
 }

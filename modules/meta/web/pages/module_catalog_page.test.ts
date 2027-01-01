@@ -15,12 +15,12 @@ test('useModuleCatalogPage binds MetaModuleCatalog and MetaModuleOperation store
   expect(created).toEqual(['meta.MetaModuleCatalog', 'meta.MetaModuleOperation']);
   expect(catalogStore).toEqual({ model: 'meta.MetaModuleCatalog' });
   expect(operationStore).toEqual({ model: 'meta.MetaModuleOperation' });
-  expect(String(pageTitle)).toContain('Catalog');
+  expect(pageTitle.value).toContain('Catalog');
 
   const list = useModuleCatalogPage({
     scopeManager: {},
     pageTitleSrc: 'Module List',
     createStore: (() => ({})) as any,
   });
-  expect(String(list.pageTitle)).toContain('Module List');
+  expect(list.pageTitle.value).toContain('Module List');
 });

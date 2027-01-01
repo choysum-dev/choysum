@@ -12,6 +12,7 @@
   "main": "index.ts",
   "peerDependencies": {
     "moment-timezone": "^0.6.2",
+    "vue": "^3.5.48",
     "vue-router": "^5.1.0"
   },
   "choysum": {
@@ -37,7 +38,8 @@
     ],
     "unitTest": {
       "hostModules": [
-        "audit"
+        "audit",
+        "task"
       ]
     },
     "e2e": {
@@ -48,21 +50,8 @@
       "scenarios": {
         "default": {
           "fixtures": [
-            "e2e/fixtures/language_format.json",
             "e2e/fixtures/company_child.json"
           ]
-        },
-        "result-failed": {
-          "extends": "default",
-          "fixtures": []
-        },
-        "reload-failed": {
-          "extends": "default",
-          "fixtures": []
-        },
-        "lock-conflict": {
-          "extends": "default",
-          "fixtures": []
         }
       }
     }

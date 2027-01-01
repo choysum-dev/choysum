@@ -64,10 +64,14 @@ export function deriveKeywordFieldsFromMeta(fieldsMeta?: Record<string, any>, op
     const derived = Object.keys(md).filter(k => {
       const searchable = md[k]?.searchable;
       if (typeof searchable === 'boolean') return searchable;
-      // Virtual SQL fields (e.g. DisplayName) often alias translated columns; searching them
-      // duplicates Name and historically produced `jsonb ~~` when unwrap was missing.
+      // Virtual SQL and store:false compute fields are not keyword-searchable unless
+      // metadata sets searchable: true. Non-stored related text still has a relatedPath
+      // the backend can rewrite onto a stored column.
       const storageKind = String(md[k]?.storageKind || '').toLowerCase();
+      const relatedPath = String(md[k]?.relatedPath || '').trim();
+      const computedKind = String(md[k]?.computedKind || '').toLowerCase();
       if (storageKind === 'virtualsql' || storageKind === 'virtual') return false;
+      if (storageKind.startsWith('virtual') && computedKind !== 'related' && !relatedPath) return false;
       const t = String(md[k]?.type || '').toLowerCase();
       return allowed.has(t);
     });

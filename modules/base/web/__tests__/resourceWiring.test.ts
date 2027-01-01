@@ -92,9 +92,8 @@ test('base resource wiring: catalog routes declare CRUD actions including restor
 
 test('base resource wiring: issued numbers stay an inspection surface', () => {
   const byName = Object.fromEntries(baseRoutes.map(route => [String(route.name), route]));
-  const inspection = ['base.action.sequence_idempotency_delete', 'base.action.sequence_idempotency_restore'];
-  expect(getRouteActionsFromMeta(byName.SequenceIdempotencyList?.meta as any)).toEqual(inspection);
-  expect(getRouteActionsFromMeta(byName.SequenceIdempotencyDetail?.meta as any)).toEqual(inspection);
+  expect(getRouteActionsFromMeta(byName.SequenceIdempotencyList?.meta as any)).toEqual([]);
+  expect(getRouteActionsFromMeta(byName.SequenceIdempotencyDetail?.meta as any)).toEqual([]);
   expect(byName.SequenceIdempotencyCreate).toBeUndefined();
   expect(byName.SequenceIdempotencyList?.path).toBe('base/sequence-idempotencies');
   expect(byName.SequenceIdempotencyList?.meta).toMatchObject({
@@ -102,8 +101,9 @@ test('base resource wiring: issued numbers stay an inspection surface', () => {
     pageKind: 'collection',
     model: 'base.SequenceIdempotency',
   });
-  expect(sequenceIdempotencyActions.delete).toBe('base.action.sequence_idempotency_delete');
-  expect(sequenceIdempotencyActions.restore).toBe('base.action.sequence_idempotency_restore');
+  expect(sequenceIdempotencyActions.create).toBeUndefined();
+  expect(sequenceIdempotencyActions.delete).toBeUndefined();
+  expect(sequenceIdempotencyActions.restore).toBeUndefined();
 });
 
 test('base resource wiring: shared action bundles match route literals', () => {

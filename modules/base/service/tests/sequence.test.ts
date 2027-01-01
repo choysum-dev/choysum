@@ -8,7 +8,7 @@ import { resolveValidationSummary } from '@/core/service/api/validation';
 import Company from '@/base/service/models/company';
 import Currency from '@/base/service/models/currency';
 import Sequence from '@/base/service/models/sequence';
-import SequenceIdempotency from '@/base/service/models/sequence_idempotency';
+import SequenceIdempotency, { withSequenceIdempotencyInternalWrite } from '@/base/service/models/sequence_idempotency';
 
 import { companyCode8, currencyCode3, expectBaseInvalidArgument, uid } from './_helpers';
 
@@ -207,7 +207,7 @@ test('base.sequence: validates count bounds and inactive sequence', async () => 
 
       await expectBaseCode(async () => {
         await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 1 });
-      }, 'FailedPrecondition');
+      }, 'SEQUENCE_INACTIVE');
     },
     { merge: false }
   );
@@ -320,12 +320,14 @@ test('base.sequence: expired idempotency record is treated as miss', async () =>
       );
       expect(hits.length).toBe(1);
 
-      await SequenceIdempotency.UpdateById(
-        String((hits[0] as any).Id),
-        {
-          ExpiresAt: new Date(Date.now() - 60 * 1000),
-        } as any,
-        ['Id'] as any
+      await withSequenceIdempotencyInternalWrite(() =>
+        SequenceIdempotency.UpdateById(
+          String((hits[0] as any).Id),
+          {
+            ExpiresAt: new Date(Date.now() - 60 * 1000),
+          } as any,
+          ['Id'] as any
+        )
       );
 
       const second = await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 1, IdempotencyKey: idemKey });
@@ -390,6 +392,53 @@ test('base.sequence: Padding must be a non-negative integer', async () => {
       expect(`${String((emptyError as ChoysumError).message || '')} ${JSON.stringify(emptySummary)}`).toMatch(
         /Padding must be a non-negative integer/
       );
+    },
+    { merge: false }
+  );
+});
+
+test('base.sequence: DryRun previews without consuming NextNumber', async () => {
+  const companyId = await createCompanyForSequence();
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      const seqCode = `dry.${uid('seq')}`;
+      await Sequence.Create(
+        {
+          Name: uid('DrySeq'),
+          Code: seqCode,
+          CompanyId: companyId,
+          Prefix: 'DR/',
+          Padding: 3,
+          NextNumber: '1',
+          IsActive: true,
+        } as any,
+        ['Id'] as any
+      );
+      const preview = await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 2, DryRun: true });
+      expect(preview.Items[0]?.Value).toBe('DR/001');
+      expect(preview.Items[1]?.Value).toBe('DR/002');
+      const issued = await Sequence.Next({ CompanyId: companyId, Code: seqCode, Count: 1 });
+      expect(issued.Items[0]?.Value).toBe('DR/001');
+    },
+    { merge: false }
+  );
+});
+
+test('base.sequence: Next reports missing Code', async () => {
+  const companyId = await createCompanyForSequence();
+  await withModelContext(
+    {
+      activeCompanyId: companyId,
+      enabledCompanyIds: [companyId],
+    } as any,
+    async () => {
+      await expectBaseCode(async () => {
+        await Sequence.Next({ CompanyId: companyId, Code: `missing.${uid('seq')}`, Count: 1 });
+      }, 'SEQUENCE_NOT_FOUND');
     },
     { merge: false }
   );

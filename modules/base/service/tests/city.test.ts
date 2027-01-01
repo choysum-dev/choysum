@@ -4,30 +4,10 @@
 import City from '@/base/service/models/city';
 import Country from '@/base/service/models/country';
 import State from '@/base/service/models/state';
-import { ChoysumError } from '@/core/service/error';
-import { resolveValidationSummary } from '@/core/service/api/validation';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
 
-import { countryCode8, uid } from './_helpers';
-
-async function expectRepoValidationFailed(fn: () => Promise<void>): Promise<void> {
-  let error: unknown;
-  try {
-    await fn();
-  } catch (err) {
-    error = err;
-  }
-
-  expect(error instanceof ChoysumError).toBe(true);
-  const oe = error as ChoysumError;
-  expect(oe.domain).toBe('core.repository');
-  expect(oe.code).toBe('validation_failed');
-  expect(oe.metadata?.mode).toBe('create');
-  const summary = resolveValidationSummary(oe);
-  const codes = summary.issues.map(item => String(item?.code || ''));
-  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
-}
+import { countryCode8, expectRepoValidationFailed, uid } from './_helpers';
 
 test('base.city: Name translate metadata; Code unique within Country+State', async () => {
   const nameField = MetadataStorage.instance.getModelMetadata(City).fields.get('Name');
@@ -85,7 +65,7 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
       } as any,
       ['Id'] as any
     );
-  });
+  }, 'State.CountryId must equal City.CountryId');
 
   const sharedName = uid('SharedCity');
   const enName = uid('CityEn');
@@ -163,4 +143,18 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
     ['Id'] as any
   );
   expect(Boolean((dupName as any).Id)).toBe(true);
+});
+
+test('base.city: CountryId onchange clears state', async () => {
+  const result = await City.Onchange(
+    {
+      CountryId: 'country-next',
+      StateId: 'state-prev',
+    } as any,
+    ['CountryId'] as any
+  );
+  const value = (result as any)?.value;
+  expect(value && typeof value === 'object').toBe(true);
+  expect(Object.prototype.hasOwnProperty.call(value, 'StateId')).toBe(true);
+  expect(value.StateId == null).toBe(true);
 });

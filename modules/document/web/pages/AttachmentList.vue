@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import AttachmentListView from '../views/AttachmentListView.vue';
@@ -21,7 +22,7 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'AttachmentListPage' });
 
 const { _t } = createTranslate('document', { scope: 'web/pages/AttachmentList' });
-const pageTitle = _t('Attachments');
+const pageTitle = computed(() => _t('Attachments'));
 
 const route = useRoute();
 const attachmentStore = createModelStore<typeof Attachment>('document.Attachment', {

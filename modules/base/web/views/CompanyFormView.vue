@@ -12,9 +12,9 @@ SPDX-License-Identifier: Apache-2.0
   >
     <div data-anchor="choy.form.sheet" class="min-h-full">
       <div data-testid="company-form-identity">
-        <ChoyFormSheetHeader :emphasize-title="false">
+        <ChoyFormSheetHeader>
           <template #title>
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
               <div class="w-[112px] shrink-0" data-testid="company-form-logo">
                 <ChoyImageField
                   :store="store"
@@ -28,7 +28,7 @@ SPDX-License-Identifier: Apache-2.0
                   hide-help
                 />
               </div>
-              <div class="min-w-0 w-full max-w-md flex-1">
+              <div class="min-w-0 w-full flex-1">
                 <ChoyVarcharField
                   :store="store"
                   prop="Name"

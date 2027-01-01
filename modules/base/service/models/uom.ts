@@ -7,7 +7,7 @@ import { condition } from '@/core/service/api/query';
 import { toPositiveDecimal } from '@/core/service/utils/normalization';
 import { _t, _lt } from '../i18n';
 import UoMCategory from './uom_category';
-import { fail, mapNormalizationToBase, assertRequiredTranslatedText, assertRefId } from './_normalizers';
+import { fail, mapNormalizationToBase, assertRequiredTranslatedText, assertRefId } from './_base_bridge';
 import { convertUoM } from './_uom_convert';
 
 export type UoMConvertParams = {
@@ -20,7 +20,12 @@ export type UoMConvertResult = {
   Amount: Decimal;
 };
 
-@Model('UoM')
+@Model('UoM', {
+  orderBy: [
+    { field: 'IsActive', order: 'desc' },
+    { field: 'Name', order: 'asc' },
+  ],
+})
 export default class UoM extends BaseModel {
   @Field({
     type: 'varchar',
@@ -176,7 +181,7 @@ export default class UoM extends BaseModel {
   }
 
   /** Convert an amount between two units in the same category. */
-  static async Convert(params: UoMConvertParams): Promise<UoMConvertResult> {
+  public static async Convert(params: UoMConvertParams): Promise<UoMConvertResult> {
     return convertUoM(this as unknown as Parameters<typeof convertUoM>[0], params);
   }
 }

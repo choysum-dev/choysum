@@ -21,7 +21,7 @@ const { _lt } = createTranslate('base', { scope: 'web/route/routes' });
 export const companyRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.company_list', {
     sequence: 10,
-    title: _lt('Company List'),
+    title: _lt('Companies'),
     path: 'base/companies',
     name: 'CompanyList',
     component: () => import('../pages/CompanyList.vue'),
@@ -56,7 +56,7 @@ export const companyRoutes: RouteRecordRaw[] = [
 export const addressRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.address_list', {
     sequence: 10,
-    title: _lt('Address List'),
+    title: _lt('Addresses'),
     path: 'base/addresses',
     name: 'AddressList',
     component: () => import('../pages/AddressList.vue'),
@@ -91,7 +91,7 @@ export const addressRoutes: RouteRecordRaw[] = [
 export const bankRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.bank_list', {
     sequence: 10,
-    title: _lt('Bank List'),
+    title: _lt('Banks'),
     path: 'base/banks',
     name: 'BankList',
     component: () => import('../pages/BankList.vue'),
@@ -126,7 +126,7 @@ export const bankRoutes: RouteRecordRaw[] = [
 export const cityRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.city_list', {
     sequence: 10,
-    title: _lt('City List'),
+    title: _lt('Cities'),
     path: 'base/cities',
     name: 'CityList',
     component: () => import('../pages/CityList.vue'),
@@ -161,7 +161,7 @@ export const cityRoutes: RouteRecordRaw[] = [
 export const countryRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.country_list', {
     sequence: 10,
-    title: _lt('Country List'),
+    title: _lt('Countries'),
     path: 'base/countries',
     name: 'CountryList',
     component: () => import('../pages/CountryList.vue'),
@@ -196,7 +196,7 @@ export const countryRoutes: RouteRecordRaw[] = [
 export const currencyRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.currency_list', {
     sequence: 10,
-    title: _lt('Currency List'),
+    title: _lt('Currencies'),
     path: 'base/currencies',
     name: 'CurrencyList',
     component: () => import('../pages/CurrencyList.vue'),
@@ -231,7 +231,7 @@ export const currencyRoutes: RouteRecordRaw[] = [
 export const exchangeRateRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.exchange_rate_list', {
     sequence: 10,
-    title: _lt('Exchange Rate List'),
+    title: _lt('Currency Rates'),
     path: 'base/exchange-rates',
     name: 'ExchangeRateList',
     component: () => import('../pages/ExchangeRateList.vue'),
@@ -266,7 +266,7 @@ export const exchangeRateRoutes: RouteRecordRaw[] = [
 export const languageRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.language_list', {
     sequence: 10,
-    title: _lt('Language List'),
+    title: _lt('Languages'),
     path: 'base/languages',
     name: 'LanguageList',
     component: () => import('../pages/LanguageList.vue'),
@@ -301,7 +301,7 @@ export const languageRoutes: RouteRecordRaw[] = [
 export const sequenceRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.sequence_list', {
     sequence: 10,
-    title: _lt('Sequence List'),
+    title: _lt('Sequences'),
     path: 'base/sequences',
     name: 'SequenceList',
     component: () => import('../pages/SequenceList.vue'),
@@ -340,10 +340,7 @@ export const sequenceIdempotencyRoutes: RouteRecordRaw[] = [
     path: 'base/sequence-idempotencies',
     name: 'SequenceIdempotencyList',
     component: () => import('../pages/SequenceIdempotencyList.vue'),
-    actions: [
-      'base.action.sequence_idempotency_delete',
-      'base.action.sequence_idempotency_restore',
-    ],
+    actions: [],
     requires: [{ model: 'base.SequenceIdempotency', method: 'Search' }, { model: 'base.SequenceIdempotency', method: 'Count' }],
     defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'collection', model: 'base.SequenceIdempotency', viewKind: 'list',},
@@ -354,10 +351,7 @@ export const sequenceIdempotencyRoutes: RouteRecordRaw[] = [
     path: 'base/sequence-idempotencies/:id',
     name: 'SequenceIdempotencyDetail',
     component: () => import('../pages/SequenceIdempotency.vue'),
-    actions: [
-      'base.action.sequence_idempotency_delete',
-      'base.action.sequence_idempotency_restore',
-    ],
+    actions: [],
     requires: [{ model: 'base.SequenceIdempotency', method: 'Browse' }],
     defaultRoles: ['auth.admin'],
     meta: { requiresAuth: true, pageKind: 'record', model: 'base.SequenceIdempotency',},
@@ -367,7 +361,7 @@ export const sequenceIdempotencyRoutes: RouteRecordRaw[] = [
 export const stateRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.state_list', {
     sequence: 10,
-    title: _lt('State List'),
+    title: _lt('States'),
     path: 'base/states',
     name: 'StateList',
     component: () => import('../pages/StateList.vue'),
@@ -402,7 +396,7 @@ export const stateRoutes: RouteRecordRaw[] = [
 export const uomRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.uom_list', {
     sequence: 10,
-    title: _lt('Unit of Measure List'),
+    title: _lt('Units of Measure'),
     path: 'base/uoms',
     name: 'UoMList',
     component: () => import('../pages/UoMList.vue'),
@@ -437,7 +431,7 @@ export const uomRoutes: RouteRecordRaw[] = [
 export const uomCategoryRoutes: RouteRecordRaw[] = [
   defineRoute('base.route.uom_category_list', {
     sequence: 10,
-    title: _lt('Unit of Measure Category'),
+    title: _lt('UoM Categories'),
     path: 'base/uom-categories',
     name: 'UoMCategoryList',
     component: () => import('../pages/UoMCategoryList.vue'),

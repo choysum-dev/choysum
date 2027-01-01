@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import FollowerListView from '../views/FollowerListView.vue';
@@ -21,7 +22,7 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'FollowerListPage' });
 
 const { _t } = createTranslate('message', { scope: 'web/pages/FollowerList' });
-const pageTitle = _t('Followers');
+const pageTitle = computed(() => _t('Followers'));
 
 const route = useRoute();
 const followerStore = createModelStore<typeof Follower>('message.Follower', {

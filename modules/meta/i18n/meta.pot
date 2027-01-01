@@ -1622,6 +1622,11 @@ msgctxt "web/pages/MetaModuleSourceSnapshotList"
 msgid "Source Snapshots"
 msgstr ""
 
+#: web/pages/module_catalog_page.ts:38
+msgctxt "web/pages/ModuleCatalog"
+msgid "Catalog"
+msgstr ""
+
 #: web/pages/ModuleCatalog.vue:3
 msgctxt "web/pages/ModuleCatalog"
 msgid "Loading…"
@@ -1630,6 +1635,11 @@ msgstr ""
 #: web/pages/ModuleCatalog.vue:20
 msgctxt "web/pages/ModuleCatalog"
 msgid "Module"
+msgstr ""
+
+#: web/pages/module_catalog_page.ts:38
+msgctxt "web/pages/ModuleCatalog"
+msgid "Module List"
 msgstr ""
 
 #: web/pages/ModuleCatalog.vue:5

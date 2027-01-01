@@ -1,30 +1,47 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { assertDateString } from '@/core/service/utils/normalization';
+import { raiseDomainError } from '@/core/service/error';
 import { createTranslate } from '@/core/service/i18n';
-import { mapNormalizationToBase } from './_normalizers';
-import type { SequenceCleanExpiredIdempotencyParams, SequenceCleanExpiredIdempotencyResult } from './sequence';
+import type { SequenceCleanExpiredIdempotencyResult } from './sequence';
 
 const { _t } = createTranslate('base');
 
-export async function cleanupSequenceIdempotency(params?: SequenceCleanExpiredIdempotencyParams): Promise<SequenceCleanExpiredIdempotencyResult> {
-  const { default: SequenceIdempotency } = await import('./sequence_idempotency');
-  const olderThan = String(params?.OlderThan ?? '').trim();
+/** Delete issued-number ledger rows whose ExpiresAt is before nowISO (or now). */
+export async function cleanupSequenceIdempotency(nowISO?: string): Promise<SequenceCleanExpiredIdempotencyResult> {
+  const { default: SequenceIdempotency, withSequenceIdempotencyInternalWrite } = await import('./sequence_idempotency');
+  const raw = String(nowISO ?? '').trim();
   let cutoff: Date;
-  if (!olderThan) {
+  if (!raw) {
     cutoff = new Date();
   } else {
-    const normalizedOlderThan = mapNormalizationToBase(
-      () => assertDateString(olderThan),
-      err => {
-        if (err.code === 'required') return _t('OlderThan is required', { scope: 'service/models/_sequence_cleanup' });
-        if (err.code === 'invalid_date_value') return _t('OlderThan is invalid', { scope: 'service/models/_sequence_cleanup' });
-        return _t('OlderThan must be YYYY-MM-DD', { scope: 'service/models/_sequence_cleanup' });
-      }
-    );
-    cutoff = new Date(`${normalizedOlderThan}T00:00:00.000Z`);
+    const isoMatch = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-](\d{2}):(\d{2}))$/.exec(raw);
+    if (!isoMatch) {
+      raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
+    }
+    const datePart = isoMatch[1];
+    const hour = Number(isoMatch[2]);
+    const minute = Number(isoMatch[3]);
+    const second = Number(isoMatch[4]);
+    const offsetHour = isoMatch[7] == null ? 0 : Number(isoMatch[7]);
+    const offsetMinute = isoMatch[8] == null ? 0 : Number(isoMatch[8]);
+    const calendarDay = new Date(`${datePart}T00:00:00.000Z`);
+    if (
+      Number.isNaN(calendarDay.getTime()) ||
+      calendarDay.toISOString().slice(0, 10) !== datePart ||
+      hour > 23 ||
+      minute > 59 ||
+      second > 59 ||
+      offsetHour > 14 ||
+      offsetMinute > 59 ||
+      (offsetHour === 14 && offsetMinute > 0)
+    ) {
+      raiseDomainError('base', 'InvalidArgument', _t('nowISO is invalid', { scope: 'service/models/_sequence_cleanup' }));
+    }
+    cutoff = new Date(raw);
   }
-  const deleted = await SequenceIdempotency.Delete(['ExpiresAt', '<', cutoff]);
+  const deleted = await withSequenceIdempotencyInternalWrite(() =>
+    SequenceIdempotency.Delete(['ExpiresAt', '<', cutoff]),
+  );
   return { Deleted: Number(deleted) || 0 };
 }

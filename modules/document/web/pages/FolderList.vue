@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { createModelStore } from '@/web/web/stores/registry';
 import FolderListView from '../views/FolderListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -20,7 +21,7 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'FolderListPage' });
 
 const { _t } = createTranslate('document', { scope: 'web/pages/FolderList' });
-const pageTitle = _t('Folders');
+const pageTitle = computed(() => _t('Folders'));
 
 const folderStore = createModelStore<typeof Folder>('document.Folder', {
   storeId: 'Folder_List',

@@ -4,9 +4,14 @@
 import { BaseModel, Field, Model } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { _lt } from '../i18n';
-import { normalizeCodeOptional } from './_normalizers';
+import { normalizeCodeOptional } from './_base_bridge';
 
-@Model('UoMCategory')
+@Model('UoMCategory', {
+  orderBy: [
+    { field: 'IsActive', order: 'desc' },
+    { field: 'Name', order: 'asc' },
+  ],
+})
 export default class UoMCategory extends BaseModel {
   @Field({
     type: 'varchar',

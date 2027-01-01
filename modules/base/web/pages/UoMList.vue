@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
+import { computed } from 'vue';
 import { createModelStore } from '@/web/web/stores/registry';
 import UoMListView from '../views/UoMListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -26,11 +26,10 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'UoMListPage' });
 
 const { _t } = createTranslate('base', { scope: 'web/pages/UoMList' });
-const pageTitle = _t('Unit of Measure List');
+const pageTitle = computed(() => _t('Units of Measure'));
 
-const route = useRoute();
 const uomStore = createModelStore<typeof UoM>('base.UoM', {
-  storeId: `UoM_${route.fullPath}`,
+  storeId: 'UoM_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

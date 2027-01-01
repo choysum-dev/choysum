@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { ChoyPage } from '@/web';
 import SandboxRecordChartView from '../views/SandboxRecordChartView.vue';
 import { createModelStore } from '@/web/web/stores/registry';
@@ -20,7 +21,7 @@ import type SandboxRecord from '@/sandbox/service/models/sandbox_record';
 defineOptions({ name: 'SandboxRecordChartPage' });
 
 const { _t } = createTranslate('sandbox', { scope: 'web/pages/SandboxRecordChart' });
-const pageTitle = _t('Sandbox Record Chart');
+const pageTitle = computed(() => _t('Sandbox Record Chart'));
 
 const recordStore = createModelStore<typeof SandboxRecord>('sandbox.SandboxRecord', {
   storeId: 'SandboxRecord_ListKanban',

@@ -16,6 +16,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import { ChoyPage } from '@/web';
@@ -27,7 +28,7 @@ import type Partner from '@/partner/service/models/partner';
 defineOptions({ name: 'PartnerListPage' });
 
 const { _t } = createTranslate('partner', { scope: 'web/pages/PartnerList' });
-const pageTitle = _t('Partner List');
+const pageTitle = computed(() => _t('Partner List'));
 
 const route = useRoute();
 

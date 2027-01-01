@@ -15,6 +15,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { createModelStore } from '@/web/web/stores/registry';
 import RoleMethodAccessListView from '@/auth/web/views/RoleMethodAccessListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -23,7 +24,7 @@ import type RoleMethodAccess from '@/auth/service/models/role_method_access';
 import { ChoyPage } from '@/web';
 
 const { _t } = createTranslate('auth', { scope: 'web/pages/RoleMethodAccessList' });
-const pageTitle = _t('Methods');
+const pageTitle = computed(() => _t('Methods'));
 
 const methodAccessStore = createModelStore<typeof RoleMethodAccess>('auth.RoleMethodAccess', {
   storeId: 'RoleMethodAccess_List',

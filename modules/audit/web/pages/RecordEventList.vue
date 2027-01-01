@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { createModelStore } from '@/web/web/stores/registry';
 import RecordEventListView from '../views/RecordEventListView.vue';
@@ -22,7 +23,7 @@ import { applyRecordEventListDefaultOrder } from './recordEventListOrder';
 defineOptions({ name: 'RecordEventListPage' });
 
 const { _t } = createTranslate('audit', { scope: 'web/pages/RecordEventList' });
-const pageTitle = _t('Record Events');
+const pageTitle = computed(() => _t('Record Events'));
 
 const route = useRoute();
 const recordEventStore = createModelStore<typeof RecordEvent>('audit.RecordEvent', {

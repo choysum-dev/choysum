@@ -6,9 +6,14 @@ import { Constraint } from '@/core/service/api/constraint';
 import { _lt } from '../i18n';
 import Address from './address';
 import Country from './country';
-import { normalizeCodeOptional } from './_normalizers';
+import { normalizeCodeOptional } from './_base_bridge';
 
-@Model('Bank')
+@Model('Bank', {
+  orderBy: [
+    { field: 'IsActive', order: 'desc' },
+    { field: 'Name', order: 'asc' },
+  ],
+})
 export default class Bank extends BaseModel {
   @Field({
     type: 'varchar',

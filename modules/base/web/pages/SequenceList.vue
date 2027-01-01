@@ -15,7 +15,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { useRoute } from 'vue-router';
+import { computed } from 'vue';
 import { createModelStore } from '@/web/web/stores/registry';
 import SequenceListView from '../views/SequenceListView.vue';
 import { useScopeManager } from '@/web/web/stores/storeScopeManager';
@@ -26,11 +26,10 @@ import { ChoyPage } from '@/web';
 defineOptions({ name: 'SequenceListPage' });
 
 const { _t } = createTranslate('base', { scope: 'web/pages/SequenceList' });
-const pageTitle = _t('Sequence List');
+const pageTitle = computed(() => _t('Sequences'));
 
-const route = useRoute();
 const sequenceStore = createModelStore<typeof Sequence>('base.Sequence', {
-  storeId: `Sequence_${route.fullPath}`,
+  storeId: 'Sequence_List',
   scopeManager: useScopeManager().menuScopeManager,
 });
 </script>

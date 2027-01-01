@@ -15,7 +15,7 @@ import Address from './address';
 import Country from './country';
 import Currency from './currency';
 import Language from './language';
-import { fail, mapNormalizationToBase, assertRequiredTranslatedText } from './_normalizers';
+import { fail, mapNormalizationToBase, assertRequiredTranslatedText } from './_base_bridge';
 import { lockCompanyTreeWrite } from './_company_tree_lock';
 import {
   applyInitialSetup,
@@ -34,7 +34,13 @@ export type {
   InitialSetupOrganization,
 } from './_company_initial_setup';
 
-@Model('Company', { parentField: 'ParentId' })
+@Model('Company', {
+  parentField: 'ParentId',
+  orderBy: [
+    { field: 'IsActive', order: 'desc' },
+    { field: 'Name', order: 'asc' },
+  ],
+})
 export default class Company extends BaseModel {
   @Field({
     type: 'varchar',
@@ -220,7 +226,7 @@ export default class Company extends BaseModel {
 
     await Company.ensureUnique(this, currentId);
 
-    if (!isCreate && currentId) {
+    if (currentId) {
       await Company.validateParentUpdate(currentId, this.ParentId);
     }
   }

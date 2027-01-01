@@ -4,29 +4,9 @@
 import Address from '@/base/service/models/address';
 import City from '@/base/service/models/city';
 import Country from '@/base/service/models/country';
-import { ChoysumError } from '@/core/service/error';
-import { resolveValidationSummary } from '@/core/service/api/validation';
 import State from '@/base/service/models/state';
 
-import { countryCode8, uid } from './_helpers';
-
-async function expectRepoValidationFailed(fn: () => Promise<void>): Promise<void> {
-  let error: unknown;
-  try {
-    await fn();
-  } catch (err) {
-    error = err;
-  }
-
-  expect(error instanceof ChoysumError).toBe(true);
-  const oe = error as ChoysumError;
-  expect(oe.domain).toBe('core.repository');
-  expect(oe.code).toBe('validation_failed');
-  expect(oe.metadata?.mode).toBe('create');
-  const summary = resolveValidationSummary(oe);
-  const codes = summary.issues.map(item => String(item?.code || ''));
-  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
-}
+import { countryCode8, expectRepoValidationFailed, uid } from './_helpers';
 
 test('base.address: enforce country/state/city consistency', async () => {
   const countryA = await Country.Create(
@@ -116,7 +96,7 @@ test('base.address: enforce country/state/city consistency', async () => {
       } as any,
       ['Id'] as any
     );
-  });
+  }, 'State.CountryId must equal Address.CountryId');
 
   await expectRepoValidationFailed(async () => {
     await Address.Create(
@@ -197,5 +177,20 @@ test('base.address: CountryId onchange clears state and city', async () => {
   expect(Object.prototype.hasOwnProperty.call(value, 'StateId')).toBe(true);
   expect(Object.prototype.hasOwnProperty.call(value, 'CityId')).toBe(true);
   expect(value.StateId == null).toBe(true);
+  expect(value.CityId == null).toBe(true);
+});
+
+test('base.address: StateId onchange clears city', async () => {
+  const result = await Address.Onchange(
+    {
+      CountryId: 'country-keep',
+      StateId: 'state-next',
+      CityId: 'city-prev',
+    } as any,
+    ['StateId'] as any
+  );
+  const value = (result as any)?.value;
+  expect(value && typeof value === 'object').toBe(true);
+  expect(Object.prototype.hasOwnProperty.call(value, 'CityId')).toBe(true);
   expect(value.CityId == null).toBe(true);
 });

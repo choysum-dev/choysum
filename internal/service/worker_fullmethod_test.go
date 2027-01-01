@@ -22,6 +22,9 @@ func TestIsWorkerOnlyFullMethod(t *testing.T) {
 	if !isWorkerOnlyFullMethod("auth.Session/CleanExpiredSessions") {
 		t.Fatal("expected session expire routing key")
 	}
+	if !isWorkerOnlyFullMethod("base.Sequence/CleanExpiredIdempotency") {
+		t.Fatal("expected issued-number expire routing key")
+	}
 	if !isWorkerOnlyFullMethod("task.DataTransferJob/ExecuteImport") {
 		t.Fatal("expected data transfer import routing key")
 	}
@@ -34,11 +37,17 @@ func TestIsWorkerOnlyFullMethod(t *testing.T) {
 	if !isSystemSchedulerOnlyWorkerMethod("auth.Session/CleanExpiredSessions") {
 		t.Fatal("session expiry remains system-scheduler only")
 	}
+	if !isSystemSchedulerOnlyWorkerMethod("base.Sequence/CleanExpiredIdempotency") {
+		t.Fatal("issued-number expiry remains system-scheduler only")
+	}
 	if isWorkerOnlyFullMethod("document.Attachment/PrepareUpload") {
 		t.Fatal("interactive method must not be worker-only")
 	}
 	if !isWorkerOnlyFullMethod("/auth.Session/CleanExpiredSessions") {
 		t.Fatal("leading slash should still match worker-only methods")
+	}
+	if !isWorkerOnlyFullMethod("/base.Sequence/CleanExpiredIdempotency") {
+		t.Fatal("leading slash should still match issued-number expiry")
 	}
 }
 
@@ -65,6 +74,10 @@ func TestWorkerPayloadArgs(t *testing.T) {
 	}
 	if args := workerPayloadArgs(gc, map[string]interface{}{"NowISO": "2020-01-02T00:00:00Z"}, ""); len(args) != 1 || args[0] != "2020-01-02T00:00:00Z" {
 		t.Fatalf("NowISO: %#v", args)
+	}
+	expire := "base.Sequence/CleanExpiredIdempotency"
+	if args := workerPayloadArgs(expire, map[string]interface{}{"nowISO": "2020-01-03T00:00:00Z"}, ""); len(args) != 1 || args[0] != "2020-01-03T00:00:00Z" {
+		t.Fatalf("issued-number nowISO: %#v", args)
 	}
 	payload := map[string]interface{}{"nowISO": 42, "other": "x"}
 	mapArgs := workerPayloadArgs(gc, payload, "")

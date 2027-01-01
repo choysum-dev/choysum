@@ -41,7 +41,7 @@ method that fails any applicable predicate is out of policy.
 **Quick rg checks (post hard-cut):**
 
 ```bash
-rg -n 'static async (FanOutForMessage|RunGarbageCollection|ExecuteImport|ExecuteExport|ExecuteInstall|CleanExpiredTokens|CreateTokenPair)\b' modules/*/service/models
+rg -n 'static async (FanOutForMessage|RunGarbageCollection|ExecuteImport|ExecuteExport|ExecuteInstall|CleanExpiredTokens|CleanExpiredSessions|CleanExpiredIdempotency|CreateTokenPair)\b' modules/*/service/models
 rg -n 'principal:' modules/document/service/contracts.ts modules/document/service/models/_upload.ts
 rg -n 'static async (Login|Register|EnqueueJob|CreateSchedule|RequestInstall)\(' modules/*/service/models
 ```
@@ -85,7 +85,7 @@ import Thing from '@/other/service/models/thing'; // value-import across applica
 | Check | Guidance |
 | --- | --- |
 | Naming | Interactive entry = `Request*` (or a domain command on the session model). Worker body = `Execute*` / `FanOut*` / `CleanExpired*` / similar — **not** gifted on end-user RoleMethodAccess packs ([initdata](./initdata.md)). |
-| Discoverability | Prefer keeping worker methods non-`public` PascalCase async when nothing interactive should dial them; if they must stay public for the job runner, ACL + docs must treat them as worker-only. |
+| Discoverability | Keep worker methods `private` or `protected` `static` PascalCase async. Omitting `public` is not enough: the parser records a missing modifier as `public`. Do not use `#` names; the JS pool looks up `Class.Method`. TaskWorker still invokes allowlisted FullMethods in-process. If a worker verb must stay `public`, ACL + docs must treat it as worker-only. |
 | Placement | Own the verb on the model that owns the duty (job row, document, token cleaner) — do not hang `Execute*` on `auth.User` for convenience. |
 | UI | No menu / `defineAction` / List button that calls worker verbs directly. |
 | Tests | Unit the worker path with an internal/sudo style harness; add a **negative** ACL test if the method remains discoverable. |
@@ -188,7 +188,7 @@ Per model:
 | Model is the API | Does the verb hang on the `{application}.{Model}` that owns the duty? |
 | CRUD vs action | Can ordinary writes stay on BaseModel CRUD? Is a custom verb justified? |
 | Session façade (P6) | Do interactive clients use only the agreed session model (auth: `auth.User`)? |
-| Worker isolation (P5) | Are `Execute*` / `FanOut*` / `CleanExpired*` / similar closed to interactive roles? |
+| Worker isolation (P5) | Are `Execute*` / `FanOut*` / `CleanExpired*` / similar `private`/`protected` and closed to interactive roles? |
 
 ### Shape (args and returns)
 

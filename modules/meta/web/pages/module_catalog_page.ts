@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { computed, type Ref } from 'vue';
 import { createModelStore } from '@/web/web/stores/registry';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import { createTranslate } from '@/web/web/i18n';
@@ -18,7 +19,7 @@ export type ModuleCatalogPageDeps = {
  * Module catalog page stores: MetaModuleCatalog list + MetaModuleOperation for drawer deep links.
  */
 export function useModuleCatalogPage(deps: ModuleCatalogPageDeps): {
-  pageTitle: string;
+  pageTitle: Ref<string>;
   catalogStore: ModelStore<MetaModuleCatalog>;
   operationStore: ModelStore<MetaModuleOperation>;
 } {
@@ -33,7 +34,9 @@ export function useModuleCatalogPage(deps: ModuleCatalogPageDeps): {
     scopeManager: deps.scopeManager,
   }) as ModelStore<MetaModuleOperation>;
   return {
-    pageTitle: _t(deps.pageTitleSrc || 'Catalog'),
+    pageTitle: computed(() =>
+      deps.pageTitleSrc === 'Module List' ? _t('Module List') : _t('Catalog'),
+    ),
     catalogStore,
     operationStore,
   };

@@ -21,6 +21,7 @@ import (
 var workerOnlyFullMethods = map[string]struct{}{
 	"document.Attachment/RunGarbageCollection": {},
 	"auth.Session/CleanExpiredSessions":        {},
+	"base.Sequence/CleanExpiredIdempotency":    {},
 	"task.DataTransferJob/ExecuteImport":       {},
 	"task.DataTransferJob/ExecuteExport":       {},
 }
@@ -31,6 +32,7 @@ var workerOnlyFullMethods = map[string]struct{}{
 var systemSchedulerOnlyWorkerMethods = map[string]struct{}{
 	"document.Attachment/RunGarbageCollection": {},
 	"auth.Session/CleanExpiredSessions":        {},
+	"base.Sequence/CleanExpiredIdempotency":    {},
 }
 
 func isWorkerOnlyFullMethod(fullMethod string) bool {
@@ -63,7 +65,7 @@ func workerPayloadArgs(fullMethod string, payload map[string]interface{}, jobID 
 	}
 	// Worker helpers accept a single nowISO string when present.
 	switch strings.TrimSpace(fullMethod) {
-	case "document.Attachment/RunGarbageCollection", "auth.Session/CleanExpiredSessions":
+	case "document.Attachment/RunGarbageCollection", "auth.Session/CleanExpiredSessions", "base.Sequence/CleanExpiredIdempotency":
 		if raw, ok := payload["nowISO"]; ok {
 			if s, ok := raw.(string); ok {
 				return []interface{}{s}

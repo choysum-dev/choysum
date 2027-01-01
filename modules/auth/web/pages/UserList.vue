@@ -26,7 +26,7 @@ import { usePermission } from '@/auth/web/composables/usePermission';
 import { userActions } from '@/auth/web/views/user_actions';
 
 const { _t } = createTranslate('auth', { scope: 'web/pages/UserList' });
-const pageTitle = _t('Users');
+const pageTitle = computed(() => _t('Users'));
 const { canAction } = usePermission();
 const canManageUsers = computed(() => canAction(userActions.create));
 

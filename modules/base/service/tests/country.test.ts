@@ -9,7 +9,7 @@ import { getTestRepository } from '@/core/service/testing';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
 
-import { countryCode8, uid } from './_helpers';
+import { countryCode8, expectRepoValidationFailed, uid } from './_helpers';
 
 function isPostgresDialect(): boolean {
   const dialect = String((globalThis as any)?.$choysum?.db?.dialectName || '')
@@ -40,8 +40,7 @@ test('base.country: normalizes Code and validates AddressFormat tokens', async (
   );
   expect(String((created as any).Code)).toBe(expectedCode);
 
-  let error: unknown;
-  try {
+  await expectRepoValidationFailed('create', async () => {
     await Country.Create(
       {
         Name: uid('CountryBadFmt'),
@@ -53,18 +52,7 @@ test('base.country: normalizes Code and validates AddressFormat tokens', async (
       } as any,
       ['Id'] as any
     );
-  } catch (err) {
-    error = err;
-  }
-
-  expect(error instanceof ChoysumError).toBe(true);
-  const oe = error as ChoysumError;
-  expect(oe.domain).toBe('core.repository');
-  expect(oe.code).toBe('validation_failed');
-  expect(oe.metadata?.mode).toBe('create');
-  const summary = resolveValidationSummary(oe);
-  const codes = summary.issues.map(item => String(item?.code || ''));
-  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
+  }, 'AddressFormat contains unsupported token');
 
   const ok = await Country.Create(
     {

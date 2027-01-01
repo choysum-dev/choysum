@@ -74,7 +74,6 @@ SPDX-License-Identifier: Apache-2.0
                 prop="Code"
                 :rules="requiredRules"
                 :placeholder="_t('e.g. en_US')"
-                :help="_t('POSIX locale code (e.g. en_US). Catalog languages already exist — open them from the list to activate or edit.')"
                 data-testid="language-code-create"
               />
               <ChoyVarcharField
@@ -83,7 +82,6 @@ SPDX-License-Identifier: Apache-2.0
                 prop="Code"
                 :rules="requiredRules"
                 :readonly="isLanguageCodeReadonly(mode)"
-                :help="_t('POSIX locale code cannot be changed after create.')"
                 data-testid="language-code-readonly"
               />
             </ChoyCol>
@@ -91,7 +89,6 @@ SPDX-License-Identifier: Apache-2.0
               <ChoySelectionField
                 :store="store"
                 prop="Direction"
-                :help="_t('Controls text direction (dir) for UI that follows this language.')"
               />
             </ChoyCol>
             <ChoyCol :span="4">
@@ -100,7 +97,6 @@ SPDX-License-Identifier: Apache-2.0
                 prop="IsActive"
                 widget="switch"
                 :readonly="mode !== 'create'"
-                :help="_t('Enabling a language makes it selectable. It does not install PO / terminology packs. Use Activate / Deactivate in the header after create.')"
               />
             </ChoyCol>
           </ChoyGrid>

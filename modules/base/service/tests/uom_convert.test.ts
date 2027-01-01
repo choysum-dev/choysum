@@ -61,6 +61,23 @@ test('base.UoM Convert scales by factor within one category and rounds to the ta
   expect(back.Amount.eq(new Decimal('0.02'))).toBe(true);
 });
 
+test('base.UoM Convert notFound helper reports NotFound when Browse returns null', async () => {
+  const { convertUoM } = await import('@/base/service/models/_uom_convert');
+  let error: unknown;
+  try {
+    await convertUoM(
+      {
+        Browse: async () => null,
+      },
+      { Amount: '1', FromUoMId: 'from', ToUoMId: 'to' }
+    );
+  } catch (err) {
+    error = err;
+  }
+  expect(error instanceof ChoysumError).toBe(true);
+  expect((error as ChoysumError).code).toBe('NotFound');
+});
+
 test('base.UoM Convert reports NotFound when a UoM id is missing', async () => {
   const categoryId = await createCategory();
   const gramId = await createUnit(categoryId, '1', true);
@@ -130,6 +147,26 @@ test('base.UoM Convert rejects a non-decimal Factor as InvalidArgument', async (
         },
       },
       { Amount: '1', FromUoMId: gramId, ToUoMId: badId }
+    );
+  } catch (err) {
+    error = err;
+  }
+  expect(error instanceof ChoysumError).toBe(true);
+  expect((error as ChoysumError).code).toBe('InvalidArgument');
+});
+
+test('base.UoM Convert rejects a non-positive Factor as InvalidArgument', async () => {
+  const { convertUoM } = await import('@/base/service/models/_uom_convert');
+  let error: unknown;
+  try {
+    await convertUoM(
+      {
+        Browse: async (id: string) => {
+          if (id === 'from') return { Id: 'from', CategoryId: 'cat', Factor: '1', Rounding: null } as any;
+          return { Id: 'to', CategoryId: 'cat', Factor: '0', Rounding: null } as any;
+        },
+      },
+      { Amount: '1', FromUoMId: 'from', ToUoMId: 'to' }
     );
   } catch (err) {
     error = err;

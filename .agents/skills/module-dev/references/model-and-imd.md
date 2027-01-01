@@ -298,7 +298,9 @@ Composition:
   the lock still serializes. Exemplar: `sandbox.SandboxCategory` in
   `modules/sandbox/service/models/sandbox_category.ts`.
   Company-style trees lock the ancestor chain of the moved rows and of
-  the new parent. Exemplar: `base.Company` in
+  the new parent, then re-read ancestors so a rewrite that landed before
+  the lock still serializes. An unstable lock set fails closed. Exemplar:
+  `base.Company` in
   `modules/base/service/models/_company_tree_lock.ts`.
   Library trees that rewrite folder membership or materialized paths
   lock the company row first, then the affected folder / document / tag

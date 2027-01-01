@@ -7,7 +7,7 @@ import { condition } from '@/core/service/api/query';
 import { raiseDomainError } from '@/core/service/error';
 import { createServiceByModel, getServiceFactory } from '@/core/service/rpc';
 import { _t, _lt } from '../i18n';
-import { assertCurrencySymbolPosition, assertCurrencySymbolSpacing, assertDirection } from './_normalizers';
+import { assertCurrencySymbolPosition, assertCurrencySymbolSpacing, assertDirection } from './_option_validators';
 import {
   formatDateWithLanguage,
   formatNumberWithLanguage,
@@ -200,7 +200,12 @@ export type ActiveLanguage = {
   PersonNameFormat?: string;
 };
 
-@Model('Language')
+@Model('Language', {
+  orderBy: [
+    { field: 'IsActive', order: 'desc' },
+    { field: 'Code', order: 'asc' },
+  ],
+})
 export default class Language extends BaseModel {
   @Field({
     type: 'varchar',
@@ -219,7 +224,7 @@ export default class Language extends BaseModel {
     unique: true,
     index: true,
     string: _lt('Code', { scope: 'base.model.Language.fields' }),
-    help: _lt('POSIX locale code (e.g. en_US); cannot be changed after create.', {
+    help: _lt('POSIX locale code (e.g. en_US); cannot be changed after create. Catalog languages already exist — open them from the list to activate or edit.', {
       scope: 'base.model.Language.fields',
     }),
   })
@@ -370,6 +375,7 @@ export default class Language extends BaseModel {
   @Compute<Language>('NumberPreview', {
     deps: ['DecimalSeparator', 'ThousandSeparator', 'Grouping'],
     store: false,
+    searchable: false,
   })
   computeNumberPreview() {
     try {

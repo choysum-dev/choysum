@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Decimal } from '@/core/service';
-import { ChoysumError, GrpcCode } from '@/core/service/error';
+import { newBaseError, BaseErrCode, GrpcCode } from '../error';
 import { createTranslate } from '@/core/service/i18n';
 import { condition, type UntypedQueryCondition, type OrderBy } from '@/core/service/api/query';
 import type { FieldSelection, Projected } from '@/core/service/api/selection';
@@ -14,7 +14,8 @@ import {
   toDateOnlyString,
   type CurrencyRoundingSpec,
 } from '@/core/service/utils/normalization';
-import { mapNormalizationToBase, assertRatePolicyMode, assertRoundingMode } from './_normalizers';
+import { mapNormalizationToBase } from './_base_bridge';
+import { assertRatePolicyMode, assertRoundingMode } from './_option_validators';
 import { resolveSessionCompanyId } from './_company_scope';
 import type Company from './company';
 import type Currency from './currency';
@@ -84,9 +85,8 @@ export async function convertCurrency(model: CurrencyOps, params: CurrencyConver
   const fromCurrencyId = String(params?.FromCurrencyId ?? '').trim();
   const toCurrencyId = String(params?.ToCurrencyId ?? '').trim();
   if (!fromCurrencyId || !toCurrencyId) {
-    throw new ChoysumError({
-      domain: 'base',
-      code: 'InvalidArgument',
+    throw newBaseError({
+      code: BaseErrCode.INVALID_ARGUMENT,
       message: _t('FromCurrencyId/ToCurrencyId are required', { scope: 'service/models/_currency_convert' }),
     }).withGrpcCode(GrpcCode.InvalidArgument);
   }
@@ -118,20 +118,21 @@ export async function convertCurrency(model: CurrencyOps, params: CurrencyConver
   try {
     company = await Company.Browse(companyId, ['Id', 'CurrencyId']);
   } catch {
-    throw new ChoysumError({ domain: 'base', code: 'NotFound', message: _t('Company not found', { scope: 'service/models/_currency_convert' }) }).withGrpcCode(
-      GrpcCode.NotFound
-    );
+    throw newBaseError({
+      code: BaseErrCode.NOT_FOUND,
+      message: _t('Company not found', { scope: 'service/models/_currency_convert' }),
+    }).withGrpcCode(GrpcCode.NotFound);
   }
   if (!company) {
-    throw new ChoysumError({ domain: 'base', code: 'NotFound', message: _t('Company not found', { scope: 'service/models/_currency_convert' }) }).withGrpcCode(
-      GrpcCode.NotFound
-    );
+    throw newBaseError({
+      code: BaseErrCode.NOT_FOUND,
+      message: _t('Company not found', { scope: 'service/models/_currency_convert' }),
+    }).withGrpcCode(GrpcCode.NotFound);
   }
   const companyCurrencyId = String(resolveModelRefId(company, 'CurrencyId') ?? '').trim();
   if (!companyCurrencyId) {
-    throw new ChoysumError({
-      domain: 'base',
-      code: 'FailedPrecondition',
+    throw newBaseError({
+      code: BaseErrCode.FAILED_PRECONDITION,
       message: _t('Company.CurrencyId is required', { scope: 'service/models/_currency_convert' }),
     }).withGrpcCode(GrpcCode.FailedPrecondition);
   }
@@ -154,9 +155,8 @@ export async function convertCurrency(model: CurrencyOps, params: CurrencyConver
       allowFallbackToGlobal,
     });
     if (!rec) {
-      throw new ChoysumError({
-        domain: 'base',
-        code: 'NotFound',
+      throw newBaseError({
+        code: BaseErrCode.NOT_FOUND,
         message: _t('ExchangeRate not found for currency %s', { scope: 'service/models/_currency_convert' }, fromCurrencyId),
       }).withGrpcCode(GrpcCode.NotFound);
     }
@@ -175,9 +175,8 @@ export async function convertCurrency(model: CurrencyOps, params: CurrencyConver
       allowFallbackToGlobal,
     });
     if (!rec) {
-      throw new ChoysumError({
-        domain: 'base',
-        code: 'NotFound',
+      throw newBaseError({
+        code: BaseErrCode.NOT_FOUND,
         message: _t('ExchangeRate not found for currency %s', { scope: 'service/models/_currency_convert' }, toCurrencyId),
       }).withGrpcCode(GrpcCode.NotFound);
     }
@@ -199,9 +198,8 @@ export async function convertCurrency(model: CurrencyOps, params: CurrencyConver
   if (roundingMode === 'currency') {
     const toCurrency = await model.Browse(toCurrencyId, ['Id', 'DecimalDigits', 'Rounding']);
     if (!toCurrency) {
-      throw new ChoysumError({
-        domain: 'base',
-        code: 'NotFound',
+      throw newBaseError({
+        code: BaseErrCode.NOT_FOUND,
         message: _t('Target currency %s not found', { scope: 'service/models/_currency_convert' }, toCurrencyId),
       }).withGrpcCode(GrpcCode.NotFound);
     }

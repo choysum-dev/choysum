@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { ChoysumError } from '@/core/service/error';
+import { resolveValidationSummary } from '@/core/service/api/validation';
 
 export function uid(prefix: string): string {
   const xid = (globalThis as any).$choysum?.xid?.New?.();
@@ -35,6 +36,59 @@ export function countryCode8(): string {
 
 export function countryCode2(): string {
   return shortToken(2);
+}
+
+export type RepoValidationMode = 'create' | 'update';
+
+/**
+ * Assert a repository write failed validation and, when given, that the
+ * user-visible text includes a stable domain message fragment.
+ */
+export async function expectRepoValidationFailed(
+  modeOrFn: RepoValidationMode | (() => Promise<void>),
+  fnOrMessage?: (() => Promise<void>) | string,
+  maybeMessage?: string
+): Promise<void> {
+  let mode: RepoValidationMode | undefined;
+  let fn: () => Promise<void>;
+  let messageIncludes: string | undefined;
+  if (typeof modeOrFn === 'function') {
+    fn = modeOrFn;
+    messageIncludes = typeof fnOrMessage === 'string' ? fnOrMessage : undefined;
+  } else {
+    mode = modeOrFn;
+    if (typeof fnOrMessage !== 'function') {
+      throw new Error('expectRepoValidationFailed requires a callback');
+    }
+    fn = fnOrMessage;
+    messageIncludes = maybeMessage;
+  }
+
+  let error: unknown;
+  try {
+    await fn();
+  } catch (err) {
+    error = err;
+  }
+
+  expect(error instanceof ChoysumError).toBe(true);
+  const oe = error as ChoysumError;
+  expect(oe.domain).toBe('core.repository');
+  expect(oe.code).toBe('validation_failed');
+  if (mode) {
+    expect(oe.metadata?.mode).toBe(mode);
+  }
+  const summary = resolveValidationSummary(oe);
+  const codes = summary.issues.map(item => String(item?.code || ''));
+  expect(codes.some(code => code === 'constraint_execution_failed' || code.startsWith('kernel_') || code.startsWith('sql_'))).toBe(true);
+  const blob = [
+    String(oe.message || ''),
+    ...summary.issues.map(item => String(item?.message || '')),
+  ].join('\n');
+  expect(blob.trim().length > 0).toBe(true);
+  if (messageIncludes) {
+    expect(blob).toContain(messageIncludes);
+  }
 }
 
 export async function expectBaseInvalidArgument(fn: () => Promise<any>): Promise<void> {
