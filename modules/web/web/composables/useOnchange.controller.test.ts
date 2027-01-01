@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 
 import { disposeOnchange, getOnchangeController } from '@/web/web/composables/useOnchange';
 import { fnRecorder, flushPromises } from '@/web/web/__tests__/mountApp';
@@ -196,6 +196,36 @@ describe('useOnchange controller flush residuals', () => {
       expect(ctrl.hasPending()).toBe(false);
     } finally {
       releaseFirst?.();
+      disposeOnchange(store);
+    }
+  });
+
+  test('many-to-one object edits flush the top-level field name', async () => {
+    const onchange = fnRecorder(async () => ({ value: {}, messages: [] }));
+    const store = {
+      metadata: {
+        fields: {
+          PartnerId: { id: '1', type: 'ManyToOne', typeAnnotation: '', relationModel: 'demo.partner' },
+        },
+      },
+      state: {} as Record<string, any>,
+      Onchange: onchange,
+    } as any;
+    try {
+      const draft = ref({ Id: '1', PartnerId: { Id: 'p1', DisplayName: 'Old' } });
+      const ctrl = getOnchangeController(store, 'CtrlM2O', {
+        getRoot: () => draft.value,
+        debounceMs: 0,
+      });
+      ctrl.reset();
+      draft.value = { Id: '1', PartnerId: { Id: 'p1', DisplayName: 'Old' } };
+      await nextTick();
+      await flushPromises();
+      draft.value = { Id: '1', PartnerId: { Id: 'p2', DisplayName: 'New' } };
+      await waitUntil(() => onchange.calls.length > 0);
+      const changed = (onchange.calls[0]?.[1] || []) as string[];
+      expect(changed).toContain('PartnerId');
+    } finally {
       disposeOnchange(store);
     }
   });

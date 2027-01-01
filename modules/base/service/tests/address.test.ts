@@ -178,6 +178,17 @@ test('base.address: CountryId onchange clears state and city', async () => {
   expect(Object.prototype.hasOwnProperty.call(value, 'CityId')).toBe(true);
   expect(value.StateId == null).toBe(true);
   expect(value.CityId == null).toBe(true);
+  const countryConditions = (result as any)?.condition || [];
+  expect(countryConditions.length).toBeGreaterThan(0);
+  for (const item of countryConditions) {
+    expect(['StateId', 'CityId']).toContain(item.field);
+    expect(item.condition).toEqual({
+      And: [
+        ['IsActive', '=', true],
+        ['CountryId', '=', 'country-next'],
+      ],
+    });
+  }
 });
 
 test('base.address: StateId onchange clears city', async () => {
@@ -192,5 +203,41 @@ test('base.address: StateId onchange clears city', async () => {
   const value = (result as any)?.value;
   expect(value && typeof value === 'object').toBe(true);
   expect(Object.prototype.hasOwnProperty.call(value, 'CityId')).toBe(true);
+  expect(value.CityId == null).toBe(true);
+  const stateConditions = (result as any)?.condition || [];
+  expect(stateConditions.some((item: any) => item.field === 'StateId')).toBe(true);
+  expect(stateConditions.some((item: any) => item.field === 'CityId')).toBe(true);
+  for (const item of stateConditions) {
+    if (item.field === 'StateId') {
+      expect(item.condition).toEqual({
+        And: [
+          ['IsActive', '=', true],
+          ['CountryId', '=', 'country-keep'],
+        ],
+      });
+    }
+    if (item.field === 'CityId') {
+      expect(item.condition).toEqual({
+        And: [
+          ['IsActive', '=', true],
+          ['CountryId', '=', 'country-keep'],
+          ['StateId', '=', 'state-next'],
+        ],
+      });
+    }
+  }
+});
+
+test('base.address: StateId.Id onchange still clears city', async () => {
+  const result = await Address.Onchange(
+    {
+      CountryId: 'country-keep',
+      StateId: 'state-next',
+      CityId: 'city-prev',
+    } as any,
+    ['StateId.Id'] as any
+  );
+  const value = (result as any)?.value;
+  expect(value && typeof value === 'object').toBe(true);
   expect(value.CityId == null).toBe(true);
 });

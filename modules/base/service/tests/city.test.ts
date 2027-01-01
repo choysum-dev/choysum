@@ -157,4 +157,23 @@ test('base.city: CountryId onchange clears state', async () => {
   expect(value && typeof value === 'object').toBe(true);
   expect(Object.prototype.hasOwnProperty.call(value, 'StateId')).toBe(true);
   expect(value.StateId == null).toBe(true);
+  expect((result as any)?.condition).toEqual([
+    {
+      field: 'StateId',
+      condition: { And: [['IsActive', '=', true], ['CountryId', '=', 'country-next']] },
+    },
+  ]);
+});
+
+test('base.city: CountryId.Id onchange still clears state', async () => {
+  const result = await City.Onchange(
+    {
+      CountryId: 'country-next',
+      StateId: 'state-prev',
+    } as any,
+    ['CountryId.Id'] as any
+  );
+  const value = (result as any)?.value;
+  expect(value && typeof value === 'object').toBe(true);
+  expect(value.StateId == null).toBe(true);
 });

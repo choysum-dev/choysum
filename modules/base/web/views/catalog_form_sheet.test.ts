@@ -253,6 +253,95 @@ test('AddressFormView create uses Label as the sheet title', async () => {
   }
 });
 
+test('AddressFormView filters state and city pickers by the current country and state', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/addresses/r1',
+      fullPath: '/base/addresses/r1',
+      params: { id: 'r1' },
+      meta: { pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'base.Address',
+    storeId: 'address-form-cascade',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubSfc(ChoyManyToOneField as any, {
+      name: 'ChoyManyToOneField',
+      props: ['store', 'prop', 'condition'],
+      setup(props: any) {
+        return () =>
+          h('div', {
+            'data-stub': 'ChoyManyToOneField',
+            'data-prop': props.prop,
+            'data-condition': props.condition == null ? '' : JSON.stringify(props.condition),
+          });
+      },
+    });
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'titleProp'],
+      setup(props: any, { slots }: any) {
+        return () =>
+          h(
+            'div',
+            { 'data-stub': 'ChoyFormView', 'data-title-prop': props.titleProp },
+            slots.default?.({
+              viewMode: 'edit',
+              formData: {
+                CountryId: { Id: 'c-cn' },
+                StateId: { Id: 's-gd' },
+                CityId: { Id: 'city-gz' },
+              },
+            }),
+          );
+      },
+    });
+
+    mounted = mountApp(AddressFormView as any, {
+      props: { store },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    const state = mounted.q('[data-prop=StateId]');
+    const city = mounted.q('[data-prop=CityId]');
+    expect(JSON.parse(state?.getAttribute('data-condition') || 'null')).toEqual({
+      And: [
+        ['IsActive', '=', true],
+        ['CountryId', '=', 'c-cn'],
+      ],
+    });
+    expect(JSON.parse(city?.getAttribute('data-condition') || 'null')).toEqual({
+      And: [
+        ['IsActive', '=', true],
+        ['CountryId', '=', 'c-cn'],
+        ['StateId', '=', 's-gd'],
+      ],
+    });
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyManyToOneField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
 test('AddressFormView page bind leaves route identity chrome unset', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);

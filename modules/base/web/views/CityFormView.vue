@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     :action-ids="{ create: cityActions.create, edit: cityActions.edit, copy: cityActions.copy, delete: cityActions.delete }"
     v-on="$attrs"
   >
+    <template #default="{ formData }">
     <div data-anchor="choy.form.sheet" class="min-h-full">
       <div data-testid="city-form-identity">
         <ChoyFormSheetHeader>
@@ -44,6 +45,7 @@ SPDX-License-Identifier: Apache-2.0
               prop="StateId"
               :search-view="StateListView"
               :search-view-title="_t('Select State/Province')"
+              :condition="statePickerCondition(formData)"
             />
           </ChoyCol>
         </ChoyGrid>
@@ -54,6 +56,7 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyTabs>
       </ChoySection>
     </div>
+    </template>
   </ChoyFormView>
 </template>
 
@@ -78,6 +81,7 @@ import {
   ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
+import type { QueryCondition } from '@/core/service/api/query';
 import { cityActions } from './city_actions';
 
 defineOptions({ name: 'CityFormView', inheritAttrs: true });
@@ -86,4 +90,26 @@ const requiredRules = computed(() => [{ required: true, message: _t('Required') 
 const props = defineProps<{ store?: ModelStore<City>; recordId?: string; viewMode?: ViewMode }>();
 const store = resolvePageStore(props.store, 'CityFormView');
 const { recordId, viewMode } = props;
+
+/** Read a ManyToOne Id from a form draft value. */
+function relationId(value: unknown): string {
+  if (value == null) return '';
+  if (typeof value === 'string' || typeof value === 'number') return String(value).trim();
+  if (typeof value === 'object' && 'Id' in (value as Record<string, unknown>)) {
+    return String((value as { Id?: unknown }).Id ?? '').trim();
+  }
+  return '';
+}
+
+/** Limit state options to the selected country; empty country matches no rows. */
+function statePickerCondition(formData: Record<string, unknown> | undefined): QueryCondition<any> {
+  const countryId = relationId(formData?.CountryId);
+  if (!countryId) return ['CountryId', '=', ''] as unknown as QueryCondition<any>;
+  return {
+    And: [
+      ['IsActive', '=', true],
+      ['CountryId', '=', countryId],
+    ],
+  } as unknown as QueryCondition<any>;
+}
 </script>

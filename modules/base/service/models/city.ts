@@ -122,6 +122,17 @@ export default class City extends BaseModel {
   /** Changing country invalidates the previous state. */
   @Onchange<City>('CountryId')
   onchangeCountryId() {
-    this.StateId = undefined as unknown as State;
+    this.StateId = null as unknown as State;
+    const countryId = normalizeRefId(this.CountryId);
+    return {
+      condition: [
+        {
+          field: 'StateId' as const,
+          condition: countryId
+            ? { And: [['IsActive', '=', true], ['CountryId', '=', countryId]] }
+            : ['CountryId', '=', ''],
+        },
+      ],
+    };
   }
 }

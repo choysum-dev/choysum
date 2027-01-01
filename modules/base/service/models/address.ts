@@ -87,6 +87,7 @@ export default class Address extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => State, onDelete: 'RESTRICT' },
+    condition: ['IsActive', '=', true],
     index: true,
     string: _lt('State/Province', { scope: 'base.model.Address.fields' }),
     help: _lt('Must belong to the selected country. Required when that country marks state as required.', {
@@ -98,6 +99,7 @@ export default class Address extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => City, onDelete: 'RESTRICT' },
+    condition: ['IsActive', '=', true],
     index: true,
     string: _lt('City', { scope: 'base.model.Address.fields' }),
     help: _lt('Must belong to the selected country and, when set, the selected state.', {
@@ -168,13 +170,37 @@ export default class Address extends BaseModel {
   /** Changing country invalidates the previous state and city. */
   @Onchange<Address>('CountryId')
   onchangeCountryId() {
-    this.StateId = undefined as unknown as State;
-    this.CityId = undefined as unknown as City;
+    this.StateId = null as unknown as State;
+    this.CityId = null as unknown as City;
+    return { condition: addressPickerConditions(this.CountryId, this.StateId) };
   }
 
   /** Changing state invalidates the previous city. */
   @Onchange<Address>('StateId')
   onchangeStateId() {
-    this.CityId = undefined as unknown as City;
+    this.CityId = null as unknown as City;
+    return { condition: addressPickerConditions(this.CountryId, this.StateId) };
   }
+}
+
+/** Empty country/state pickers match no rows until a parent is chosen. */
+const NO_PARENT_CONDITION = ['CountryId', '=', ''] as const;
+
+/**
+ * State options follow the selected country; city options follow country and, when set, state.
+ */
+function addressPickerConditions(countryValue: unknown, stateValue: unknown) {
+  const countryId = normalizeRefId(countryValue);
+  const stateId = normalizeRefId(stateValue);
+  const stateCondition = countryId
+    ? { And: [['IsActive', '=', true], ['CountryId', '=', countryId]] }
+    : [...NO_PARENT_CONDITION];
+  const cityParts: Array<[string, '=', unknown]> = [['IsActive', '=', true]];
+  if (countryId) cityParts.push(['CountryId', '=', countryId]);
+  else cityParts.push(['CountryId', '=', '']);
+  if (stateId) cityParts.push(['StateId', '=', stateId]);
+  return [
+    { field: 'StateId' as const, condition: stateCondition },
+    { field: 'CityId' as const, condition: cityParts.length === 1 ? cityParts[0] : { And: cityParts } },
+  ];
 }
