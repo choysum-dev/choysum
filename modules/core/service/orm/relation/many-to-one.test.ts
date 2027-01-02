@@ -3,7 +3,7 @@
 
 import BaseModel from '../model/model';
 import type { ModelClass, ModelCtor, RowOf } from '../model/types';
-import type { FieldSelection, Insertable, Updateable, RowOrProjected } from '../repository/types';
+import type { FieldSelection, Insertable, Updateable, PartialOrProjected, RowOrProjected } from '../repository/types';
 import { Field, Model } from '../decorator';
 import { RepositoryFactory } from '../repository/repository_factory';
 import { ManyToOneProcessor } from './many-to-one';
@@ -14,6 +14,7 @@ class ManyToOneTarget extends BaseModel {
   Name?: string;
 
   static createCalls: Array<Record<string, any>> = [];
+  static updateCalls: Array<{ id: string; values: Record<string, any> }> = [];
 
   static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
     this: C,
@@ -22,6 +23,16 @@ class ManyToOneTarget extends BaseModel {
   ): Promise<RowOrProjected<RowOf<C>, F>> {
     ManyToOneTarget.createCalls.push({ ...value });
     return { Id: `NEW-M2O-${ManyToOneTarget.createCalls.length}`, ...value } as RowOrProjected<RowOf<C>, F>;
+  }
+
+  static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    id: string,
+    values: Partial<Updateable<RowOf<C>>>,
+    _returnFields?: F
+  ): Promise<PartialOrProjected<RowOf<C>, F>> {
+    ManyToOneTarget.updateCalls.push({ id, values: { ...(values as any) } });
+    return { Id: id, ...(values as any) } as PartialOrProjected<RowOf<C>, F>;
   }
 }
 
@@ -33,6 +44,15 @@ class ManyToOneParent extends BaseModel {
   @Field({ type: 'ManyToOne',
     relation: { targetModel: () => ManyToOneTarget } })
   OwnerId?: ManyToOneTarget | null;
+}
+
+@Model('test.ManyToOneIdParent')
+class ManyToOneIdParent extends BaseModel {
+  @Field({ type: 'varchar', size: 64 })
+  Name?: string;
+
+  @Field({ type: 'ManyToOneId', relation: { targetModel: 'test.ManyToOneTarget' } })
+  OwnerId?: string | null;
 }
 
 @Model('test.ManyToOneBrokenParent')
@@ -47,6 +67,7 @@ class ManyToOneBrokenParent extends BaseModel {
 
 function resetTargetCalls() {
   ManyToOneTarget.createCalls = [];
+  ManyToOneTarget.updateCalls = [];
 }
 
 function createParentRepoMock() {
@@ -73,6 +94,19 @@ test('many-to-one processor prepareForCreate normalizes relation object into tar
   expect(result.relations.oneToManyRelations).toEqual([]);
   expect(result.relations.manyToManyRelations).toEqual([]);
   expect(ManyToOneTarget.createCalls).toEqual([{ Name: 'target-new' }]);
+});
+
+test('many-to-one processor prepareForCreate treats a blank nested write as null', async () => {
+  resetTargetCalls();
+
+  const processor = new ManyToOneProcessor(ManyToOneParent as any);
+  const result = await processor.prepareForCreate({
+    Name: 'parent-blank',
+    OwnerId: { __choysum_plain: true } as any,
+  });
+
+  expect(result.processedValue).toEqual({ Name: 'parent-blank', OwnerId: null });
+  expect(ManyToOneTarget.createCalls).toEqual([]);
 });
 
 test('many-to-one processor prepareForCreate handles null relation values and metadata fallback loop', async () => {
@@ -389,4 +423,31 @@ test('many-to-one processor batchProcessRelationUpdate wraps repository acquisit
   } finally {
     RepositoryFactory.getRepository = originalGetRepository;
   }
+});
+
+test('many-to-one processor prepareForUpdate writes nested fields onto an existing target', async () => {
+  resetTargetCalls();
+  const processor = new ManyToOneProcessor(ManyToOneParent as any);
+  const result = await processor.prepareForUpdate({
+    OwnerId: { Id: 't-keep', Name: 'renamed', DisplayName: 'ignore' } as any,
+  });
+  expect(result.processedValue.OwnerId).toBe('t-keep');
+  expect(ManyToOneTarget.updateCalls).toEqual([{ id: 't-keep', values: { Name: 'renamed' } }]);
+  expect(ManyToOneTarget.createCalls).toEqual([]);
+});
+
+test('many-to-one processor prepareForUpdate with Id-only payload does not update the target', async () => {
+  resetTargetCalls();
+  const processor = new ManyToOneProcessor(ManyToOneParent as any);
+  const result = await processor.prepareForUpdate({ OwnerId: { Id: 't-link' } as any });
+  expect(result.processedValue.OwnerId).toBe('t-link');
+  expect(ManyToOneTarget.updateCalls).toEqual([]);
+});
+
+test('many-to-one processor prepareForCreate resolves ManyToOneId string targetModel and nested create', async () => {
+  resetTargetCalls();
+  const processor = new ManyToOneProcessor(ManyToOneIdParent as any);
+  const result = await processor.prepareForCreate({ Name: 'id-parent', OwnerId: { Name: 'from-id-field' } as any });
+  expect(result.processedValue.OwnerId).toBe('NEW-M2O-1');
+  expect(ManyToOneTarget.createCalls).toEqual([{ Name: 'from-id-field' }]);
 });

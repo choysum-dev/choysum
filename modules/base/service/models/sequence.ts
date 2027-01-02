@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, lockRowsById } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { _t, _lt } from '../i18n';
 import { raiseDomainError } from '@/core/service/error';
@@ -11,6 +11,47 @@ import { normalizeRefId } from '@/core/service/utils/normalization';
 import { assertCodeRequired } from './_base_bridge';
 import { nextSequence } from './_sequence_next';
 import { cleanupSequenceIdempotency } from './_sequence_cleanup';
+import {
+  activateCatalogRows,
+  assertCatalogIsActiveWriteAllowed,
+  deactivateCatalogRows,
+  normalizeCatalogIds,
+} from './_catalog_activate';
+import { assertSequencesCanActivate, sequenceIsActiveGate } from './_sequence_activate';
+
+/** Activate command envelope (gRPC: base.Sequence/Activate). */
+export type SequenceActivateReq = {
+  Ids: string[];
+};
+
+/** One sequence after Activate. */
+export type SequenceActivateRecord = {
+  Id: string;
+  Code: string;
+  IsActive: true;
+};
+
+/** Activate result in the same order as the request Ids. */
+export type SequenceActivateResp = {
+  Records: SequenceActivateRecord[];
+};
+
+/** Deactivate command envelope (gRPC: base.Sequence/Deactivate). */
+export type SequenceDeactivateReq = {
+  Ids: string[];
+};
+
+/** One sequence after Deactivate. */
+export type SequenceDeactivateRecord = {
+  Id: string;
+  Code: string;
+  IsActive: false;
+};
+
+/** Deactivate result in the same order as the request Ids. */
+export type SequenceDeactivateResp = {
+  Records: SequenceDeactivateRecord[];
+};
 
 export type SequenceNextParams = {
   CompanyId?: string;
@@ -139,14 +180,14 @@ export default class Sequence extends BaseModel {
     default: () => true,
     index: true,
     string: _lt('Active', { scope: 'base.model.Sequence.fields' }),
-    help: _lt('Inactive sequences stay on file but cannot issue new numbers.', {
+    help: _lt('Inactive sequences stay on file but cannot issue new numbers. After create, change this with Activate or Deactivate.', {
       scope: 'base.model.Sequence.fields',
     }),
   })
   IsActive: boolean;
 
-  @Constraint<Sequence>(['Code', 'CompanyId', 'Padding'])
-  validateSequenceConstraint(): void {
+  @Constraint<Sequence>(['Code', 'CompanyId', 'Padding', 'IsActive'])
+  async validateSequenceConstraint(): Promise<void> {
     this.Code = assertCodeRequired(this.Code, { uppercase: false });
     if (this.Padding === null || this.Padding === undefined || String(this.Padding).trim() === '') {
       failPadding();
@@ -158,6 +199,55 @@ export default class Sequence extends BaseModel {
     this.Padding = padding;
     // CompanyScopeKey is always derived from CompanyId.
     this.CompanyScopeKey = normalizeRefId(this.CompanyId) || '__GLOBAL__';
+
+    const currentId = String(this.Id || '').trim();
+    if (!currentId) return;
+    const existingRows = await Sequence.Search(['Id', '=', currentId], { fields: ['IsActive'], limit: 1 });
+    if (!existingRows?.length) return;
+    const prevActive = Boolean(existingRows[0]?.IsActive);
+    assertCatalogIsActiveWriteAllowed({
+      currentId,
+      nextIsActive: this.IsActive,
+      prevActive,
+      isInternalWrite: id => sequenceIsActiveGate.isInternalWrite(id),
+      message: _t('Use Sequence.Activate or Sequence.Deactivate to change active state', { scope: 'service/models/sequence' }),
+    });
+  }
+
+  /** Make sequences available to issue numbers (sets IsActive=true). gRPC: base.Sequence/Activate */
+  public static async Activate(req: SequenceActivateReq): Promise<SequenceActivateResp> {
+    const ids = normalizeCatalogIds(req?.Ids);
+    if (!ids.length) {
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Ids is required', { scope: 'service/models/sequence' }));
+    }
+    await lockRowsById(this, ids);
+    const Records = await activateCatalogRows({
+      model: this as any,
+      ids,
+      gate: sequenceIsActiveGate,
+      notFoundMessage: _t('Sequence not found', { scope: 'service/models/sequence' }),
+      fields: ['Id', 'Code', 'IsActive'],
+      extraFields: ['CompanyId'],
+      beforeActivate: assertSequencesCanActivate,
+    });
+    return { Records };
+  }
+
+  /** Keep sequences on file but stop them from issuing numbers (sets IsActive=false). gRPC: base.Sequence/Deactivate */
+  public static async Deactivate(req: SequenceDeactivateReq): Promise<SequenceDeactivateResp> {
+    const ids = normalizeCatalogIds(req?.Ids);
+    if (!ids.length) {
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Ids is required', { scope: 'service/models/sequence' }));
+    }
+    await lockRowsById(this, ids);
+    const Records = await deactivateCatalogRows({
+      model: this as any,
+      ids,
+      gate: sequenceIsActiveGate,
+      notFoundMessage: _t('Sequence not found', { scope: 'service/models/sequence' }),
+      fields: ['Id', 'Code', 'IsActive'],
+    });
+    return { Records };
   }
 
   public static async Next(params: SequenceNextParams): Promise<SequenceNextResult> {

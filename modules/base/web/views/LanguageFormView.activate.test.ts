@@ -97,6 +97,36 @@ function mountLanguageForm(store: unknown, recordId: string) {
   return wrapper;
 }
 
+async function runLanguageActivate(wrapper: ReturnType<typeof mountLanguageForm>, recordId: string) {
+  await (wrapper.vm as any).$.setupState.onActivate(recordId);
+}
+
+async function runLanguageDeactivate(wrapper: ReturnType<typeof mountLanguageForm>, recordId: string) {
+  await (wrapper.vm as any).$.setupState.onDeactivate(recordId);
+}
+
+test('LanguageFormView: badge treats missing IsActive as active once a row is loaded', async () => {
+  const { store } = buildStore(
+    { Id: 'lang-missing-flag', Code: 'zh_TW', IsActive: true, Name: 'Chinese (TW)' },
+    { recordsEntry: { Id: 'lang-missing-flag', Code: 'zh_TW', Name: 'Chinese (TW)' } },
+  );
+  const wrapper = mountLanguageForm(store, 'lang-missing-flag');
+  await flushPromises();
+  expect(wrapper.find('[data-testid="language-form-active-badge"]').text()).toMatch(/Active|启用/);
+  const badgeIsActive = (wrapper.vm as any).$.setupState.badgeIsActive as (formData: Record<string, unknown>) => boolean;
+  expect(badgeIsActive({ Id: 'lang-missing-flag' })).toBe(true);
+  wrapper.unmount();
+
+  const inactive = buildStore({ Id: 'lang-off-badge', Code: 'xx_XX', IsActive: false, Name: 'Off' });
+  const inactiveWrapper = mountLanguageForm(inactive.store, 'lang-off-badge');
+  await flushPromises();
+  const inactiveBadge = (inactiveWrapper.vm as any).$.setupState.badgeIsActive as (
+    formData: Record<string, unknown>,
+  ) => boolean;
+  expect(inactiveBadge({ Id: 'lang-off-badge', IsActive: false })).toBe(false);
+  inactiveWrapper.unmount();
+});
+
 test('LanguageFormView: display shows Activate when inactive', async () => {
   const { store, activateCalls, updateByIdCalls, browseCalls } = buildStore({
     Id: 'lang-inactive',
@@ -106,12 +136,12 @@ test('LanguageFormView: display shows Activate when inactive', async () => {
   });
   const wrapper = mountLanguageForm(store, 'lang-inactive');
   await flushPromises();
-  const btn = wrapper.find('[data-testid="language-activate"]');
-  expect(btn.exists()).toBe(true);
+  expect(wrapper.find('[data-testid="language-activate"]').exists()).toBe(true);
   expect(wrapper.find('[data-testid="language-deactivate"]').exists()).toBe(false);
-  await btn.trigger('click');
+  expect(wrapper.find('[data-testid="language-reload-terminology"]').exists()).toBe(true);
+  await runLanguageActivate(wrapper, 'lang-inactive');
   await flushPromises();
-  expect(activateCalls).toEqual([{ Id: 'lang-inactive' }]);
+  expect(activateCalls).toEqual([{ Ids: ['lang-inactive'] }]);
   expect(updateByIdCalls.length).toBe(0);
   expect(browseCalls.length).toBe(1);
   expect(wrapper.find('[data-testid="language-deactivate"]').exists()).toBe(true);
@@ -147,12 +177,12 @@ test('LanguageFormView: display shows Deactivate when active', async () => {
   });
   const wrapper = mountLanguageForm(store, 'lang-active');
   await flushPromises();
-  const btn = wrapper.find('[data-testid="language-deactivate"]');
-  expect(btn.exists()).toBe(true);
+  expect(wrapper.find('[data-testid="language-deactivate"]').exists()).toBe(true);
   expect(wrapper.find('[data-testid="language-activate"]').exists()).toBe(false);
-  await btn.trigger('click');
+  expect(wrapper.find('[data-testid="language-reload-terminology"]').exists()).toBe(true);
+  await runLanguageDeactivate(wrapper, 'lang-active');
   await flushPromises();
-  expect(deactivateCalls).toEqual([{ Id: 'lang-active' }]);
+  expect(deactivateCalls).toEqual([{ Ids: ['lang-active'] }]);
   expect(updateByIdCalls.length).toBe(0);
   wrapper.unmount();
 });
@@ -205,9 +235,9 @@ test('LanguageFormView: ignores empty Browse payload after Activate', async () =
   );
   const wrapper = mountLanguageForm(store, 'lang-browse-empty');
   await flushPromises();
-  await wrapper.find('[data-testid="language-activate"]').trigger('click');
+  await runLanguageActivate(wrapper, 'lang-browse-empty');
   await flushPromises();
-  expect(activateCalls).toEqual([{ Id: 'lang-browse-empty' }]);
+  expect(activateCalls).toEqual([{ Ids: ['lang-browse-empty'] }]);
   // Empty Browse payload does not override; Activate button remains.
   expect(wrapper.find('[data-testid="language-activate"]').exists()).toBe(true);
   wrapper.unmount();
@@ -218,7 +248,7 @@ test('LanguageFormView: missing Activate method is handled without UpdateById', 
   delete (store as any).Activate;
   const wrapper = mountLanguageForm(store, 'lang-missing');
   await flushPromises();
-  await wrapper.find('[data-testid="language-activate"]').trigger('click');
+  await runLanguageActivate(wrapper, 'lang-missing');
   await flushPromises();
   expect(updateByIdCalls.length).toBe(0);
   expect(wrapper.find('[data-testid="language-activate"]').exists()).toBe(true);
@@ -263,7 +293,7 @@ test('LanguageFormView: Activate rejection surfaces error and clears busy', asyn
     );
     await flushPromises();
     expect(settled).toBe('ok');
-    expect(activateCalls).toEqual([{ Id: 'lang-act-fail' }]);
+    expect(activateCalls).toEqual([{ Ids: ['lang-act-fail'] }]);
     expect(browseCalls.length).toBe(0);
     expect(toasts).toEqual(['activate denied']);
     expect(setupState.activeBusy).toBe(false);
@@ -279,7 +309,7 @@ test('LanguageFormView: missing Deactivate method is handled', async () => {
   delete (store as any).Deactivate;
   const wrapper = mountLanguageForm(store, 'lang-missing-deact');
   await flushPromises();
-  await wrapper.find('[data-testid="language-deactivate"]').trigger('click');
+  await runLanguageDeactivate(wrapper, 'lang-missing-deact');
   await flushPromises();
   expect(updateByIdCalls.length).toBe(0);
   expect(wrapper.find('[data-testid="language-deactivate"]').exists()).toBe(true);
@@ -324,7 +354,7 @@ test('LanguageFormView: Deactivate rejection surfaces error and clears busy', as
     );
     await flushPromises();
     expect(settled).toBe('ok');
-    expect(deactivateCalls).toEqual([{ Id: 'lang-deact-fail' }]);
+    expect(deactivateCalls).toEqual([{ Ids: ['lang-deact-fail'] }]);
     expect(browseCalls.length).toBe(0);
     expect(toasts).toEqual(['deactivate denied']);
     expect(setupState.activeBusy).toBe(false);
@@ -340,9 +370,9 @@ test('LanguageFormView: Activate without Browse still succeeds', async () => {
   delete (store as any).Browse;
   const wrapper = mountLanguageForm(store, 'lang-nobrowse');
   await flushPromises();
-  await wrapper.find('[data-testid="language-activate"]').trigger('click');
+  await runLanguageActivate(wrapper, 'lang-nobrowse');
   await flushPromises();
-  expect(activateCalls).toEqual([{ Id: 'lang-nobrowse' }]);
+  expect(activateCalls).toEqual([{ Ids: ['lang-nobrowse'] }]);
   wrapper.unmount();
 });
 
@@ -362,9 +392,9 @@ test('LanguageFormView: edit-mode reload prefers Browse over reloadDisplay', asy
       reloadDisplayCalls += 1;
     },
   };
-  await wrapper.find('[data-testid="language-activate"]').trigger('click');
+  await runLanguageActivate(wrapper, 'lang-edit-reload');
   await flushPromises();
-  expect(activateCalls).toEqual([{ Id: 'lang-edit-reload' }]);
+  expect(activateCalls).toEqual([{ Ids: ['lang-edit-reload'] }]);
   expect(reloadDisplayCalls).toBe(0);
   expect(browseCalls.length).toBe(1);
   wrapper.unmount();
@@ -405,9 +435,9 @@ test('LanguageFormView: reloadDisplay success clears override', async () => {
     id: 'lang-reload-display',
     fields: { Id: 'lang-reload-display', Code: 'zh_HK', IsActive: false },
   };
-  await wrapper.find('[data-testid="language-activate"]').trigger('click');
+  await runLanguageActivate(wrapper, 'lang-reload-display');
   await flushPromises();
-  expect(activateCalls).toEqual([{ Id: 'lang-reload-display' }]);
+  expect(activateCalls).toEqual([{ Ids: ['lang-reload-display'] }]);
   expect(reloadDisplayCalls).toBe(1);
   expect(browseCalls.length).toBe(0);
   expect(setupState.rowOverride).toBeNull();
@@ -430,9 +460,9 @@ test('LanguageFormView: refresh path clears override when reloadDisplay absent',
       refreshCalls += 1;
     },
   };
-  await wrapper.find('[data-testid="language-activate"]').trigger('click');
+  await runLanguageActivate(wrapper, 'lang-refresh');
   await flushPromises();
-  expect(activateCalls).toEqual([{ Id: 'lang-refresh' }]);
+  expect(activateCalls).toEqual([{ Ids: ['lang-refresh'] }]);
   expect(refreshCalls).toBe(1);
   expect(browseCalls.length).toBe(0);
   expect(setupState.rowOverride).toBeNull();
@@ -454,9 +484,9 @@ test('LanguageFormView: reloadDisplay rejection falls back to Browse', async () 
       throw new Error('reload failed');
     },
   };
-  await wrapper.find('[data-testid="language-activate"]').trigger('click');
+  await runLanguageActivate(wrapper, 'lang-reload-fail');
   await flushPromises();
-  expect(activateCalls).toEqual([{ Id: 'lang-reload-fail' }]);
+  expect(activateCalls).toEqual([{ Ids: ['lang-reload-fail'] }]);
   expect(browseCalls.length).toBe(1);
   wrapper.unmount();
 });
@@ -660,6 +690,11 @@ test('LanguageFormView: loading slot hides Activate/Deactivate', async () => {
     setup(_: unknown, { slots }: any) {
       return () =>
         h('div', [
+          slots['title-menu']?.({
+            formData: { Id: 'lang-loading', Code: 'zh_HK', IsActive: false },
+            recordId: 'lang-loading',
+            loading: true,
+          }),
           slots['statusbar-buttons']?.({
             formData: { Id: 'lang-loading', Code: 'zh_HK', IsActive: false },
             recordId: 'lang-loading',

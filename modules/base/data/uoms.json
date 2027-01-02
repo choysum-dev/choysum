@@ -1,0 +1,114 @@
+{
+  "records": [
+    {
+      "name": "uom_category_unit",
+      "model": "UoMCategory",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Unit", "zh_CN": "单位" },
+        "Code": "UNIT"
+      }
+    },
+    {
+      "name": "uom_category_weight",
+      "model": "UoMCategory",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Weight", "zh_CN": "重量" },
+        "Code": "WEIGHT"
+      }
+    },
+    {
+      "name": "uom_category_length",
+      "model": "UoMCategory",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Length", "zh_CN": "长度" },
+        "Code": "LENGTH"
+      }
+    },
+    {
+      "name": "uom_category_volume",
+      "model": "UoMCategory",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Volume", "zh_CN": "体积" },
+        "Code": "VOLUME"
+      }
+    },
+    {
+      "name": "uom_category_time",
+      "model": "UoMCategory",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Time", "zh_CN": "时间" },
+        "Code": "TIME"
+      }
+    },
+    {
+      "name": "uom_unit_units",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Units", "zh_CN": "件" },
+        "Symbol": "Unit",
+        "CategoryId": { "ref": "base.uom_category_unit" },
+        "IsReference": true,
+        "Factor": "1",
+        "ReferenceSlotKey": "__REF__"
+      }
+    },
+    {
+      "name": "uom_weight_kg",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Kilogram", "zh_CN": "千克" },
+        "Symbol": "kg",
+        "CategoryId": { "ref": "base.uom_category_weight" },
+        "IsReference": true,
+        "Factor": "1",
+        "ReferenceSlotKey": "__REF__"
+      }
+    },
+    {
+      "name": "uom_length_m",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Meter", "zh_CN": "米" },
+        "Symbol": "m",
+        "CategoryId": { "ref": "base.uom_category_length" },
+        "IsReference": true,
+        "Factor": "1",
+        "ReferenceSlotKey": "__REF__"
+      }
+    },
+    {
+      "name": "uom_volume_l",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Liter", "zh_CN": "升" },
+        "Symbol": "L",
+        "CategoryId": { "ref": "base.uom_category_volume" },
+        "IsReference": true,
+        "Factor": "1",
+        "ReferenceSlotKey": "__REF__"
+      }
+    },
+    {
+      "name": "uom_time_hour",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Hour", "zh_CN": "小时" },
+        "Symbol": "h",
+        "CategoryId": { "ref": "base.uom_category_time" },
+        "IsReference": true,
+        "Factor": "1",
+        "ReferenceSlotKey": "__REF__"
+      }
+    }
+  ]
+}

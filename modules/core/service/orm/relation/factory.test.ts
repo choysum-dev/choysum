@@ -50,6 +50,12 @@ class RelationFactoryParent extends BaseModel {
   Tags?: RelationFactoryTarget[];
 }
 
+@Model('test.RelationFactoryIdParent')
+class RelationFactoryIdParent extends BaseModel {
+  @Field({ type: 'ManyToOneId', relation: { targetModel: 'test.RelationFactoryTarget' } })
+  OwnerId?: string | null;
+}
+
 const parentCtor = RelationFactoryParent as unknown as ModelCtor<RelationFactoryParent>;
 
 test('relation factory createProcessor caches processor instance by model and relation type', () => {
@@ -71,6 +77,13 @@ test('relation factory getProcessorsForModel returns one processor per supported
   expect(processors.has('OneToMany')).toBe(true);
   expect(processors.has('ManyToMany')).toBe(true);
   expect(processors.size).toBe(3);
+});
+
+test('relation factory treats ManyToOneId as a ManyToOne processor', () => {
+  RelationFactory.clearCache();
+  const processors = RelationFactory.getProcessorsForModel(RelationFactoryIdParent as any);
+  expect(processors.has('ManyToOne')).toBe(true);
+  expect(processors.size).toBe(1);
 });
 
 test('relation factory prepareForCreate merges processor outputs and touched collections', async () => {

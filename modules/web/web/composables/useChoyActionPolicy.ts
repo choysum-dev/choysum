@@ -38,6 +38,12 @@ export type ChoyActionActivateOptions = {
    * Button hosts pass true for as=button (or whenever disabled); menu items usually omit.
    */
   stopPropagation?: boolean;
+  /**
+   * When false, confirm does not call preventDefault.
+   * Menu items must omit preventDefault so the dropdown can close before the dialog.
+   * Buttons keep the default (true) to block native submit until the user answers.
+   */
+  preventDefaultOnConfirm?: boolean;
 };
 
 /**
@@ -101,9 +107,15 @@ export function useChoyActionPolicy(
       return;
     }
 
+    // Capture before confirm: a menu item may unmount when the dropdown closes.
+    const run = props.run;
+
     if (props.confirm != null) {
-      // Block native submit / menu close side-effects until the user answers.
-      e?.preventDefault?.();
+      // Buttons: block native submit until the user answers.
+      // Menu items pass preventDefaultOnConfirm=false so the dropdown closes first.
+      if (opts?.preventDefaultOnConfirm !== false) {
+        e?.preventDefault?.();
+      }
       const conf = props.confirm;
       const message = typeof conf === 'string' ? conf : conf.message;
       const title = typeof conf === 'string' ? undefined : conf.title;
@@ -132,8 +144,8 @@ export function useChoyActionPolicy(
 
     pending.value = true;
     try {
-      if (typeof props.run === 'function') {
-        await props.run();
+      if (typeof run === 'function') {
+        await run();
       } else {
         emitExecute();
       }

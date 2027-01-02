@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import './hook/ready';
+import './migrations/country_address_format';
 
 export { default as Company } from './models/company';
+export { default as CompanyBankAccount } from './models/company_bank_account';
 export { default as Country } from './models/country';
 export { default as State } from './models/state';
 export { default as City } from './models/city';

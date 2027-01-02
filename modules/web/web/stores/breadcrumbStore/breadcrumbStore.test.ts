@@ -502,6 +502,41 @@ describe('breadcrumbStore L1+L2 trail', () => {
     await flushPromises();
     expect(store.breadcrumbStack.map((i) => i.kind)).toEqual(['app', 'menu']);
 
+    await router.push({
+      path: '/base/currencies/x',
+      meta: { pageKind: 'record' },
+    });
+    await flushPromises();
+    await nextTick();
+    store.ensureTipPageTitle('USD', { path: '/base/currencies/x' });
+    expect(store.breadcrumbStack.map((i) => i.title)).toEqual(['Master Data', 'Currency', 'USD']);
+
+    await router.push({
+      path: '/base/currencies/new',
+      meta: { pageKind: 'create', pageTitle: 'New Currency' },
+    });
+    await flushPromises();
+    await nextTick();
+    expect(store.breadcrumbStack.map((i) => i.title)).toEqual([
+      'Master Data',
+      'Currency',
+      'USD',
+      'New Currency',
+    ]);
+
+    await router.push({
+      path: '/base/currencies/x',
+      meta: { pageKind: 'record' },
+    });
+    await flushPromises();
+    await nextTick();
+    store.ensureTipPageTitle('USD', { path: '/base/currencies/x' });
+    expect(store.breadcrumbStack.map((i) => ({ title: i.title, path: i.path }))).toEqual([
+      { title: 'Master Data', path: '' },
+      { title: 'Currency', path: '/base/currencies' },
+      { title: 'USD', path: '/base/currencies/x' },
+    ]);
+
     const company = menuStore.getMenu('company');
     expect(company).toBeTruthy();
     menuStore.setActiveMenu(company!);

@@ -121,37 +121,47 @@ msgctxt "service/models/job"
 msgid "only queued or dispatching jobs can be cancelled"
 msgstr "只有排队中或调度中的作业可以取消"
 
-#: service/models/schedule.ts:287
+#: service/models/schedule.ts:332 service/models/schedule.ts:369
+msgctxt "service/models/schedule"
+msgid "Ids is required"
+msgstr "Ids 为必填项"
+
+#: service/models/schedule.ts:406
 msgctxt "service/models/schedule"
 msgid "ScheduleId is required"
 msgstr "ScheduleId 为必填项"
 
-#: service/models/schedule.ts:53 service/models/schedule.ts:60
+#: service/models/schedule.ts:100 service/models/schedule.ts:93
 msgctxt "service/models/schedule"
 msgid "TargetApp and FullMethod are required"
 msgstr "TargetApp 与 FullMethod 为必填项"
 
-#: service/models/schedule.ts:43
+#: service/models/_schedule_activate.ts:59
+msgctxt "service/models/schedule"
+msgid "Use Schedule.Activate or Schedule.Deactivate to change active state"
+msgstr "请使用调度的启用或停用操作更改启用状态"
+
+#: service/models/schedule.ts:83
 msgctxt "service/models/schedule"
 msgid "create schedule"
 msgstr "创建调度"
 
-#: service/models/schedule.ts:298
+#: service/models/schedule.ts:417
 msgctxt "service/models/schedule"
 msgid "inactive schedules cannot be triggered"
 msgstr "未启用的调度不能触发"
 
-#: service/models/schedule.ts:292
+#: service/models/_schedule_activate.ts:108 service/models/schedule.ts:344 service/models/schedule.ts:381 service/models/schedule.ts:411
 msgctxt "service/models/schedule"
 msgid "schedule not found"
 msgstr "未找到调度"
 
-#: service/models/schedule.ts:289
+#: service/models/schedule.ts:408
 msgctxt "service/models/schedule"
 msgid "trigger schedule"
 msgstr "触发调度"
 
-#: service/models/schedule.ts:43
+#: service/models/schedule.ts:83
 msgctxt "service/models/schedule"
 msgid "update schedule"
 msgstr "更新调度"
@@ -561,122 +571,122 @@ msgctxt "task.model.JobExecution.fields"
 msgid "Triggered By User"
 msgstr "触发用户"
 
-#: service/models/schedule.ts:190
+#: service/models/schedule.ts:231
 msgctxt "task.model.Schedule.fields"
 msgid "0 uses the platform default (no timeout unless configured)."
 msgstr "0 表示使用平台默认值（未配置时无超时）。"
 
-#: service/models/schedule.ts:78
+#: service/models/schedule.ts:119
 msgctxt "task.model.Schedule.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/schedule.ts:201
+#: service/models/schedule.ts:242
 msgctxt "task.model.Schedule.fields"
-msgid "Computed from Cron Expression, Timezone, and Active."
+msgid "Computed from Cron Expression, Timezone, and IsActive."
 msgstr "根据 Cron 表达式、时区和启用状态计算。"
 
-#: service/models/schedule.ts:165
+#: service/models/schedule.ts:206
 msgctxt "task.model.Schedule.fields"
 msgid "Cron Expression"
 msgstr "Cron 表达式"
 
-#: service/models/schedule.ts:166
+#: service/models/schedule.ts:207
 msgctxt "task.model.Schedule.fields"
 msgid "Five-field cron (minute hour dom month dow)."
 msgstr "五段 cron（分 时 日 月 周）。"
 
-#: service/models/schedule.ts:113
+#: service/models/schedule.ts:154
 msgctxt "task.model.Schedule.fields"
 msgid "Full Method"
 msgstr "完整方法"
 
-#: service/models/schedule.ts:179
+#: service/models/schedule.ts:220
 msgctxt "task.model.Schedule.fields"
 msgid "IANA zone used to evaluate the cron expression."
 msgstr "用于计算 cron 表达式的 IANA 时区。"
 
-#: service/models/schedule.ts:79
+#: service/models/schedule.ts:120
 msgctxt "task.model.Schedule.fields"
 msgid "Inactive schedules are not dispatched and clear Next Run At."
 msgstr "未启用的调度不会分发，并清空下次运行时间。"
 
-#: service/models/schedule.ts:211
+#: service/models/schedule.ts:252
 msgctxt "task.model.Schedule.fields"
 msgid "Last Run At"
 msgstr "上次运行时间"
 
-#: service/models/schedule.ts:222
+#: service/models/schedule.ts:263
 msgctxt "task.model.Schedule.fields"
 msgid "Last Triggered At"
 msgstr "上次触发时间"
 
-#: service/models/schedule.ts:223
+#: service/models/schedule.ts:264
 msgctxt "task.model.Schedule.fields"
 msgid "Last time a job was created from this schedule, including immediate Trigger."
 msgstr "最近一次由此调度创建作业的时间，含立即触发。"
 
-#: service/models/schedule.ts:212
+#: service/models/schedule.ts:253
 msgctxt "task.model.Schedule.fields"
 msgid "Last time the scheduler evaluated this row as due."
 msgstr "调度器最近一次判定此行为到期的时间。"
 
-#: service/models/schedule.ts:92
+#: service/models/schedule.ts:133
 msgctxt "task.model.Schedule.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/schedule.ts:200
+#: service/models/schedule.ts:241
 msgctxt "task.model.Schedule.fields"
 msgid "Next Run At"
 msgstr "下次运行时间"
 
-#: service/models/schedule.ts:123
+#: service/models/schedule.ts:164
 msgctxt "task.model.Schedule.fields"
 msgid "Payload Template"
 msgstr "载荷模板"
 
-#: service/models/schedule.ts:137
+#: service/models/schedule.ts:178
 msgctxt "task.model.Schedule.fields"
 msgid "Scheduler User"
 msgstr "调度用户"
 
-#: service/models/schedule.ts:124
+#: service/models/schedule.ts:165
 msgctxt "task.model.Schedule.fields"
 msgid "Sensitive keys are masked and oversized payloads are truncated before storage."
 msgstr "敏感键会被掩码，过大的载荷会在存储前截断。"
 
-#: service/models/schedule.ts:114
+#: service/models/schedule.ts:155
 msgctxt "task.model.Schedule.fields"
 msgid "Service method invoked when the schedule fires."
 msgstr "调度触发时调用的服务方法。"
 
-#: service/models/schedule.ts:102
+#: service/models/schedule.ts:143
 msgctxt "task.model.Schedule.fields"
 msgid "Target App"
 msgstr "目标应用"
 
-#: service/models/schedule.ts:189
+#: service/models/schedule.ts:230
 msgctxt "task.model.Schedule.fields"
 msgid "Timeout Ms"
 msgstr "超时(毫秒)"
 
-#: service/models/schedule.ts:178
+#: service/models/schedule.ts:219
 msgctxt "task.model.Schedule.fields"
 msgid "Timezone"
 msgstr "时区"
 
-#: service/models/schedule.ts:151
+#: service/models/schedule.ts:192
 msgctxt "task.model.Schedule.fields"
 msgid "Triggered By User"
 msgstr "触发用户"
 
-#: service/models/schedule.ts:138
+#: service/models/schedule.ts:179
 msgctxt "task.model.Schedule.fields"
 msgid "Written from the session on create and update; clients cannot choose this actor."
 msgstr "创建和更新时由会话写入；客户端不能指定该操作者。"
 
-#: service/models/schedule.ts:152
+#: service/models/schedule.ts:193
 msgctxt "task.model.Schedule.fields"
 msgid "Written from the session on create and update; immediate Trigger uses the session user, not this stored value."
 msgstr "创建和更新时由会话写入；立即触发使用会话用户，而不是此存储值。"
@@ -791,82 +801,82 @@ msgctxt "web/pages/ScheduleList"
 msgid "Schedules"
 msgstr "调度"
 
-#: web/route/routes.ts:172
+#: web/route/routes.ts:178
 msgctxt "web/route/routes"
 msgid "Data Transfer Job"
 msgstr "数据传输作业"
 
-#: web/route/routes.ts:150
+#: web/route/routes.ts:156
 msgctxt "web/route/routes"
 msgid "Data Transfer Jobs"
 msgstr "数据传输作业"
 
-#: web/route/routes.ts:319
+#: web/route/routes.ts:325
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:226
+#: web/route/routes.ts:232
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr "字段默认值"
 
-#: web/route/routes.ts:133
+#: web/route/routes.ts:139
 msgctxt "web/route/routes"
 msgid "Job"
 msgstr "作业"
 
-#: web/route/routes.ts:89
+#: web/route/routes.ts:95
 msgctxt "web/route/routes"
 msgid "Jobs"
 msgstr "作业"
 
-#: web/route/routes.ts:304
+#: web/route/routes.ts:310
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr "新建字段默认值"
 
-#: web/route/routes.ts:117
+#: web/route/routes.ts:123
 msgctxt "web/route/routes"
 msgid "New Job"
 msgstr "新建作业"
 
-#: web/route/routes.ts:242
+#: web/route/routes.ts:248
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr "新建参数"
 
-#: web/route/routes.ts:273
+#: web/route/routes.ts:279
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr "新建属性定义"
 
-#: web/route/routes.ts:56
+#: web/route/routes.ts:58
 msgctxt "web/route/routes"
 msgid "New Schedule"
 msgstr "新建调度"
 
-#: web/route/routes.ts:257
+#: web/route/routes.ts:263
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr "参数"
 
-#: web/route/routes.ts:183
+#: web/route/routes.ts:189
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr "参数"
 
-#: web/route/routes.ts:288
+#: web/route/routes.ts:294
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr "属性定义"
 
-#: web/route/routes.ts:210
+#: web/route/routes.ts:216
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr "属性定义"
 
-#: web/route/routes.ts:72
+#: web/route/routes.ts:76
 msgctxt "web/route/routes"
 msgid "Schedule"
 msgstr "调度"
@@ -876,12 +886,12 @@ msgctxt "web/route/routes"
 msgid "Schedules"
 msgstr "调度"
 
-#: web/route/routes.ts:335
+#: web/route/routes.ts:341
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr "翻译详情"
 
-#: web/route/routes.ts:199
+#: web/route/routes.ts:205
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr "翻译"
@@ -941,20 +951,115 @@ msgctxt "web/views/JobFormView"
 msgid "Result"
 msgstr "结果"
 
-#: web/views/ScheduleFormView.vue:60
+#: web/views/ScheduleFormView.vue:17
+msgctxt "web/views/ScheduleFormView"
+msgid "Activate"
+msgstr "启用"
+
+#: web/views/ScheduleFormView.vue:169
+msgctxt "web/views/ScheduleFormView"
+msgid "Activate failed"
+msgstr "启用失败"
+
+#: web/views/ScheduleFormView.vue:43
+msgctxt "web/views/ScheduleFormView"
+msgid "Active"
+msgstr "启用"
+
+#: web/views/ScheduleFormView.vue:23
+msgctxt "web/views/ScheduleFormView"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/views/ScheduleFormView.vue:22 web/views/ScheduleFormView.vue:27
+msgctxt "web/views/ScheduleFormView"
+msgid "Deactivate"
+msgstr "停用"
+
+#: web/views/ScheduleFormView.vue:188
+msgctxt "web/views/ScheduleFormView"
+msgid "Deactivate failed"
+msgstr "停用失败"
+
+#: web/views/ScheduleFormView.vue:20
+msgctxt "web/views/ScheduleFormView"
+msgid "Deactivate schedule"
+msgstr "停用调度"
+
+#: web/views/ScheduleFormView.vue:43
+msgctxt "web/views/ScheduleFormView"
+msgid "Inactive"
+msgstr "停用"
+
+#: web/views/ScheduleFormView.vue:85
 msgctxt "web/views/ScheduleFormView"
 msgid "Payload"
 msgstr "载荷"
 
-#: web/views/ScheduleFormView.vue:33
+#: web/views/ScheduleFormView.vue:51
 msgctxt "web/views/ScheduleFormView"
 msgid "Required"
 msgstr "必填"
+
+#: web/views/ScheduleFormView.vue:21
+msgctxt "web/views/ScheduleFormView"
+msgid "The schedule stays on file but is not dispatched."
+msgstr "调度仍会保留，但不会再被派发。"
 
 #: web/views/ScheduleFormView.vue:9
 msgctxt "web/views/ScheduleFormView"
 msgid "Trigger"
 msgstr "触发"
+
+#: web/views/ScheduleListView.vue:7
+msgctxt "web/views/ScheduleListView"
+msgid "Activate"
+msgstr "启用"
+
+#: web/views/ScheduleListView.vue:79
+msgctxt "web/views/ScheduleListView"
+msgid "Activate failed"
+msgstr "启用失败"
+
+#: web/views/ScheduleListView.vue:66
+msgctxt "web/views/ScheduleListView"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/views/ScheduleListView.vue:11 web/views/ScheduleListView.vue:65
+msgctxt "web/views/ScheduleListView"
+msgid "Deactivate"
+msgstr "停用"
+
+#: web/views/ScheduleListView.vue:79
+msgctxt "web/views/ScheduleListView"
+msgid "Deactivate failed"
+msgstr "停用失败"
+
+#: web/views/ScheduleListView.vue:60
+msgctxt "web/views/ScheduleListView"
+msgid "Deactivate schedule"
+msgstr "停用调度"
+
+#: web/views/ScheduleListView.vue:60
+msgctxt "web/views/ScheduleListView"
+msgid "Deactivate schedules"
+msgstr "停用所选调度"
+
+#: web/views/ScheduleListView.vue:46
+msgctxt "web/views/ScheduleListView"
+msgid "Failed to update schedule state"
+msgstr "更新调度状态失败"
+
+#: web/views/ScheduleListView.vue:64
+msgctxt "web/views/ScheduleListView"
+msgid "Selected schedules stay on file but are not dispatched."
+msgstr "所选调度仍会保留，但不会再被派发。"
+
+#: web/views/ScheduleListView.vue:63
+msgctxt "web/views/ScheduleListView"
+msgid "The schedule stays on file but is not dispatched."
+msgstr "调度仍会保留，但不会再被派发。"
 
 #: web/views/data_transfer_job_actions.ts:11
 msgctxt "web/views/data_transfer_job_actions"
@@ -986,10 +1091,20 @@ msgctxt "web/views/job_actions"
 msgid "Job"
 msgstr "作业"
 
+#: web/views/schedule_actions.ts:22
+msgctxt "web/views/schedule_actions"
+msgid "Activate"
+msgstr "启用"
+
 #: web/views/schedule_actions.ts:10
 msgctxt "web/views/schedule_actions"
 msgid "Create Schedule"
 msgstr "新建调度"
+
+#: web/views/schedule_actions.ts:27
+msgctxt "web/views/schedule_actions"
+msgid "Deactivate"
+msgstr "停用"
 
 #: web/views/schedule_actions.ts:10
 msgctxt "web/views/schedule_actions"
@@ -1106,6 +1221,10 @@ msgstr "属性定义"
 #~ msgctxt "task.model.Job.fields"
 #~ msgid "gRPC method executed by this queued job."
 #~ msgstr "此队列任务执行的 gRPC 方法。"
+
+#~ msgctxt "task.model.Schedule.fields"
+#~ msgid "Computed from Cron Expression, Timezone, and Active."
+#~ msgstr "根据 Cron 表达式、时区和启用状态计算。"
 
 #~ msgctxt "task.model.Schedule.fields"
 #~ msgid "gRPC full method path invoked when the schedule fires."

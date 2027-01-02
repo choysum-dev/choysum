@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     :action-ids="{ create: uomActions.create, edit: uomActions.edit, copy: uomActions.copy, delete: uomActions.delete }"
     v-on="$attrs"
   >
+    <template #default>
     <div data-anchor="choy.form.sheet" class="min-h-full">
       <div data-testid="uom-form-identity">
         <ChoyFormSheetHeader>
@@ -35,7 +36,6 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyCol :span="3"><ChoyBooleanField :store="store" prop="IsReference" /></ChoyCol>
           <ChoyCol :span="3"><ChoyDecimalField :store="store" prop="Factor" /></ChoyCol>
           <ChoyCol :span="3"><ChoyDecimalField :store="store" prop="Rounding" /></ChoyCol>
-          <ChoyCol :span="3"><ChoyBooleanField :store="store" prop="IsActive" widget="switch" /></ChoyCol>
         </ChoyGrid>
       </ChoySection>
       <ChoySection>
@@ -44,6 +44,7 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyTabs>
       </ChoySection>
     </div>
+    </template>
   </ChoyFormView>
 </template>
 

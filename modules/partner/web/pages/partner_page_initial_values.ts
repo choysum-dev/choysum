@@ -14,7 +14,6 @@ export type PartnerPageIdentityMeta = {
  */
 export function buildPartnerPageInitialValues(identityMeta?: PartnerPageIdentityMeta | null): {
   CompanyId: string | undefined;
-  IsActive: true;
   IsCompany: true;
   CustomerRank: 0;
   SupplierRank: 0;
@@ -33,7 +32,6 @@ export function buildPartnerPageInitialValues(identityMeta?: PartnerPageIdentity
 
   return {
     CompanyId: defaultCompanyId,
-    IsActive: true,
     IsCompany: true,
     CustomerRank: 0,
     SupplierRank: 0,

@@ -49,6 +49,40 @@ const toId = (x: unknown): unknown => {
   return record ? (record.Id ?? null) : (x ?? null);
 };
 
+const NESTED_M2O_SKIP_KEYS = new Set([
+  'Id',
+  'DisplayName',
+  'CreatedAt',
+  'UpdatedAt',
+  'CreatedBy',
+  'UpdatedBy',
+  'DeletedAt',
+  'DeletedBy',
+  '__cid',
+  '__rowKey',
+  '__choysum_plain',
+]);
+
+/** True when a ManyToOne / ManyToOneId draft carries writable nested fields besides Id. */
+function hasNestedRelationFields(value: unknown): boolean {
+  const record = asObjectRecord(value);
+  if (!record) return false;
+  return Object.keys(record).some(key => !NESTED_M2O_SKIP_KEYS.has(key));
+}
+
+function nestedRelationPayload(value: unknown): unknown {
+  if (value == null) return null;
+  if (!hasNestedRelationFields(value)) return toId(value) ?? null;
+  return value;
+}
+
+function nestedRelationChanged(original: unknown, current: unknown): boolean {
+  if (!hasNestedRelationFields(current) && !hasNestedRelationFields(original)) {
+    return toId(original) !== toId(current);
+  }
+  return !equal(original ?? null, current ?? null);
+}
+
 // Extracts an ID list from string values or { Id } objects.
 function toIdList(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
@@ -377,11 +411,11 @@ export function buildUpdatePayload(original: Plain, current: Plain, fieldsMeta?:
     }
 
     // ManyToOneId: web fieldsMetadata often has type only (no relation: 'ManyToOne').
-    // Compare / submit string ids so display objects never enter the write patch.
+    // Nested drafts (Id plus writable fields) must stay on the patch so ORM can update the target.
     if (fm?.type === 'ManyToOneId' || rel === 'ManyToOne') {
-      const oId = toId(original?.[key]);
-      const cId = toId(current?.[key]);
-      if (oId !== cId) payload[key] = cId ?? null;
+      if (nestedRelationChanged(original?.[key], current?.[key])) {
+        payload[key] = nestedRelationPayload(current?.[key]);
+      }
       processed.set(key, 'ManyToOne');
       continue;
     }
@@ -427,9 +461,7 @@ export function buildUpdatePayload(original: Plain, current: Plain, fieldsMeta?:
 
     const looksLikeM2O = (!!oVal && typeof oVal === 'object' && 'Id' in oVal) || (!!cVal && typeof cVal === 'object' && 'Id' in cVal);
     if (looksLikeM2O) {
-      const oId = toId(oVal);
-      const cId = toId(cVal);
-      if (oId !== cId) payload[key] = cId ?? null;
+      if (nestedRelationChanged(oVal, cVal)) payload[key] = nestedRelationPayload(cVal);
       processed.set(key, 'ManyToOne');
       continue;
     }

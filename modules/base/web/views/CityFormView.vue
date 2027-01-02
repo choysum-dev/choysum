@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     :action-ids="{ create: cityActions.create, edit: cityActions.edit, copy: cityActions.copy, delete: cityActions.delete }"
     v-on="$attrs"
   >
+    <template #default="{ formData }">
     <div data-anchor="choy.form.sheet" class="min-h-full">
       <div data-testid="city-form-identity">
         <ChoyFormSheetHeader>
@@ -29,7 +30,6 @@ SPDX-License-Identifier: Apache-2.0
       <ChoySection>
         <ChoyGrid :cols="12">
           <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Code" /></ChoyCol>
-          <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" widget="switch" /></ChoyCol>
           <ChoyCol :span="4">
             <ChoyManyToOneField
               :store="store"
@@ -44,6 +44,7 @@ SPDX-License-Identifier: Apache-2.0
               prop="StateId"
               :search-view="StateListView"
               :search-view-title="_t('Select State/Province')"
+              :condition="statePickerCondition(formData)"
             />
           </ChoyCol>
         </ChoyGrid>
@@ -54,6 +55,7 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyTabs>
       </ChoySection>
     </div>
+    </template>
   </ChoyFormView>
 </template>
 
@@ -65,8 +67,8 @@ import type City from '@/base/service/models/city';
 import CountryListView from './CountryListView.vue';
 import StateListView from './StateListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
+import { statePickerCondition } from './addressPicker';
 import {
-  ChoyBooleanField,
   ChoyCol,
   ChoyFormAuditTab,
   ChoyFormSheetHeader,

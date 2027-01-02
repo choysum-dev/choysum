@@ -18,6 +18,7 @@ import {
   deepFindById,
   applyRowPatchToArray,
   toSelectorPath,
+  isCollectionSelectorPath,
   detectStructuralChangedRelations,
   looksLikeRelation,
 } from './useOnchange';
@@ -354,6 +355,12 @@ describe('toSelectorPath', () => {
 
   test('returns null for empty input', () => {
     expect(toSelectorPath(root, '')).toBeNull();
+  });
+
+  test('does not treat ManyToOne leaf paths as collection selectors', () => {
+    expect(toSelectorPath({ PartnerId: { Id: 'p1' } }, 'PartnerId.Id')).toBe('PartnerId.Id');
+    expect(isCollectionSelectorPath('PartnerId.Id')).toBe(false);
+    expect(isCollectionSelectorPath('Lines(id=100).UnitPrice')).toBe(true);
   });
 });
 

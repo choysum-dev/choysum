@@ -4,7 +4,12 @@
 import { getResourceDeclarationFromMeta, getRouteActionsFromMeta } from '@/core/web/resource';
 import { taskSettingsAppMenu } from '../menu/menus';
 import { taskRoutes } from '../route/routes';
-import { scheduleActions, scheduleTriggerAction } from '../views/schedule_actions';
+import {
+  scheduleActions,
+  scheduleActivateAction,
+  scheduleDeactivateAction,
+  scheduleTriggerAction,
+} from '../views/schedule_actions';
 import { jobActions, jobCancelAction } from '../views/job_actions';
 import { dataTransferJobOpenDetailAction } from '../views/data_transfer_job_actions';
 
@@ -14,6 +19,8 @@ const scheduleRouteActions = [
   'task.action.schedule_delete',
   'task.action.schedule_restore',
   'task.action.schedule_trigger',
+  'task.action.schedule_activate',
+  'task.action.schedule_deactivate',
 ];
 
 const jobRouteActions = [
@@ -47,16 +54,18 @@ test('task resource wiring: Settings menu lists catalogs then ledgers for auth.a
   expect(getResourceDeclarationFromMeta(taskSettingsAppMenu.meta as any)?.sequence).toBe(32);
 });
 
-test('task resource wiring: schedule routes declare CRUD plus trigger', () => {
+test('task resource wiring: schedule routes declare CRUD plus trigger and activate', () => {
   const byName = Object.fromEntries(taskRoutes.map(route => [String(route.name), route]));
   expect(byName.ScheduleList?.path).toBe('task/schedules');
   expect(byName.ScheduleCreate?.path).toBe('task/schedules/new');
   expect(byName.ScheduleDetail?.path).toBe('task/schedules/:id');
   expect(getRouteActionsFromMeta(byName.ScheduleList?.meta as any)).toEqual(scheduleRouteActions);
-  expect((byName.ScheduleList?.meta as any)?.defaultGroups).toEqual(['Active']);
+  expect((byName.ScheduleList?.meta as any)?.defaultGroups).toEqual(['IsActive']);
   expect(scheduleActions.copy).toBeUndefined();
   expect(scheduleActions.restore).toBe('task.action.schedule_restore');
   expect(scheduleTriggerAction).toBe('task.action.schedule_trigger');
+  expect(scheduleActivateAction).toBe('task.action.schedule_activate');
+  expect(scheduleDeactivateAction).toBe('task.action.schedule_deactivate');
 });
 
 test('task resource wiring: job routes declare CRUD plus cancel', () => {

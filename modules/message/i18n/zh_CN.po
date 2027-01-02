@@ -1,42 +1,37 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/channel.ts:263
-msgctxt "message.model.Channel.fields"
-msgid "Active"
-msgstr "启用"
-
-#: service/models/channel.ts:248
+#: service/models/channel.ts:246
 msgctxt "message.model.Channel.fields"
 msgid "Channel Type"
 msgstr "频道类型"
 
-#: service/models/channel.ts:276
+#: service/models/channel.ts:265
 msgctxt "message.model.Channel.fields"
 msgid "Chat Pair Key"
 msgstr "私聊配对键"
 
-#: service/models/channel.ts:286
+#: service/models/channel.ts:275
 msgctxt "message.model.Channel.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/channel.ts:254
+#: service/models/channel.ts:252
 msgctxt "message.model.Channel.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/channel.ts:322
+#: service/models/channel.ts:311
 msgctxt "message.model.Channel.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/channel.ts:297
+#: service/models/channel.ts:286
 msgctxt "message.model.Channel.fields"
 msgid "Member Count"
 msgstr "成员数"
 
-#: service/models/channel.ts:234
+#: service/models/channel.ts:232
 msgctxt "message.model.Channel.fields"
 msgid "Name"
 msgstr "名称"
@@ -286,7 +281,7 @@ msgctxt "web/pages/MessageSubtypeList"
 msgid "Subtypes"
 msgstr "子类型"
 
-#: web/pages/NotificationList.vue:9
+#: web/pages/NotificationList.vue:10
 msgctxt "web/pages/NotificationList"
 msgid "Notifications"
 msgstr "通知"
@@ -411,7 +406,7 @@ msgctxt "web/views/ChannelFormView"
 msgid "Channel"
 msgstr "频道"
 
-#: web/views/ChannelFormView.vue:37
+#: web/views/ChannelFormView.vue:34
 msgctxt "web/views/ChannelFormView"
 msgid "Chat"
 msgstr "私聊"
@@ -436,7 +431,7 @@ msgctxt "web/views/ChannelFormView"
 msgid "Edit Channel"
 msgstr "编辑频道"
 
-#: web/views/ChannelFormView.vue:31
+#: web/views/ChannelFormView.vue:30
 msgctxt "web/views/ChannelFormView"
 msgid "Required"
 msgstr "必填"
@@ -501,7 +496,7 @@ msgctxt "web/views/FollowerFormView"
 msgid "Follower"
 msgstr "关注者"
 
-#: web/views/FollowerFormView.vue:23
+#: web/views/FollowerFormView.vue:24
 msgctxt "web/views/FollowerFormView"
 msgid "Required"
 msgstr "必填"
@@ -561,12 +556,12 @@ msgctxt "web/views/MessageSubtypeFormView"
 msgid "Edit Subtype"
 msgstr "编辑子类型"
 
-#: web/views/MessageSubtypeFormView.vue:28
+#: web/views/MessageSubtypeFormView.vue:29
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Platform seed subtype; Internal Name cannot be changed."
 msgstr "平台种子子类型；内部名称不可修改。"
 
-#: web/views/MessageSubtypeFormView.vue:27
+#: web/views/MessageSubtypeFormView.vue:28
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Required"
 msgstr "必填"
@@ -695,6 +690,10 @@ msgstr "编辑术语"
 msgctxt "web/views/settings_actions"
 msgid "Parameter"
 msgstr "参数"
+
+#~ msgctxt "message.model.Channel.fields"
+#~ msgid "Active"
+#~ msgstr "启用"
 
 #~ msgctxt "web/views/ChannelMemberFormView"
 #~ msgid "Membership"

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { computed, h, nextTick, ref } from 'vue';
+import { computed, defineComponent, h, nextTick, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 
 import type { UseField } from '@/web/web/composables/useField';
@@ -10,12 +10,14 @@ import { flushPromises, fnRecorder, mountApp, restoreSfc, stubSfc } from '@/web/
 import ChoyFieldBase from './ChoyFieldBase.vue';
 import ChoyManyToOneIdField from './ChoyManyToOneIdField.vue';
 import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
+import ChoyManyToOneNestedForm from './ChoyManyToOneNestedForm.vue';
 
 function makeBinding(opts?: {
   value?: any;
   prop?: string;
   relationStore?: any;
   meta?: Record<string, unknown>;
+  env?: Record<string, unknown>;
 }): { binding: UseField; value: any } {
   const value = ref(opts?.value ?? null);
   const record = ref({ Id: '1' });
@@ -25,6 +27,7 @@ function makeBinding(opts?: {
       isEditMode: false,
       viewMode: 'display',
       fieldPrefix: null,
+      ...(opts?.env ?? {}),
     },
     prop: opts?.prop || 'CurrencyId',
     meta: (opts?.meta ?? { type: 'ManyToOneId', relationModel: 'base.Currency' }) as any,
@@ -58,14 +61,22 @@ function installStubs() {
       cellVisible: { type: [Boolean, Function, Object], default: undefined },
       renderMode: { type: String, default: undefined },
       showInlineError: { type: Boolean, default: undefined },
+      labelForControl: { type: Boolean, default: true },
     },
     setup(p: any, { slots }: any) {
       const fieldValue = () => (p.binding as UseField).fieldRef();
       const rootRef = (p.binding as UseField).recordRef() as any;
       const record = rootRef && typeof rootRef === 'object' && 'value' in rootRef ? rootRef.value : rootRef;
       return () =>
-        h('div', { class: 'ob' }, [
-          slots.edit?.({ fieldValue, record, inputId: 'f1', describedBy: '', invalid: false }),
+        h('div', { class: 'ob', 'data-label-for-control': p.labelForControl === false ? '0' : '1' }, [
+          slots.edit?.({
+            fieldValue,
+            record,
+            inputId: 'f1',
+            labelId: 'fld-PartnerId-label',
+            describedBy: '',
+            invalid: false,
+          }),
           slots.display?.({ fieldValue, record }),
         ]);
     },
@@ -411,5 +422,73 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     expect(typeof ss.unresolvedIdLabel).toBe('function');
     expect(ss.unresolvedIdLabel('cur-pending')).toBe('');
     m.unmount();
+  });
+
+  test('nested parent-value writes back onto the id field', async () => {
+    const DummyForm = defineComponent({
+      name: 'DummyForm',
+      setup: () => () => h('div'),
+    });
+    stubSfc(ChoyManyToOneNestedForm as any, {
+      name: 'ChoyManyToOneNestedForm',
+      emits: ['update:parentValue'],
+      setup(_: unknown, { emit }: any) {
+        return () =>
+          h('button', {
+            type: 'button',
+            'data-test': 'nested-write',
+            onClick: () => emit('update:parentValue', null),
+          });
+      },
+    });
+    try {
+      const { binding, value } = makeBinding({
+        value: 'addr-1',
+        relationStore: { Browse: fnRecorder(async () => null), fullModelName: 'base.Address' },
+        env: { isEditMode: true, viewMode: 'edit' },
+      });
+      const m = mountApp(ChoyManyToOneIdField as any, {
+        props: { binding, renderMode: 'form', formView: DummyForm, formPresentation: 'inline' },
+        plugins: [createPinia()],
+      });
+      await flushPromises();
+      await nextTick();
+      m.click('[data-test="nested-write"]');
+      await flushPromises();
+      expect(value.value).toBeNull();
+      m.unmount();
+    } finally {
+      restoreSfc(ChoyManyToOneNestedForm as any);
+    }
+  });
+
+  test('inline formView hides the relation picker', async () => {
+    const DummyForm = defineComponent({
+      name: 'DummyForm',
+      setup: () => () => h('div'),
+    });
+    stubSfc(ChoyManyToOneNestedForm as any, {
+      name: 'ChoyManyToOneNestedForm',
+      setup: () => () => h('div', { 'data-testid': 'choy-m2o-nested-form' }),
+    });
+    try {
+      const { binding } = makeBinding({
+        value: 'addr-1',
+        relationStore: { Browse: fnRecorder(async () => null), fullModelName: 'base.Address' },
+      });
+      const m = mountApp(ChoyManyToOneIdField as any, {
+        props: { binding, renderMode: 'form', formView: DummyForm, formPresentation: 'inline' },
+      });
+      await flushPromises();
+      await nextTick();
+      expect(m.q('.select-stub')).toBeNull();
+      expect(m.q('.choy-field-display-text')).toBeNull();
+      expect(m.q('[data-testid="choy-m2o-nested-form"]')).not.toBeNull();
+      expect(m.q('.ob')?.getAttribute('data-label-for-control')).toBe('0');
+      expect(m.q('[aria-labelledby="fld-PartnerId-label"]')).not.toBeNull();
+      m.unmount();
+    } finally {
+      restoreSfc(ChoyManyToOneNestedForm as any);
+    }
   });
 });

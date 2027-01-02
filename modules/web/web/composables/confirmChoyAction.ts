@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { reactive } from 'vue';
+import { createTranslate } from '@/web/web/i18n';
+
+const { _t } = createTranslate('web', { scope: 'web/composables/confirmChoyAction' });
 
 export type ConfirmChoyChoice = 'confirm' | 'cancel' | 'dismiss';
 
@@ -58,6 +61,16 @@ function supersedePending(choice: ConfirmChoyChoice = 'dismiss'): void {
   finish(choice);
 }
 
+/** Default chrome labels when the caller omits title / button text. */
+function applyConfirmChrome(title: string | undefined, options?: ConfirmChoyOptions): void {
+  const nextTitle = String(title || '').trim();
+  state.title = !nextTitle || nextTitle === 'Confirm' ? _t('Confirm') : nextTitle;
+  state.confirmText = options?.confirmText || _t('OK');
+  state.cancelText = options?.cancelText || _t('Cancel');
+  state.distinguishCancelAndClose = Boolean(options?.distinguishCancelAndClose);
+  state.destructive = Boolean(options?.destructive);
+}
+
 /**
  * Promise confirm dialog. Resolves on confirm; rejects with 'cancel' or 'dismiss'.
  * Host must mount `<ChoyConfirmHost />` (App root).
@@ -69,12 +82,8 @@ export function confirmChoyAction(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     supersedePending('dismiss');
-    state.title = title;
+    applyConfirmChrome(title, options);
     state.message = message;
-    state.confirmText = options?.confirmText || 'OK';
-    state.cancelText = options?.cancelText || 'Cancel';
-    state.distinguishCancelAndClose = Boolean(options?.distinguishCancelAndClose);
-    state.destructive = Boolean(options?.destructive);
     state.open = true;
     state.resolve = (choice: ConfirmChoyChoice) => {
       if (choice === 'confirm') resolve();
@@ -93,12 +102,8 @@ export function confirmChoyChoice(
 ): Promise<ConfirmChoyChoice> {
   return new Promise(resolve => {
     supersedePending('dismiss');
-    state.title = title;
+    applyConfirmChrome(title, options);
     state.message = message;
-    state.confirmText = options?.confirmText || 'OK';
-    state.cancelText = options?.cancelText || 'Cancel';
-    state.distinguishCancelAndClose = Boolean(options?.distinguishCancelAndClose);
-    state.destructive = Boolean(options?.destructive);
     state.open = true;
     state.resolve = resolve;
   });

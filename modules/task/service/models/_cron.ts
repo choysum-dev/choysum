@@ -208,8 +208,8 @@ export function assertTimezone(value?: string): string {
 /**
  * Fills the computed next-run preview when the stored value is absent.
  */
-export function applyNextRunPreview<T extends { Active?: boolean; CronExpr?: string; Timezone?: string; NextRunAt?: Date | null }>(schedule: T, baseTime?: Date): T {
-  if (schedule.Active === false) {
+export function applyNextRunPreview<T extends { IsActive?: boolean; CronExpr?: string; Timezone?: string; NextRunAt?: Date | null }>(schedule: T, baseTime?: Date): T {
+  if (schedule.IsActive === false) {
     schedule.NextRunAt = null;
     return schedule;
   }

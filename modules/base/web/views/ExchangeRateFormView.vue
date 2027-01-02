@@ -5,14 +5,14 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
-    v-bind="{ store, recordId, viewMode }"
+    v-bind="formBind"
     title-prop="DisplayName"
     :action-ids="{ create: exchangeRateActions.create, edit: exchangeRateActions.edit, copy: exchangeRateActions.copy, delete: exchangeRateActions.delete }"
     v-on="$attrs"
   >
     <template #default="{ formData, viewMode: mode }">
       <div data-anchor="choy.form.sheet" class="min-h-full">
-        <div data-testid="exchange-rate-form-identity">
+        <div v-if="!embedded" data-testid="exchange-rate-form-identity">
           <ChoyFormSheetHeader>
             <template #title>
               <ChoyVarcharField
@@ -54,7 +54,7 @@ SPDX-License-Identifier: Apache-2.0
             <ChoyCol :span="4"><ChoyDecimalField :store="store" prop="Rate" :rules="requiredRules" /></ChoyCol>
           </ChoyGrid>
         </ChoySection>
-        <ChoySection>
+        <ChoySection v-if="!embedded">
           <ChoyTabs default-value="audit">
             <ChoyFormAuditTab :store="store" data-testid="exchange-rate-form-audit-tab" />
           </ChoyTabs>
@@ -87,6 +87,7 @@ import {
   ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
+import type { FormSubmitHandler } from '@/web/web/components/view/formViewTypes';
 import { exchangeRateActions } from './exchange_rate_actions';
 
 defineOptions({ name: 'ExchangeRateFormView', inheritAttrs: true });
@@ -97,9 +98,23 @@ const props = withDefaults(
     store?: ModelStore<ExchangeRate>;
     recordId?: string;
     viewMode?: ViewMode;
+    initialValues?: Partial<ExchangeRate>;
+    embedded?: boolean;
+    submitHandler?: FormSubmitHandler<ExchangeRate>;
   }>(),
-  {}
+  { embedded: false },
 );
 const store = resolvePageStore(props.store, 'ExchangeRateFormView');
-const { recordId, viewMode } = props;
+const formBind = computed(() => ({
+  store,
+  recordId: props.recordId,
+  viewMode: props.viewMode,
+  initialValues: props.initialValues,
+  embedded: props.embedded,
+  submitHandler: props.submitHandler,
+  showHeader: props.embedded ? false : undefined,
+  showActions: props.embedded ? false : undefined,
+  showMessages: props.embedded ? false : undefined,
+  resolveRecordIdFromRoute: props.embedded ? false : undefined,
+}));
 </script>

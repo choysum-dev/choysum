@@ -28,7 +28,7 @@ const { _t: _tConfirmDiscard } = createTranslate('web', {
   location: 'confirmDiscardIfDirty',
 });
 
-/** Same scope as ChoyFormView so refresh toasts extract into FormView msgctxt. */
+/** Same scope as ChoyFormView so delete/restore/refresh strings extract into FormView msgctxt. */
 const { _t: _tFormRefresh } = createTranslate('web', { scope: 'web/components/view/FormView' });
 
 type FormController = ReturnType<typeof createFormController>;
@@ -59,8 +59,8 @@ export type UseFormViewLifecycleOpts<T extends BaseModel> = {
   _t: (key: string, ...args: any[]) => string;
   fieldsMetadata?: () => Record<string, { isReadonly?: boolean } | undefined> | undefined;
   /**
-   * When set (e.g. dialog hosts), runs after dirty confirm instead of create→router.back /
-   * edit→beginDisplay. Used by embedded FormViews that are not route-backed.
+   * When set (e.g. dialog hosts), runs after dirty confirm instead of create-route
+   * history back or in-place beginDisplay. Used by embedded FormViews that are not route-backed.
    */
   cancelHandler?: () => void | Promise<void>;
   /**
@@ -87,6 +87,18 @@ function normalizeRecordId(raw: unknown): string | undefined {
 }
 
 export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifecycleOpts<T>) {
+  /** Create pages leave via history; copy stays on the record route and restores display. */
+  function isCreateRouteCancel(): boolean {
+    const kind = String(
+      opts.route.meta && typeof opts.route.meta === 'object'
+        ? (opts.route.meta as { pageKind?: unknown }).pageKind ?? ''
+        : '',
+    ).trim();
+    if (kind === 'create') return true;
+    if (kind === 'record' || kind === 'collection') return false;
+    return !effectiveRecordId.value;
+  }
+
   /** True when the active route still belongs to this form's model (or meta.model is unset). */
   function routeBelongsToForm(): boolean {
     const routeModel = String(
@@ -310,7 +322,7 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
         await opts.cancelHandler();
         return;
       }
-      if (opts.viewMode.value === 'create') {
+      if (opts.viewMode.value === 'create' && isCreateRouteCancel()) {
         await awaitCreateCancelBack();
         return;
       }
@@ -383,11 +395,15 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
   function handleDelete() {
     const currId = (opts.controller.vm.original as any)?.Id;
     if (!currId) return;
-    confirmChoyAction(opts._t('Are you sure you want to delete the current record? This action cannot be undone.'), opts._t('Confirm delete'), {
-      confirmText: opts._t('Delete'),
-      cancelText: opts._t('Cancel'),
-      destructive: true,
-    })
+    confirmChoyAction(
+      _tFormRefresh('Are you sure you want to delete the current record? This action cannot be undone.'),
+      _tFormRefresh('Confirm delete'),
+      {
+        confirmText: _tFormRefresh('Delete'),
+        cancelText: _tFormRefresh('Cancel'),
+        destructive: true,
+      },
+    )
       .then(async () => {
         const id = String(currId);
         const ok = await opts.emitCancelable('before-delete', { id });
@@ -395,7 +411,7 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
         await opts.controller.delete();
         opts.resetOnchangeAgg();
         opts.emit('mode-change', { mode: 'display' });
-        ChoyMessage.success(opts._t('Record deleted'));
+        ChoyMessage.success(_tFormRefresh('Record deleted'));
         let defaultPrevented = false;
         opts.emit('delete-success', {
           id,
@@ -424,7 +440,7 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
       })
       .catch((e: unknown) => {
         if (e === 'cancel' || e === 'dismiss') return;
-        ChoyMessage.error(opts._t('Delete failed'));
+        ChoyMessage.error(_tFormRefresh('Delete failed'));
         const err = e instanceof Error ? e : new Error(String(e));
         opts.emit('action-error', { action: 'delete', error: err });
       });

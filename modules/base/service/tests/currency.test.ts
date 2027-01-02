@@ -617,3 +617,147 @@ test('base.currency: Name bilingual write/read unwraps by lang', async () => {
   );
   expect(hit?.some((r: any) => String(r.Code) === String((created as any).Code))).toBe(true);
 });
+
+async function createTestCurrency(overrides: Record<string, unknown> = {}) {
+  return Currency.Create(
+    {
+      Name: uid('Act Currency'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+      ...overrides,
+    } as any,
+    ['Id', 'Code', 'IsActive'] as any,
+  );
+}
+
+test('base.currency: UpdateById cannot change IsActive; Activate/Deactivate can', async () => {
+  const created = await createTestCurrency();
+  const id = String((created as any).Id);
+  const code = String((created as any).Code);
+
+  let bypassErr: unknown;
+  try {
+    await Currency.UpdateById(id, { IsActive: false } as any, ['Id', 'IsActive'] as any);
+  } catch (err) {
+    bypassErr = err;
+  }
+  expect(bypassErr instanceof ChoysumError).toBe(true);
+  expect(String((bypassErr as ChoysumError).message || '')).toMatch(/Activate|Deactivate/i);
+  expect(Boolean((await Currency.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+
+  const deactivated = await Currency.Deactivate({ Ids: [id] });
+  expect(deactivated.Records).toEqual([{ Id: id, Code: code, IsActive: false }]);
+  expect(Boolean((await Currency.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(false);
+
+  const activated = await Currency.Activate({ Ids: [id] });
+  expect(activated.Records).toEqual([{ Id: id, Code: code, IsActive: true }]);
+  expect(Boolean((await Currency.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+
+  await Currency.UpdateById(id, { Name: uid('CurrencyActRenamed') } as any, ['Id', 'Name'] as any);
+  expect(Boolean((await Currency.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+});
+
+test('base.currency: Activate/Deactivate require Ids', async () => {
+  await expectBaseInvalidArgument(async () => {
+    await Currency.Activate({ Ids: [''] });
+  });
+  await expectBaseInvalidArgument(async () => {
+    await Currency.Deactivate({ Ids: [] });
+  });
+});
+
+test('base.currency: Activate/Deactivate accept multiple Ids and keep request order', async () => {
+  const first = await createTestCurrency();
+  const second = await createTestCurrency();
+  const firstId = String((first as any).Id);
+  const secondId = String((second as any).Id);
+  const firstCode = String((first as any).Code);
+  const secondCode = String((second as any).Code);
+
+  const deactivated = await Currency.Deactivate({ Ids: [secondId, firstId, secondId] });
+  expect(deactivated.Records).toEqual([
+    { Id: secondId, Code: secondCode, IsActive: false },
+    { Id: firstId, Code: firstCode, IsActive: false },
+  ]);
+
+  const activated = await Currency.Activate({ Ids: [firstId, secondId] });
+  expect(activated.Records).toEqual([
+    { Id: firstId, Code: firstCode, IsActive: true },
+    { Id: secondId, Code: secondCode, IsActive: true },
+  ]);
+});
+
+test('base.currency: Activate/Deactivate batch fails closed when any Id is missing', async () => {
+  const created = await createTestCurrency();
+  const id = String((created as any).Id);
+
+  let err: unknown;
+  try {
+    await Currency.Deactivate({ Ids: [id, 'missing-currency-id'] });
+  } catch (e) {
+    err = e;
+  }
+  expect(err instanceof ChoysumError).toBe(true);
+  expect(Boolean((await Currency.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+});
+
+test('base.currency: Deactivate refuses a company reporting currency', async () => {
+  const [cny] = await Currency.Search(['Code', '=', 'CNY'] as any, { fields: ['Id', 'IsActive'], limit: 1 } as any);
+  const id = String((cny as any)?.Id || '');
+  expect(id).toBeTruthy();
+  expect(Boolean((cny as any)?.IsActive)).toBe(true);
+
+  let err: unknown;
+  try {
+    await Currency.Deactivate({ Ids: [id] });
+  } catch (e) {
+    err = e;
+  }
+  expect(err instanceof ChoysumError).toBe(true);
+  expect(String((err as ChoysumError).message || '')).toMatch(/reporting currency/i);
+  expect(Boolean((await Currency.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+});
+
+test('base.currency: Deactivate batch cannot turn off every active currency', async () => {
+  const active = await Currency.Search(['IsActive', '=', true] as any, { fields: ['Id'], limit: 10000 } as any);
+  const ids = (active || []).map(row => String((row as any).Id || '').trim()).filter(Boolean);
+  expect(ids.length).toBeGreaterThan(0);
+
+  let err: unknown;
+  try {
+    await Currency.Deactivate({ Ids: ids });
+  } catch (e) {
+    err = e;
+  }
+  expect(err instanceof ChoysumError).toBe(true);
+  expect(String((err as ChoysumError).message || '')).toMatch(/stay active|reporting currency/i);
+  for (const id of ids) {
+    expect(Boolean((await Currency.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+  }
+});
+
+test('base.currency: Activate/Deactivate fail when Browse misses a loaded row', async () => {
+  const created = await createTestCurrency();
+  const id = String((created as any).Id);
+  const origBrowse = Currency.Browse.bind(Currency);
+  (Currency as any).Browse = async () => null;
+  try {
+    await expectBaseNotFound(async () => {
+      await Currency.Deactivate({ Ids: [id] });
+    });
+  } finally {
+    (Currency as any).Browse = origBrowse;
+  }
+  await Currency.Deactivate({ Ids: [id] });
+  (Currency as any).Browse = async () => null;
+  try {
+    await expectBaseNotFound(async () => {
+      await Currency.Activate({ Ids: [id] });
+    });
+  } finally {
+    (Currency as any).Browse = origBrowse;
+  }
+  await Currency.Activate({ Ids: [id] });
+});

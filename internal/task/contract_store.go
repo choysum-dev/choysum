@@ -191,9 +191,9 @@ func (s *dbScheduleStore) ListDue(ctx context.Context, now time.Time, limit int)
 		return nil, err
 	}
 	var schedules []Schedule
-	where := "active = ? AND (next_run_at IS NULL OR next_run_at <= ?)"
+	where := "is_active = ? AND (next_run_at IS NULL OR next_run_at <= ?)"
 	if isSQLiteConfig(s.runtimeScope) {
-		where = "active = ? AND (next_run_at IS NULL OR datetime(next_run_at) <= datetime(?))"
+		where = "is_active = ? AND (next_run_at IS NULL OR datetime(next_run_at) <= datetime(?))"
 	}
 	query := db.Where(where, true, now).Order("next_run_at asc")
 	if limit > 0 {
@@ -214,9 +214,9 @@ func (s *dbScheduleStore) TryAdvanceDue(ctx context.Context, scheduleID string, 
 	if err != nil {
 		return false, err
 	}
-	where := "id = ? AND active = ? AND (next_run_at IS NULL OR next_run_at <= ?)"
+	where := "id = ? AND is_active = ? AND (next_run_at IS NULL OR next_run_at <= ?)"
 	if isSQLiteConfig(s.runtimeScope) {
-		where = "id = ? AND active = ? AND (next_run_at IS NULL OR datetime(next_run_at) <= datetime(?))"
+		where = "id = ? AND is_active = ? AND (next_run_at IS NULL OR datetime(next_run_at) <= datetime(?))"
 	}
 	res := db.Model(&Schedule{}).
 		Where(where, scheduleID, true, dueAt).
@@ -248,7 +248,7 @@ func (s *dbScheduleStore) Disable(ctx context.Context, scheduleID string, update
 		return err
 	}
 	return db.Model(&Schedule{}).Where("id = ?", scheduleID).
-		Updates(map[string]any{"active": false, "updated_at": updatedAt}).Error
+		Updates(map[string]any{"is_active": false, "updated_at": updatedAt}).Error
 }
 
 func queueJobToModel(job taskcontract.QueueJob) *Job {
@@ -308,7 +308,7 @@ func queueJobFromModel(job Job) taskcontract.QueueJob {
 func scheduleEntryFromModel(schedule Schedule) taskcontract.ScheduleEntry {
 	return taskcontract.ScheduleEntry{
 		ID:                  schedule.Id,
-		Active:              schedule.Active,
+		IsActive:            schedule.IsActive,
 		Name:                DecodeTranslatedScheduleName(schedule.Name),
 		TargetApp:           schedule.TargetApp,
 		FullMethod:          schedule.FullMethod,
@@ -329,7 +329,7 @@ func scheduleEntryFromModel(schedule Schedule) taskcontract.ScheduleEntry {
 func scheduleEntryToModel(entry taskcontract.ScheduleEntry) *Schedule {
 	return &Schedule{
 		Id:                entry.ID,
-		Active:            entry.Active,
+		IsActive:          entry.IsActive,
 		Name:              EncodeTranslatedScheduleName(entry.Name),
 		TargetApp:         entry.TargetApp,
 		FullMethod:        entry.FullMethod,

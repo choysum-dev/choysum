@@ -21,7 +21,6 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
       Code: countryCode8(),
       ZipRequired: false,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -32,7 +31,6 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
       Code: countryCode8(),
       ZipRequired: false,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -41,7 +39,6 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
     {
       Name: uid('StateA'),
       CountryId: (countryA as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -50,7 +47,6 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
     {
       Name: uid('StateB'),
       CountryId: (countryB as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -61,7 +57,6 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
         Name: uid('CityBad'),
         CountryId: (countryA as any).Id,
         StateId: (stateB as any).Id,
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -77,7 +72,6 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
       Code: ' ab12 ',
       CountryId: (countryA as any).Id,
       StateId: (stateA as any).Id,
-      IsActive: true,
     } as any,
     ['Id', 'Name', 'Code'] as any
   );
@@ -97,7 +91,6 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
         Code: 'AB12',
         CountryId: (countryA as any).Id,
         StateId: (stateA as any).Id,
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -108,7 +101,6 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
     {
       Name: uid('StateA2'),
       CountryId: (countryA as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -119,7 +111,6 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
       Code: 'AB12',
       CountryId: (countryA as any).Id,
       StateId: (stateA2 as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -130,7 +121,6 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
     {
       Name: sharedName,
       CountryId: (countryA as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -138,7 +128,6 @@ test('base.city: Name translate metadata; Code unique within Country+State', asy
     {
       Name: sharedName,
       CountryId: (countryA as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -156,5 +145,24 @@ test('base.city: CountryId onchange clears state', async () => {
   const value = (result as any)?.value;
   expect(value && typeof value === 'object').toBe(true);
   expect(Object.prototype.hasOwnProperty.call(value, 'StateId')).toBe(true);
+  expect(value.StateId == null).toBe(true);
+  expect((result as any)?.condition).toEqual([
+    {
+      field: 'StateId',
+      condition: ['CountryId', '=', 'country-next'],
+    },
+  ]);
+});
+
+test('base.city: CountryId.Id onchange still clears state', async () => {
+  const result = await City.Onchange(
+    {
+      CountryId: 'country-next',
+      StateId: 'state-prev',
+    } as any,
+    ['CountryId.Id'] as any
+  );
+  const value = (result as any)?.value;
+  expect(value && typeof value === 'object').toBe(true);
   expect(value.StateId == null).toBe(true);
 });

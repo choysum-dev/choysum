@@ -403,6 +403,11 @@ export function applyRowPatchToArray(arr: any[], idx: number, patch: Record<stri
  * Converts a leaf path such as Lines.0.UnitPrice into selector syntax.
  * Supports nested collection paths.
  */
+/** True when a path uses collection row selectors such as `Lines[0]` or `Lines(id=…)`. */
+export function isCollectionSelectorPath(path: string): boolean {
+  return !!path && (path.includes('[') || path.includes('('));
+}
+
 export function toSelectorPath(rootObj: any, leafPath: string): string | null {
   if (!leafPath || !leafPath.includes('.')) return null;
   const segs = leafPath.split('.').filter(Boolean);
@@ -596,13 +601,14 @@ function createAutoOnchangeController(store: ModelStore<any>, opts?: CreateOncha
       const selectorPaths = new Set<string>();
       for (const leaf of fullSnapshot) {
         const selPath = toSelectorPath(r, normalizeArrayIndexInPath(leaf));
-        if (selPath) selectorPaths.add(selPath);
+        // ManyToOne leaf paths such as StateId.Id are not collection selectors.
+        if (selPath && isCollectionSelectorPath(selPath)) selectorPaths.add(selPath);
       }
 
       for (const raw of changedRaw) {
         const normalized = normalizeArrayIndexInPath(raw);
         const selPath = toSelectorPath(r, normalized);
-        if (selPath && selPath !== raw) selectorPaths.add(selPath);
+        if (selPath && selPath !== raw && isCollectionSelectorPath(selPath)) selectorPaths.add(selPath);
       }
 
       const selectorRoots = new Set<string>();

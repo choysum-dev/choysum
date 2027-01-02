@@ -2,13 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BaseModel, Decimal, Field, Model } from '@/core/service';
+import type { ModelCtor, RowOf } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
-import { condition } from '@/core/service/api/query';
+import type { Insertable } from '@/core/service/api/input';
+import type { FieldSelection } from '@/core/service/api/selection';
+import { condition, type QueryCondition, type SoftDeleteOptions } from '@/core/service/api/query';
 import { toPositiveDecimal } from '@/core/service/utils/normalization';
 import { _t, _lt } from '../i18n';
 import UoMCategory from './uom_category';
 import { fail, mapNormalizationToBase, assertRequiredTranslatedText, assertRefId } from './_base_bridge';
 import { convertUoM } from './_uom_convert';
+import { assertUoMCanDelete, assertUoMsCanDelete } from './_uom_delete';
 
 export type UoMConvertParams = {
   Amount: Decimal | string;
@@ -21,10 +25,7 @@ export type UoMConvertResult = {
 };
 
 @Model('UoM', {
-  orderBy: [
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Name', order: 'asc' },
-  ],
+  orderBy: [{ field: 'Name', order: 'asc' }],
 })
 export default class UoM extends BaseModel {
   @Field({
@@ -47,7 +48,6 @@ export default class UoM extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => UoMCategory, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
     uniqueIndex: 'uidx_base_uom_category_reference_slot',
@@ -95,15 +95,6 @@ export default class UoM extends BaseModel {
     }),
   })
   Rounding?: Decimal | null;
-
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'base.model.UoM.fields' }),
-  })
-  IsActive: boolean;
 
   private static async ensureCategoryReferenceInvariant(categoryId: string, isReference: boolean, currentId?: string): Promise<void> {
     const refs = await this.Search(
@@ -178,6 +169,62 @@ export default class UoM extends BaseModel {
   async validateUoMConstraint(): Promise<void> {
     const currentId = String(this.Id || '').trim() || undefined;
     await UoM.validateEntity(this, currentId);
+  }
+
+  /**
+   * Create reference units before conversion units.
+   * CreateMany validates the whole batch before insert, so a non-reference row
+   * cannot see a sibling reference created in the same call.
+   */
+  static override async CreateMany<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    values: Partial<Insertable<RowOf<C>>>[],
+    returnFields?: F,
+  ): Promise<any> {
+    const rows = values || [];
+    if (rows.length <= 1) return super.CreateMany(rows as any, returnFields as any);
+
+    const refIndexes: number[] = [];
+    const otherIndexes: number[] = [];
+    rows.forEach((row, index) => {
+      if ((row as { IsReference?: unknown })?.IsReference === true) refIndexes.push(index);
+      else otherIndexes.push(index);
+    });
+    if (!refIndexes.length || !otherIndexes.length) {
+      return super.CreateMany(rows as any, returnFields as any);
+    }
+
+    const created: any[] = new Array(rows.length);
+    const refs = await super.CreateMany(refIndexes.map(index => rows[index]) as any, returnFields as any);
+    refIndexes.forEach((index, i) => {
+      created[index] = refs[i];
+    });
+    const others = await super.CreateMany(otherIndexes.map(index => rows[index]) as any, returnFields as any);
+    otherIndexes.forEach((index, i) => {
+      created[index] = others[i];
+    });
+    return created;
+  }
+
+  /** Refuse deleting a reference unit while other units in the category remain. */
+  static override async Delete<C extends ModelCtor>(
+    this: C,
+    query: QueryCondition<RowOf<C>>,
+    options?: SoftDeleteOptions,
+  ): Promise<number> {
+    const rows = await this.Search(query as any, { fields: ['Id'], limit: 10000 } as any);
+    await assertUoMsCanDelete((rows || []).map(row => String((row as { Id?: unknown }).Id || '').trim()).filter(Boolean));
+    return super.Delete(query as any, options);
+  }
+
+  /** Refuse deleting a reference unit by id while other units in the category remain. */
+  static override async DeleteById<C extends ModelCtor>(
+    this: C,
+    id: string,
+    options?: SoftDeleteOptions,
+  ): Promise<number> {
+    await assertUoMCanDelete(id);
+    return super.DeleteById(id, options);
   }
 
   /** Convert an amount between two units in the same category. */

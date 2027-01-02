@@ -1,0 +1,88 @@
+{
+  "records": [
+    {
+      "name": "uom_unit_dozen",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Dozen", "zh_CN": "打" },
+        "Symbol": "Dozen",
+        "CategoryId": { "ref": "base.uom_category_unit" },
+        "IsReference": false,
+        "Factor": "12"
+      }
+    },
+    {
+      "name": "uom_weight_g",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Gram", "zh_CN": "克" },
+        "Symbol": "g",
+        "CategoryId": { "ref": "base.uom_category_weight" },
+        "IsReference": false,
+        "Factor": "0.001"
+      }
+    },
+    {
+      "name": "uom_weight_t",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Tonne", "zh_CN": "吨" },
+        "Symbol": "t",
+        "CategoryId": { "ref": "base.uom_category_weight" },
+        "IsReference": false,
+        "Factor": "1000"
+      }
+    },
+    {
+      "name": "uom_length_mm",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Millimeter", "zh_CN": "毫米" },
+        "Symbol": "mm",
+        "CategoryId": { "ref": "base.uom_category_length" },
+        "IsReference": false,
+        "Factor": "0.001"
+      }
+    },
+    {
+      "name": "uom_length_km",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Kilometer", "zh_CN": "千米" },
+        "Symbol": "km",
+        "CategoryId": { "ref": "base.uom_category_length" },
+        "IsReference": false,
+        "Factor": "1000"
+      }
+    },
+    {
+      "name": "uom_volume_ml",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Milliliter", "zh_CN": "毫升" },
+        "Symbol": "mL",
+        "CategoryId": { "ref": "base.uom_category_volume" },
+        "IsReference": false,
+        "Factor": "0.001"
+      }
+    },
+    {
+      "name": "uom_time_day",
+      "model": "UoM",
+      "noupdate": true,
+      "values": {
+        "Name": { "en_US": "Day", "zh_CN": "天" },
+        "Symbol": "d",
+        "CategoryId": { "ref": "base.uom_category_time" },
+        "IsReference": false,
+        "Factor": "24"
+      }
+    }
+  ]
+}

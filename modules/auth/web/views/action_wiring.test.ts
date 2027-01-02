@@ -15,7 +15,8 @@ import {
   tokenCollectionActionIds,
   tokenFormActionIds,
 } from './token_actions';
-import { userActions, userSetPasswordAction } from './user_actions';
+import { userActions, userActivateAction, userDeactivateAction, userSetPasswordAction } from './user_actions';
+import { roleActivateAction, roleDeactivateAction } from './role_actions';
 import { userRoleActions } from './user_role_actions';
 
 test('auth view action wiring: defineModelActions yields ids for User', () => {
@@ -81,6 +82,8 @@ test('auth resource wiring: soft-delete routes include restore', () => {
         'auth.action.user_copy',
         'auth.action.user_restore',
         userSetPasswordAction,
+        userActivateAction,
+        userDeactivateAction,
       ],
       restore: userActions.restore,
     },
@@ -92,6 +95,8 @@ test('auth resource wiring: soft-delete routes include restore', () => {
         'auth.action.role_delete',
         'auth.action.role_restore',
         'auth.action.role_copy',
+        roleActivateAction,
+        roleDeactivateAction,
       ],
       restore: roleActions.restore,
     },

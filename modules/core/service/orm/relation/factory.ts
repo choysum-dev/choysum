@@ -120,7 +120,8 @@ export class RelationFactory {
 
     modelMetadata.fields.forEach(field => {
       // Recognize relation fields based on FieldMetadata.type only.
-      const relationType = field.type;
+      const rawType = field.type;
+      const relationType = rawType === 'ManyToOneId' ? 'ManyToOne' : rawType;
       if (relationType !== 'ManyToOne' && relationType !== 'OneToMany' && relationType !== 'ManyToMany') {
         return;
       }

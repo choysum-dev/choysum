@@ -29,7 +29,7 @@ function payloadEquals(left: unknown, right: unknown): boolean {
 }
 
 function needsUpdate(existing: Partial<Schedule>, actorUserId: string): boolean {
-  if (existing.Active !== true) return true;
+  if (existing.IsActive !== true) return true;
   if ((existing.CronExpr || '').trim() !== cronExpr) return true;
   if ((existing.Timezone || '').trim() !== timezone) return true;
   if ((existing.TargetApp || '').trim() !== targetApp) return true;
@@ -60,7 +60,7 @@ export class BaseSequenceIdempotencyExpireHooks {
     const existing = (Array.isArray(items) ? items : [])[0];
     if (!existing?.Id) {
       await ScheduleService.Create({
-        Active: true,
+        IsActive: true,
         Name: scheduleName,
         TargetApp: targetApp,
         FullMethod: fullMethod,
@@ -74,8 +74,10 @@ export class BaseSequenceIdempotencyExpireHooks {
       return;
     }
     if (needsUpdate(existing, actorUserId)) {
+      if (existing.IsActive !== true) {
+        await ScheduleService.Activate({ Ids: [existing.Id] });
+      }
       await ScheduleService.UpdateById(existing.Id, {
-        Active: true,
         CronExpr: cronExpr,
         Timezone: timezone,
         TargetApp: targetApp,

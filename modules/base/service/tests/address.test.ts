@@ -15,7 +15,6 @@ test('base.address: enforce country/state/city consistency', async () => {
       Code: countryCode8(),
       ZipRequired: true,
       StateRequired: true,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -26,7 +25,6 @@ test('base.address: enforce country/state/city consistency', async () => {
       Code: countryCode8(),
       ZipRequired: false,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -35,7 +33,6 @@ test('base.address: enforce country/state/city consistency', async () => {
     {
       Name: uid('StateA'),
       CountryId: (countryA as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -44,7 +41,6 @@ test('base.address: enforce country/state/city consistency', async () => {
     {
       Name: uid('StateB'),
       CountryId: (countryB as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -54,7 +50,6 @@ test('base.address: enforce country/state/city consistency', async () => {
       Name: uid('CityA'),
       CountryId: (countryA as any).Id,
       StateId: (stateA as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -63,7 +58,6 @@ test('base.address: enforce country/state/city consistency', async () => {
     {
       Name: uid('StateA2'),
       CountryId: (countryA as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -73,7 +67,6 @@ test('base.address: enforce country/state/city consistency', async () => {
       Name: uid('CityA2'),
       CountryId: (countryA as any).Id,
       StateId: (stateA2 as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -82,7 +75,6 @@ test('base.address: enforce country/state/city consistency', async () => {
     {
       Name: uid('CityB'),
       CountryId: (countryB as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -161,6 +153,16 @@ test('base.address: enforce country/state/city consistency', async () => {
     ['Id', 'DisplayName'] as any
   );
   expect(String((labeled as any).DisplayName)).toContain('HQ');
+
+  const unlabeled = await Address.Create(
+    {
+      CountryId: (countryB as any).Id,
+      Street1: '天河路 2 号',
+      Zip: '510000',
+    } as any,
+    ['Id', 'DisplayName'] as any
+  );
+  expect(String((unlabeled as any).DisplayName)).toBe('天河路 2 号 · 510000');
 });
 
 test('base.address: CountryId onchange clears state and city', async () => {
@@ -178,6 +180,12 @@ test('base.address: CountryId onchange clears state and city', async () => {
   expect(Object.prototype.hasOwnProperty.call(value, 'CityId')).toBe(true);
   expect(value.StateId == null).toBe(true);
   expect(value.CityId == null).toBe(true);
+  const countryConditions = (result as any)?.condition || [];
+  expect(countryConditions.length).toBeGreaterThan(0);
+  for (const item of countryConditions) {
+    expect(['StateId', 'CityId']).toContain(item.field);
+    expect(item.condition).toEqual(['CountryId', '=', 'country-next']);
+  }
 });
 
 test('base.address: StateId onchange clears city', async () => {
@@ -193,4 +201,86 @@ test('base.address: StateId onchange clears city', async () => {
   expect(value && typeof value === 'object').toBe(true);
   expect(Object.prototype.hasOwnProperty.call(value, 'CityId')).toBe(true);
   expect(value.CityId == null).toBe(true);
+  const stateConditions = (result as any)?.condition || [];
+  expect(stateConditions.some((item: any) => item.field === 'StateId')).toBe(true);
+  expect(stateConditions.some((item: any) => item.field === 'CityId')).toBe(true);
+  for (const item of stateConditions) {
+    if (item.field === 'StateId') {
+      expect(item.condition).toEqual(['CountryId', '=', 'country-keep']);
+    }
+    if (item.field === 'CityId') {
+      expect(item.condition).toEqual({
+        And: [
+          ['CountryId', '=', 'country-keep'],
+          ['StateId', '=', 'state-next'],
+        ],
+      });
+    }
+  }
+});
+
+test('base.address: StateId.Id onchange still clears city', async () => {
+  const result = await Address.Onchange(
+    {
+      CountryId: 'country-keep',
+      StateId: 'state-next',
+      CityId: 'city-prev',
+    } as any,
+    ['StateId.Id'] as any
+  );
+  const value = (result as any)?.value;
+  expect(value && typeof value === 'object').toBe(true);
+  expect(value.CityId == null).toBe(true);
+});
+
+test('base.address: StateId onchange scopes city options to country and state', async () => {
+  const result = await Address.Onchange(
+    {
+      CountryId: 'country-keep',
+      StateId: { Id: 'state-keep' },
+      CityId: 'city-prev',
+    } as any,
+    ['StateId'] as any,
+  );
+  const conditions = (result as any)?.condition || [];
+  const city = conditions.find((item: any) => item.field === 'CityId');
+  expect(city?.condition).toEqual({
+    And: [
+      ['CountryId', '=', 'country-keep'],
+      ['StateId', '=', 'state-keep'],
+    ],
+  });
+});
+
+test('base.address: empty country onchange matches no state or city rows', async () => {
+  const result = await Address.Onchange(
+    {
+      CountryId: '',
+      StateId: '',
+      CityId: '',
+    } as any,
+    ['CountryId'] as any,
+  );
+  const conditions = (result as any)?.condition || [];
+  const state = conditions.find((item: any) => item.field === 'StateId');
+  const city = conditions.find((item: any) => item.field === 'CityId');
+  expect(state?.condition).toEqual(['CountryId', '=', '']);
+  expect(city?.condition).toEqual(['CountryId', '=', '']);
+});
+
+test('base.address: CountryId onchange clears state and scopes city options to the country', async () => {
+  const result = await Address.Onchange(
+    {
+      CountryId: 'country-keep',
+      StateId: 'state-keep',
+      CityId: 'city-prev',
+    } as any,
+    ['CountryId'] as any,
+  );
+  const value = (result as any)?.value;
+  expect(value?.StateId == null).toBe(true);
+  expect(value?.CityId == null).toBe(true);
+  const conditions = (result as any)?.condition || [];
+  const city = conditions.find((item: any) => item.field === 'CityId');
+  expect(city?.condition).toEqual(['CountryId', '=', 'country-keep']);
 });

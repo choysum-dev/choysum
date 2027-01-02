@@ -17,3 +17,13 @@ export const scheduleTriggerAction = defineAction('task.action.schedule_trigger'
   title: _lt('Trigger Schedule'),
   requires: [{ model: 'task.Schedule', method: 'TriggerSchedule' }],
 });
+
+export const scheduleActivateAction = defineAction('task.action.schedule_activate', {
+  title: _lt('Activate'),
+  requires: [{ model: 'task.Schedule', method: 'Activate' }],
+});
+
+export const scheduleDeactivateAction = defineAction('task.action.schedule_deactivate', {
+  title: _lt('Deactivate'),
+  requires: [{ model: 'task.Schedule', method: 'Deactivate' }],
+});

@@ -20,7 +20,6 @@ test('base.state: Name translate; Code unique within Country', async () => {
       Code: countryCode8(),
       ZipRequired: false,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -31,7 +30,6 @@ test('base.state: Name translate; Code unique within Country', async () => {
       Code: countryCode8(),
       ZipRequired: false,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -43,7 +41,6 @@ test('base.state: Name translate; Code unique within Country', async () => {
       Name: { en_US: enName, zh_CN: zhName } as any,
       Code: ' ca ',
       CountryId: (countryA as any).Id,
-      IsActive: true,
     } as any,
     ['Id', 'Name', 'Code'] as any
   );
@@ -61,7 +58,6 @@ test('base.state: Name translate; Code unique within Country', async () => {
         Name: uid('OtherName'),
         Code: 'CA',
         CountryId: (countryA as any).Id,
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -73,7 +69,6 @@ test('base.state: Name translate; Code unique within Country', async () => {
       Name: enName,
       Code: uid('X').slice(0, 8),
       CountryId: (countryA as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -85,7 +80,6 @@ test('base.state: Name translate; Code unique within Country', async () => {
       Name: uid('StateInB'),
       Code: 'CA',
       CountryId: (countryB as any).Id,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );

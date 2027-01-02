@@ -30,7 +30,6 @@ test('base.bank: Name bilingual write/read unwraps by lang', async () => {
   const created = await Bank.Create(
     {
       Name: { en_US: enName, zh_CN: zhName } as any,
-      IsActive: true,
     } as any,
     ['Id', 'Name'] as any
   );

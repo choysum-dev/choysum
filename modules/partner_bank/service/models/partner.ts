@@ -30,7 +30,7 @@ export default class Partner extends PartnerBase {
   readonly DefaultInboundBankAccountId?: BankAccount;
 
   @Compute<Partner>('DefaultInboundBankAccountId', {
-    deps: ['BankAccounts.Id', 'BankAccounts.IsDefaultInbound', 'BankAccounts.IsActive'],
+    deps: ['BankAccounts.Id', 'BankAccounts.IsDefaultInbound', 'BankAccounts.AllowInbound'],
   })
   computeDefaultInboundBankAccountId() {
     return pickDefaultBankAccountId(this.BankAccounts, 'inbound');
@@ -46,7 +46,7 @@ export default class Partner extends PartnerBase {
   readonly DefaultOutboundBankAccountId?: BankAccount;
 
   @Compute<Partner>('DefaultOutboundBankAccountId', {
-    deps: ['BankAccounts.Id', 'BankAccounts.IsDefaultOutbound', 'BankAccounts.IsActive'],
+    deps: ['BankAccounts.Id', 'BankAccounts.IsDefaultOutbound', 'BankAccounts.AllowOutbound'],
   })
   computeDefaultOutboundBankAccountId() {
     return pickDefaultBankAccountId(this.BankAccounts, 'outbound');

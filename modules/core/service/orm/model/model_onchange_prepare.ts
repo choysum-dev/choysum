@@ -101,6 +101,25 @@ export function __normalizeModelOnchangeChangedFieldsRawForTest(changed: Array<s
   return (changed || []).filter(Boolean).map(String);
 }
 
+/**
+ * Treat ManyToOne leaf paths such as `StateId.Id` as a change to the relation root.
+ * Form diffs emit those leaves; `@Onchange` triggers match the root field name.
+ */
+export function expandManyToOneChangedRoots(meta: ModelMetadata, changed: string[]): string[] {
+  const out = new Set<string>();
+  for (const path of changed || []) {
+    if (!path) continue;
+    out.add(path);
+    const root = path.split('.').filter(Boolean)[0];
+    if (!root || root === path) continue;
+    const fieldType = String(meta.fields?.get?.(root)?.type || '');
+    if (fieldType === 'ManyToOne' || fieldType === 'ManyToOneId') {
+      out.add(root);
+    }
+  }
+  return Array.from(out);
+}
+
 export function __collectModelOnchangeParentAllFieldNamesForTest(meta: ModelMetadata): Set<string> {
   return new Set<string>(Array.from(meta.fields?.keys?.() || []));
 }
@@ -111,7 +130,7 @@ export async function prepareModelOnchangePreview(params: ModelOnchangePreparePa
   const meta = getModelRuntimeMetadata(ModelCtor);
   const changedFieldsRaw = __normalizeModelOnchangeChangedFieldsRawForTest(changed);
   const selParsed = parseChangedSelectors(changedFieldsRaw);
-  const changedFields = Array.from(selParsed.normalizedSeeds);
+  const changedFields = expandManyToOneChangedRoots(meta, Array.from(selParsed.normalizedSeeds));
 
   const { needed, activeHandlers } = buildNeededFields(meta, draft, changedFields);
 

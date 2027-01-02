@@ -5,6 +5,11 @@ import Language from '@/base/service/models/language';
 import { ChoysumError } from '@/core/service/error';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
+import {
+  getServiceFactory,
+  registerServiceFactory,
+  unregisterServiceFactory,
+} from '@/core/service/rpc';
 
 import { companyCode8, expectRepoValidationFailed, uid } from './_helpers';
 
@@ -356,7 +361,7 @@ test('base.language: Deactivate blocks deactivating en_US', async () => {
 
   let error: unknown;
   try {
-    await Language.Deactivate({ Id: enId });
+    await Language.Deactivate({ Ids: [enId] });
   } catch (err) {
     error = err;
   }
@@ -410,12 +415,59 @@ test('base.language: Deactivate blocks when an active user prefers the language'
 
   let error: unknown;
   try {
-    await Language.Deactivate({ Id: langId });
+    await Language.Deactivate({ Ids: [langId] });
   } catch (err) {
     error = err;
   }
   expect(error instanceof ChoysumError).toBe(true);
   expect(String((error as ChoysumError).message || '')).toMatch(/used by users/i);
+  expect(Boolean((await Language.Browse(langId, ['IsActive'] as any) as any).IsActive)).toBe(true);
+});
+
+test('base.language: Deactivate blocks when a partner prefers the language', async () => {
+  const { createServiceByModel, getServiceFactory } = await import('@/core/service/rpc');
+  if (!getServiceFactory('partner.Partner') || !getServiceFactory('base.Company')) {
+    return;
+  }
+
+  const Partner = createServiceByModel<any>('partner.Partner');
+  const Company = createServiceByModel<any>('base.Company');
+  const companies = await Company.Search(['Code', '=', 'MAIN'] as any, { fields: ['Id'], limit: 1 } as any);
+  const companyId = String((companies?.[0] as { Id?: string } | undefined)?.Id || '').trim();
+  expect(companyId).toBeTruthy();
+
+  const created = await Language.Create(
+    {
+      Name: uid('LangPartner'),
+      Code: `p_${companyCode8()}`.slice(0, 16),
+      Direction: 'ltr' as any,
+      IsActive: true,
+    } as any,
+    ['Id', 'Code'] as any
+  );
+  const langId = String((created as any).Id);
+  const code = `LP${companyCode8()}`.slice(0, 16);
+
+  await withContext({ activeCompanyId: companyId }, () =>
+    Partner.Create(
+      {
+        Name: uid('LangPartner'),
+        Code: code,
+        CompanyId: companyId,
+        LanguageId: langId,
+      } as any,
+      ['Id'] as any
+    )
+  );
+
+  let error: unknown;
+  try {
+    await Language.Deactivate({ Ids: [langId] });
+  } catch (err) {
+    error = err;
+  }
+  expect(error instanceof ChoysumError).toBe(true);
+  expect(String((error as ChoysumError).message || '')).toMatch(/used by contacts/i);
   expect(Boolean((await Language.Browse(langId, ['IsActive'] as any) as any).IsActive)).toBe(true);
 });
 
@@ -443,18 +495,17 @@ test('base.language: UpdateById cannot change IsActive; Activate/Deactivate can'
   expect(String((bypassErr as ChoysumError).message || '')).toMatch(/Activate|Deactivate/i);
   expect(Boolean((await Language.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(false);
 
-  const activated = await Language.Activate({ Id: id });
-  expect(activated.IsActive).toBe(true);
-  expect(activated.Code).toBe(code);
+  const activated = await Language.Activate({ Ids: [id] });
+  expect(activated.Records).toEqual([{ Id: id, Code: code, IsActive: true }]);
   expect(Boolean((await Language.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
   expect((await Language.GetActiveLanguages()).some(r => r.Code === code)).toBe(true);
 
   // Idempotent Activate.
-  const again = await Language.Activate({ Id: id });
-  expect(again.IsActive).toBe(true);
+  const again = await Language.Activate({ Ids: [id] });
+  expect(again.Records[0]?.IsActive).toBe(true);
 
-  const deactivated = await Language.Deactivate({ Id: id });
-  expect(deactivated.IsActive).toBe(false);
+  const deactivated = await Language.Deactivate({ Ids: [id] });
+  expect(deactivated.Records).toEqual([{ Id: id, Code: code, IsActive: false }]);
   expect(Boolean((await Language.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(false);
   expect((await Language.GetActiveLanguages()).some(r => r.Code === code)).toBe(false);
 
@@ -463,26 +514,26 @@ test('base.language: UpdateById cannot change IsActive; Activate/Deactivate can'
   expect(Boolean((await Language.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(false);
 });
 
-test('base.language: Activate/Deactivate require Id', async () => {
+test('base.language: Activate/Deactivate require Ids', async () => {
   let activateErr: unknown;
   try {
-    await Language.Activate({ Id: '' });
+    await Language.Activate({ Ids: [''] });
   } catch (err) {
     activateErr = err;
   }
   expect(activateErr instanceof ChoysumError).toBe(true);
   expect((activateErr as ChoysumError).code).toBe('INVALID_ARGUMENT');
-  expect(String((activateErr as ChoysumError).message || '')).toMatch(/Id is required/i);
+  expect(String((activateErr as ChoysumError).message || '')).toMatch(/Ids is required/i);
 
   let deactivateErr: unknown;
   try {
-    await Language.Deactivate({ Id: '   ' });
+    await Language.Deactivate({ Ids: [] });
   } catch (err) {
     deactivateErr = err;
   }
   expect(deactivateErr instanceof ChoysumError).toBe(true);
   expect((deactivateErr as ChoysumError).code).toBe('INVALID_ARGUMENT');
-  expect(String((deactivateErr as ChoysumError).message || '')).toMatch(/Id is required/i);
+  expect(String((deactivateErr as ChoysumError).message || '')).toMatch(/Ids is required/i);
 });
 
 test('base.language: Activate on one row does not authorize UpdateById IsActive on another', async () => {
@@ -508,7 +559,7 @@ test('base.language: Activate on one row does not authorize UpdateById IsActive 
   const idA = String((a as any).Id);
   const idB = String((b as any).Id);
 
-  await Language.Activate({ Id: idA });
+  await Language.Activate({ Ids: [idA] });
   let bypassErr: unknown;
   try {
     await Language.UpdateById(idB, { IsActive: true } as any, ['Id', 'IsActive'] as any);
@@ -610,5 +661,118 @@ test('base.language: ReloadTerminology resolves Code/Id, stubs host, leaves IsAc
     expect(String((notFound as ChoysumError).message || '')).toMatch(/not found/i);
   } finally {
     root.$choysum = prev;
+  }
+});
+
+test('base.language: Deactivate blocks when an inactive user still prefers the language', async () => {
+  const { createServiceByModel, getServiceFactory: getFactory } = await import('@/core/service/rpc');
+  if (!getFactory('auth.User') || !getFactory('base.Company')) {
+    return;
+  }
+
+  const User = createServiceByModel<any>('auth.User');
+  const Company = createServiceByModel<any>('base.Company');
+  const companies = await Company.Search(['Code', '=', 'MAIN'] as any, { fields: ['Id'], limit: 1 } as any);
+  const companyId = String((companies?.[0] as { Id?: string } | undefined)?.Id || '').trim();
+  expect(companyId).toBeTruthy();
+
+  const created = await Language.Create(
+    {
+      Name: uid('LangInactiveUser'),
+      Code: `i_${companyCode8()}`.slice(0, 16),
+      Direction: 'ltr' as any,
+      IsActive: true,
+    } as any,
+    ['Id'] as any,
+  );
+  const langId = String((created as any).Id);
+  const username = `li_${companyCode8()}`.slice(0, 20);
+  await User.Create(
+    {
+      Username: username,
+      Email: `${username}@example.com`,
+      PasswordHash: 'test',
+      FirstName: 'Lang',
+      LastName: 'Idle',
+      LanguageId: langId,
+      CompanyId: companyId,
+      CompanyIds: [companyId],
+      IsActive: false,
+    } as any,
+    ['Id'] as any,
+  );
+
+  let error: unknown;
+  try {
+    await Language.Deactivate({ Ids: [langId] });
+  } catch (err) {
+    error = err;
+  }
+  expect(error instanceof ChoysumError).toBe(true);
+  expect(String((error as ChoysumError).message || '')).toMatch(/inactive users/i);
+});
+
+test('base.language: Deactivate blocks when a contact prefers the language via a stub factory', async () => {
+  const previous = getServiceFactory('partner.Partner');
+  if (previous) unregisterServiceFactory('partner.Partner');
+  registerServiceFactory('partner.Partner', () => ({
+    Count: async () => 1,
+  }));
+  const created = await Language.Create(
+    {
+      Name: uid('LangPartnerStub'),
+      Code: `s_${companyCode8()}`.slice(0, 16),
+      Direction: 'ltr' as any,
+      IsActive: true,
+    } as any,
+    ['Id'] as any,
+  );
+  const langId = String((created as any).Id);
+  try {
+    let error: unknown;
+    try {
+      await Language.Deactivate({ Ids: [langId] });
+    } catch (err) {
+      error = err;
+    }
+    expect(error instanceof ChoysumError).toBe(true);
+    expect(String((error as ChoysumError).message || '')).toMatch(/used by contacts/i);
+  } finally {
+    unregisterServiceFactory('partner.Partner');
+    if (previous) registerServiceFactory('partner.Partner', previous);
+  }
+});
+
+test('base.language: Deactivate cannot turn off every remaining active language', async () => {
+  const keep = await Language.Create(
+    {
+      Name: uid('LangLastKeep'),
+      Code: `l_${companyCode8()}`.slice(0, 16),
+      Direction: 'ltr' as any,
+      IsActive: true,
+    } as any,
+    ['Id'] as any,
+  );
+  const keepId = String((keep as any).Id);
+  const origSearch = Language.Search.bind(Language);
+  (Language as any).Search = async (cond: unknown, opts?: unknown) => {
+    const rows = await origSearch(cond as any, opts as any);
+    if (JSON.stringify(cond).includes('IsActive')) {
+      return (rows || []).filter((row: { Id?: unknown }) => String(row.Id || '').trim() === keepId);
+    }
+    return rows;
+  };
+  try {
+    let error: unknown;
+    try {
+      await Language.Deactivate({ Ids: [keepId] });
+    } catch (err) {
+      error = err;
+    }
+    expect(error instanceof ChoysumError).toBe(true);
+    expect(String((error as ChoysumError).message || '')).toMatch(/stay active/i);
+  } finally {
+    (Language as any).Search = origSearch;
+    await Language.Deactivate({ Ids: [keepId] });
   }
 });

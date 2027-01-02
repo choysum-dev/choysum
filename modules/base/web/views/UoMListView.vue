@@ -21,21 +21,26 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyBooleanField :store="store" prop="IsReference" />
     <ChoyDecimalField :store="store" prop="Factor" />
     <ChoyDecimalField :store="store" prop="Rounding" />
-    <ChoyBooleanField :store="store" prop="IsActive" />
   </ChoyListView>
 </template>
 
 <script setup lang="ts">
-import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type UoM from '@/base/service/models/uom';
+import { uomActions } from './uom_actions';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyDecimalField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField, ChoyManyToOneField} from '@/web';
-import { uomActions } from './uom_actions';
+import {
+  ChoyBooleanField,
+  ChoyDecimalField,
+  ChoyListView,
+  ChoySearchView,
+  ChoyTableColumn,
+  ChoyVarcharField,
+  ChoyManyToOneField,
+} from '@/web';
 
 defineOptions({ name: 'UoMListView', inheritAttrs: true });
-const { _t } = createTranslate('base', { scope: 'web/views/UoMListView' });
 const props = defineProps<{ store?: ModelStore<UoM> }>();
 const store = resolvePageStore(props.store, 'UoMListView');
 const { listRef, expose } = useListViewExpose<UoM>();

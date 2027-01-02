@@ -90,8 +90,7 @@ test('RoleListView renders IsBuiltIn as readonly Built-in checkbox; omits Descri
     expect(isSystem?.widget).toBe('checkbox');
 
     const isActive = boolProps.find((p) => p.prop === 'IsActive');
-    expect(isActive?.readonly).not.toBe(true);
-    expect(isActive?.widget).toBe('switch');
+    expect(isActive?.widget).not.toBe('switch');
 
     expect(varcharProps).toEqual(['Name', 'Code']);
     expect(varcharProps).not.toContain('Description');

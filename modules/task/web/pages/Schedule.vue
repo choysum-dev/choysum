@@ -26,7 +26,7 @@ const scheduleStore = createModelStore<typeof Schedule>('task.Schedule', {
 });
 
 const initialValues: Partial<Schedule> = {
-  Active: true,
+  IsActive: true,
   Timezone: 'UTC',
   CronExpr: '0 * * * *',
   TimeoutMs: 0,

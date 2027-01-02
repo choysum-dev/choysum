@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
+import { sql } from 'kysely';
 import { BaseModel, Field, Model, SqlCompute } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { Onchange } from '@/core/service/api/onchange';
@@ -30,12 +31,22 @@ export default class Address extends BaseModel {
 
   @SqlCompute<Address>('DisplayName')
   sqlDisplayName() {
-    return this.$sql.str.concatWs!(
-      ' · ',
-      this.$sql.field('Label'),
-      this.$sql.field('Street1'),
-      this.$sql.field('Zip'),
-    );
+    const label = sql`nullif(trim(coalesce(${this.$sql.field('Label')}, '')), '')`;
+    const street = sql`nullif(trim(coalesce(${this.$sql.field('Street1')}, '')), '')`;
+    const zip = sql`nullif(trim(coalesce(${this.$sql.field('Zip')}, '')), '')`;
+    return sql<unknown>`
+      CASE
+        WHEN ${label} IS NOT NULL AND ${street} IS NOT NULL AND ${zip} IS NOT NULL
+          THEN ${label} || ' · ' || ${street} || ' · ' || ${zip}
+        WHEN ${label} IS NOT NULL AND ${street} IS NOT NULL
+          THEN ${label} || ' · ' || ${street}
+        WHEN ${label} IS NOT NULL AND ${zip} IS NOT NULL
+          THEN ${label} || ' · ' || ${zip}
+        WHEN ${street} IS NOT NULL AND ${zip} IS NOT NULL
+          THEN ${street} || ' · ' || ${zip}
+        ELSE coalesce(${label}, ${street}, ${zip}, '')
+      END
+    `;
   }
 
   @Field({
@@ -74,11 +85,10 @@ export default class Address extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
     string: _lt('Country', { scope: 'base.model.Address.fields' }),
-    help: _lt('Shared postal address used by companies, banks, and contacts. Changing country clears state and city.', {
+    help: _lt('Country of this postal address. It sets the address format and can differ from the company or bank country. Changing country clears state and city.', {
       scope: 'base.model.Address.fields',
     }),
   })
@@ -168,13 +178,42 @@ export default class Address extends BaseModel {
   /** Changing country invalidates the previous state and city. */
   @Onchange<Address>('CountryId')
   onchangeCountryId() {
-    this.StateId = undefined as unknown as State;
-    this.CityId = undefined as unknown as City;
+    this.StateId = null as unknown as State;
+    this.CityId = null as unknown as City;
+    return { condition: addressPickerConditions(this.CountryId, this.StateId) };
   }
 
   /** Changing state invalidates the previous city. */
   @Onchange<Address>('StateId')
   onchangeStateId() {
-    this.CityId = undefined as unknown as City;
+    this.CityId = null as unknown as City;
+    return { condition: addressPickerConditions(this.CountryId, this.StateId) };
   }
+}
+
+/** Empty country/state pickers match no rows until a parent is chosen. */
+const NO_PARENT_CONDITION = ['CountryId', '=', ''] as const;
+
+/**
+ * State options follow the selected country; city options follow country and, when set, state.
+ */
+function addressPickerConditions(countryValue: unknown, stateValue: unknown) {
+  const countryId = normalizeRefId(countryValue);
+  const stateId = normalizeRefId(stateValue);
+  const stateCondition = countryId
+    ? ['CountryId', '=', countryId]
+    : [...NO_PARENT_CONDITION];
+  const cityParts: Array<[string, '=', unknown]> = [];
+  cityParts.push(['CountryId', '=', countryId || '']);
+  if (stateId) {
+    cityParts.push(['StateId', '=', stateId]);
+  }
+  let cityCondition: unknown = cityParts[0];
+  if (cityParts.length > 1) {
+    cityCondition = { And: cityParts };
+  }
+  return [
+    { field: 'StateId' as const, condition: stateCondition },
+    { field: 'CityId' as const, condition: cityCondition },
+  ];
 }

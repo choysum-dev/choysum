@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * UserListView: IsActive column matches User Form / Role List Active switch.
+ * UserListView: IsActive is a read-only column; Activate/Deactivate are selection actions.
  */
 
 import { h } from 'vue';
@@ -23,7 +23,7 @@ import UserSearchView from './UserSearchView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
 
-test('UserListView renders IsActive as an editable switch', async () => {
+test('UserListView renders IsActive as a read-only boolean column', async () => {
   const pinia = createPinia();
   setActivePinia(pinia);
   const { router } = createFeStubRouter({
@@ -83,8 +83,7 @@ test('UserListView renders IsActive as an editable switch', async () => {
 
     const isActive = boolProps.find((p) => p.prop === 'IsActive');
     expect(isActive).toBeTruthy();
-    expect(isActive?.widget).toBe('switch');
-    expect(isActive?.readonly).not.toBe(true);
+    expect(isActive?.widget).not.toBe('switch');
   } finally {
     mounted?.unmount();
     restoreSfc(ChoyListView as any);

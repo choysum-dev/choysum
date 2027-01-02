@@ -85,7 +85,7 @@ test('User.CompanyIds ignores global grants and keeps the home company when only
         Name: uid('ChildCo'),
         Code: uid('CH').slice(0, 8),
         Timezone: 'UTC',
-        CurrencyId: (main as any).CurrencyId,
+        CurrencyId: String((main as any).CurrencyId?.Id || (main as any).CurrencyId || ''),
         IsActive: true,
       } as any,
       ['Id'] as any

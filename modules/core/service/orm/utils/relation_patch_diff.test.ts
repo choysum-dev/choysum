@@ -265,6 +265,24 @@ test('buildUpdatePayload treats ManyToOneId like ManyToOne string ids', () => {
   expect(cleared.CurrencyId).toBeNull();
 });
 
+test('buildUpdatePayload submits nested ManyToOne fields when Id stays the same', () => {
+  const payload = buildUpdatePayload(
+    { AddressId: { Id: 'addr-1', Street1: 'Old', DisplayName: 'Old' } },
+    { AddressId: { Id: 'addr-1', Street1: 'New', DisplayName: 'New' } },
+    { AddressId: { relation: 'ManyToOne' } },
+  );
+  expect(payload.AddressId).toEqual({ Id: 'addr-1', Street1: 'New', DisplayName: 'New' });
+});
+
+test('buildUpdatePayload treats a client-only nested ManyToOne marker as empty', () => {
+  const payload = buildUpdatePayload(
+    { AddressId: { Id: 'addr-1' } },
+    { AddressId: { __choysum_plain: true } },
+    { AddressId: { relation: 'ManyToOne' } },
+  );
+  expect(payload.AddressId).toBeNull();
+});
+
 test('buildUpdatePayload sends full properties map on nested key change (PP4 replace)', () => {
   const original = {
     Properties: {

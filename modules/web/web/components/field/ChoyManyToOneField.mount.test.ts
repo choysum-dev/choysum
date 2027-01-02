@@ -13,6 +13,7 @@ import { ChoyDialog, ChoyDialogContent, ChoyDialogTitle } from '@/web/web/compon
 import ChoyButton from '@/web/web/components/button/ChoyButton.vue';
 import ChoyViewScope from '@/web/web/components/view/ChoyViewScope.vue';
 import RelationCombobox from '@/web/web/components/internal/RelationCombobox.vue';
+import ChoyManyToOneNestedForm from './ChoyManyToOneNestedForm.vue';
 
 const searchExpose = {
   selectedItem: null as any,
@@ -230,6 +231,7 @@ function installStubs() {
       cellVisible: { type: [Boolean, Function, Object], default: undefined },
       renderMode: { type: String, default: undefined },
       showInlineError: { type: Boolean, default: undefined },
+      labelForControl: { type: Boolean, default: true },
     },
     setup(p: any, { slots }: any) {
       const fieldValue = () => (p.binding as UseField).fieldRef();
@@ -238,8 +240,8 @@ function installStubs() {
       const record =
         (p.binding as any)._slotRecord !== undefined ? (p.binding as any)._slotRecord : root;
       return () =>
-        h('div', { class: 'ob' }, [
-          slots.edit?.({ fieldValue, record }),
+        h('div', { class: 'ob', 'data-label-for-control': p.labelForControl === false ? '0' : '1' }, [
+          slots.edit?.({ fieldValue, record, labelId: 'fld-PartnerId-label' }),
           slots.display?.({ fieldValue, record }),
         ]);
     },
@@ -920,5 +922,90 @@ describe('ChoyManyToOneField mount coverage', () => {
     await flushPromises();
     expect(NameSearch.calls.length).toBe(1);
     m.unmount();
+  });
+
+  test('inline formView hides the relation picker and keeps the nested form', async () => {
+    const DummyForm = defineComponent({
+      name: 'DummyForm',
+      setup: () => () => h('div', { 'data-test': 'nested-editor' }),
+    });
+    stubSfc(ChoyManyToOneNestedForm as any, {
+      name: 'ChoyManyToOneNestedForm',
+      setup: () => () => h('div', { 'data-testid': 'choy-m2o-nested-form' }),
+    });
+    try {
+      const { binding } = makeBinding({
+        value: { Id: 'addr-1' },
+        relationStore: { NameSearch: fnRecorder(async () => []), fullModelName: 'base.Address' },
+      });
+      const m = mountField({ binding, formView: DummyForm, formPresentation: 'inline' });
+      await nextTick();
+      expect(m.q('.select-stub')).toBeNull();
+      expect(m.q('.choy-field-display-text')).toBeNull();
+      expect(m.q('[data-testid="choy-m2o-nested-form"]')).not.toBeNull();
+      expect(m.q('.ob')?.getAttribute('data-label-for-control')).toBe('0');
+      expect(m.q('[aria-labelledby="fld-PartnerId-label"]')).not.toBeNull();
+      m.unmount();
+    } finally {
+      restoreSfc(ChoyManyToOneNestedForm as any);
+    }
+  });
+
+  test('nested parent-value writes back onto the field', async () => {
+    const DummyForm = defineComponent({
+      name: 'DummyForm',
+      setup: () => () => h('div', { 'data-test': 'nested-editor' }),
+    });
+    stubSfc(ChoyManyToOneNestedForm as any, {
+      name: 'ChoyManyToOneNestedForm',
+      emits: ['update:parentValue'],
+      setup(_: unknown, { emit }: any) {
+        return () =>
+          h('button', {
+            type: 'button',
+            'data-test': 'nested-write',
+            onClick: () => emit('update:parentValue', { Id: 'addr-2', DisplayName: 'Branch' }),
+          });
+      },
+    });
+    try {
+      const { binding, value } = makeBinding({
+        value: { Id: 'addr-1' },
+        relationStore: { NameSearch: fnRecorder(async () => []), fullModelName: 'base.Address' },
+      });
+      const m = mountField({ binding, formView: DummyForm, formPresentation: 'inline' });
+      await nextTick();
+      m.click('[data-test="nested-write"]');
+      await flushPromises();
+      expect(value.value).toEqual({ Id: 'addr-2', DisplayName: 'Branch' });
+      m.unmount();
+    } finally {
+      restoreSfc(ChoyManyToOneNestedForm as any);
+    }
+  });
+
+  test('dialog formView keeps the relation picker', async () => {
+    const DummyForm = defineComponent({
+      name: 'DummyForm',
+      setup: () => () => h('div', { 'data-test': 'nested-editor' }),
+    });
+    stubSfc(ChoyManyToOneNestedForm as any, {
+      name: 'ChoyManyToOneNestedForm',
+      setup: () => () => h('div', { 'data-testid': 'choy-m2o-nested-form' }),
+    });
+    try {
+      const { binding } = makeBinding({
+        value: { Id: 'addr-1', DisplayName: 'HQ' },
+        relationStore: { NameSearch: fnRecorder(async () => []), fullModelName: 'base.Address' },
+      });
+      const m = mountField({ binding, formView: DummyForm, formPresentation: 'dialog' });
+      await nextTick();
+      expect(m.q('.select-stub')).not.toBeNull();
+      expect((m.q('.choy-field-display-text')?.textContent || '').trim()).toBe('HQ');
+      expect(m.q('[data-testid="choy-m2o-nested-form"]')).not.toBeNull();
+      m.unmount();
+    } finally {
+      restoreSfc(ChoyManyToOneNestedForm as any);
+    }
   });
 });

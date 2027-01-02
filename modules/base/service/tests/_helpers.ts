@@ -20,10 +20,18 @@ function shortToken(size: number): string {
   return `${tail}${'X'.repeat(size)}`.slice(0, size);
 }
 
-/** Three-char code with at least one digit, so it never collides with seeded ISO 4217 codes. */
+const issuedCurrencyCodes = new Set<string>(['Q1D']);
+
+/** Three-char code with at least one digit, unique within this test process. */
 export function currencyCode3(): string {
-  const code = shortToken(3);
-  return /^[A-Z]{3}$/.test(code) ? `${code.slice(0, 2)}9` : code;
+  for (let attempt = 0; attempt < 64; attempt++) {
+    const code = shortToken(3);
+    // Skip letter-only tokens so generated codes stay distinct from ISO 4217 seeds.
+    if (/^[A-Z]{3}$/.test(code) || issuedCurrencyCodes.has(code)) continue;
+    issuedCurrencyCodes.add(code);
+    return code;
+  }
+  throw new Error('unable to allocate a unique test currency code');
 }
 
 export function companyCode8(): string {

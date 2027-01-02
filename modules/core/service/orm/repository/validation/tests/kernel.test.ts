@@ -114,8 +114,10 @@ test('repository kernel validation enforces many2one and many2one-ref reference 
     ]),
   } as any;
 
-  expectKernelError(() => validateFields(meta, { Owner: { foo: 'bar' } }, { rules: ['relationShape'] }), 'kernel_relation_shape_invalid', 'Owner');
-  expectKernelError(() => validateFields(meta, { CompanyId: { foo: 'bar' } }, { rules: ['relationShape'] }), 'kernel_relation_shape_invalid', 'CompanyId');
+  expectKernelError(() => validateFields(meta, { Owner: {} }, { rules: ['relationShape'] }), 'kernel_relation_shape_invalid', 'Owner');
+  expectKernelError(() => validateFields(meta, { CompanyId: [] as any }, { rules: ['relationShape'] }), 'kernel_relation_shape_invalid', 'CompanyId');
+  expect(() => validateFields(meta, { Owner: { foo: 'bar' } }, { rules: ['relationShape'] })).not.toThrow();
+  expect(() => validateFields(meta, { CompanyId: { Name: 'Acme', Code: 'ACME' } }, { rules: ['relationShape'] })).not.toThrow();
 });
 
 test('repository kernel validation allows valid relation reference scalar and object shapes', () => {

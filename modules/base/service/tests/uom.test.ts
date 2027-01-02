@@ -13,7 +13,6 @@ async function createCategory(): Promise<string> {
     {
       Name: uid('UomCategory'),
       Code: uid('UCODE').slice(-12),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -30,7 +29,6 @@ test('base.uom: validates Factor and Rounding must be positive', async () => {
         CategoryId: categoryId,
         IsReference: true,
         Factor: '0',
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -44,7 +42,6 @@ test('base.uom: validates Factor and Rounding must be positive', async () => {
         IsReference: true,
         Factor: '1',
         Rounding: '0',
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -61,7 +58,6 @@ test('base.uom: reference unit must have Factor=1 and category needs exactly one
         CategoryId: categoryId,
         IsReference: false,
         Factor: '2',
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -74,7 +70,6 @@ test('base.uom: reference unit must have Factor=1 and category needs exactly one
         CategoryId: categoryId,
         IsReference: true,
         Factor: '2',
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -86,7 +81,6 @@ test('base.uom: reference unit must have Factor=1 and category needs exactly one
       CategoryId: categoryId,
       IsReference: true,
       Factor: '1',
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -98,7 +92,6 @@ test('base.uom: reference unit must have Factor=1 and category needs exactly one
         CategoryId: categoryId,
         IsReference: true,
         Factor: '1',
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -124,7 +117,6 @@ test('base.uom: non-reference update still enforces positive Factor', async () =
       CategoryId: categoryId,
       IsReference: true,
       Factor: '1',
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -135,7 +127,6 @@ test('base.uom: non-reference update still enforces positive Factor', async () =
       CategoryId: categoryId,
       IsReference: false,
       Factor: '2',
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -170,7 +161,6 @@ test('base.uom: Name is translate and may repeat within CategoryId', async () =>
       CategoryId: categoryA,
       IsReference: true,
       Factor: '1',
-      IsActive: true,
     } as any,
     ['Id', 'Name'] as any
   );
@@ -188,7 +178,6 @@ test('base.uom: Name is translate and may repeat within CategoryId', async () =>
       CategoryId: categoryA,
       IsReference: false,
       Factor: '2',
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -200,7 +189,6 @@ test('base.uom: Name is translate and may repeat within CategoryId', async () =>
       CategoryId: categoryB,
       IsReference: true,
       Factor: '1',
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -217,7 +205,6 @@ test('base.uom: UpdateById allows renaming to an existing Name within CategoryId
       CategoryId: categoryId,
       IsReference: true,
       Factor: '1',
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -228,7 +215,6 @@ test('base.uom: UpdateById allows renaming to an existing Name within CategoryId
       CategoryId: categoryId,
       IsReference: false,
       Factor: '2',
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -255,7 +241,6 @@ test('base.uom: Batch update can change Name across a category', async () => {
       CategoryId: categoryId,
       IsReference: true,
       Factor: '1',
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -266,7 +251,6 @@ test('base.uom: Batch update can change Name across a category', async () => {
       CategoryId: categoryId,
       IsReference: false,
       Factor: '2',
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -303,7 +287,6 @@ test('base.uom: ReferenceSlotKey backs one-reference-per-category uniqueness', a
       CategoryId: categoryId,
       IsReference: true,
       Factor: '1',
-      IsActive: true,
     } as any,
     ['Id', 'ReferenceSlotKey', 'IsReference'] as any
   );
@@ -315,7 +298,6 @@ test('base.uom: ReferenceSlotKey backs one-reference-per-category uniqueness', a
       CategoryId: categoryId,
       IsReference: false,
       Factor: '2',
-      IsActive: true,
     } as any,
     ['Id', 'ReferenceSlotKey'] as any
   );
@@ -337,7 +319,6 @@ test('base.uom: concurrent reference creates leave at most one reference', async
         CategoryId: categoryId,
         IsReference: true,
         Factor: '1',
-        IsActive: true,
       } as any,
       ['Id'] as any
     ),
@@ -347,7 +328,6 @@ test('base.uom: concurrent reference creates leave at most one reference', async
         CategoryId: categoryId,
         IsReference: true,
         Factor: '1',
-        IsActive: true,
       } as any,
       ['Id'] as any
     ),
@@ -368,4 +348,131 @@ test('base.uom: concurrent reference creates leave at most one reference', async
     { fields: ['Id'] as any, limit: 5 } as any
   );
   expect((refs || []).length).toBe(1);
+});
+
+test('base.uom: CreateMany inserts the category reference before conversion units', async () => {
+  const categoryId = await createCategory();
+  const created = await UoM.CreateMany(
+    [
+      {
+        Name: uid('UomDozenMany'),
+        CategoryId: categoryId,
+        IsReference: false,
+        Factor: '12',
+      },
+      {
+        Name: uid('UomUnitMany'),
+        CategoryId: categoryId,
+        IsReference: true,
+        Factor: '1',
+      },
+    ] as any,
+    ['Id', 'IsReference', 'Factor'] as any
+  );
+  expect(created.length).toBe(2);
+  expect((created[0] as any)?.IsReference).toBe(false);
+  expect((created[1] as any)?.IsReference).toBe(true);
+});
+
+test('base.uom: cannot delete the reference unit while other units remain', async () => {
+  const categoryId = await createCategory();
+  const ref = await UoM.Create(
+    {
+      Name: uid('UomRefKeep'),
+      CategoryId: categoryId,
+      IsReference: true,
+      Factor: '1',
+    } as any,
+    ['Id'] as any
+  );
+  const dozen = await UoM.Create(
+    {
+      Name: uid('UomDozenKeep'),
+      CategoryId: categoryId,
+      IsReference: false,
+      Factor: '12',
+    } as any,
+    ['Id'] as any
+  );
+
+  let err: unknown;
+  try {
+    await UoM.DeleteById(String((ref as any).Id));
+  } catch (e) {
+    err = e;
+  }
+  expect(err).toBeTruthy();
+  expect(String((err as { message?: string })?.message || err)).toMatch(/reference unit/i);
+
+  await UoM.DeleteById(String((dozen as any).Id));
+  await UoM.DeleteById(String((ref as any).Id));
+  const leftover = await UoM.Search(['CategoryId', '=', categoryId] as any, { fields: ['Id'], limit: 5 } as any);
+  expect((leftover || []).length).toBe(0);
+});
+
+test('base.uom: CreateMany of only conversion units keeps request order', async () => {
+  const categoryId = await createCategory();
+  await UoM.Create(
+    {
+      Name: uid('UomRefExisting'),
+      CategoryId: categoryId,
+      IsReference: true,
+      Factor: '1',
+    } as any,
+    ['Id'] as any,
+  );
+  const created = await UoM.CreateMany(
+    [
+      {
+        Name: uid('UomDozenOnly'),
+        CategoryId: categoryId,
+        IsReference: false,
+        Factor: '12',
+      },
+      {
+        Name: uid('UomHalfOnly'),
+        CategoryId: categoryId,
+        IsReference: false,
+        Factor: '0.5',
+      },
+    ] as any,
+    ['Id', 'IsReference'] as any,
+  );
+  expect(created.length).toBe(2);
+  expect((created[0] as any)?.IsReference).toBe(false);
+  expect((created[1] as any)?.IsReference).toBe(false);
+});
+
+test('base.uom: Delete by query refuses removing the reference while others remain', async () => {
+  const categoryId = await createCategory();
+  const ref = await UoM.Create(
+    {
+      Name: uid('UomRefQuery'),
+      CategoryId: categoryId,
+      IsReference: true,
+      Factor: '1',
+    } as any,
+    ['Id'] as any,
+  );
+  await UoM.Create(
+    {
+      Name: uid('UomDozenQuery'),
+      CategoryId: categoryId,
+      IsReference: false,
+      Factor: '12',
+    } as any,
+    ['Id'] as any,
+  );
+
+  let err: unknown;
+  try {
+    await UoM.Delete(['Id', '=', String((ref as any).Id)] as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(err).toBeTruthy();
+  expect(String((err as { message?: string })?.message || err)).toMatch(/reference unit/i);
+
+  const deleted = await UoM.Delete(['CategoryId', '=', categoryId] as any);
+  expect(deleted).toBeGreaterThan(0);
 });

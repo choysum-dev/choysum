@@ -20,7 +20,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyManyToOneIdField :store="store" prop="CompanyId" />
     <ChoyIntField :store="store" prop="CustomerRank" />
     <ChoyIntField :store="store" prop="SupplierRank" />
-    <ChoyBooleanField :store="store" prop="IsActive" />
     <ChoyDatetimeField :store="store" prop="UpdatedAt" mode="datetime" />
   </ChoyListView>
 </template>
@@ -33,7 +32,6 @@ import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import { createTranslate } from '@/web/web/i18n';
 import {
-  ChoyBooleanField,
   ChoyDatetimeField,
   ChoyListView,
   ChoySearchView,

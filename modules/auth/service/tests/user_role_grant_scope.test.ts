@@ -150,7 +150,7 @@ test('UserRole grant scope: a company grant can name a company outside the opera
         Name: uid('GrantCo'),
         Code: uid('GC').slice(0, 8),
         Timezone: 'UTC',
-        CurrencyId: (main as any).CurrencyId,
+        CurrencyId: String((main as any).CurrencyId?.Id || (main as any).CurrencyId || ''),
         IsActive: true,
       } as any,
       ['Id'] as any

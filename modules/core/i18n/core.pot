@@ -187,77 +187,77 @@ msgctxt "core.model.PropertyDefinition.fields"
 msgid "Target Model"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:378
+#: service/orm/model/translation_term_base_model.ts:335
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Application"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:462
+#: service/orm/model/translation_term_base_model.ts:424
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Comments"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:364
+#: service/orm/model/translation_term_base_model.ts:321
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:439
+#: service/orm/model/translation_term_base_model.ts:401
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Kind"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:440
+#: service/orm/model/translation_term_base_model.ts:402
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Kind of catalog entry. The user interface reads literal terms."
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:396
+#: service/orm/model/translation_term_base_model.ts:355
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Language"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:397
+#: service/orm/model/translation_term_base_model.ts:356
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Language code such as zh_CN."
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:387
+#: service/orm/model/translation_term_base_model.ts:345
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Module"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:408
+#: service/orm/model/translation_term_base_model.ts:368
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Scope"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:452
+#: service/orm/model/translation_term_base_model.ts:414
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:418
+#: service/orm/model/translation_term_base_model.ts:379
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Source text"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:425
+#: service/orm/model/translation_term_base_model.ts:386
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Translated text for this language. Editing a packaged translation keeps your wording, and a later PO import will not replace it."
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:424
+#: service/orm/model/translation_term_base_model.ts:385
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Translation"
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:409
+#: service/orm/model/translation_term_base_model.ts:369
 msgctxt "core.model.TranslationTerm.fields"
 msgid "Where this source text is used. The same wording in two places is stored as two terms."
 msgstr ""
 
-#: service/orm/model/translation_term_base_model.ts:453
+#: service/orm/model/translation_term_base_model.ts:415
 msgctxt "core.model.TranslationTerm.fields"
 msgid "packaged comes from a PO import. override means the translation was edited here, so a later import leaves it unchanged."
 msgstr ""
@@ -283,22 +283,22 @@ msgctxt "service/orm/model/model_instance"
 msgid "Record with Id %s no longer exists"
 msgstr ""
 
-#: service/orm/model/model_read.ts:409
+#: service/orm/model/model_read.ts:405
 msgctxt "service/orm/model/model_read"
 msgid "%s not found"
 msgstr ""
 
-#: service/orm/model/model_restore.ts:40
+#: service/orm/model/model_restore.ts:41
 msgctxt "service/orm/model/model_restore"
 msgid "Restore is only available on soft-delete models"
 msgstr ""
 
-#: service/orm/model/model_soft_delete_scope.ts:23
+#: service/orm/model/model_soft_delete_scope.ts:25
 msgctxt "service/orm/model/model_soft_delete_scope"
 msgid "withDeleted and onlyDeleted cannot both be true"
 msgstr ""
 
-#: service/orm/model/model_update.ts:674
+#: service/orm/model/model_update.ts:676
 msgctxt "service/orm/model/model_update"
 msgid "Update failed: Record %s not found."
 msgstr ""
@@ -411,9 +411,9 @@ msgctxt "service/orm/repository/validation/kernel"
 msgid "Field \"%s\" cannot be null"
 msgstr ""
 
-#: service/orm/repository/validation/kernel.ts:188
+#: service/orm/repository/validation/kernel.ts:199
 msgctxt "service/orm/repository/validation/kernel"
-msgid "Field \"%s\" has an invalid reference shape and must be an Id or an object containing Id/id"
+msgid "Field \"%s\" has an invalid reference shape and must be an Id, an object containing Id/id, or a nested record"
 msgstr ""
 
 #: service/orm/repository/validation/kernel.ts:75
@@ -431,7 +431,7 @@ msgctxt "service/orm/repository/validation/kernel"
 msgid "Field \"%s\" is required"
 msgstr ""
 
-#: service/orm/repository/validation/kernel.ts:231
+#: service/orm/repository/validation/kernel.ts:242
 msgctxt "service/orm/repository/validation/kernel"
 msgid "Field \"%s\" must be a valid decimal that satisfies the precision and scale limits"
 msgstr ""
@@ -462,6 +462,7 @@ msgctxt "service/runtime/validation/engine"
 msgid "field \"%s\" is select-only and cannot be written"
 msgstr ""
 
+#: service/orm/repository/validation/bridge.ts:42
 #: service/runtime/validation/engine.ts:155
 msgctxt "service/runtime/validation/engine"
 msgid "model \"%s\" is readonly and cannot be written"
@@ -484,32 +485,33 @@ msgctxt "service/runtime/validation/engine"
 msgid "reference \"%s\" with id \"%s\" is not visible in current company scope"
 msgstr ""
 
+#: service/orm/repository/validation/bridge.ts:38
 #: service/runtime/validation/engine.ts:95
 msgctxt "service/runtime/validation/engine"
 msgid "validation pipeline failed"
 msgstr ""
 
-#: service/utils/domain_normalization_bridge.ts:87
+#: service/utils/domain_normalization_bridge.ts:90
 msgctxt "service/utils/domain_normalization_bridge@assertDateOrUndefined"
 msgid "%s must be a valid datetime"
 msgstr ""
 
-#: service/utils/domain_normalization_bridge.ts:72
+#: service/utils/domain_normalization_bridge.ts:75
 msgctxt "service/utils/domain_normalization_bridge@assertNonNegativeInt"
 msgid "%s must be a non-negative integer"
 msgstr ""
 
-#: service/utils/domain_normalization_bridge.ts:58
+#: service/utils/domain_normalization_bridge.ts:61
 msgctxt "service/utils/domain_normalization_bridge@assertRequiredText"
 msgid "%s is required"
 msgstr ""
 
-#: service/utils/domain_normalization_bridge.ts:65
+#: service/utils/domain_normalization_bridge.ts:68
 msgctxt "service/utils/domain_normalization_bridge@assertRequiredTranslatedText"
 msgid "%s is required"
 msgstr ""
 
-#: service/utils/domain_normalization_bridge.ts:79
+#: service/utils/domain_normalization_bridge.ts:82
 msgctxt "service/utils/domain_normalization_bridge@normalizeSequenceInt"
 msgid "Sequence must be an integer"
 msgstr ""

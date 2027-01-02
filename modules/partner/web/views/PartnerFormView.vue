@@ -46,9 +46,6 @@ SPDX-License-Identifier: Apache-2.0
               <ChoyBooleanField :store="store" prop="IsCompany" widget="switch" />
             </ChoyCol>
             <ChoyCol>
-              <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
-            </ChoyCol>
-            <ChoyCol>
               <ChoyVarcharField :store="store" prop="Email" />
             </ChoyCol>
             <ChoyCol>
@@ -164,13 +161,6 @@ SPDX-License-Identifier: Apache-2.0
                           >
                             {{ _t('Default') }}
                           </ChoyBadge>
-                          <ChoyBadge
-                            v-if="item?.IsActive === false"
-                            variant="outline"
-                            class="px-1.5 py-0 text-[10px] font-normal"
-                          >
-                            {{ _t('Inactive') }}
-                          </ChoyBadge>
                         </div>
                       </div>
                       <div class="truncate text-xs text-muted-foreground">
@@ -268,7 +258,6 @@ const activeTab = ref('contacts');
  */
 function defaultContactRecord() {
   return {
-    IsActive: true,
     IsDefault: false,
     Sequence: 10,
   };

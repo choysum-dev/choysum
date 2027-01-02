@@ -152,12 +152,12 @@ test('isIanaTimezone validates known zones', () => {
 // listIanaTimezoneSelection
 // ---------------------------------------------------------------------------
 
-test('listIanaTimezoneSelection returns IANA ids as bare selection items', () => {
+test('listIanaTimezoneSelection returns IANA ids with UTC offset labels', () => {
   const items = listIanaTimezoneSelection();
   expect(items.length).toBeGreaterThan(100);
-  expect(items.every(item => item.value && item.value === item.label)).toBe(true);
-  expect(items.some(item => item.value === 'UTC')).toBe(true);
-  expect(items.some(item => item.value === 'Asia/Shanghai')).toBe(true);
+  expect(items.every(item => item.value && item.label.startsWith(`${item.value} (UTC`))).toBe(true);
+  expect(items.some(item => item.value === 'UTC' && item.label === 'UTC (UTC+00:00)')).toBe(true);
+  expect(items.some(item => item.value === 'Asia/Shanghai' && item.label === 'Asia/Shanghai (UTC+08:00)')).toBe(true);
 });
 
 test('listIanaTimezoneSelection caches the mapped array', () => {

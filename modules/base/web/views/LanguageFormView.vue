@@ -13,11 +13,13 @@ SPDX-License-Identifier: Apache-2.0
     @update-success="reloadActiveLanguagesAfterLanguageSave"
     @create-success="reloadActiveLanguagesAfterLanguageSave"
   >
-    <!-- Domain workflow → Form statusbar buttons. -->
-    <template #statusbar-buttons="{ formData, recordId: slotRecordId, loading }">
+    <!-- Low-frequency activate/deactivate → title overflow, after Delete. -->
+    <template #title-menu="{ formData, recordId: slotRecordId, loading }">
       <ChoyAction
         v-if="!loading && showActivateFor(formData, slotRecordId)"
         data-testid="language-activate"
+        :action-id="languageActivateAction"
+        :can-action="canAction"
         :busy="activeBusy || reloadBusy"
         :aria-busy="activeBusy || undefined"
         @execute="() => void onActivate(slotRecordId)"
@@ -27,15 +29,27 @@ SPDX-License-Identifier: Apache-2.0
       </ChoyAction>
       <ChoyAction
         v-else-if="!loading && showDeactivateFor(formData, slotRecordId)"
-        variant="outline-destructive"
         data-testid="language-deactivate"
+        :action-id="languageDeactivateAction"
+        :can-action="canAction"
         :busy="activeBusy || reloadBusy"
         :aria-busy="activeBusy || undefined"
+        :confirm="{
+          title: _t('Deactivate language'),
+          message: _t('The language stays on file but is unpublished from Preferences and the guest switcher.'),
+          confirmText: _t('Deactivate'),
+          cancelText: _t('Cancel'),
+          destructive: true,
+        }"
         @execute="() => void onDeactivate(slotRecordId)"
       >
         <CircleOff class="size-4" aria-hidden="true" />
         {{ _t('Deactivate') }}
       </ChoyAction>
+    </template>
+
+    <!-- Domain workflow stays on the Form statusbar. -->
+    <template #statusbar-buttons="{ formData, recordId: slotRecordId, loading }">
       <ChoyAction
         v-if="!loading && showReloadTerminologyFor(formData, slotRecordId)"
         data-testid="language-reload-terminology"
@@ -48,20 +62,33 @@ SPDX-License-Identifier: Apache-2.0
       </ChoyAction>
     </template>
 
-    <template #default="{ viewMode: mode }">
+    <template #default="{ formData, viewMode: mode }">
       <div data-anchor="choy.form.sheet" class="min-h-full">
+        <!-- Register IsActive so Form Browse still selects it for the badge and overflow actions. -->
+        <div class="sr-only" aria-hidden="true">
+          <ChoyVirtualField :store="store" prop="IsActive" />
+        </div>
         <div data-testid="language-form-identity">
           <ChoyFormSheetHeader>
             <template #title>
-              <ChoyVarcharField
-                :store="store"
-                prop="Name"
-                :rules="requiredRules"
-                hide-label
-                hide-help
-                :show-word-limit="false"
-                fit-width
-              />
+              <div class="flex min-w-0 flex-wrap items-center gap-2">
+                <ChoyVarcharField
+                  :store="store"
+                  prop="Name"
+                  :rules="requiredRules"
+                  hide-label
+                  hide-help
+                  :show-word-limit="false"
+                  fit-width
+                />
+                <ChoyBadge
+                  class="shrink-0"
+                  :variant="badgeIsActive(formData) ? 'secondary' : 'outline'"
+                  data-testid="language-form-active-badge"
+                >
+                  {{ badgeIsActive(formData) ? _t('Active') : _t('Inactive') }}
+                </ChoyBadge>
+              </div>
             </template>
           </ChoyFormSheetHeader>
         </div>
@@ -89,14 +116,6 @@ SPDX-License-Identifier: Apache-2.0
               <ChoySelectionField
                 :store="store"
                 prop="Direction"
-              />
-            </ChoyCol>
-            <ChoyCol :span="4">
-              <ChoyBooleanField
-                :store="store"
-                prop="IsActive"
-                widget="switch"
-                :readonly="mode !== 'create'"
               />
             </ChoyCol>
           </ChoyGrid>
@@ -178,6 +197,7 @@ import {
 } from './language_actions';
 import {
   ChoyAction,
+  ChoyBadge,
   ChoyBooleanField,
   ChoyCol,
   ChoyFormAuditTab,
@@ -189,6 +209,7 @@ import {
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
+  ChoyVirtualField,
   useFormWorkflowAction,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
@@ -268,10 +289,18 @@ function rowMatched(fields: Record<string, unknown>): boolean {
   return !!(String(fields.Id || '').trim() || String(fields.Code || '').trim());
 }
 
+function badgeIsActive(formData: Record<string, unknown> | undefined): boolean {
+  const id = String(formData?.Id || '').trim();
+  if (!id) return formData?.IsActive !== false;
+  const { fields } = resolveRowFields(formData, id);
+  if (fields.IsActive === undefined) return formData?.IsActive !== false;
+  return fields.IsActive !== false;
+}
+
 function showActivateFor(formData: Record<string, unknown> | undefined, slotRecordId: string | undefined): boolean {
   if (!canActivateLanguage.value) return false;
   const { id, fields } = resolveRowFields(formData, slotRecordId);
-  return !!id && rowMatched(fields) && fields.IsActive !== true;
+  return !!id && rowMatched(fields) && fields.IsActive === false;
 }
 
 function showDeactivateFor(formData: Record<string, unknown> | undefined, slotRecordId: string | undefined): boolean {

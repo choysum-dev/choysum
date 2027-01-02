@@ -21,7 +21,6 @@ SPDX-License-Identifier: Apache-2.0
     /></ChoyManyToOneField>
     <ChoyBooleanField :store="store" prop="ZipRequired" />
     <ChoyBooleanField :store="store" prop="StateRequired" />
-    <ChoyBooleanField :store="store" prop="IsActive" />
   </ChoyListView>
 </template>
 
@@ -29,10 +28,17 @@ SPDX-License-Identifier: Apache-2.0
 import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Country from '@/base/service/models/country';
+import { countryActions } from './country_actions';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField} from '@/web';
-import { countryActions } from './country_actions';
+import {
+  ChoyBooleanField,
+  ChoyListView,
+  ChoyManyToOneField,
+  ChoySearchView,
+  ChoyTableColumn,
+  ChoyVarcharField,
+} from '@/web';
 
 defineOptions({ name: 'CountryListView', inheritAttrs: true });
 const { _t } = createTranslate('base', { scope: 'web/views/CountryListView' });

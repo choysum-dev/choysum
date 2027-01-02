@@ -178,7 +178,7 @@ async function resolveSetupCompanyId(CompanyModel: CompanyCtor): Promise<string>
 export async function getInitialSetupOptions(CompanyModel: CompanyCtor): Promise<GetInitialSetupOptionsResp> {
   const [currencyRows, countryRows, languageRows] = await Promise.all([
     Currency.Search([] as any, { fields: ['Id', 'Code', 'Name', 'Symbol'], orderBy: { field: 'Code', order: 'asc' } } as any),
-    Country.Search(['IsActive', '=', true] as any, {
+    Country.Search([] as any, {
       fields: ['Id', 'Code', 'Name', 'DefaultCurrencyId'],
       orderBy: { field: 'Name', order: 'asc' },
     } as any),
@@ -287,11 +287,11 @@ export async function resolveInitialSetupOrganization(input: InitialSetupOrganiz
   const countryCode = upperCode(input?.CountryCode);
   if (countryCode) {
     const [country] = (await Country.Search(
-      { And: [['Code', '=', countryCode], ['IsActive', '=', true]] } as any,
+      ['Code', '=', countryCode] as any,
       { fields: ['Id'], limit: 1 } as any
     )) as Array<{ Id?: string }>;
     if (!country?.Id) {
-      throw fieldError('CountryCode', _t('Unknown or inactive country: %s', { scope: 'service/models/company' }, countryCode));
+      throw fieldError('CountryCode', _t('Unknown country: %s', { scope: 'service/models/company' }, countryCode));
     }
     countryId = String(country.Id);
   }
@@ -332,7 +332,7 @@ export async function applyInitialSetup(CompanyModel: CompanyCtor, req: ApplyIni
 
   await CompanyModel.withSavepoint(async () => {
     if (!org.currency.isActive) {
-      await Currency.UpdateById(org.currency.id, { IsActive: true } as any, ['Id'] as any);
+      await Currency.Activate({ Ids: [org.currency.id] });
     }
     // Replace mode drops seed placeholders. Seed en_US always; also write the setup
     // UI language key so a Chinese org name is not stored only under en_US.

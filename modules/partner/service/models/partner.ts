@@ -89,16 +89,6 @@ export default class Partner extends PartnerCollaborationModel {
   })
   CompanyId: string;
 
-  /** Whether the partner is active. */
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'partner.model.Partner.fields' }),
-  })
-  IsActive: boolean;
-
   /** Whether the record represents an organization instead of an individual. */
   @Field({
     type: 'boolean',
@@ -164,7 +154,6 @@ export default class Partner extends PartnerCollaborationModel {
   @Field<Country>({
     type: 'ManyToOneId',
     relation: { targetModel: 'base.Country' },
-    condition: ['IsActive', '=', true],
     size: 20,
     index: true,
     string: _lt('Country', { scope: 'partner.model.Partner.fields' }),
@@ -228,7 +217,7 @@ export default class Partner extends PartnerCollaborationModel {
   readonly DefaultContactId?: PartnerContact;
 
   @Compute<Partner>('DefaultContactId', {
-    deps: ['Contacts.Id', 'Contacts.Name', 'Contacts.AddressType', 'Contacts.IsDefault', 'Contacts.IsActive', 'Contacts.Sequence'],
+    deps: ['Contacts.Id', 'Contacts.Name', 'Contacts.AddressType', 'Contacts.IsDefault', 'Contacts.Sequence'],
   })
   computeDefaultContactId() {
     return Partner.pickDefaultContactId(this.Contacts);
@@ -247,7 +236,7 @@ export default class Partner extends PartnerCollaborationModel {
   readonly DefaultBillingAddressId?: PartnerContact;
 
   @Compute<Partner>('DefaultBillingAddressId', {
-    deps: ['Contacts.Id', 'Contacts.AddressId', 'Contacts.AddressType', 'Contacts.IsDefault', 'Contacts.IsActive', 'Contacts.Sequence'],
+    deps: ['Contacts.Id', 'Contacts.AddressId', 'Contacts.AddressType', 'Contacts.IsDefault', 'Contacts.Sequence'],
   })
   computeDefaultBillingAddressId() {
     return Partner.pickDefaultAddressId(this.Contacts, 'billing');
@@ -266,7 +255,7 @@ export default class Partner extends PartnerCollaborationModel {
   readonly DefaultShippingAddressId?: PartnerContact;
 
   @Compute<Partner>('DefaultShippingAddressId', {
-    deps: ['Contacts.Id', 'Contacts.AddressId', 'Contacts.AddressType', 'Contacts.IsDefault', 'Contacts.IsActive', 'Contacts.Sequence'],
+    deps: ['Contacts.Id', 'Contacts.AddressId', 'Contacts.AddressType', 'Contacts.IsDefault', 'Contacts.Sequence'],
   })
   computeDefaultShippingAddressId() {
     return Partner.pickDefaultAddressId(this.Contacts, 'shipping');
@@ -291,11 +280,10 @@ export default class Partner extends PartnerCollaborationModel {
   })
   Notes?: string;
 
-  /** Sorts active contacts by default flag, sequence, and identifier. */
+  /** Sorts contacts by default flag, sequence, and identifier. */
   private static sortContacts(contacts: PartnerContact[] | undefined | null): PartnerContact[] {
     return [...(contacts || [])]
       .filter(item => !!item?.Id)
-      .filter(item => item?.IsActive !== false)
       .sort((left, right) => {
         const leftDefault = left?.IsDefault === true ? 1 : 0;
         const rightDefault = right?.IsDefault === true ? 1 : 0;

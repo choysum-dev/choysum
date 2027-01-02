@@ -542,7 +542,18 @@ describe('useFormViewLifecycle', () => {
   });
 
   test('handleCancel in create mode calls router.back', async () => {
-    const m = mountLifecycle({ viewMode: 'create', watchIdentity: false });
+    const m = mountLifecycle({
+      viewMode: 'create',
+      watchIdentity: false,
+      route: {
+        name: 'New',
+        path: '/app/items/new',
+        fullPath: '/app/items/new',
+        params: {},
+        query: {},
+        meta: { pageKind: 'create' },
+      },
+    });
     const back = fnRecorder(() => {});
     m.router.back = back;
     await m.api().handleCancel();
@@ -550,8 +561,48 @@ describe('useFormViewLifecycle', () => {
     m.unmount();
   });
 
+  test('handleCancel after in-place copy restores display without history back', async () => {
+    const m = mountLifecycle({
+      viewMode: 'create',
+      watchIdentity: false,
+      route: {
+        name: 'Detail',
+        path: '/app/items/rec-1',
+        fullPath: '/app/items/rec-1',
+        params: { id: 'rec-1' },
+        query: {},
+        meta: { pageKind: 'record' },
+      },
+    });
+    const back = fnRecorder(() => {});
+    m.router.back = back;
+    m.controller.vm.mode = 'create';
+    m.controller.beginDisplay.mockImplementation(async (id: string) => {
+      m.controller.vm.original = { Id: id, Name: 'orig' };
+      m.controller.vm.mode = 'display';
+    });
+    await m.api().handleCancel();
+    await flushPromises();
+    expect(back.calls.length).toBe(0);
+    expect(m.controller.beginDisplay.calls.length).toBe(1);
+    expect(m.controller.beginDisplay.calls[0]?.[0]).toBe('rec-1');
+    expect(m.emit.calls.some(c => c[0] === 'mode-change' && (c[1] as any)?.mode === 'display')).toBe(true);
+    m.unmount();
+  });
+
   test('handleCancel create back suppresses a second dirty-leave prompt', async () => {
-    const m = mountLifecycle({ viewMode: 'create', watchIdentity: false });
+    const m = mountLifecycle({
+      viewMode: 'create',
+      watchIdentity: false,
+      route: {
+        name: 'New',
+        path: '/app/items/new',
+        fullPath: '/app/items/new',
+        params: {},
+        query: {},
+        meta: { pageKind: 'create' },
+      },
+    });
     await m.api().initializeForm();
     await flushPromises();
     m.controller.vm.draft = { Name: 'edited-away' };

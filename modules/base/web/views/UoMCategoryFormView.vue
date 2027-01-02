@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     :action-ids="{ create: uomCategoryActions.create, edit: uomCategoryActions.edit, copy: uomCategoryActions.copy, delete: uomCategoryActions.delete }"
     v-on="$attrs"
   >
+    <template #default>
     <div data-anchor="choy.form.sheet" class="min-h-full">
       <div data-testid="uom-category-form-identity">
         <ChoyFormSheetHeader>
@@ -29,7 +30,6 @@ SPDX-License-Identifier: Apache-2.0
       <ChoySection>
         <ChoyGrid :cols="12">
           <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Code" /></ChoyCol>
-          <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" widget="switch" /></ChoyCol>
         </ChoyGrid>
       </ChoySection>
       <ChoySection>
@@ -38,6 +38,7 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyTabs>
       </ChoySection>
     </div>
+    </template>
   </ChoyFormView>
 </template>
 
@@ -48,7 +49,6 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type UoMCategory from '@/base/service/models/uom_category';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
-  ChoyBooleanField,
   ChoyCol,
   ChoyFormAuditTab,
   ChoyFormSheetHeader,
@@ -69,8 +69,8 @@ const props = withDefaults(
     store?: ModelStore<UoMCategory>;
     recordId?: string;
     viewMode?: ViewMode;
-}>(),
-  {}
+  }>(),
+  {},
 );
 const store = resolvePageStore(props.store, 'UoMCategoryFormView');
 const { recordId, viewMode } = props;

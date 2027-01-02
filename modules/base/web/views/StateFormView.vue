@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     :action-ids="{ create: stateActions.create, edit: stateActions.edit, copy: stateActions.copy, delete: stateActions.delete }"
     v-on="$attrs"
   >
+    <template #default>
     <div data-anchor="choy.form.sheet" class="min-h-full">
       <div data-testid="state-form-identity">
         <ChoyFormSheetHeader>
@@ -32,7 +33,6 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyCol :span="4">
             <ChoyManyToOneField :store="store" prop="CountryId" :search-view="CountryListView" :search-view-title="_t('Select Country')" />
           </ChoyCol>
-          <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" widget="switch" /></ChoyCol>
         </ChoyGrid>
       </ChoySection>
       <ChoySection>
@@ -41,6 +41,7 @@ SPDX-License-Identifier: Apache-2.0
         </ChoyTabs>
       </ChoySection>
     </div>
+    </template>
   </ChoyFormView>
 </template>
 
@@ -52,7 +53,6 @@ import type State from '@/base/service/models/state';
 import CountryListView from './CountryListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
-  ChoyBooleanField,
   ChoyCol,
   ChoyFormAuditTab,
   ChoyFormSheetHeader,

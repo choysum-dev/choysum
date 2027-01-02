@@ -169,7 +169,7 @@ func TestSchedulerMaxEnqueuesPerMinute(t *testing.T) {
 	newer := fixedNow.Add(-1 * time.Minute)
 	sch1 := Schedule{
 		Id:                "sch-1",
-		Active:            true,
+		IsActive:          true,
 		TargetApp:         "auth",
 		FullMethod:        "auth.User/Login",
 		PayloadTemplate:   []byte(`{"email":"a@b.com"}`),
@@ -183,7 +183,7 @@ func TestSchedulerMaxEnqueuesPerMinute(t *testing.T) {
 	}
 	sch2 := Schedule{
 		Id:                "sch-2",
-		Active:            true,
+		IsActive:          true,
 		TargetApp:         "auth",
 		FullMethod:        "auth.User/Logout",
 		PayloadTemplate:   []byte(`{"userId":"u1"}`),
@@ -260,7 +260,7 @@ func TestSchedulerDefaultsAppliedToJob(t *testing.T) {
 	older := fixedNow.Add(-2 * time.Minute)
 	sch := Schedule{
 		Id:                "sch-defaults",
-		Active:            true,
+		IsActive:          true,
 		TargetApp:         "auth",
 		FullMethod:        "auth.User/Login",
 		PayloadTemplate:   []byte(`{"email":"a@b.com"}`),
@@ -321,7 +321,7 @@ func TestSchedulerScheduleTimeoutOverridesDefault(t *testing.T) {
 	older := fixedNow.Add(-2 * time.Minute)
 	sch := Schedule{
 		Id:                "sch-timeout-override",
-		Active:            true,
+		IsActive:          true,
 		TargetApp:         "auth",
 		FullMethod:        "auth.User/Login",
 		PayloadTemplate:   []byte(`{"email":"a@b.com"}`),
@@ -391,7 +391,7 @@ func TestSchedulerStartStopProcessesDueSchedule(t *testing.T) {
 	older := now.Add(-2 * time.Minute)
 	sch := Schedule{
 		Id:                "sch-loop",
-		Active:            true,
+		IsActive:          true,
 		TargetApp:         "auth",
 		FullMethod:        "auth.User/Login",
 		PayloadTemplate:   []byte(`{"email":"loop@choysum.dev"}`),

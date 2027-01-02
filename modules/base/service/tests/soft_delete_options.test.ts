@@ -23,7 +23,6 @@ test('base.soft_delete_options: withDeleted/onlyDeleted read and update deleted 
     {
       Name: uid('SoftDeleteActiveCategory'),
       Code: uid('SDA').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -32,7 +31,6 @@ test('base.soft_delete_options: withDeleted/onlyDeleted read and update deleted 
     {
       Name: uid('SoftDeleteDeletedCategory'),
       Code: uid('SDD').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -107,7 +105,6 @@ test('base.soft_delete_options: withDeleted and onlyDeleted conflict returns Inv
     {
       Name: uid('SoftDeleteConflictCategory'),
       Code: uid('SDC').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -136,7 +133,6 @@ test('base.soft_delete_options: DeleteById with onlyDeleted targets soft-deleted
     {
       Name: uid('SoftDeleteDeleteByIdOnlyDeletedCategory'),
       Code: uid('SDO').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -158,7 +154,6 @@ test('base.soft_delete_options: restore deleted row requires withDeleted context
     {
       Name: uid('SoftDeleteRestoreCategory'),
       Code: uid('SDR').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -188,7 +183,6 @@ test('base.soft_delete_options: ReadGroupCount withDeleted includes deleted rows
     {
       Name: uid('SoftDeleteReadGroupCountWithDeletedCategory'),
       Code: uid('SDRGC').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -220,7 +214,6 @@ test('base.soft_delete_options: ReadGroup withDeleted includes soft-deleted rows
     {
       Name: uid('SoftDeleteReadGroupWithDeletedCategory'),
       Code: uid('SDRGW').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -241,7 +234,6 @@ test('base.soft_delete_options: ReadGroup onlyDeleted returns only soft-deleted 
     {
       Name: uid('SoftDeleteReadGroupOnlyDeletedActiveCategory'),
       Code: uid('SDRGA').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -250,7 +242,6 @@ test('base.soft_delete_options: ReadGroup onlyDeleted returns only soft-deleted 
     {
       Name: uid('SoftDeleteReadGroupOnlyDeletedDeletedCategory'),
       Code: uid('SDRGD').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -272,7 +263,6 @@ test('base.soft_delete_options: instance load withDeleted can load soft-deleted 
     {
       Name: uid('SoftDeleteInstanceLoadWithDeletedCategory'),
       Code: uid('SDILW').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -299,7 +289,6 @@ test('base.soft_delete_options: instance reload onlyDeleted can refresh soft-del
     {
       Name: uid('SoftDeleteInstanceReloadOnlyDeletedCategory'),
       Code: uid('SDIRO').slice(-16),
-      IsActive: true,
     } as any,
     ['Id', 'Name'] as any
   );
@@ -328,7 +317,6 @@ test('base.soft_delete_options: instance load/reload conflict options return Inv
     {
       Name: uid('SoftDeleteInstanceConflictCategory'),
       Code: uid('SDIC').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -364,7 +352,6 @@ test('base.soft_delete_options: instance update onlyDeleted updates soft-deleted
     {
       Name: uid('SoftDeleteInstanceUpdateOnlyDeletedCategory'),
       Code: uid('SDIU').slice(-16),
-      IsActive: true,
     } as any,
     ['Id', 'Name', 'UpdatedAt'] as any
   );
@@ -384,7 +371,6 @@ test('base.soft_delete_options: instance delete onlyDeleted targets soft-deleted
     {
       Name: uid('SoftDeleteInstanceDeleteOnlyDeletedCategory'),
       Code: uid('SDID').slice(-16),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );

@@ -7,6 +7,7 @@ import {
   __collectModelOnchangeParentAllFieldNamesForTest,
   __collectModelOnchangeReadsRootForTest,
   __normalizeModelOnchangeChangedFieldsRawForTest,
+  expandManyToOneChangedRoots,
   prepareModelOnchangePreview,
 } from './model_onchange_prepare';
 import { Compute, Field, Model, Onchange } from '../decorator';
@@ -236,6 +237,12 @@ test('model onchange prepare reads-root helper handles missing reads and empty s
   const roots = __collectModelOnchangeReadsRootForTest({} as any, [{ reads: undefined }, { reads: ['', 'PartnerId.Name'] }] as any);
 
   expect(Array.from(roots).sort()).toEqual(['PartnerId']);
+});
+
+test('model onchange prepare expands ManyToOne leaf paths to the relation root', () => {
+  const meta = prepareModelMetadata();
+  expect(expandManyToOneChangedRoots(meta, ['PartnerId.Id', 'Name']).sort()).toEqual(['Name', 'PartnerId', 'PartnerId.Id']);
+  expect(expandManyToOneChangedRoots(meta, ['Lines.Qty'])).toEqual(['Lines.Qty']);
 });
 
 test('model onchange prepare helper normalizes changed fallback and parent-field fallback', () => {

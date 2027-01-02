@@ -88,12 +88,12 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyVarcharField prop="Title" :store="store" />
     <ChoyVarcharField prop="Code" :store="store" />
     <ChoySelectionField prop="State" :store="store" />
-    <ChoyBooleanField :store="store" prop="IsActive" widget="checkbox" />
     <ChoyIntField prop="Sequence" :store="store" />
     <ChoyManyToOneField :store="store" prop="CategoryId">
       <ChoyVarcharField :store="store" prop="CategoryId.Name" :label="_t('Category')" />
     </ChoyManyToOneField>
     <ChoyDatetimeField prop="UpdatedAt" mode="datetime" :store="store" />
+    <ChoyBooleanField :store="store" prop="IsActive" widget="checkbox" />
   </ChoyListView>
 </template>
 

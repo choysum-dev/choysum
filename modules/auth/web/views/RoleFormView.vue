@@ -14,6 +14,41 @@ SPDX-License-Identifier: Apache-2.0
     v-on="$attrs"
     @mode-change="onFormModeChange"
   >
+    <!-- Low-frequency activate/deactivate → title overflow, after Delete. -->
+    <template #title-menu="{ formData, recordId: slotRecordId, loading }">
+      <ChoyAction
+        v-if="!loading && showActivateFor(formData, slotRecordId)"
+        data-testid="role-activate"
+        :action-id="roleActivateAction"
+        :can-action="canAction"
+        :busy="activeBusy"
+        :aria-busy="activeBusy || undefined"
+        @execute="() => void onActivate(slotRecordId)"
+      >
+        <CircleCheck class="size-4" aria-hidden="true" />
+        {{ _t('Activate') }}
+      </ChoyAction>
+      <ChoyAction
+        v-else-if="!loading && showDeactivateFor(formData, slotRecordId)"
+        data-testid="role-deactivate"
+        :action-id="roleDeactivateAction"
+        :can-action="canAction"
+        :busy="activeBusy"
+        :aria-busy="activeBusy || undefined"
+        :confirm="{
+          title: _t('Deactivate role'),
+          message: _t('The role stays on file but no longer grants permissions and cannot be assigned.'),
+          confirmText: _t('Deactivate'),
+          cancelText: _t('Cancel'),
+          destructive: true,
+        }"
+        @execute="() => void onDeactivate(slotRecordId)"
+      >
+        <CircleOff class="size-4" aria-hidden="true" />
+        {{ _t('Deactivate') }}
+      </ChoyAction>
+    </template>
+
     <template #default="{ formData }">
       <div
         ref="sheetEl"
@@ -21,21 +56,34 @@ SPDX-License-Identifier: Apache-2.0
         class="min-h-full"
         :data-form-id="bindFormDraft(formData)"
       >
+        <!-- Register IsActive so Form Browse still selects it for the badge and overflow actions. -->
+        <div class="sr-only" aria-hidden="true">
+          <ChoyVirtualField :store="store" prop="IsActive" />
+        </div>
         <!-- Sheet chrome (outside ChoySection); action-bar title stays DisplayName. -->
         <div data-testid="role-form-identity">
           <ChoyFormSheetHeader>
             <template #title>
-              <ChoyVarcharField
-                :store="store"
-                prop="Name"
-                :rules="requiredRules"
-                hide-label
-                hide-help
-                :show-word-limit="false"
-                fit-width
-                :readonly="lockSystemRole"
-                :badge="showBuiltInBadge ? _t('Built-in') : undefined"
-              />
+              <div class="flex min-w-0 flex-wrap items-center gap-2">
+                <ChoyVarcharField
+                  :store="store"
+                  prop="Name"
+                  :rules="requiredRules"
+                  hide-label
+                  hide-help
+                  :show-word-limit="false"
+                  fit-width
+                  :readonly="lockSystemRole"
+                  :badge="showBuiltInBadge ? _t('Built-in') : undefined"
+                />
+                <ChoyBadge
+                  class="shrink-0"
+                  :variant="badgeIsActive(formData) ? 'secondary' : 'outline'"
+                  data-testid="role-form-active-badge"
+                >
+                  {{ badgeIsActive(formData) ? _t('Active') : _t('Inactive') }}
+                </ChoyBadge>
+              </div>
             </template>
           </ChoyFormSheetHeader>
         </div>
@@ -49,9 +97,6 @@ SPDX-License-Identifier: Apache-2.0
                 :readonly="lockSystemRole"
                 :help="lockSystemRole ? systemRoleHelp : undefined"
               />
-            </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
             </ChoyCol>
             <ChoyCol :span="8">
               <ChoyVarcharField :store="store" prop="Description" />
@@ -284,14 +329,26 @@ SPDX-License-Identifier: Apache-2.0
 <script setup lang="ts">
 import { computed, defineAsyncComponent, defineComponent, h, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { CircleCheck, CircleOff } from 'lucide-vue-next';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Role from '@/auth/service/models/role';
-import { roleActions } from './role_actions';
+import { roleActions, roleActivateAction, roleDeactivateAction } from './role_actions';
+import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
+import {
+  activeRowFields,
+  activeRowOverrideFields,
+  isActiveValue,
+  mergeActiveFormFields,
+  resolveActiveCurrentRow,
+  shouldPreferBrowseReloadAfterActiveAction,
+  type ActiveRowOverride,
+} from './active_state_helpers';
 
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import {
-  ChoyBooleanField,
+  ChoyAction,
+  ChoyBadge,
   ChoyDialog,
   ChoyDialogContent,
   ChoyDialogFooter,
@@ -307,6 +364,8 @@ import {
   ChoyTab,
   ChoyTabs,
   ChoyVarcharField,
+  ChoyVirtualField,
+  useFormWorkflowAction,
 } from '@/web';
 import type { FormSubmitHandler } from '@/web/web/components/view/formViewTypes';
 import type { ChoyViewMode as ViewMode } from '@/web';
@@ -576,7 +635,135 @@ function openUiResourceGrants() {
 
 const formViewRef = ref<{
   syncAfterExternalSave?: (id?: string, saved?: Record<string, unknown> | null) => Promise<void>;
+  getFormData?: () => Record<string, unknown>;
+  reloadDisplay?: () => Promise<void>;
+  refresh?: () => Promise<void>;
+  getViewMode?: () => string | null | undefined;
 } | null>(null);
+const rowOverride = ref<ActiveRowOverride | null>(null);
+const { busy: activeBusy, run: runActiveWorkflow } = useFormWorkflowAction({
+  formRef: formViewRef,
+  reload: 'none',
+});
+const canActivateRole = computed(() => canAction(roleActivateAction));
+const canDeactivateRole = computed(() => canAction(roleDeactivateAction));
+
+function rowMatched(fields: Record<string, unknown>): boolean {
+  return !!(String(fields.Id || '').trim() || String(fields.Code || '').trim() || String(fields.Name || '').trim());
+}
+
+function resolveRowFields(
+  formData: Record<string, unknown> | undefined,
+  slotRecordId: string | undefined,
+): { id: string; fields: Record<string, unknown> } {
+  const id = String(slotRecordId || recordId || '').trim();
+  const overrideFields = activeRowOverrideFields(rowOverride.value, id);
+  if (overrideFields) return { id, fields: overrideFields };
+  const fromStore = resolveActiveCurrentRow({
+    recordId: id,
+    records: (store as any)?.state?.records,
+    rows: (store as any)?.state?.result?.rows,
+  });
+  return {
+    id,
+    fields: mergeActiveFormFields({ recordId: id, fromStore, formData }),
+  };
+}
+
+function badgeIsActive(formData: Record<string, unknown> | undefined): boolean {
+  const id = String(formData?.Id || recordId || '').trim();
+  if (!id) return isActiveValue(formData?.IsActive);
+  const { fields } = resolveRowFields(formData, id);
+  if (fields.IsActive === undefined) return isActiveValue(formData?.IsActive);
+  return isActiveValue(fields.IsActive);
+}
+
+function showActivateFor(formData: Record<string, unknown> | undefined, slotRecordId: string | undefined): boolean {
+  if (!canActivateRole.value) return false;
+  const { id, fields } = resolveRowFields(formData, slotRecordId);
+  return !!id && rowMatched(fields) && fields.IsActive === false;
+}
+
+function showDeactivateFor(formData: Record<string, unknown> | undefined, slotRecordId: string | undefined): boolean {
+  if (!canDeactivateRole.value) return false;
+  const { id, fields } = resolveRowFields(formData, slotRecordId);
+  return !!id && rowMatched(fields) && fields.IsActive === true;
+}
+
+async function reloadRecordViaBrowse(id: string): Promise<void> {
+  const rid = String(id || '').trim();
+  if (!rid) return;
+  if (typeof (store as any)?.Browse !== 'function') return;
+  const browsed = await (store as any).Browse(rid, ['Id', 'Code', 'Name', 'IsActive']);
+  const fields = activeRowFields(browsed);
+  if (fields && (String(fields.Id || '').trim() || String(fields.Code || '').trim() || String(fields.Name || '').trim())) {
+    rowOverride.value = { id: rid, fields: { ...fields } };
+  } else if (!rowOverride.value || rowOverride.value.id === rid) {
+    rowOverride.value = null;
+  }
+}
+
+/** Prefer silent form reload so the sheet badge and overflow actions match the new active state. */
+async function reloadRecord(id: string): Promise<void> {
+  const form = formViewRef.value;
+  if (shouldPreferBrowseReloadAfterActiveAction(form?.getViewMode?.())) {
+    await reloadRecordViaBrowse(id);
+    return;
+  }
+  try {
+    if (form?.reloadDisplay) {
+      await form.reloadDisplay();
+      rowOverride.value = null;
+      return;
+    }
+    if (form?.refresh) {
+      await form.refresh();
+      rowOverride.value = null;
+      return;
+    }
+  } catch {
+    // Fall through to Browse override so the header badge can still flip.
+  }
+  await reloadRecordViaBrowse(id);
+}
+
+async function onActivate(slotRecordId: string | undefined): Promise<void> {
+  if (activeBusy.value) return;
+  const id = String(slotRecordId || '').trim();
+  if (!id) return;
+  const activate = (store as any)?.Activate;
+  if (typeof activate !== 'function') {
+    try {
+      ChoyMessage.error(_t('Activate failed'));
+    } catch {
+      // Toast host may be absent in FE unit tests.
+    }
+    return;
+  }
+  await runActiveWorkflow(async () => {
+    await activate.call(store, { Ids: [id] });
+    await reloadRecord(id);
+  });
+}
+
+async function onDeactivate(slotRecordId: string | undefined): Promise<void> {
+  if (activeBusy.value) return;
+  const id = String(slotRecordId || '').trim();
+  if (!id) return;
+  const deactivate = (store as any)?.Deactivate;
+  if (typeof deactivate !== 'function') {
+    try {
+      ChoyMessage.error(_t('Deactivate failed'));
+    } catch {
+      // Toast host may be absent in FE unit tests.
+    }
+    return;
+  }
+  await runActiveWorkflow(async () => {
+    await deactivate.call(store, { Ids: [id] });
+    await reloadRecord(id);
+  });
+}
 const wizardOpen = ref(false);
 const wizardAnalysis = ref<RoleAuthzSaveAnalysis | null>(null);
 const missingUiGroups = computed(() => groupMissingUiByType(wizardAnalysis.value?.missingUi));

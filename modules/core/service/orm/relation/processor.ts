@@ -7,7 +7,7 @@ import type { ModelCtor } from '../metadata/field';
 import { Repository } from '../repository/repository';
 import { UntypedQueryCondition } from '../repository/types';
 import { RelationItem, IdRelationItem, ModelRelationItem } from '../repository/types';
-import { createRelationModel } from './relation_model_service_facade';
+import { createRelationModel, updateRelationModelById } from './relation_model_service_facade';
 import {
   ExtractedRelations,
   type ManyToManyRelationConfig,
@@ -536,25 +536,97 @@ export abstract class RelationProcessor<T extends BaseModel = BaseModel> {
   }
 
   /**
-   * Get an Id or create a new entity and return its Id.
+   * Strip compute / display / audit fields so nested ManyToOne writes cannot override them.
+   */
+  protected stripNestedRelationWriteFields<R extends BaseModel>(targetClass: ModelCtor<R>, row: unknown): ObjectRecord {
+    const obj = { ...this.ensureObject(row) };
+    delete obj.DisplayName;
+    delete obj.CreatedAt;
+    delete obj.UpdatedAt;
+    delete obj.CreatedBy;
+    delete obj.UpdatedBy;
+    delete obj.DeletedAt;
+    delete obj.DeletedBy;
+    for (const key of Object.keys(obj)) {
+      if (key.startsWith('__')) delete obj[key];
+    }
+    try {
+      const childMeta = MetadataStorage.instance.getModelMetadata(targetClass);
+      const computeFields = childMeta.computeGraph?.computeFields || new Set<string>();
+      for (const key of computeFields) {
+        if (key in obj) delete obj[key];
+      }
+    } catch {
+      // Ignore metadata-access failures.
+    }
+    return obj;
+  }
+
+  /**
+   * True when a nested ManyToOne write has no Id and no writable fields.
+   * Client markers such as `__choysum_plain` do not count as a related row.
+   */
+  protected isBlankNestedRelationWrite(value: unknown): boolean {
+    if (!value || typeof value !== 'object' || Array.isArray(value) || value instanceof BaseModel) {
+      return false;
+    }
+    const row = value as ObjectRecord;
+    const id = this.extractId(row);
+    if (id) return false;
+    return Object.entries(row).every(([key, fieldValue]) => {
+      if (key === 'Id' || key === 'id' || key.startsWith('__')) return true;
+      if (
+        key === 'DisplayName' ||
+        key === 'CreatedAt' ||
+        key === 'UpdatedAt' ||
+        key === 'CreatedBy' ||
+        key === 'UpdatedBy' ||
+        key === 'DeletedAt' ||
+        key === 'DeletedBy'
+      ) {
+        return true;
+      }
+      if (fieldValue == null) return true;
+      if (typeof fieldValue === 'string' && !fieldValue.trim()) return true;
+      return false;
+    });
+  }
+
+  /**
+   * Get an Id, create a new entity, or update an existing nested row, then return its Id.
    * When a target must be created implicitly, the target model Create path is used so defaults, compute, and onchange still run.
+   * `{ Id }` only links; `{ Id, ...fields }` updates the target in the same request.
    *
    * @param value Relation item value.
    * @param targetClass Target model class.
-   * @returns Id of the resolved or created target record.
+   * @returns Id of the resolved, created, or updated target record.
    * @protected
    */
   protected async getOrCreateId<R extends BaseModel>(value: unknown, targetClass: ModelCtor<R>): Promise<string> {
-    // Extract the Id from the relation item.
     const id = this.extractId(value);
     if (id) {
+      if (this.isModelRelationItem(value)) {
+        const patch = this.stripNestedRelationWriteFields(targetClass, value);
+        delete patch.Id;
+        if (Object.keys(patch).length > 0) {
+          try {
+            const updated = await updateRelationModelById(targetClass, id, patch);
+            if (!updated) {
+              throw new Error(`Failed to update relation entity: ${id}`);
+            }
+          } catch (error) {
+            throw new Error(`Failed to update relation entity: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+      }
       return id;
     }
 
-    // Create a new entity when the item does not already carry an Id.
     if (this.isModelRelationItem(value)) {
       try {
-        return await createRelationModel(targetClass, value as ObjectRecord);
+        const createValue = this.stripNestedRelationWriteFields(targetClass, value);
+        delete createValue.Id;
+        return await createRelationModel(targetClass, createValue);
       } catch (error) {
         throw new Error(`Failed to create relation entity: ${error instanceof Error ? error.message : String(error)}`);
       }

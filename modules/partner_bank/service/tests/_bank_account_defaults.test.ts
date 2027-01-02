@@ -137,10 +137,10 @@ test('partner_bank._bank_account_defaults: pickDefaultBankAccountId returns null
   expect(pickDefaultBankAccountId(accounts, 'inbound')).toBe(null);
 });
 
-test('partner_bank._bank_account_defaults: pickDefaultBankAccountId excludes inactive accounts', () => {
+test('partner_bank._bank_account_defaults: pickDefaultBankAccountId skips accounts that disallow the direction', () => {
   const accounts = [
-    { Id: 'a', IsDefaultInbound: true, IsActive: false },
-    { Id: 'b', IsDefaultInbound: false, IsActive: true },
+    { Id: 'a', IsDefaultInbound: true, AllowInbound: false, AllowOutbound: true },
+    { Id: 'b', IsDefaultInbound: false, AllowInbound: true, AllowOutbound: true },
   ];
   expect(pickDefaultBankAccountId(accounts, 'inbound')).toBe(null);
 });

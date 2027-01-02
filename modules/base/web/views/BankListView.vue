@@ -17,21 +17,24 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyVarcharField :store="store" prop="Code" />
     <ChoyVarcharField :store="store" prop="BIC" />
     <ChoyManyToOneField :store="store" prop="CountryId"><ChoyVarcharField :store="store" prop="CountryId.Name" /></ChoyManyToOneField>
-    <ChoyBooleanField :store="store" prop="IsActive" />
   </ChoyListView>
 </template>
 
 <script setup lang="ts">
-import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Bank from '@/base/service/models/bank';
+import { bankActions } from './bank_actions';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyListView, ChoyManyToOneField, ChoySearchView, ChoyTableColumn, ChoyVarcharField} from '@/web';
-import { bankActions } from './bank_actions';
+import {
+  ChoyListView,
+  ChoyManyToOneField,
+  ChoySearchView,
+  ChoyTableColumn,
+  ChoyVarcharField,
+} from '@/web';
 
 defineOptions({ name: 'BankListView', inheritAttrs: true });
-const { _t } = createTranslate('base', { scope: 'web/views/BankListView' });
 const props = defineProps<{ store?: ModelStore<Bank> }>();
 const store = resolvePageStore(props.store, 'BankListView');
 const { listRef, expose } = useListViewExpose<Bank>();

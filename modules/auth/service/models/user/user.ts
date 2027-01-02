@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Model, Field, Compute, SqlCompute } from '@/core/service';
+import { Model, Field, Compute, SqlCompute, lockRowsById } from '@/core/service';
 import { sql } from 'kysely';
 import { resolveChoysum } from '@/core/service/runtime/choysum_runtime';
 import AttachmentOwnerMixin from '@/core/service/mixins/attachment_owner_model';
 import { getCurrentReq, getOrInitReqServiceState, memoizeInReqState, withContext } from '@/core/service/api/context';
+import type { ModelCtor } from '@/core/service';
 import type { Insertable } from '@/core/service/api/input';
 import type { ConditionEnvelope, FieldRuleSpec, RecordRuleOp } from '@/core/service/api/authz';
 import { ChoysumError } from '@/core/service/error';
@@ -56,6 +57,16 @@ import {
   shouldHideSystemUsers,
   userMayOmitCompany,
 } from './_system_user';
+import {
+  assertUsersCanChangeActive,
+  assertUsersCanDeactivate,
+  loadUserActiveRows,
+} from './_user_activate';
+import {
+  assertAuthIsActiveWriteAllowed,
+  normalizeAuthIds,
+  withAuthIsActiveInternalWrite,
+} from '../_is_active_write';
 
 const Language = createServiceByModel<typeof LanguageModel>('base.Language');
 import {
@@ -189,6 +200,40 @@ function requireSessionEnvelope(req: unknown, verb: string): asserts req is Reco
  * Extends {@link AttachmentOwnerMixin} so Avatar bind/unbind dials
  * `document.Attachment`.
  */
+/** Activate command envelope (gRPC: auth.User/Activate). */
+export type UserActivateReq = {
+  Ids: string[];
+};
+
+/** One user after Activate: the account can sign in again. */
+export type UserActivateRecord = {
+  Id: string;
+  Username: string;
+  IsActive: true;
+};
+
+/** Activate result in the same order as the request Ids. */
+export type UserActivateResp = {
+  Records: UserActivateRecord[];
+};
+
+/** Deactivate command envelope (gRPC: auth.User/Deactivate). */
+export type UserDeactivateReq = {
+  Ids: string[];
+};
+
+/** One user after Deactivate: the record stays on file but cannot sign in. */
+export type UserDeactivateRecord = {
+  Id: string;
+  Username: string;
+  IsActive: false;
+};
+
+/** Deactivate result in the same order as the request Ids. */
+export type UserDeactivateResp = {
+  Records: UserDeactivateRecord[];
+};
+
 @Model('User')
 export default class User extends AttachmentOwnerMixin {
   /**
@@ -537,7 +582,7 @@ export default class User extends AttachmentOwnerMixin {
     index: true,
     tracking: true,
     string: _lt('Active', { scope: 'auth.model.User.fields' }),
-    help: _lt('Off means this user cannot sign in. The record is kept.', {
+    help: _lt('Inactive users stay on file but cannot sign in. After create, change this with Activate or Deactivate.', {
       scope: 'auth.model.User.fields',
     }),
   })
@@ -804,6 +849,111 @@ export default class User extends AttachmentOwnerMixin {
     this.LanguageId = languageId;
   }
 
+  /**
+   * After create, IsActive flips only via Activate/Deactivate.
+   */
+  @Constraint<User>(['IsActive', 'Id'])
+  async validateIsActiveConstraint(): Promise<void> {
+    const currentId = String(this.Id || '').trim();
+    if (!currentId) return;
+    if (this.IsActive === undefined) return;
+    const existingRows = await User.Search(['Id', '=', currentId], {
+      fields: ['IsActive'],
+      includeSystemUsers: true,
+      limit: 1,
+    } as any);
+    if (!existingRows?.length) return;
+    const prevActive = Boolean(existingRows[0]?.IsActive);
+    assertAuthIsActiveWriteAllowed({
+      model: 'User',
+      currentId,
+      nextIsActive: this.IsActive,
+      prevActive,
+      message: _t('Use User.Activate or User.Deactivate to change active state', {
+        scope: 'service/models/user',
+      }),
+    });
+  }
+
+  /**
+   * Allow users to sign in again (sets IsActive=true).
+   * gRPC: auth.User/Activate
+   */
+  public static async Activate(req: UserActivateReq): Promise<UserActivateResp> {
+    const ids = normalizeAuthIds(req?.Ids);
+    if (!ids.length) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Ids is required', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    await lockRowsById(this as unknown as ModelCtor<User>, ids);
+    await loadUserActiveRows(ids);
+    await assertUsersCanChangeActive(User, ids);
+    const byId = new Map<string, UserActivateRecord>();
+    for (const id of ids) {
+      byId.set(
+        id,
+        await withAuthIsActiveInternalWrite('User', id, async () => {
+          const row = await this.Browse(id, ['Id', 'Username', 'IsActive'] as any);
+          if (!row) {
+            throw newAuthError({
+              code: AuthErrCode.USER_NOT_FOUND,
+              message: _t('User not found', { scope: 'service/models/user' }),
+            }).withGrpcCode(GrpcCode.NotFound);
+          }
+          const updated = await this.UpdateById(id, { IsActive: true } as any, ['Id', 'Username', 'IsActive'] as any);
+          return {
+            Id: String((updated as User).Id || id),
+            Username: String((updated as User).Username || (row as User).Username || ''),
+            IsActive: true as const,
+          };
+        }),
+      );
+    }
+    return { Records: ids.map(id => byId.get(id)!) };
+  }
+
+  /**
+   * Keep users on file but stop them from signing in (sets IsActive=false).
+   * gRPC: auth.User/Deactivate
+   */
+  public static async Deactivate(req: UserDeactivateReq): Promise<UserDeactivateResp> {
+    const ids = normalizeAuthIds(req?.Ids);
+    if (!ids.length) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Ids is required', { scope: 'service/models/user' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    await lockRowsById(this as unknown as ModelCtor<User>, ids);
+    await loadUserActiveRows(ids);
+    await assertUsersCanChangeActive(User, ids);
+    assertUsersCanDeactivate(ids);
+    const byId = new Map<string, UserDeactivateRecord>();
+    for (const id of ids) {
+      byId.set(
+        id,
+        await withAuthIsActiveInternalWrite('User', id, async () => {
+          const row = await this.Browse(id, ['Id', 'Username', 'IsActive'] as any);
+          if (!row) {
+            throw newAuthError({
+              code: AuthErrCode.USER_NOT_FOUND,
+              message: _t('User not found', { scope: 'service/models/user' }),
+            }).withGrpcCode(GrpcCode.NotFound);
+          }
+          const updated = await this.UpdateById(id, { IsActive: false } as any, ['Id', 'Username', 'IsActive'] as any);
+          return {
+            Id: String((updated as User).Id || id),
+            Username: String((updated as User).Username || (row as User).Username || ''),
+            IsActive: false as const,
+          };
+        }),
+      );
+    }
+    return { Records: ids.map(id => byId.get(id)!) };
+  }
+
   /** Search including soft-deleted rows (Username/Email/Phone UNIQUE spans them). */
   private static searchIdentityIncludingDeleted(
     condition: unknown,
@@ -880,6 +1030,11 @@ export default class User extends AttachmentOwnerMixin {
         if (Object.prototype.hasOwnProperty.call(source, 'Id')) {
           seed.Id = source.Id;
           delete source.Id;
+        }
+        // Seed IsActive so the finish Update does not look like an after-create flip.
+        if (Object.prototype.hasOwnProperty.call(source, 'IsActive')) {
+          seed.IsActive = source.IsActive;
+          delete source.IsActive;
         }
         const seeded = await withFieldRuleBypass(() =>
           super.Create(seed as Partial<Insertable<User>>, ['Id'] as any)

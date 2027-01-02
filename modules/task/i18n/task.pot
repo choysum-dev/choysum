@@ -137,38 +137,52 @@ msgctxt "service/models/job"
 msgid "only queued or dispatching jobs can be cancelled"
 msgstr ""
 
-#: service/models/schedule.ts:287
+#: service/models/schedule.ts:332
+#: service/models/schedule.ts:369
+msgctxt "service/models/schedule"
+msgid "Ids is required"
+msgstr ""
+
+#: service/models/schedule.ts:406
 msgctxt "service/models/schedule"
 msgid "ScheduleId is required"
 msgstr ""
 
-#: service/models/schedule.ts:53
-#: service/models/schedule.ts:60
+#: service/models/schedule.ts:100
+#: service/models/schedule.ts:93
 msgctxt "service/models/schedule"
 msgid "TargetApp and FullMethod are required"
 msgstr ""
 
-#: service/models/schedule.ts:43
+#: service/models/_schedule_activate.ts:59
+msgctxt "service/models/schedule"
+msgid "Use Schedule.Activate or Schedule.Deactivate to change active state"
+msgstr ""
+
+#: service/models/schedule.ts:83
 msgctxt "service/models/schedule"
 msgid "create schedule"
 msgstr ""
 
-#: service/models/schedule.ts:298
+#: service/models/schedule.ts:417
 msgctxt "service/models/schedule"
 msgid "inactive schedules cannot be triggered"
 msgstr ""
 
-#: service/models/schedule.ts:292
+#: service/models/_schedule_activate.ts:108
+#: service/models/schedule.ts:344
+#: service/models/schedule.ts:381
+#: service/models/schedule.ts:411
 msgctxt "service/models/schedule"
 msgid "schedule not found"
 msgstr ""
 
-#: service/models/schedule.ts:289
+#: service/models/schedule.ts:408
 msgctxt "service/models/schedule"
 msgid "trigger schedule"
 msgstr ""
 
-#: service/models/schedule.ts:43
+#: service/models/schedule.ts:83
 msgctxt "service/models/schedule"
 msgid "update schedule"
 msgstr ""
@@ -579,122 +593,122 @@ msgctxt "task.model.JobExecution.fields"
 msgid "Triggered By User"
 msgstr ""
 
-#: service/models/schedule.ts:190
+#: service/models/schedule.ts:231
 msgctxt "task.model.Schedule.fields"
 msgid "0 uses the platform default (no timeout unless configured)."
 msgstr ""
 
-#: service/models/schedule.ts:78
+#: service/models/schedule.ts:119
 msgctxt "task.model.Schedule.fields"
 msgid "Active"
 msgstr ""
 
-#: service/models/schedule.ts:201
+#: service/models/schedule.ts:242
 msgctxt "task.model.Schedule.fields"
-msgid "Computed from Cron Expression, Timezone, and Active."
+msgid "Computed from Cron Expression, Timezone, and IsActive."
 msgstr ""
 
-#: service/models/schedule.ts:165
+#: service/models/schedule.ts:206
 msgctxt "task.model.Schedule.fields"
 msgid "Cron Expression"
 msgstr ""
 
-#: service/models/schedule.ts:166
+#: service/models/schedule.ts:207
 msgctxt "task.model.Schedule.fields"
 msgid "Five-field cron (minute hour dom month dow)."
 msgstr ""
 
-#: service/models/schedule.ts:113
+#: service/models/schedule.ts:154
 msgctxt "task.model.Schedule.fields"
 msgid "Full Method"
 msgstr ""
 
-#: service/models/schedule.ts:179
+#: service/models/schedule.ts:220
 msgctxt "task.model.Schedule.fields"
 msgid "IANA zone used to evaluate the cron expression."
 msgstr ""
 
-#: service/models/schedule.ts:79
+#: service/models/schedule.ts:120
 msgctxt "task.model.Schedule.fields"
 msgid "Inactive schedules are not dispatched and clear Next Run At."
 msgstr ""
 
-#: service/models/schedule.ts:211
+#: service/models/schedule.ts:252
 msgctxt "task.model.Schedule.fields"
 msgid "Last Run At"
 msgstr ""
 
-#: service/models/schedule.ts:222
+#: service/models/schedule.ts:263
 msgctxt "task.model.Schedule.fields"
 msgid "Last Triggered At"
 msgstr ""
 
-#: service/models/schedule.ts:223
+#: service/models/schedule.ts:264
 msgctxt "task.model.Schedule.fields"
 msgid "Last time a job was created from this schedule, including immediate Trigger."
 msgstr ""
 
-#: service/models/schedule.ts:212
+#: service/models/schedule.ts:253
 msgctxt "task.model.Schedule.fields"
 msgid "Last time the scheduler evaluated this row as due."
 msgstr ""
 
-#: service/models/schedule.ts:92
+#: service/models/schedule.ts:133
 msgctxt "task.model.Schedule.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/schedule.ts:200
+#: service/models/schedule.ts:241
 msgctxt "task.model.Schedule.fields"
 msgid "Next Run At"
 msgstr ""
 
-#: service/models/schedule.ts:123
+#: service/models/schedule.ts:164
 msgctxt "task.model.Schedule.fields"
 msgid "Payload Template"
 msgstr ""
 
-#: service/models/schedule.ts:137
+#: service/models/schedule.ts:178
 msgctxt "task.model.Schedule.fields"
 msgid "Scheduler User"
 msgstr ""
 
-#: service/models/schedule.ts:124
+#: service/models/schedule.ts:165
 msgctxt "task.model.Schedule.fields"
 msgid "Sensitive keys are masked and oversized payloads are truncated before storage."
 msgstr ""
 
-#: service/models/schedule.ts:114
+#: service/models/schedule.ts:155
 msgctxt "task.model.Schedule.fields"
 msgid "Service method invoked when the schedule fires."
 msgstr ""
 
-#: service/models/schedule.ts:102
+#: service/models/schedule.ts:143
 msgctxt "task.model.Schedule.fields"
 msgid "Target App"
 msgstr ""
 
-#: service/models/schedule.ts:189
+#: service/models/schedule.ts:230
 msgctxt "task.model.Schedule.fields"
 msgid "Timeout Ms"
 msgstr ""
 
-#: service/models/schedule.ts:178
+#: service/models/schedule.ts:219
 msgctxt "task.model.Schedule.fields"
 msgid "Timezone"
 msgstr ""
 
-#: service/models/schedule.ts:151
+#: service/models/schedule.ts:192
 msgctxt "task.model.Schedule.fields"
 msgid "Triggered By User"
 msgstr ""
 
-#: service/models/schedule.ts:138
+#: service/models/schedule.ts:179
 msgctxt "task.model.Schedule.fields"
 msgid "Written from the session on create and update; clients cannot choose this actor."
 msgstr ""
 
-#: service/models/schedule.ts:152
+#: service/models/schedule.ts:193
 msgctxt "task.model.Schedule.fields"
 msgid "Written from the session on create and update; immediate Trigger uses the session user, not this stored value."
 msgstr ""
@@ -810,82 +824,82 @@ msgctxt "web/pages/ScheduleList"
 msgid "Schedules"
 msgstr ""
 
-#: web/route/routes.ts:172
+#: web/route/routes.ts:178
 msgctxt "web/route/routes"
 msgid "Data Transfer Job"
 msgstr ""
 
-#: web/route/routes.ts:150
+#: web/route/routes.ts:156
 msgctxt "web/route/routes"
 msgid "Data Transfer Jobs"
 msgstr ""
 
-#: web/route/routes.ts:319
+#: web/route/routes.ts:325
 msgctxt "web/route/routes"
 msgid "Field Default"
 msgstr ""
 
-#: web/route/routes.ts:226
+#: web/route/routes.ts:232
 msgctxt "web/route/routes"
 msgid "Field Defaults"
 msgstr ""
 
-#: web/route/routes.ts:133
+#: web/route/routes.ts:139
 msgctxt "web/route/routes"
 msgid "Job"
 msgstr ""
 
-#: web/route/routes.ts:89
+#: web/route/routes.ts:95
 msgctxt "web/route/routes"
 msgid "Jobs"
 msgstr ""
 
-#: web/route/routes.ts:304
+#: web/route/routes.ts:310
 msgctxt "web/route/routes"
 msgid "New Field Default"
 msgstr ""
 
-#: web/route/routes.ts:117
+#: web/route/routes.ts:123
 msgctxt "web/route/routes"
 msgid "New Job"
 msgstr ""
 
-#: web/route/routes.ts:242
+#: web/route/routes.ts:248
 msgctxt "web/route/routes"
 msgid "New Parameter"
 msgstr ""
 
-#: web/route/routes.ts:273
+#: web/route/routes.ts:279
 msgctxt "web/route/routes"
 msgid "New Property Definition"
 msgstr ""
 
-#: web/route/routes.ts:56
+#: web/route/routes.ts:58
 msgctxt "web/route/routes"
 msgid "New Schedule"
 msgstr ""
 
-#: web/route/routes.ts:257
+#: web/route/routes.ts:263
 msgctxt "web/route/routes"
 msgid "Parameter"
 msgstr ""
 
-#: web/route/routes.ts:183
+#: web/route/routes.ts:189
 msgctxt "web/route/routes"
 msgid "Parameters"
 msgstr ""
 
-#: web/route/routes.ts:288
+#: web/route/routes.ts:294
 msgctxt "web/route/routes"
 msgid "Property Definition"
 msgstr ""
 
-#: web/route/routes.ts:210
+#: web/route/routes.ts:216
 msgctxt "web/route/routes"
 msgid "Property Definitions"
 msgstr ""
 
-#: web/route/routes.ts:72
+#: web/route/routes.ts:76
 msgctxt "web/route/routes"
 msgid "Schedule"
 msgstr ""
@@ -895,12 +909,12 @@ msgctxt "web/route/routes"
 msgid "Schedules"
 msgstr ""
 
-#: web/route/routes.ts:335
+#: web/route/routes.ts:341
 msgctxt "web/route/routes"
 msgid "Translation Details"
 msgstr ""
 
-#: web/route/routes.ts:199
+#: web/route/routes.ts:205
 msgctxt "web/route/routes"
 msgid "Translations"
 msgstr ""
@@ -960,19 +974,116 @@ msgctxt "web/views/JobFormView"
 msgid "Result"
 msgstr ""
 
-#: web/views/ScheduleFormView.vue:60
+#: web/views/ScheduleFormView.vue:17
+msgctxt "web/views/ScheduleFormView"
+msgid "Activate"
+msgstr ""
+
+#: web/views/ScheduleFormView.vue:169
+msgctxt "web/views/ScheduleFormView"
+msgid "Activate failed"
+msgstr ""
+
+#: web/views/ScheduleFormView.vue:43
+msgctxt "web/views/ScheduleFormView"
+msgid "Active"
+msgstr ""
+
+#: web/views/ScheduleFormView.vue:23
+msgctxt "web/views/ScheduleFormView"
+msgid "Cancel"
+msgstr ""
+
+#: web/views/ScheduleFormView.vue:22
+#: web/views/ScheduleFormView.vue:27
+msgctxt "web/views/ScheduleFormView"
+msgid "Deactivate"
+msgstr ""
+
+#: web/views/ScheduleFormView.vue:188
+msgctxt "web/views/ScheduleFormView"
+msgid "Deactivate failed"
+msgstr ""
+
+#: web/views/ScheduleFormView.vue:20
+msgctxt "web/views/ScheduleFormView"
+msgid "Deactivate schedule"
+msgstr ""
+
+#: web/views/ScheduleFormView.vue:43
+msgctxt "web/views/ScheduleFormView"
+msgid "Inactive"
+msgstr ""
+
+#: web/views/ScheduleFormView.vue:85
 msgctxt "web/views/ScheduleFormView"
 msgid "Payload"
 msgstr ""
 
-#: web/views/ScheduleFormView.vue:33
+#: web/views/ScheduleFormView.vue:51
 msgctxt "web/views/ScheduleFormView"
 msgid "Required"
+msgstr ""
+
+#: web/views/ScheduleFormView.vue:21
+msgctxt "web/views/ScheduleFormView"
+msgid "The schedule stays on file but is not dispatched."
 msgstr ""
 
 #: web/views/ScheduleFormView.vue:9
 msgctxt "web/views/ScheduleFormView"
 msgid "Trigger"
+msgstr ""
+
+#: web/views/ScheduleListView.vue:7
+msgctxt "web/views/ScheduleListView"
+msgid "Activate"
+msgstr ""
+
+#: web/views/ScheduleListView.vue:79
+msgctxt "web/views/ScheduleListView"
+msgid "Activate failed"
+msgstr ""
+
+#: web/views/ScheduleListView.vue:66
+msgctxt "web/views/ScheduleListView"
+msgid "Cancel"
+msgstr ""
+
+#: web/views/ScheduleListView.vue:11
+#: web/views/ScheduleListView.vue:65
+msgctxt "web/views/ScheduleListView"
+msgid "Deactivate"
+msgstr ""
+
+#: web/views/ScheduleListView.vue:79
+msgctxt "web/views/ScheduleListView"
+msgid "Deactivate failed"
+msgstr ""
+
+#: web/views/ScheduleListView.vue:60
+msgctxt "web/views/ScheduleListView"
+msgid "Deactivate schedule"
+msgstr ""
+
+#: web/views/ScheduleListView.vue:60
+msgctxt "web/views/ScheduleListView"
+msgid "Deactivate schedules"
+msgstr ""
+
+#: web/views/ScheduleListView.vue:46
+msgctxt "web/views/ScheduleListView"
+msgid "Failed to update schedule state"
+msgstr ""
+
+#: web/views/ScheduleListView.vue:64
+msgctxt "web/views/ScheduleListView"
+msgid "Selected schedules stay on file but are not dispatched."
+msgstr ""
+
+#: web/views/ScheduleListView.vue:63
+msgctxt "web/views/ScheduleListView"
+msgid "The schedule stays on file but is not dispatched."
 msgstr ""
 
 #: web/views/data_transfer_job_actions.ts:11
@@ -1005,9 +1116,19 @@ msgctxt "web/views/job_actions"
 msgid "Job"
 msgstr ""
 
+#: web/views/schedule_actions.ts:22
+msgctxt "web/views/schedule_actions"
+msgid "Activate"
+msgstr ""
+
 #: web/views/schedule_actions.ts:10
 msgctxt "web/views/schedule_actions"
 msgid "Create Schedule"
+msgstr ""
+
+#: web/views/schedule_actions.ts:27
+msgctxt "web/views/schedule_actions"
+msgid "Deactivate"
 msgstr ""
 
 #: web/views/schedule_actions.ts:10

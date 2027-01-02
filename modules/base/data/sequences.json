@@ -1,0 +1,21 @@
+{
+  "records": [
+    {
+      "name": "sequence_main_doc",
+      "model": "Sequence",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Main Company Document",
+          "zh_CN": "主公司单据号"
+        },
+        "Code": "DOC",
+        "CompanyId": { "ref": "base.company_main" },
+        "Prefix": "DOC",
+        "Padding": 5,
+        "NextNumber": 1,
+        "IsActive": true
+      }
+    }
+  ]
+}

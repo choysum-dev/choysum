@@ -5,6 +5,7 @@ export { default as Address } from './address';
 export { default as Bank } from './bank';
 export { default as City } from './city';
 export { default as Company } from './company';
+export { default as CompanyBankAccount } from './company_bank_account';
 export { default as Country } from './country';
 export { default as Currency } from './currency';
 export { default as ExchangeRate } from './exchange_rate';

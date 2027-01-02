@@ -254,6 +254,24 @@ export const useBreadcrumbStore = defineStore('breadcrumb', () => {
     const pageTitle = resolveTipPageTitle(route);
     const mode = consumePendingPageMode();
     const tip = breadcrumbStack.value[breadcrumbStack.value.length - 1];
+    const path = String(route?.path || '');
+    const existingIndex = breadcrumbStack.value.findIndex(
+      (item) => item.path === path && item.path !== '' && item.kind !== 'folder',
+    );
+    // History back / create-cancel: drop abandoned page crumbs even when the
+    // record title is deferred until Form Browse.
+    if (existingIndex > -1 && existingIndex < breadcrumbStack.value.length - 1) {
+      breadcrumbStack.value = breadcrumbStack.value.slice(0, existingIndex + 1);
+      const current = breadcrumbStack.value[existingIndex];
+      if (current) {
+        if (isUsableTipTitle(pageTitle)) {
+          Object.assign(current, normalizeTitle(pageTitle as TextSource));
+        }
+        current.timestamp = Date.now();
+      }
+      applyClickableFlags();
+      return;
+    }
     if (!isUsableTipTitle(pageTitle)) {
       // Cold record open: keep menu tip until Form ensureTipPageTitle; pager replace
       // still advances the tip path so the next Form sync matches.

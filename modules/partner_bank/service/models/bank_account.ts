@@ -51,7 +51,6 @@ export default class BankAccount extends BaseModel {
   @Field<BankModel>({
     type: 'ManyToOneId',
     relation: { targetModel: 'base.Bank' },
-    condition: ['IsActive', '=', true],
     size: 20,
     notNull: true,
     index: true,
@@ -136,7 +135,6 @@ export default class BankAccount extends BaseModel {
   @Field<Country>({
     type: 'ManyToOneId',
     relation: { targetModel: 'base.Country' },
-    condition: ['IsActive', '=', true],
     size: 20,
     index: true,
     string: _lt('Country', { scope: 'partner_bank.model.BankAccount.fields' }),
@@ -194,16 +192,6 @@ export default class BankAccount extends BaseModel {
     }),
   })
   IsDefaultOutbound: boolean;
-
-  /** Whether the account is active. */
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'partner_bank.model.BankAccount.fields' }),
-  })
-  IsActive: boolean;
 
   /** Cached bank name used for display surfaces. */
   @Field({

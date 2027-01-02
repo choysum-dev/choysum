@@ -77,7 +77,6 @@ const SAVE_AUTHZ_VALUE_KEYS = [
   'Name',
   'Code',
   'Description',
-  'IsActive',
   'IsBuiltIn',
   'AccessUiResourceIds',
   'UiResources',

@@ -1,0 +1,514 @@
+{
+  "records": [
+    {
+      "name": "state_cn_11",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Beijing",
+          "zh_CN": "北京市"
+        },
+        "Code": "11",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_12",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Tianjin",
+          "zh_CN": "天津市"
+        },
+        "Code": "12",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_13",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Hebei",
+          "zh_CN": "河北省"
+        },
+        "Code": "13",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_14",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Shanxi",
+          "zh_CN": "山西省"
+        },
+        "Code": "14",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_15",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Inner Mongolia",
+          "zh_CN": "内蒙古自治区"
+        },
+        "Code": "15",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_21",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Liaoning",
+          "zh_CN": "辽宁省"
+        },
+        "Code": "21",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_22",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Jilin",
+          "zh_CN": "吉林省"
+        },
+        "Code": "22",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_23",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Heilongjiang",
+          "zh_CN": "黑龙江省"
+        },
+        "Code": "23",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_31",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Shanghai",
+          "zh_CN": "上海市"
+        },
+        "Code": "31",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_32",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Jiangsu",
+          "zh_CN": "江苏省"
+        },
+        "Code": "32",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_33",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Zhejiang",
+          "zh_CN": "浙江省"
+        },
+        "Code": "33",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_34",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Anhui",
+          "zh_CN": "安徽省"
+        },
+        "Code": "34",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_35",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Fujian",
+          "zh_CN": "福建省"
+        },
+        "Code": "35",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_36",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Jiangxi",
+          "zh_CN": "江西省"
+        },
+        "Code": "36",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_37",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Shandong",
+          "zh_CN": "山东省"
+        },
+        "Code": "37",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_41",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Henan",
+          "zh_CN": "河南省"
+        },
+        "Code": "41",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_42",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Hubei",
+          "zh_CN": "湖北省"
+        },
+        "Code": "42",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_43",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Hunan",
+          "zh_CN": "湖南省"
+        },
+        "Code": "43",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_44",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Guangdong",
+          "zh_CN": "广东省"
+        },
+        "Code": "44",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_45",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Guangxi",
+          "zh_CN": "广西壮族自治区"
+        },
+        "Code": "45",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_46",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Hainan",
+          "zh_CN": "海南省"
+        },
+        "Code": "46",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_50",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Chongqing",
+          "zh_CN": "重庆市"
+        },
+        "Code": "50",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_51",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Sichuan",
+          "zh_CN": "四川省"
+        },
+        "Code": "51",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_52",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Guizhou",
+          "zh_CN": "贵州省"
+        },
+        "Code": "52",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_53",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Yunnan",
+          "zh_CN": "云南省"
+        },
+        "Code": "53",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_54",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Tibet",
+          "zh_CN": "西藏自治区"
+        },
+        "Code": "54",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_61",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Shaanxi",
+          "zh_CN": "陕西省"
+        },
+        "Code": "61",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_62",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Gansu",
+          "zh_CN": "甘肃省"
+        },
+        "Code": "62",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_63",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Qinghai",
+          "zh_CN": "青海省"
+        },
+        "Code": "63",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_64",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Ningxia",
+          "zh_CN": "宁夏回族自治区"
+        },
+        "Code": "64",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_65",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Xinjiang",
+          "zh_CN": "新疆维吾尔自治区"
+        },
+        "Code": "65",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_71",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Taiwan",
+          "zh_CN": "台湾省"
+        },
+        "Code": "71",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_81",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Hong Kong",
+          "zh_CN": "香港特别行政区"
+        },
+        "Code": "81",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    },
+    {
+      "name": "state_cn_82",
+      "model": "State",
+      "noupdate": true,
+      "values": {
+        "Name": {
+          "en_US": "Macao",
+          "zh_CN": "澳门特别行政区"
+        },
+        "Code": "82",
+        "CountryId": {
+          "ref": "base.country_cn"
+        }
+      }
+    }
+  ]
+}

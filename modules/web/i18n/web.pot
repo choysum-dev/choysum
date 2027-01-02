@@ -379,42 +379,42 @@ msgctxt "web/components/field/ChoyFieldBase"
 msgid "Translate: %s"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:358
+#: web/components/field/ChoyHtmlField.vue:357
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Apply"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:300
+#: web/components/field/ChoyHtmlField.vue:299
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Blockquote"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:281
+#: web/components/field/ChoyHtmlField.vue:280
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Bold"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:304
+#: web/components/field/ChoyHtmlField.vue:303
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Bullet list"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:371
+#: web/components/field/ChoyHtmlField.vue:370
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:294
+#: web/components/field/ChoyHtmlField.vue:293
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Heading 2"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:297
+#: web/components/field/ChoyHtmlField.vue:296
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Heading 3"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:290
+#: web/components/field/ChoyHtmlField.vue:289
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Inline code"
 msgstr ""
@@ -424,38 +424,38 @@ msgctxt "web/components/field/ChoyHtmlField"
 msgid "Invalid URL"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:284
+#: web/components/field/ChoyHtmlField.vue:283
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Italic"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:310
+#: web/components/field/ChoyHtmlField.vue:309
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Link"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:307
+#: web/components/field/ChoyHtmlField.vue:306
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Ordered list"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:313
+#: web/components/field/ChoyHtmlField.vue:312
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Redo"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:287
+#: web/components/field/ChoyHtmlField.vue:286
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Strikethrough"
 msgstr ""
 
+#: web/components/field/ChoyHtmlField.vue:331
 #: web/components/field/ChoyHtmlField.vue:332
-#: web/components/field/ChoyHtmlField.vue:333
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "URL"
 msgstr ""
 
-#: web/components/field/ChoyHtmlField.vue:312
+#: web/components/field/ChoyHtmlField.vue:311
 msgctxt "web/components/field/ChoyHtmlField"
 msgid "Undo"
 msgstr ""
@@ -787,64 +787,74 @@ msgctxt "web/components/field/ChoyManyToManyTreeField"
 msgid "No data"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneField.vue:36
+#: web/components/field/ChoyManyToOneField.vue:40
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneField.vue:154
+#: web/components/field/ChoyManyToOneField.vue:167
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Create \"%s\""
 msgstr ""
 
-#: web/components/field/ChoyManyToOneField.vue:163
+#: web/components/field/ChoyManyToOneField.vue:176
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Create failed"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneField.vue:37
+#: web/components/field/ChoyManyToOneField.vue:41
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "OK"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneField.vue:124
+#: web/components/field/ChoyManyToOneField.vue:132
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Please select..."
 msgstr ""
 
-#: web/components/field/ChoyManyToOneField.vue:125
+#: web/components/field/ChoyManyToOneField.vue:133
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Select record"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:38
+#: web/components/field/ChoyManyToOneIdField.vue:42
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Cancel"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:172
+#: web/components/field/ChoyManyToOneIdField.vue:185
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Create \"%s\""
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:181
+#: web/components/field/ChoyManyToOneIdField.vue:194
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Create failed"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:39
+#: web/components/field/ChoyManyToOneIdField.vue:43
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "OK"
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:128
+#: web/components/field/ChoyManyToOneIdField.vue:136
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Please select..."
 msgstr ""
 
-#: web/components/field/ChoyManyToOneIdField.vue:129
+#: web/components/field/ChoyManyToOneIdField.vue:142
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Select record"
+msgstr ""
+
+#: web/components/field/ChoyManyToOneNestedForm.vue:4
+msgctxt "web/components/field/ChoyManyToOneNestedForm"
+msgid "Edit related record"
+msgstr ""
+
+#: web/components/field/ChoyManyToOneNestedForm.vue:4
+msgctxt "web/components/field/ChoyManyToOneNestedForm"
+msgid "View related record"
 msgstr ""
 
 #: web/components/field/ChoyNumberField.vue:202
@@ -2436,23 +2446,34 @@ msgctxt "web/components/view/ChoySearchFit"
 msgid "Show search"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:436
+#: web/composables/useFormViewLifecycle.ts:386
+msgctxt "web/components/view/FormView"
+msgid "Are you sure you want to delete the current record? This action cannot be undone."
+msgstr ""
+
+#: web/composables/useFormViewLifecycle.ts:440
 msgctxt "web/components/view/FormView"
 msgid "Are you sure you want to restore the current record?"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:36
-#: web/composables/useFormViewLifecycle.ts:440
+#: web/components/view/ChoyFormView.vue:37
+#: web/composables/useFormViewLifecycle.ts:391
+#: web/composables/useFormViewLifecycle.ts:444
 msgctxt "web/components/view/FormView"
 msgid "Cancel"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:437
+#: web/composables/useFormViewLifecycle.ts:387
+msgctxt "web/components/view/FormView"
+msgid "Confirm delete"
+msgstr ""
+
+#: web/composables/useFormViewLifecycle.ts:441
 msgctxt "web/components/view/FormView"
 msgid "Confirm restore"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:63
+#: web/components/view/ChoyFormView.vue:64
 msgctxt "web/components/view/FormView"
 msgid "Copy"
 msgstr ""
@@ -2463,9 +2484,15 @@ msgctxt "web/components/view/FormView"
 msgid "Created successfully"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:67
+#: web/components/view/ChoyFormView.vue:68
+#: web/composables/useFormViewLifecycle.ts:390
 msgctxt "web/components/view/FormView"
 msgid "Delete"
+msgstr ""
+
+#: web/composables/useFormViewLifecycle.ts:431
+msgctxt "web/components/view/FormView"
+msgid "Delete failed"
 msgstr ""
 
 #: web/components/view/ChoyFormView.vue:90
@@ -2473,17 +2500,17 @@ msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:742
+#: web/components/view/ChoyFormView.vue:750
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:107
+#: web/components/view/ChoyFormView.vue:110
 msgctxt "web/components/view/FormView"
 msgid "Document actions"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:43
+#: web/components/view/ChoyFormView.vue:44
 msgctxt "web/components/view/FormView"
 msgid "Edit"
 msgstr ""
@@ -2493,7 +2520,7 @@ msgctxt "web/components/view/FormView"
 msgid "Failed to load"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:59
+#: web/components/view/ChoyFormView.vue:60
 msgctxt "web/components/view/FormView"
 msgid "New"
 msgstr ""
@@ -2509,7 +2536,12 @@ msgctxt "web/components/view/FormView"
 msgid "Please fix the errors in the form first"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:449
+#: web/composables/useFormViewLifecycle.ts:402
+msgctxt "web/components/view/FormView"
+msgid "Record deleted"
+msgstr ""
+
+#: web/composables/useFormViewLifecycle.ts:453
 msgctxt "web/components/view/FormView"
 msgid "Record restored"
 msgstr ""
@@ -2524,24 +2556,24 @@ msgctxt "web/components/view/FormView"
 msgid "Refreshed"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:81
+#: web/components/view/ChoyFormView.vue:84
 msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:71
-#: web/composables/useFormViewLifecycle.ts:439
+#: web/components/view/ChoyFormView.vue:72
+#: web/composables/useFormViewLifecycle.ts:443
 msgctxt "web/components/view/FormView"
 msgid "Restore"
 msgstr ""
 
-#: web/composables/useFormViewLifecycle.ts:454
+#: web/composables/useFormViewLifecycle.ts:458
 msgctxt "web/components/view/FormView"
 msgid "Restore failed"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:733
-#: web/components/view/ChoyFormView.vue:740
+#: web/components/view/ChoyFormView.vue:741
+#: web/components/view/ChoyFormView.vue:748
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr ""
@@ -2552,18 +2584,18 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:733
-#: web/components/view/ChoyFormView.vue:740
+#: web/components/view/ChoyFormView.vue:741
+#: web/components/view/ChoyFormView.vue:748
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:106
+#: web/components/view/ChoyFormView.vue:109
 msgctxt "web/components/view/FormView"
 msgid "Status bar"
 msgstr ""
 
-#: web/components/view/ChoyFormView.vue:120
+#: web/components/view/ChoyFormView.vue:123
 msgctxt "web/components/view/FormView"
 msgid "View switcher"
 msgstr ""
@@ -3165,6 +3197,21 @@ msgstr ""
 #: web/components/view/search/SearchFilterGroup.vue:44
 msgctxt "web/components/view/search/SearchFilterGroup"
 msgid "Remove group"
+msgstr ""
+
+#: web/composables/confirmChoyAction.ts:69
+msgctxt "web/composables/confirmChoyAction"
+msgid "Cancel"
+msgstr ""
+
+#: web/composables/confirmChoyAction.ts:67
+msgctxt "web/composables/confirmChoyAction"
+msgid "Confirm"
+msgstr ""
+
+#: web/composables/confirmChoyAction.ts:68
+msgctxt "web/composables/confirmChoyAction"
+msgid "OK"
 msgstr ""
 
 #: web/composables/export/useQuickRecordExport.ts:93

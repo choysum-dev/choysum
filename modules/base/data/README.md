@@ -10,7 +10,12 @@ SPDX-License-Identifier: Apache-2.0
 | `bootstrap.json` | Default-active `language_zh_cn` / `language_en_us`, `currency_cny`, `company_main`. |
 | `languages.json` | Inactive Language catalog (~90 rows). Hand-maintained; initially seeded from Odoo `res.lang` naming. |
 | `currencies.json` | Currency catalog (mostly inactive). |
-| `countries.json` | Country catalog. |
+| `countries.json` | Country catalog, including default `AddressFormat` templates. |
+| `states.json` | China provincial-level divisions (34 rows). |
+| `cities.json` | China prefecture-level cities; municipality districts; HK/MO/TW first-level divisions. |
+| `uoms.json` | Unit / Weight / Length / Volume / Time categories and one reference unit each. |
+| `uom_units.json` | Common conversion units that depend on the category reference rows. |
+| `sequences.json` | Default document sequence for the seed main company. |
 
 ## Language catalog
 

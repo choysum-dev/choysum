@@ -519,6 +519,7 @@ test('P3-1: same request Role.UpdateById invalidates authz context memo', async 
       { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
       async () => {
         const userId = await createUser(c1.Id);
+        await dropBootstrapUserGrant(userId);
         setIdentity(userId);
 
         const r = await createRole('ROLE_UPD_INV');
@@ -562,7 +563,7 @@ test('P3-1: same request Role.UpdateById invalidates authz context memo', async 
 
         // Role row mutation (no RoleUiResource touch) must invalidate caches.
         setupAllowlistForFixtures();
-        await Role.UpdateById(r.id, { IsActive: false } as any, ['Id', 'IsActive'] as any);
+        await Role.Deactivate({ Ids: [r.id] });
         disableAllowlist();
 
         const a2 = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
@@ -579,12 +580,131 @@ test('P3-1: same request Role.UpdateById invalidates authz context memo', async 
 
     expect(out.a1?.allowed).toBe(true);
     expect(out.a1b?.allowed).toBe(true);
-    // Permission outcome may still be allowed today (authz does not filter Role.IsActive);
-    // the contract under test is request-cache invalidation after Role writes.
+    expect(out.a2?.allowed).toBe(false);
     expect(out.afterRoleUpdate).toBeGreaterThan(out.afterWarm);
   } finally {
     (UserRole as any).Search = origUserRoleSearch;
   }
+});
+
+test('inactive Role.IsActive drops method access until the role is reactivated', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+
+  setupAllowlistForFixtures();
+
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
+      setIdentity(userId);
+
+      const r = await createRole('ROLE_INACTIVE');
+      await UserRole.Create(
+        {
+          UserId: { Id: userId } as any,
+          RoleId: { Id: r.id } as any,
+          GrantCompanyId: c1.Id,
+        } as any,
+        ['Id'] as any
+      );
+
+      const userModelId = await resolveModelId('auth', 'User');
+      const browse = await resolveService(userModelId, 'browse');
+      await RoleMethodAccess.Create(
+        {
+          RoleId: { Id: r.id } as any,
+          MetaServiceId: browse.id,
+          MetaModelId: null,
+          MetaApplicationId: null,
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+
+      disableAllowlist();
+      const fullMethod = `/auth.User/${browse.name}`;
+      const allowed = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
+
+      setupAllowlistForFixtures();
+      await Role.Deactivate({ Ids: [r.id] });
+      disableAllowlist();
+      const denied = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
+
+      setupAllowlistForFixtures();
+      await Role.Activate({ Ids: [r.id] });
+      disableAllowlist();
+      const restored = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
+      return { allowed, denied, restored };
+    },
+    { merge: false }
+  );
+
+  expect(out.allowed?.allowed).toBe(true);
+  expect(out.denied?.allowed).toBe(false);
+  expect(out.restored?.allowed).toBe(true);
+});
+
+test('inactive inherited child role does not grant the child method access', async () => {
+  resetRequestContext();
+  const c1 = { Id: uid('C1') };
+
+  setupAllowlistForFixtures();
+
+  const out = await withModelContext(
+    { activeCompanyId: c1.Id, enabledCompanyIds: [c1.Id] } as any,
+    async () => {
+      const userId = await createUser(c1.Id);
+      await dropBootstrapUserGrant(userId);
+      setIdentity(userId);
+
+      const parent = await createRole('ROLE_INH_PARENT');
+      const child = await createRole('ROLE_INH_CHILD');
+      await UserRole.Create(
+        {
+          UserId: { Id: userId } as any,
+          RoleId: { Id: parent.id } as any,
+          GrantCompanyId: c1.Id,
+        } as any,
+        ['Id'] as any
+      );
+      await RoleInheritance.Create(
+        {
+          ParentRoleId: { Id: parent.id } as any,
+          ChildRoleId: { Id: child.id } as any,
+        } as any,
+        ['Id'] as any
+      );
+
+      const userModelId = await resolveModelId('auth', 'User');
+      const browse = await resolveService(userModelId, 'browse');
+      await RoleMethodAccess.Create(
+        {
+          RoleId: { Id: child.id } as any,
+          MetaServiceId: browse.id,
+          MetaModelId: null,
+          MetaApplicationId: null,
+          Allow: true,
+        } as any,
+        ['Id'] as any
+      );
+
+      disableAllowlist();
+      const fullMethod = `/auth.User/${browse.name}`;
+      const inherited = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
+
+      setupAllowlistForFixtures();
+      await Role.Deactivate({ Ids: [child.id] });
+      disableAllowlist();
+      const denied = await User.CheckMethodAccess({ CompanyId: c1.Id, ServiceFullName: fullMethod });
+      return { inherited, denied };
+    },
+    { merge: false }
+  );
+
+  expect(out.inherited?.allowed).toBe(true);
+  expect(out.denied?.allowed).toBe(false);
 });
 
 test('P3-2: memoizeInReqState caches undefined values to avoid repeated factory calls', async () => {

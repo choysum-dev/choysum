@@ -9,10 +9,7 @@ import Country from './country';
 import { normalizeCodeOptional } from './_base_bridge';
 
 @Model('Bank', {
-  orderBy: [
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Name', order: 'asc' },
-  ],
+  orderBy: [{ field: 'Name', order: 'asc' }],
 })
 export default class Bank extends BaseModel {
   @Field({
@@ -36,9 +33,11 @@ export default class Bank extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     index: true,
-    string: _lt('Country', { scope: 'base.model.Bank.fields' }),
+    string: _lt('Bank Country', { scope: 'base.model.Bank.fields' }),
+    help: _lt('Country of this bank. It can differ from the branch address country.', {
+      scope: 'base.model.Bank.fields',
+    }),
   })
   CountryId?: Country;
 
@@ -52,15 +51,6 @@ export default class Bank extends BaseModel {
     }),
   })
   BIC?: string;
-
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'base.model.Bank.fields' }),
-  })
-  IsActive: boolean;
 
   @Field({
     type: 'ManyToOne',

@@ -10,7 +10,6 @@ test('base.bank: Code is normalized (trim+upper)', async () => {
     {
       Name: uid('Bank'),
       Code: ' ab12 ',
-      IsActive: true,
     } as any,
     ['Id', 'Code'] as any
   );
@@ -23,7 +22,6 @@ test('base.bank: missing Name is rejected', async () => {
     await Bank.Create(
       {
         Code: 'BK01',
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -35,7 +33,6 @@ test('base.bank: Code empty becomes null', async () => {
     {
       Name: uid('BankEmptyCode'),
       Code: '   ',
-      IsActive: true,
     } as any,
     ['Id', 'Code'] as any
   );

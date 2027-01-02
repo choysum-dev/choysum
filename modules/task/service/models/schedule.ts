@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, lockRowsById } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { listIanaTimezoneSelection } from '@/core/service/utils/datetime';
 import { GrpcCode, TaskErrCode, throwTaskError } from '../error';
@@ -10,6 +10,12 @@ import Job from './job';
 import { computeNextRunAt, assertTimezone, assertCronExpr } from './_cron';
 import { sanitizePayload } from './_payload';
 import { requireSessionUserId } from './_session';
+import {
+  assertScheduleIsActiveWriteAllowed,
+  loadScheduleActiveRows,
+  normalizeScheduleIds,
+  withScheduleIsActiveInternalWrite,
+} from './_schedule_activate';
 
 /**
  * Immediate trigger command. The job actor is the session user, not request fields
@@ -23,6 +29,40 @@ export type TriggerScheduleReq = {
 /** Job created by an immediate schedule trigger. */
 export type TriggerScheduleResp = {
   JobId: string;
+};
+
+/** Activate command envelope (gRPC: task.Schedule/Activate). */
+export type ScheduleActivateReq = {
+  Ids: string[];
+};
+
+/** One schedule after Activate: it can be dispatched again. */
+export type ScheduleActivateRecord = {
+  Id: string;
+  Name: string;
+  IsActive: true;
+};
+
+/** Activate result in the same order as the request Ids. */
+export type ScheduleActivateResp = {
+  Records: ScheduleActivateRecord[];
+};
+
+/** Deactivate command envelope (gRPC: task.Schedule/Deactivate). */
+export type ScheduleDeactivateReq = {
+  Ids: string[];
+};
+
+/** One schedule after Deactivate: it stays on file but is not dispatched. */
+export type ScheduleDeactivateRecord = {
+  Id: string;
+  Name: string;
+  IsActive: false;
+};
+
+/** Deactivate result in the same order as the request Ids. */
+export type ScheduleDeactivateResp = {
+  Records: ScheduleDeactivateRecord[];
 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -75,12 +115,13 @@ export default class Schedule extends BaseModel {
     default: () => true,
     index: true,
     tracking: true,
+    renameFrom: 'Active',
     string: _lt('Active', { scope: 'task.model.Schedule.fields' }),
     help: _lt('Inactive schedules are not dispatched and clear Next Run At.', {
       scope: 'task.model.Schedule.fields',
     }),
   })
-  Active: boolean;
+  IsActive: boolean;
 
   /** Display name of the schedule. */
   @Field({
@@ -198,7 +239,7 @@ export default class Schedule extends BaseModel {
     type: 'datetime',
     index: true,
     string: _lt('Next Run At', { scope: 'task.model.Schedule.fields' }),
-    help: _lt('Computed from Cron Expression, Timezone, and Active.', {
+    help: _lt('Computed from Cron Expression, Timezone, and IsActive.', {
       scope: 'task.model.Schedule.fields',
     }),
   })
@@ -251,9 +292,9 @@ export default class Schedule extends BaseModel {
    * Inactive schedules and expressions with no upcoming run clear NextRunAt.
    * Field reads see the merged draft (patch, then the stored row).
    */
-  @Constraint<Schedule>(['Active', 'CronExpr', 'Timezone'])
+  @Constraint<Schedule>(['IsActive', 'CronExpr', 'Timezone'])
   assignNextRunAt(): void {
-    if (this.Active === false) {
+    if (this.IsActive === false) {
       this.NextRunAt = null;
       return;
     }
@@ -270,11 +311,89 @@ export default class Schedule extends BaseModel {
   }
 
   static async Update(condition: any, values: any, returnFields?: any, options?: any): Promise<any> {
-    return await super.Update(condition, normalizeScheduleWriteValues(values, false) as any, returnFields, options);
+    const payload = normalizeScheduleWriteValues(values, false);
+    await assertScheduleRowsIsActiveWriteAllowed(this, condition, payload, options);
+    return await super.Update(condition, payload as any, returnFields, options);
   }
 
   static async UpdateById(id: string, values: any, returnFields?: any, options?: any): Promise<any> {
-    return await super.UpdateById(id, normalizeScheduleWriteValues(values, false) as any, returnFields, options);
+    const payload = normalizeScheduleWriteValues(values, false);
+    await assertScheduleRowsIsActiveWriteAllowed(this, ['Id', '=', id], payload, options);
+    return await super.UpdateById(id, payload as any, returnFields, options);
+  }
+
+  /**
+   * Allow schedules to be dispatched again (sets IsActive=true).
+   * gRPC: task.Schedule/Activate
+   */
+  static async Activate(req: ScheduleActivateReq): Promise<ScheduleActivateResp> {
+    const ids = normalizeScheduleIds(req?.Ids);
+    if (!ids.length) {
+      throwTaskError(TaskErrCode.INVALID_ARGUMENT, _t('Ids is required', { scope: 'service/models/schedule' }));
+    }
+    await lockRowsById(this, ids);
+    await loadScheduleActiveRows(ids);
+    const byId = new Map<string, ScheduleActivateRecord>();
+    for (const id of ids) {
+      byId.set(
+        id,
+        await withScheduleIsActiveInternalWrite(id, async () => {
+          const row = await this.Browse(id, ['Id', 'Name', 'IsActive'] as any);
+          if (!row) {
+            throwTaskError(
+              TaskErrCode.NOT_FOUND,
+              _t('schedule not found', { scope: 'service/models/schedule' }),
+              GrpcCode.NotFound,
+              { scheduleId: id },
+            );
+          }
+          const updated = await this.UpdateById(id, { IsActive: true } as any, ['Id', 'Name', 'IsActive'] as any);
+          return {
+            Id: String((updated as Schedule).Id || id),
+            Name: String((updated as Schedule).Name || (row as Schedule).Name || ''),
+            IsActive: true as const,
+          };
+        }),
+      );
+    }
+    return { Records: ids.map(id => byId.get(id)!) };
+  }
+
+  /**
+   * Keep schedules on file but stop dispatching them (sets IsActive=false).
+   * gRPC: task.Schedule/Deactivate
+   */
+  static async Deactivate(req: ScheduleDeactivateReq): Promise<ScheduleDeactivateResp> {
+    const ids = normalizeScheduleIds(req?.Ids);
+    if (!ids.length) {
+      throwTaskError(TaskErrCode.INVALID_ARGUMENT, _t('Ids is required', { scope: 'service/models/schedule' }));
+    }
+    await lockRowsById(this, ids);
+    await loadScheduleActiveRows(ids);
+    const byId = new Map<string, ScheduleDeactivateRecord>();
+    for (const id of ids) {
+      byId.set(
+        id,
+        await withScheduleIsActiveInternalWrite(id, async () => {
+          const row = await this.Browse(id, ['Id', 'Name', 'IsActive'] as any);
+          if (!row) {
+            throwTaskError(
+              TaskErrCode.NOT_FOUND,
+              _t('schedule not found', { scope: 'service/models/schedule' }),
+              GrpcCode.NotFound,
+              { scheduleId: id },
+            );
+          }
+          const updated = await this.UpdateById(id, { IsActive: false } as any, ['Id', 'Name', 'IsActive'] as any);
+          return {
+            Id: String((updated as Schedule).Id || id),
+            Name: String((updated as Schedule).Name || (row as Schedule).Name || ''),
+            IsActive: false as const,
+          };
+        }),
+      );
+    }
+    return { Records: ids.map(id => byId.get(id)!) };
   }
 
   /**
@@ -293,7 +412,7 @@ export default class Schedule extends BaseModel {
         scheduleId,
       });
     }
-    if (schedule.Active === false) {
+    if (schedule.IsActive === false) {
       throwTaskError(
         TaskErrCode.SCHEDULE_INACTIVE,
         _t('inactive schedules cannot be triggered', { scope: 'service/models/schedule' }),
@@ -313,5 +432,27 @@ export default class Schedule extends BaseModel {
     });
     await this.UpdateById(scheduleId, { LastTriggeredAt: new Date(), LastRunAt: new Date() });
     return { JobId: job.Id };
+  }
+}
+
+/**
+ * After create, IsActive flips only via Activate/Deactivate.
+ */
+async function assertScheduleRowsIsActiveWriteAllowed(
+  model: typeof Schedule,
+  condition: any,
+  values: Record<string, unknown>,
+  options?: any,
+): Promise<void> {
+  if (!Object.prototype.hasOwnProperty.call(values, 'IsActive')) return;
+  const rows = await model.Search(condition, { ...options, fields: ['Id', 'IsActive'] });
+  for (const row of rows || []) {
+    const currentId = String((row as { Id?: unknown }).Id || '').trim();
+    if (!currentId) continue;
+    assertScheduleIsActiveWriteAllowed({
+      currentId,
+      nextIsActive: values.IsActive,
+      prevActive: Boolean((row as { IsActive?: unknown }).IsActive),
+    });
   }
 }

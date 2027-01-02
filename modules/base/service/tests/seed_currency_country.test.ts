@@ -54,13 +54,13 @@ test('seed countries: ISO 3166-1 alpha-2 and resolvable default currency refs', 
     expect(rec.name).toBe(`country_${String(v.Code).toLowerCase()}`);
     expect(codes.has(v.Code)).toBe(false);
     codes.add(v.Code);
-    expect(v.IsActive).toBe(true);
     if (v.PhonePrefix !== undefined) {
       expect(/^\+\d{1,4}$/.test(v.PhonePrefix)).toBe(true);
     }
     if (v.DefaultCurrencyId !== undefined) {
       expect(currencyXmlIds.has(String(v.DefaultCurrencyId.ref))).toBe(true);
     }
+    expect(String(v.AddressFormat || '').trim() === '').toBe(false);
   }
 });
 

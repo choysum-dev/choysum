@@ -17,6 +17,16 @@ export const userActions = defineModelActions('auth.User', {
   entityTitle: _lt('User'),
 });
 
+export const userActivateAction = defineAction('auth.action.user_activate', {
+  title: _lt('Activate'),
+  requires: [{ model: 'auth.User', method: 'Activate' }],
+});
+
+export const userDeactivateAction = defineAction('auth.action.user_deactivate', {
+  title: _lt('Deactivate'),
+  requires: [{ model: 'auth.User', method: 'Deactivate' }],
+});
+
 /** Registered users may edit their own record; field rules still limit writable columns. */
 defineAction('auth.action.user_edit', {
   title: _lt('Edit User'),

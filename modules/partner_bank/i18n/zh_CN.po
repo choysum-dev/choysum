@@ -1,62 +1,57 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/bank_account.ts:68
+#: service/models/bank_account.ts:67
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Account Name"
 msgstr "账户名称"
 
-#: service/models/bank_account.ts:222 service/models/bank_account.ts:78
+#: service/models/bank_account.ts:210 service/models/bank_account.ts:77
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Account Number"
 msgstr "账号"
 
-#: service/models/bank_account.ts:231
+#: service/models/bank_account.ts:219
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Account Number Last 4"
 msgstr "账号后四位"
 
-#: service/models/bank_account.ts:93
+#: service/models/bank_account.ts:92
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Account Type"
 msgstr "账户类型"
 
-#: service/models/bank_account.ts:204
-msgctxt "partner_bank.model.BankAccount.fields"
-msgid "Active"
-msgstr "启用"
-
-#: service/models/bank_account.ts:152
+#: service/models/bank_account.ts:150
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Allow Inbound"
 msgstr "允许入账"
 
-#: service/models/bank_account.ts:165
+#: service/models/bank_account.ts:163
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Allow Outbound"
 msgstr "允许出账"
 
-#: service/models/bank_account.ts:153 service/models/bank_account.ts:166
+#: service/models/bank_account.ts:151 service/models/bank_account.ts:164
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "At least one of inbound or outbound must stay enabled."
 msgstr "进账与出账至少保留一项启用。"
 
-#: service/models/bank_account.ts:58
+#: service/models/bank_account.ts:57
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Bank"
 msgstr "银行"
 
-#: service/models/bank_account.ts:213
+#: service/models/bank_account.ts:201
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Bank Name"
 msgstr "银行名称"
 
-#: service/models/bank_account.ts:120
+#: service/models/bank_account.ts:119
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Branch Name"
 msgstr "支行名称"
 
-#: service/models/bank_account.ts:86
+#: service/models/bank_account.ts:85
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Checking"
 msgstr "支票账户"
@@ -66,47 +61,47 @@ msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/bank_account.ts:88
+#: service/models/bank_account.ts:87
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Corporate"
 msgstr "对公账户"
 
-#: service/models/bank_account.ts:142
+#: service/models/bank_account.ts:140
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Country"
 msgstr "国家/地区"
 
-#: service/models/bank_account.ts:131
+#: service/models/bank_account.ts:130
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Currency"
 msgstr "币种"
 
-#: service/models/bank_account.ts:178
+#: service/models/bank_account.ts:176
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Default Inbound"
 msgstr "默认入账"
 
-#: service/models/bank_account.ts:191
+#: service/models/bank_account.ts:189
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Default Outbound"
 msgstr "默认出账"
 
-#: service/models/bank_account.ts:102
+#: service/models/bank_account.ts:101
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "IBAN"
 msgstr "IBAN"
 
-#: service/models/bank_account.ts:179
+#: service/models/bank_account.ts:177
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "One default inbound account per partner; requires Allow Inbound."
 msgstr "同一伙伴仅一个默认进账账户；须同时允许进账。"
 
-#: service/models/bank_account.ts:192
+#: service/models/bank_account.ts:190
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "One default outbound account per partner; requires Allow Outbound."
 msgstr "同一伙伴仅一个默认出账账户；须同时允许出账。"
 
-#: service/models/bank_account.ts:89
+#: service/models/bank_account.ts:88
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Other"
 msgstr "其他"
@@ -116,12 +111,12 @@ msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Partner"
 msgstr "业务伙伴"
 
-#: service/models/bank_account.ts:111
+#: service/models/bank_account.ts:110
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Routing Code"
 msgstr "路由码"
 
-#: service/models/bank_account.ts:87
+#: service/models/bank_account.ts:86
 msgctxt "partner_bank.model.BankAccount.fields"
 msgid "Savings"
 msgstr "储蓄账户"
@@ -146,42 +141,42 @@ msgctxt "service/models/_bank_account_defaults"
 msgid "AccountType must be one of checking, savings, corporate, other"
 msgstr "AccountType 必须是 checking、savings、corporate 或 other"
 
-#: service/models/bank_account.ts:295
+#: service/models/bank_account.ts:283
 msgctxt "service/models/bank_account"
 msgid "AllowInbound and AllowOutbound cannot both be false"
 msgstr "AllowInbound 与 AllowOutbound 不能同时为 false"
 
-#: service/models/bank_account.ts:293
+#: service/models/bank_account.ts:281
 msgctxt "service/models/bank_account"
 msgid "BankId is required"
 msgstr "BankId 为必填项"
 
-#: service/models/bank_account.ts:292
+#: service/models/bank_account.ts:280
 msgctxt "service/models/bank_account"
 msgid "CompanyId is required"
 msgstr "CompanyId 为必填项"
 
-#: service/models/bank_account.ts:298
+#: service/models/bank_account.ts:286
 msgctxt "service/models/bank_account"
 msgid "Default inbound account must allow inbound usage"
 msgstr "默认入账账户必须允许入账"
 
-#: service/models/bank_account.ts:301
+#: service/models/bank_account.ts:289
 msgctxt "service/models/bank_account"
 msgid "Default outbound account must allow outbound usage"
 msgstr "默认出账账户必须允许出账"
 
-#: service/models/bank_account.ts:270
+#: service/models/bank_account.ts:258
 msgctxt "service/models/bank_account"
 msgid "Only one default inbound bank account is allowed for the same partner"
 msgstr "同一伙伴下只能有一个默认入账银行账户"
 
-#: service/models/bank_account.ts:271
+#: service/models/bank_account.ts:259
 msgctxt "service/models/bank_account"
 msgid "Only one default outbound bank account is allowed for the same partner"
 msgstr "同一伙伴下只能有一个默认出账银行账户"
 
-#: service/models/bank_account.ts:255 service/models/bank_account.ts:291
+#: service/models/bank_account.ts:243 service/models/bank_account.ts:279
 msgctxt "service/models/bank_account"
 msgid "PartnerId is required"
 msgstr "PartnerId 为必填项"
@@ -191,7 +186,7 @@ msgctxt "web/views/PartnerBankAccountFormView"
 msgid "Select Bank"
 msgstr "选择银行"
 
-#: web/views/PartnerFormView.vue:24
+#: web/views/PartnerFormView.vue:21
 msgctxt "web/views/PartnerFormView"
 msgid "Account Number"
 msgstr "账号"
@@ -201,7 +196,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Add Bank Account"
 msgstr "添加银行账户"
 
-#: web/views/PartnerFormView.vue:22
+#: web/views/PartnerFormView.vue:19
 msgctxt "web/views/PartnerFormView"
 msgid "Bank"
 msgstr "银行"
@@ -216,7 +211,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Bank Accounts"
 msgstr "银行账户"
 
-#: web/views/PartnerFormView.vue:70
+#: web/views/PartnerFormView.vue:69
 msgctxt "web/views/PartnerFormView"
 msgid "Checking Account"
 msgstr "活期账户"
@@ -226,7 +221,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Copy Bank Account"
 msgstr "复制银行账户"
 
-#: web/views/PartnerFormView.vue:74
+#: web/views/PartnerFormView.vue:73
 msgctxt "web/views/PartnerFormView"
 msgid "Corporate Account"
 msgstr "对公账户"
@@ -246,7 +241,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Default Outbound"
 msgstr "默认出账"
 
-#: web/views/PartnerFormView.vue:32
+#: web/views/PartnerFormView.vue:29
 msgctxt "web/views/PartnerFormView"
 msgid "Delete"
 msgstr "删除"
@@ -256,7 +251,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Delete Bank Account"
 msgstr "删除银行账户"
 
-#: web/views/PartnerFormView.vue:30
+#: web/views/PartnerFormView.vue:27
 msgctxt "web/views/PartnerFormView"
 msgid "Edit"
 msgstr "编辑"
@@ -266,12 +261,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Edit Bank Account"
 msgstr "编辑银行账户"
 
-#: web/views/PartnerFormView.vue:18
-msgctxt "web/views/PartnerFormView"
-msgid "Inactive"
-msgstr "停用"
-
-#: web/views/PartnerFormView.vue:26
+#: web/views/PartnerFormView.vue:23
 msgctxt "web/views/PartnerFormView"
 msgid "Inbound/Outbound"
 msgstr "入账/出账"
@@ -281,22 +271,22 @@ msgctxt "web/views/PartnerFormView"
 msgid "New Bank Account"
 msgstr "新增银行账户"
 
-#: web/views/PartnerFormView.vue:27
+#: web/views/PartnerFormView.vue:24
 msgctxt "web/views/PartnerFormView"
 msgid "No"
 msgstr "否"
 
-#: web/views/PartnerFormView.vue:76
+#: web/views/PartnerFormView.vue:75
 msgctxt "web/views/PartnerFormView"
 msgid "Other"
 msgstr "其他"
 
-#: web/views/PartnerFormView.vue:72
+#: web/views/PartnerFormView.vue:71
 msgctxt "web/views/PartnerFormView"
 msgid "Savings Account"
 msgstr "储蓄账户"
 
-#: web/views/PartnerFormView.vue:23
+#: web/views/PartnerFormView.vue:20
 msgctxt "web/views/PartnerFormView"
 msgid "Type"
 msgstr "类型"
@@ -311,7 +301,15 @@ msgctxt "web/views/PartnerFormView"
 msgid "View Bank Account"
 msgstr "查看银行账户"
 
-#: web/views/PartnerFormView.vue:27
+#: web/views/PartnerFormView.vue:24
 msgctxt "web/views/PartnerFormView"
 msgid "Yes"
 msgstr "是"
+
+#~ msgctxt "partner_bank.model.BankAccount.fields"
+#~ msgid "Active"
+#~ msgstr "启用"
+
+#~ msgctxt "web/views/PartnerFormView"
+#~ msgid "Inactive"
+#~ msgstr "停用"
