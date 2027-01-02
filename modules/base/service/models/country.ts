@@ -12,7 +12,7 @@ import { fail, assertCodeRequired } from './_base_bridge';
 import { ensureCurrencyActive } from './_ensure_currency_active';
 
 @Model('Country', {
-  orderBy: [{ field: 'Code', order: 'asc' }],
+  orderBy: [{ field: 'Name', order: 'asc' }],
 })
 export default class Country extends BaseModel {
   @Field({

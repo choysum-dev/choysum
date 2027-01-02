@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     :action-ids="{ create: uomCategoryActions.create, edit: uomCategoryActions.edit, copy: uomCategoryActions.copy, delete: uomCategoryActions.delete }"
     v-on="$attrs"
   >
-    <template #default>
+    <template #default="{ viewMode: mode }">
     <div data-anchor="choy.form.sheet" class="min-h-full">
       <div data-testid="uom-category-form-identity">
         <ChoyFormSheetHeader>
@@ -32,6 +32,14 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Code" /></ChoyCol>
         </ChoyGrid>
       </ChoySection>
+      <ChoySection v-if="mode && mode !== 'create'">
+        <ChoyOneToManyField :store="store" prop="Units" data-testid="uom-category-form-units">
+          <ChoyVarcharField :store="store" prop="Units.Name" />
+          <ChoyVarcharField :store="store" prop="Units.Symbol" />
+          <ChoyBooleanField :store="store" prop="Units.IsReference" />
+          <ChoyDecimalField :store="store" prop="Units.Factor" />
+        </ChoyOneToManyField>
+      </ChoySection>
       <ChoySection>
         <ChoyTabs default-value="audit">
           <ChoyFormAuditTab :store="store" data-testid="uom-category-form-audit-tab" />
@@ -49,11 +57,14 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type UoMCategory from '@/base/service/models/uom_category';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
+  ChoyBooleanField,
   ChoyCol,
+  ChoyDecimalField,
   ChoyFormAuditTab,
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
+  ChoyOneToManyField,
   ChoySection,
   ChoyTabs,
   ChoyVarcharField,

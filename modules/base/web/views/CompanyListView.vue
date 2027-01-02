@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
     ref="listRef"
     v-bind="$attrs"
     :store="store"
-    :searchView="ChoySearchView"
+    :searchView="CatalogActiveSearchView"
     :action-ids="{ create: companyActions.create, delete: companyActions.delete }"
   >
     <!-- Domain bulk workflow → after Delete in the selection toolbar. -->
@@ -45,6 +45,11 @@ SPDX-License-Identifier: Apache-2.0
 
     <ChoyVarcharField :store="store" prop="Name" />
     <ChoyVarcharField :store="store" prop="Code" />
+    <ChoyManyToOneField :store="store" prop="CountryId">
+      <ChoyVarcharField :store="store" prop="CountryId.Name" :label="_t('Country')" />
+    </ChoyManyToOneField>
+    <ChoyVarcharField :store="store" prop="CurrencyId.Code" :label="_t('Currency')" />
+    <ChoySelectionField :store="store" prop="Timezone" />
     <ChoyManyToOneField :store="store" prop="ParentId">
       <ChoyVarcharField :store="store" prop="ParentId.Name" :label="_t('Name')" />
     </ChoyManyToOneField>
@@ -59,6 +64,7 @@ import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Company from '@/base/service/models/company';
 import { companyActions, companyActivateAction, companyDeactivateAction } from './company_actions';
+import CatalogActiveSearchView from './CatalogActiveSearchView.vue';
 import { selectedCompanyIdsForActive } from './companyFormHelpers';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import { useListViewExpose } from '@/web/web/composables/useListView';
@@ -69,7 +75,7 @@ import {
   ChoyBooleanField,
   ChoyListView,
   ChoyManyToOneField,
-  ChoySearchView,
+  ChoySelectionField,
   ChoyTableColumn,
   ChoyVarcharField,
   useListWorkflowAction,

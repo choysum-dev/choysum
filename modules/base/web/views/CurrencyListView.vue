@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
     ref="listRef"
     v-bind="$attrs"
     :store="store"
-    :searchView="ChoySearchView"
+    :searchView="CatalogActiveSearchView"
     :action-ids="{ create: currencyActions.create, delete: currencyActions.delete }"
   >
     <!-- Domain bulk workflow → after Delete in the selection toolbar. -->
@@ -60,6 +60,7 @@ import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Currency from '@/base/service/models/currency';
 import { currencyActions, currencyActivateAction, currencyDeactivateAction } from './currency_actions';
+import CatalogActiveSearchView from './CatalogActiveSearchView.vue';
 import { selectedCurrencyIdsForActive } from './currencyFormHelpers';
 import { usePermission } from '@/auth/web/composables/usePermission';
 import { useListViewExpose } from '@/web/web/composables/useListView';
@@ -72,7 +73,6 @@ import {
   ChoyEmpty,
   ChoyIntField,
   ChoyListView,
-  ChoySearchView,
   ChoyTableColumn,
   ChoyVarcharField,
   useListWorkflowAction,

@@ -85,13 +85,16 @@ watch(
   { immediate: true },
 );
 
-/** Draft create title: currency · date · company, else the create-page label. */
+/** Draft create title: currency · date · company once a currency is chosen. */
 const title = computed(() => {
   const formData = props.formData;
   const display = String(formData?.DisplayName ?? '').trim();
   if (display) return display;
+  const currency = relationText('base.Currency', formData?.CurrencyId, ['Code', 'Name', 'DisplayName']);
+  const currencySelected = !!(currency || relationId(formData?.CurrencyId));
+  if (!currencySelected) return _t('Create Exchange Rate');
   const parts = [
-    relationText('base.Currency', formData?.CurrencyId, ['Code', 'Name', 'DisplayName']),
+    currency,
     dateText(formData?.Date),
     relationText('base.Company', formData?.CompanyId, ['Name', 'DisplayName', 'Code']),
   ].filter(Boolean);

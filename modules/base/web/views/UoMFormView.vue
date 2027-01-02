@@ -10,7 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     :action-ids="{ create: uomActions.create, edit: uomActions.edit, copy: uomActions.copy, delete: uomActions.delete }"
     v-on="$attrs"
   >
-    <template #default>
+    <template #default="{ formData }">
     <div data-anchor="choy.form.sheet" class="min-h-full">
       <div data-testid="uom-form-identity">
         <ChoyFormSheetHeader>
@@ -37,6 +37,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyCol :span="3"><ChoyDecimalField :store="store" prop="Factor" /></ChoyCol>
           <ChoyCol :span="3"><ChoyDecimalField :store="store" prop="Rounding" /></ChoyCol>
         </ChoyGrid>
+        <UoMFactorPreview :form-data="formData" />
       </ChoySection>
       <ChoySection>
         <ChoyTabs default-value="audit">
@@ -54,6 +55,7 @@ import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type UoM from '@/base/service/models/uom';
 import UoMCategoryListView from './UoMCategoryListView.vue';
+import UoMFactorPreview from './UoMFactorPreview.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyBooleanField,

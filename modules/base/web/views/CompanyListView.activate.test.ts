@@ -10,6 +10,7 @@ import {
   ChoyListView,
   ChoyManyToOneField,
   ChoySearchView,
+  ChoySelectionField,
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';
@@ -28,6 +29,7 @@ const stubTargets = [
   ChoyBooleanField,
   ChoyManyToOneField,
   ChoySearchView,
+  ChoySelectionField,
   ChoyTableColumn,
   ChoyVarcharField,
 ] as any[];
