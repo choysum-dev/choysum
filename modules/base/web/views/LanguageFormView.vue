@@ -254,8 +254,8 @@ const { canAction } = usePermission();
 const store = resolvePageStore(props.store, 'LanguageFormView');
 const { recordId, viewMode } = props;
 
-let previewMemoKey = '';
-let previewMemo = buildLanguageFormatPreview({});
+const previewMemoKey = ref('');
+const previewMemo = ref(buildLanguageFormatPreview({}));
 
 function formatPreview(formData: Record<string, unknown> | undefined) {
   const row = formData || {};
@@ -271,11 +271,11 @@ function formatPreview(formData: Record<string, unknown> | undefined) {
   ]
     .map(value => String(value ?? ''))
     .join('\u0001');
-  if (key !== previewMemoKey) {
-    previewMemoKey = key;
-    previewMemo = buildLanguageFormatPreview(formData);
+  if (key !== previewMemoKey.value) {
+    previewMemoKey.value = key;
+    previewMemo.value = buildLanguageFormatPreview(formData);
   }
-  return previewMemo;
+  return previewMemo.value;
 }
 
 function firstDayLabel(formData: Record<string, unknown> | undefined): string {

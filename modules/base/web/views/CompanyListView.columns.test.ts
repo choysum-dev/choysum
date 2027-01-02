@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { computed, h, ref } from 'vue';
+import { computed, defineComponent, h, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import * as VueRouter from 'vue-router';
 import {
@@ -13,6 +13,8 @@ import {
   ChoyTableColumn,
   ChoyVarcharField,
 } from '@/web';
+import RealChoyTableColumn from '@/web/web/components/table/ChoyTableColumn.vue';
+import { useProvideViewScope } from '@/web/web/components/view/viewScopeKeys';
 import { flushPromises, mountApp, restoreSfc, stubSfc, type MountAppResult } from '@/web/web/__tests__/mountApp';
 import CompanyListView from './CompanyListView.vue';
 
@@ -162,5 +164,49 @@ test('ChoyVarcharField displays a populated CurrencyId.Code value', async () => 
     expect(mounted.text()).not.toContain('Chinese Yuan');
   } finally {
     mounted.unmount();
+  }
+});
+
+test('populated table row shows CurrencyId.Code through the real varchar field', async () => {
+  const row = {
+    Id: 'c-main',
+    Name: 'Main',
+    CurrencyId: { Id: 'cur-cny', Code: 'CNY', Name: 'Chinese Yuan' },
+  };
+  const store = {
+    storeId: 'company-list-currency-row',
+    metadata: {
+      fields: {
+        CurrencyId: { type: 'ManyToOne', relationModel: 'base.Currency' },
+      },
+    },
+  };
+  stubSfc(RealChoyTableColumn as any, {
+    name: 'ChoyTableColumn',
+    setup(_: unknown, { slots }: any) {
+      return () => h('div', { 'data-stub': 'ChoyTableColumn' }, slots.default?.({ row, $index: 0 }));
+    },
+  });
+  const Host = defineComponent({
+    name: 'CompanyCurrencyRowHost',
+    setup() {
+      useProvideViewScope({ kind: 'List', mode: 'display' });
+      return () =>
+        h(ChoyVarcharField as any, {
+          store,
+          prop: 'CurrencyId.Code',
+          label: 'Currency',
+          renderMode: 'table',
+        });
+    },
+  });
+  const mounted = mountApp(Host);
+  try {
+    await flushPromises();
+    expect(mounted.text()).toContain('CNY');
+    expect(mounted.text()).not.toContain('Chinese Yuan');
+  } finally {
+    mounted.unmount();
+    restoreSfc(RealChoyTableColumn as any);
   }
 });
