@@ -32,3 +32,20 @@ test('buildLanguageFormatPreview ignores a non-numeric first day of week', () =>
   const preview = buildLanguageFormatPreview({ FirstDayOfWeek: 'weekday' });
   expect(preview.date).toMatch(/2026/);
 });
+
+test('buildLanguageFormatPreview accepts a missing draft and blank first day', () => {
+  expect(buildLanguageFormatPreview(null).number).toBe('1,234.56');
+  expect(buildLanguageFormatPreview(undefined).currency).toContain('¥');
+  expect(buildLanguageFormatPreview({ FirstDayOfWeek: '' }).date).toMatch(/2026/);
+});
+
+test('buildLanguageFormatPreview returns empty samples when formatting throws', () => {
+  const preview = buildLanguageFormatPreview({
+    FirstDayOfWeek: {
+      valueOf() {
+        throw new Error('bad first day');
+      },
+    },
+  });
+  expect(preview).toEqual({ number: '', date: '', time: '', datetime: '', currency: '' });
+});

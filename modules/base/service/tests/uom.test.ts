@@ -584,4 +584,8 @@ test('base.uom_category: nested Units writes create the reference unit before co
       2,
     );
   }
+
+  const scalarCategory = await createCategory();
+  await UoMCategory.UpdateById(scalarCategory, { Units: null } as any);
+  expect((await UoM.Search(['CategoryId', '=', scalarCategory] as any, { fields: ['Id'], limit: 5 } as any) || []).length).toBe(0);
 });

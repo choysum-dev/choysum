@@ -21,6 +21,7 @@ import { relationId, uomFactorPreviewText } from './uomFormHelpers';
 
 type ReferenceLookup = {
   status: 'pending' | 'ready' | 'failed';
+  id: string;
   name: string;
 };
 
@@ -45,7 +46,7 @@ async function hydrateReference(formData: Record<string, unknown> | undefined): 
   if (!categoryId) return;
   const current = lookups[categoryId];
   if (current?.status === 'pending' || current?.status === 'ready') return;
-  lookups[categoryId] = { status: 'pending', name: '' };
+  lookups[categoryId] = { status: 'pending', id: '', name: '' };
   try {
     const uomStore = createModelStore('base.UoM');
     const result = await (uomStore as any).Search(
@@ -53,9 +54,13 @@ async function hydrateReference(formData: Record<string, unknown> | undefined): 
       { fields: ['Id', 'Name'], limit: 1 },
     );
     const rows = Array.isArray(result?.rows) ? result.rows : Array.isArray(result) ? result : [];
-    lookups[categoryId] = { status: 'ready', name: String(rows[0]?.Name ?? '').trim() };
+    lookups[categoryId] = {
+      status: 'ready',
+      id: String(rows[0]?.Id ?? '').trim(),
+      name: String(rows[0]?.Name ?? '').trim(),
+    };
   } catch {
-    lookups[categoryId] = { status: 'failed', name: '' };
+    lookups[categoryId] = { status: 'failed', id: '', name: '' };
   }
 }
 
@@ -64,10 +69,11 @@ const caption = computed(() => {
   const categoryId = categoryKey(formData);
   const lookup = categoryId ? lookups[categoryId] : undefined;
   const persistedName = lookup?.status === 'ready' ? lookup.name : '';
+  const persistedId = lookup?.status === 'ready' ? lookup.id : '';
   const draftName = String(formData?.Name ?? '').trim();
+  const draftId = relationId(formData?.Id);
   const draftIsReference = formData?.IsReference === true;
-  const conflictingReference =
-    draftIsReference && !!persistedName && !!draftName && persistedName !== draftName;
+  const conflictingReference = draftIsReference && !!persistedId && draftId !== persistedId;
   const preview = uomFactorPreviewText({
     unitName: formData?.Name,
     factor: formData?.Factor,
