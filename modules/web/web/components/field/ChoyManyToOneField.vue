@@ -21,9 +21,14 @@ SPDX-License-Identifier: Apache-2.0
     :renderMode="renderMode"
     :showInlineError="showInlineError"
     :inline-error-space="inlineErrorSpace"
+    :label-for-control="showRelationPicker"
   >
-    <template #edit="{ fieldValue, record, inputId, inputName, describedBy, invalid}">
-      <div class="w-full" :style="{ width: width || '100%' }">
+    <template #edit="{ fieldValue, record, inputId, inputName, labelId, describedBy, invalid}">
+      <div
+        class="w-full"
+        :style="{ width: width || '100%' }"
+        :aria-labelledby="showRelationPicker ? undefined : labelId"
+      >
         <RelationCombobox
           v-if="showRelationPicker"
           :id="inputId"

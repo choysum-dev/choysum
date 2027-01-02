@@ -593,7 +593,11 @@ const props = withDefaults(
      */
     help?: string;
     rules?: RuleItem[];
-    /** Explicit control id; otherwise `fld-${prop}`. Label `for` and slot `inputId` share this. */
+    /**
+     * Explicit control id; otherwise `fld-${prop}`.
+     * Nested ManyToOne editors prefix the store id so host and inline forms can share a prop name.
+     * Label `for` and slot `inputId` share this.
+     */
     id?: string;
     /**
      * When true (default) and the form control is editable, FieldLabel uses `for=inputId`.
@@ -1023,9 +1027,17 @@ function guessRowKey(row: any): string {
   const rec = unwrapRecord(row);
   return String(row?.__rowKey ?? row?.key ?? rec?.Id ?? ++__autoRowKey);
 }
+/** Nested ManyToOne editors sit inside the host form and reuse the same field names. */
+function nestedFieldIdScope(): string {
+  const raw = String((binding.store as { storeId?: unknown } | undefined)?.storeId || '').trim();
+  if (!raw.startsWith('m2o-nested-')) return '';
+  return raw.replace(/[^A-Za-z0-9_-]+/g, '_');
+}
 const inputIdForm = computed(() => {
   const explicit = typeof props.id === 'string' ? props.id.trim() : '';
-  return explicit || `fld-${inputName.value}`;
+  if (explicit) return explicit;
+  const scope = nestedFieldIdScope();
+  return scope ? `fld-${scope}-${inputName.value}` : `fld-${inputName.value}`;
 });
 /** Stable id on the form title for aria-labelledby when native `for` is omitted. */
 const formLabelId = computed(() => `${inputIdForm.value}-label`);

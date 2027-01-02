@@ -59,14 +59,22 @@ function installStubs() {
       cellVisible: { type: [Boolean, Function, Object], default: undefined },
       renderMode: { type: String, default: undefined },
       showInlineError: { type: Boolean, default: undefined },
+      labelForControl: { type: Boolean, default: true },
     },
     setup(p: any, { slots }: any) {
       const fieldValue = () => (p.binding as UseField).fieldRef();
       const rootRef = (p.binding as UseField).recordRef() as any;
       const record = rootRef && typeof rootRef === 'object' && 'value' in rootRef ? rootRef.value : rootRef;
       return () =>
-        h('div', { class: 'ob' }, [
-          slots.edit?.({ fieldValue, record, inputId: 'f1', describedBy: '', invalid: false }),
+        h('div', { class: 'ob', 'data-label-for-control': p.labelForControl === false ? '0' : '1' }, [
+          slots.edit?.({
+            fieldValue,
+            record,
+            inputId: 'f1',
+            labelId: 'fld-PartnerId-label',
+            describedBy: '',
+            invalid: false,
+          }),
           slots.display?.({ fieldValue, record }),
         ]);
     },
@@ -436,6 +444,8 @@ describe('ChoyManyToOneIdField display hydrate', () => {
       expect(m.q('.select-stub')).toBeNull();
       expect(m.q('.choy-field-display-text')).toBeNull();
       expect(m.q('[data-testid="choy-m2o-nested-form"]')).not.toBeNull();
+      expect(m.q('.ob')?.getAttribute('data-label-for-control')).toBe('0');
+      expect(m.q('[aria-labelledby="fld-PartnerId-label"]')).not.toBeNull();
       m.unmount();
     } finally {
       restoreSfc(ChoyManyToOneNestedForm as any);

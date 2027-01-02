@@ -275,6 +275,28 @@ describe('ChoyFieldBase label and help', () => {
     m.unmount();
   });
 
+  test('scopes default ids to a nested ManyToOne store', () => {
+    const m = mountBase(
+      {
+        binding: makeBinding({ string: 'Country' }, { store: { storeId: 'm2o-nested-base.Address-0' } }),
+        renderMode: 'form',
+      },
+      {
+        slots: {
+          edit: (args: { inputId?: string }) => h('input', { id: args.inputId, class: 'id-probe' }),
+          display: () => h('span'),
+        },
+      },
+    );
+    expect(m.q('[data-slot="field-label"]')?.getAttribute('for')).toBe(
+      'fld-m2o-nested-base_Address-0-AccessTokenId',
+    );
+    expect((m.q('input.id-probe') as HTMLInputElement | null)?.id).toBe(
+      'fld-m2o-nested-base_Address-0-AccessTokenId',
+    );
+    m.unmount();
+  });
+
   test('uses explicit id for label for and edit-slot inputId', () => {
     const m = mountBase(
       { binding: makeBinding(), renderMode: 'form', id: 'register-confirm' },
