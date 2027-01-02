@@ -32,15 +32,14 @@ Prefer updating msgids via extract rather than hand-editing catalogs when the
 tooling covers the path.
 
 CI terminology gate (empty `msgstr` fails): run
-`bash scripts/ci/i18n_status.sh`. That script is the source of truth; it
-currently calls `./choysum i18n status --all --lang zh_CN`.
-`./choysum i18n status` without `--all --lang` is not the CI check.
+`bash scripts/ci/i18n_status.sh`. That script is the source of truth for
+the CI command and flags.
 
 When a PR is under review, wait until every check on the current head is
-terminal before treating CI as finished. `codecov/patch` currently targets
-100% of modified coverable lines; `codecov.yml` is the source of truth. An
-in-progress Codecov comment is incomplete until unit and Go coverage
-uploads for that head finish; re-read the report after those uploads land.
+terminal before treating CI as finished. Read `codecov/patch` against the
+target in `codecov.yml`. An in-progress Codecov comment is incomplete
+until unit and Go coverage uploads for that head finish; re-read the
+report after those uploads land.
 
 ## Test decision tree
 

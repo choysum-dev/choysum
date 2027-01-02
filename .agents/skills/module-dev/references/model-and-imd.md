@@ -227,12 +227,14 @@ Contract:
   stays open until the outer call finishes. A gate on row A must not
   authorize `UpdateById(IsActive)` on row B. A process-wide or module-level
   map is not enough: another request must not observe this request's gate.
-  Gate exemplars: `auth.User` / `auth.Role` (`_is_active_write.ts`) and
-  `task.Schedule` (`_schedule_activate.ts`). Current base maps in
-  `_company_activate.ts`, `_currency_activate.ts`, and
-  `createCatalogIsActiveWriteGate` (`base.Language` / `base.Sequence`) are
-  row-keyed but not request-scoped; copy the auth / task gate, not those
-  maps, until the base gates are moved onto request state.
+  Gate exemplars: copy the request-state helpers
+  `withAuthIsActiveInternalWrite` (`auth.User` / `auth.Role`) and
+  `withScheduleIsActiveInternalWrite` (`task.Schedule`). Current base
+  implementations still keep a row-keyed map that is not request-scoped
+  (`Company` / `Currency`, and `createCatalogIsActiveWriteGate` for
+  `Language` / `Sequence`); do not copy those maps. Confirm the helper
+  names and that a cited gate is still request-scoped before copying. If a
+  base gate has moved onto request state, prefer that implementation.
 - After create, a write that would change `IsActive` without that gate
   fails with a domain error that names the Activate / Deactivate verbs.
 - Writing the same `IsActive` value is a no-op, not a verb bypass.
