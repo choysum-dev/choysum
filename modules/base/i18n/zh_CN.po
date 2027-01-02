@@ -1209,7 +1209,7 @@ msgstr "时区为必填项"
 #: service/models/_company_initial_setup.ts:294
 msgctxt "service/models/company"
 msgid "Unknown country: %s"
-msgstr ""
+msgstr "未知国家：%s"
 
 #: service/models/_company_initial_setup.ts:283
 msgctxt "service/models/company"

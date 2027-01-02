@@ -214,7 +214,10 @@ export function useCountryAddressFormat(countryId: Ref<string>) {
   watch(
     countryId,
     async id => {
-      addressFormat.value = await loadCountryAddressFormat(id);
+      const loaded = await loadCountryAddressFormat(id);
+      if (countryId.value === id) {
+        addressFormat.value = loaded;
+      }
     },
     { immediate: true },
   );

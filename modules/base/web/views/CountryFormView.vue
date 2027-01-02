@@ -91,7 +91,8 @@ const { _t } = createTranslate('base', { scope: 'web/views/CountryFormView' });
 const requiredRules = computed(() => [{ required: true, message: _t('Required') }]);
 const props = defineProps<{ store?: ModelStore<Country>; recordId?: string; viewMode?: ViewMode }>();
 const store = resolvePageStore(props.store, 'CountryFormView');
-const { recordId, viewMode } = props;
+const { viewMode } = props;
+const recordId = computed(() => props.recordId);
 const inactiveCurrencyId = ref('');
 
 function defaultCurrencyId(formData: Record<string, unknown> | undefined): string {
@@ -124,10 +125,7 @@ function onFormChange(payload: { formData?: Record<string, unknown> }) {
   void refreshInactiveCurrency(payload?.formData);
 }
 
-watch(
-  () => recordId,
-  () => {
-    inactiveCurrencyId.value = '';
-  },
-);
+watch(recordId, () => {
+  inactiveCurrencyId.value = '';
+});
 </script>
