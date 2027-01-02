@@ -1,17 +1,64 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Decimal, Field, Model } from '@/core/service';
+import { BaseModel, Decimal, Field, Model, lockRowsById } from '@/core/service';
 import type { ModelCtor, RowOf } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import type { Insertable } from '@/core/service/api/input';
 import type { FieldSelection } from '@/core/service/api/selection';
 import { condition } from '@/core/service/api/query';
 import { toPositiveDecimal } from '@/core/service/utils/normalization';
+import { raiseDomainError } from '@/core/service/error';
+import { BaseErrCode } from '../error';
 import { _t, _lt } from '../i18n';
 import UoMCategory from './uom_category';
 import { fail, mapNormalizationToBase, assertRequiredTranslatedText, assertRefId } from './_base_bridge';
 import { convertUoM } from './_uom_convert';
+import {
+  activateCatalogRows,
+  assertCatalogIsActiveWriteAllowed,
+  deactivateCatalogRows,
+  normalizeCatalogIds,
+} from './_catalog_activate';
+import {
+  assertUoMCanDeactivate,
+  assertUoMsCanDeactivate,
+  uomIsActiveGate,
+} from './_uom_activate';
+
+/** Activate command envelope (gRPC: base.UoM/Activate). */
+export type UoMActivateReq = {
+  Ids: string[];
+};
+
+/** One unit after Activate. Code is the unit Name. */
+export type UoMActivateRecord = {
+  Id: string;
+  Code: string;
+  IsActive: true;
+};
+
+/** Activate result in the same order as the request Ids. */
+export type UoMActivateResp = {
+  Records: UoMActivateRecord[];
+};
+
+/** Deactivate command envelope (gRPC: base.UoM/Deactivate). */
+export type UoMDeactivateReq = {
+  Ids: string[];
+};
+
+/** One unit after Deactivate. Code is the unit Name. */
+export type UoMDeactivateRecord = {
+  Id: string;
+  Code: string;
+  IsActive: false;
+};
+
+/** Deactivate result in the same order as the request Ids. */
+export type UoMDeactivateResp = {
+  Records: UoMDeactivateRecord[];
+};
 
 export type UoMConvertParams = {
   Amount: Decimal | string;
@@ -50,7 +97,6 @@ export default class UoM extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => UoMCategory, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
     uniqueIndex: 'uidx_base_uom_category_reference_slot',
@@ -105,6 +151,9 @@ export default class UoM extends BaseModel {
     default: () => true,
     index: true,
     string: _lt('Active', { scope: 'base.model.UoM.fields' }),
+    help: _lt('Inactive units stay on file but cannot be chosen on documents. After create, change this with Activate or Deactivate.', {
+      scope: 'base.model.UoM.fields',
+    }),
   })
   IsActive: boolean;
 
@@ -177,10 +226,60 @@ export default class UoM extends BaseModel {
     await this.ensureCategoryReferenceInvariant(categoryId, isRef, currentId);
   }
 
-  @Constraint<UoM>(['Name', 'CategoryId', 'IsReference', 'Factor', 'Rounding', 'ReferenceSlotKey'])
+  @Constraint<UoM>(['Name', 'CategoryId', 'IsReference', 'Factor', 'Rounding', 'ReferenceSlotKey', 'IsActive'])
   async validateUoMConstraint(): Promise<void> {
     const currentId = String(this.Id || '').trim() || undefined;
     await UoM.validateEntity(this, currentId);
+
+    if (!currentId) return;
+    const existingRows = await UoM.Search(['Id', '=', currentId], { fields: ['IsActive'], limit: 1 });
+    if (!existingRows?.length) return;
+    const prevActive = Boolean(existingRows[0]?.IsActive);
+    assertCatalogIsActiveWriteAllowed({
+      currentId,
+      nextIsActive: this.IsActive,
+      prevActive,
+      isInternalWrite: id => uomIsActiveGate.isInternalWrite(id),
+      message: _t('Use UoM.Activate or UoM.Deactivate to change active state', { scope: 'service/models/uom' }),
+    });
+    if (this.IsActive === false && prevActive) {
+      await assertUoMCanDeactivate(currentId);
+    }
+  }
+
+  /** Make units available on documents (sets IsActive=true). gRPC: base.UoM/Activate */
+  public static async Activate(req: UoMActivateReq): Promise<UoMActivateResp> {
+    const ids = normalizeCatalogIds(req?.Ids);
+    if (!ids.length) {
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Ids is required', { scope: 'service/models/uom' }));
+    }
+    await lockRowsById(this, ids);
+    const Records = await activateCatalogRows({
+      model: this as any,
+      ids,
+      gate: uomIsActiveGate,
+      notFoundMessage: _t('UoM not found', { scope: 'service/models/uom' }),
+      fields: ['Id', 'Name', 'IsActive'],
+    });
+    return { Records };
+  }
+
+  /** Keep units on file but stop them from being chosen (sets IsActive=false). gRPC: base.UoM/Deactivate */
+  public static async Deactivate(req: UoMDeactivateReq): Promise<UoMDeactivateResp> {
+    const ids = normalizeCatalogIds(req?.Ids);
+    if (!ids.length) {
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Ids is required', { scope: 'service/models/uom' }));
+    }
+    await lockRowsById(this, ids);
+    const Records = await deactivateCatalogRows({
+      model: this as any,
+      ids,
+      gate: uomIsActiveGate,
+      notFoundMessage: _t('UoM not found', { scope: 'service/models/uom' }),
+      fields: ['Id', 'Name', 'IsActive'],
+      beforeDeactivate: assertUoMsCanDeactivate,
+    });
+    return { Records };
   }
 
   /**

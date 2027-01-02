@@ -356,7 +356,7 @@ test('base.language: Deactivate blocks deactivating en_US', async () => {
 
   let error: unknown;
   try {
-    await Language.Deactivate({ Id: enId });
+    await Language.Deactivate({ Ids: [enId] });
   } catch (err) {
     error = err;
   }
@@ -410,7 +410,7 @@ test('base.language: Deactivate blocks when an active user prefers the language'
 
   let error: unknown;
   try {
-    await Language.Deactivate({ Id: langId });
+    await Language.Deactivate({ Ids: [langId] });
   } catch (err) {
     error = err;
   }
@@ -443,18 +443,17 @@ test('base.language: UpdateById cannot change IsActive; Activate/Deactivate can'
   expect(String((bypassErr as ChoysumError).message || '')).toMatch(/Activate|Deactivate/i);
   expect(Boolean((await Language.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(false);
 
-  const activated = await Language.Activate({ Id: id });
-  expect(activated.IsActive).toBe(true);
-  expect(activated.Code).toBe(code);
+  const activated = await Language.Activate({ Ids: [id] });
+  expect(activated.Records).toEqual([{ Id: id, Code: code, IsActive: true }]);
   expect(Boolean((await Language.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
   expect((await Language.GetActiveLanguages()).some(r => r.Code === code)).toBe(true);
 
   // Idempotent Activate.
-  const again = await Language.Activate({ Id: id });
-  expect(again.IsActive).toBe(true);
+  const again = await Language.Activate({ Ids: [id] });
+  expect(again.Records[0]?.IsActive).toBe(true);
 
-  const deactivated = await Language.Deactivate({ Id: id });
-  expect(deactivated.IsActive).toBe(false);
+  const deactivated = await Language.Deactivate({ Ids: [id] });
+  expect(deactivated.Records).toEqual([{ Id: id, Code: code, IsActive: false }]);
   expect(Boolean((await Language.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(false);
   expect((await Language.GetActiveLanguages()).some(r => r.Code === code)).toBe(false);
 
@@ -463,26 +462,26 @@ test('base.language: UpdateById cannot change IsActive; Activate/Deactivate can'
   expect(Boolean((await Language.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(false);
 });
 
-test('base.language: Activate/Deactivate require Id', async () => {
+test('base.language: Activate/Deactivate require Ids', async () => {
   let activateErr: unknown;
   try {
-    await Language.Activate({ Id: '' });
+    await Language.Activate({ Ids: [''] });
   } catch (err) {
     activateErr = err;
   }
   expect(activateErr instanceof ChoysumError).toBe(true);
   expect((activateErr as ChoysumError).code).toBe('INVALID_ARGUMENT');
-  expect(String((activateErr as ChoysumError).message || '')).toMatch(/Id is required/i);
+  expect(String((activateErr as ChoysumError).message || '')).toMatch(/Ids is required/i);
 
   let deactivateErr: unknown;
   try {
-    await Language.Deactivate({ Id: '   ' });
+    await Language.Deactivate({ Ids: [] });
   } catch (err) {
     deactivateErr = err;
   }
   expect(deactivateErr instanceof ChoysumError).toBe(true);
   expect((deactivateErr as ChoysumError).code).toBe('INVALID_ARGUMENT');
-  expect(String((deactivateErr as ChoysumError).message || '')).toMatch(/Id is required/i);
+  expect(String((deactivateErr as ChoysumError).message || '')).toMatch(/Ids is required/i);
 });
 
 test('base.language: Activate on one row does not authorize UpdateById IsActive on another', async () => {
@@ -508,7 +507,7 @@ test('base.language: Activate on one row does not authorize UpdateById IsActive 
   const idA = String((a as any).Id);
   const idB = String((b as any).Id);
 
-  await Language.Activate({ Id: idA });
+  await Language.Activate({ Ids: [idA] });
   let bypassErr: unknown;
   try {
     await Language.UpdateById(idB, { IsActive: true } as any, ['Id', 'IsActive'] as any);

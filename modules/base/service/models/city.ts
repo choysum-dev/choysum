@@ -12,10 +12,7 @@ import State from './state';
 import { fail, normalizeCodeOptional, assertRequiredTranslatedText, assertRefId } from './_base_bridge';
 
 @Model('City', {
-  orderBy: [
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Name', order: 'asc' },
-  ],
+  orderBy: [{ field: 'Name', order: 'asc' }],
 })
 export default class City extends BaseModel {
   @Field({
@@ -43,7 +40,6 @@ export default class City extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
     uniqueIndex: 'uidx_base_city_country_state_code',
@@ -65,15 +61,6 @@ export default class City extends BaseModel {
     }),
   })
   StateId?: State;
-
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'base.model.City.fields' }),
-  })
-  IsActive: boolean;
 
   private static async ensureStateCountryConsistency(countryId: string, stateId: string | null): Promise<void> {
     if (!stateId) return;
@@ -115,7 +102,6 @@ export default class City extends BaseModel {
   @Constraint<City>(['Name', 'Code', 'CountryId', 'StateId'])
   async validateCityConstraint(): Promise<void> {
     const currentId = String(this.Id || '').trim() || undefined;
-
     await City.ensureUniqueness(this, currentId);
   }
 
@@ -128,9 +114,7 @@ export default class City extends BaseModel {
       condition: [
         {
           field: 'StateId' as const,
-          condition: countryId
-            ? { And: [['IsActive', '=', true], ['CountryId', '=', countryId]] }
-            : ['CountryId', '=', ''],
+          condition: countryId ? ['CountryId', '=', countryId] : ['CountryId', '=', ''],
         },
       ],
     };

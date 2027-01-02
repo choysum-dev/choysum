@@ -27,7 +27,9 @@ import {
   ChoyTabs,
   ChoyTextField,
   ChoyVarcharField,
+  ChoyVirtualField,
 } from '@/web';
+import { ChoyBadge } from '@/web';
 import {
   flushPromises,
   mountApp,
@@ -39,6 +41,14 @@ import AddressFormView from './AddressFormView.vue';
 import AddressInlineFormView from './AddressInlineFormView.vue';
 import BankFormView from './BankFormView.vue';
 import { cityPickerCondition, relationId, statePickerCondition } from './addressPicker';
+import {
+  clearAddressFormatCache,
+  overrideAddressFormatLoader,
+} from './addressFormat';
+import {
+  clearFieldsByStore,
+  exportFieldSelection,
+} from '@/web/web/query/utils/registry/field';
 import CityFormView from './CityFormView.vue';
 import CountryFormView from './CountryFormView.vue';
 import CurrencyFormView from './CurrencyFormView.vue';
@@ -101,7 +111,7 @@ function stubFormSheetHeader() {
 function stubField(Comp: any) {
   stubSfc(Comp, {
     name: Comp.name || 'Stub',
-    props: ['store', 'prop', 'readonly', 'hideLabel', 'placeholder'],
+    props: ['store', 'prop', 'readonly', 'hideLabel', 'placeholder', 'showWordLimit'],
     setup(props: any, { attrs }: any) {
       return () =>
         h('div', {
@@ -118,6 +128,10 @@ function stubField(Comp: any) {
               ? 'true'
               : '',
           'data-placeholder': props.placeholder || attrs.placeholder || '',
+          'data-show-word-limit':
+            props.showWordLimit === false || attrs.showWordLimit === false || attrs['show-word-limit'] === false
+              ? 'false'
+              : '',
         });
     },
   });
@@ -166,6 +180,13 @@ for (const item of cases) {
     try {
       for (const Comp of stubTargets) stubPassthrough(Comp);
       stubField(ChoyVarcharField);
+      stubField(ChoyVirtualField);
+      stubSfc(ChoyBadge as any, {
+        name: 'ChoyBadge',
+        setup(_: unknown, { attrs, slots }: any) {
+          return () => h('span', { 'data-stub': 'ChoyBadge', ...attrs }, slots.default?.());
+        },
+      });
       stubFormSheetHeader();
       stubSfc(ChoyFormView as any, {
         name: 'ChoyFormView',
@@ -198,6 +219,8 @@ for (const item of cases) {
       mounted?.unmount();
       for (const Comp of stubTargets) restoreSfc(Comp);
       restoreSfc(ChoyVarcharField as any);
+      restoreSfc(ChoyVirtualField as any);
+      restoreSfc(ChoyBadge as any);
       restoreSfc(ChoyFormSheetHeader as any);
       restoreSfc(ChoyFormView as any);
     }
@@ -251,7 +274,7 @@ test('AddressFormView create uses Label as the sheet title', async () => {
         .qa('[data-prop]')
         .map(el => el.getAttribute('data-prop'))
         .filter(prop => prop && prop !== 'Label'),
-    ).toEqual(['CountryId', 'StateId', 'CityId', 'Zip', 'Street1', 'Street2']);
+    ).toEqual(['Street1', 'Street2', 'CityId', 'StateId', 'Zip', 'CountryId']);
 
     mounted.unmount();
     mounted = null;
@@ -325,18 +348,13 @@ test('AddressFormView filters state and city pickers by the current country and 
       plugins: [pinia, router as any],
     });
     await flushPromises();
+    await flushPromises();
 
     const state = mounted.q('[data-prop=StateId]');
     const city = mounted.q('[data-prop=CityId]');
-    expect(JSON.parse(state?.getAttribute('data-condition') || 'null')).toEqual({
-      And: [
-        ['IsActive', '=', true],
-        ['CountryId', '=', 'c-cn'],
-      ],
-    });
+    expect(JSON.parse(state?.getAttribute('data-condition') || 'null')).toEqual(['CountryId', '=', 'c-cn']);
     expect(JSON.parse(city?.getAttribute('data-condition') || 'null')).toEqual({
       And: [
-        ['IsActive', '=', true],
         ['CountryId', '=', 'c-cn'],
         ['StateId', '=', 's-gd'],
       ],
@@ -784,10 +802,11 @@ test('address picker helpers keep empty parent matches empty and filter children
   expect(relationId({ Id: 'c-cn' })).toBe('c-cn');
   expect(relationId('')).toBe('');
   expect(statePickerCondition({})).toEqual(['CountryId', '=', '']);
-  expect(cityPickerCondition({ CountryId: { Id: 'c-cn' } })).toEqual({
+  expect(cityPickerCondition({ CountryId: { Id: 'c-cn' } })).toEqual(['CountryId', '=', 'c-cn']);
+  expect(cityPickerCondition({ CountryId: { Id: 'c-cn' }, StateId: { Id: 's-gd' } })).toEqual({
     And: [
-      ['IsActive', '=', true],
       ['CountryId', '=', 'c-cn'],
+      ['StateId', '=', 's-gd'],
     ],
   });
 });
@@ -812,6 +831,12 @@ test('AddressInlineFormView hosts postal fields without catalog Label or audit c
 
   let mounted: MountAppResult | null = null;
   try {
+    clearAddressFormatCache();
+    overrideAddressFormatLoader(async countryId =>
+      countryId === 'c-cn'
+        ? '%(countryname)s %(statename)s %(cityname)s\n%(street1)s\n%(street2)s\n%(zip)s'
+        : '',
+    );
     for (const Comp of stubTargets) stubPassthrough(Comp);
     stubField(ChoyVarcharField);
     stubSfc(ChoyManyToOneField as any, {
@@ -865,6 +890,7 @@ test('AddressInlineFormView hosts postal fields without catalog Label or audit c
       plugins: [pinia, router as any],
     });
     await flushPromises();
+    await flushPromises();
 
     expect(mounted.q('[data-testid=address-inline-form]')).not.toBeNull();
     expect(mounted.q('[data-stub=ChoyFormView]')?.getAttribute('data-embedded')).toBe('true');
@@ -875,26 +901,22 @@ test('AddressInlineFormView hosts postal fields without catalog Label or audit c
       'CountryId',
       'StateId',
       'CityId',
-      'Zip',
       'Street1',
       'Street2',
+      'Zip',
     ]);
     expect(mounted.qa('[data-prop]').every(el => el.getAttribute('data-hide-label') === 'true')).toBe(true);
     expect(mounted.q('[data-prop=CountryId]')?.getAttribute('data-placeholder')).toBe('Country');
     expect(mounted.q('[data-prop=StateId]')?.getAttribute('data-placeholder')).toBe('State/Province');
     expect(mounted.q('[data-prop=CityId]')?.getAttribute('data-placeholder')).toBe('City');
     expect(mounted.q('[data-prop=Zip]')?.getAttribute('data-placeholder')).toBe('ZIP');
-    expect(mounted.q('[data-prop=Street1]')?.getAttribute('data-placeholder')).toBe('Address Line 1');
-    expect(mounted.q('[data-prop=Street2]')?.getAttribute('data-placeholder')).toBe('Address Line 2');
-    expect(JSON.parse(mounted.q('[data-prop=StateId]')?.getAttribute('data-condition') || 'null')).toEqual({
-      And: [
-        ['IsActive', '=', true],
-        ['CountryId', '=', 'c-cn'],
-      ],
-    });
+    expect(mounted.q('[data-prop=Street1]')?.getAttribute('data-placeholder')).toBe('Street');
+    expect(mounted.q('[data-prop=Street2]')?.getAttribute('data-placeholder')).toBe('Street 2');
+    expect(mounted.q('[data-prop=Zip]')?.getAttribute('data-show-word-limit')).toBe('false');
+    expect(mounted.q('[data-prop=Street1]')?.getAttribute('data-show-word-limit')).toBe('false');
+    expect(JSON.parse(mounted.q('[data-prop=StateId]')?.getAttribute('data-condition') || 'null')).toEqual(['CountryId', '=', 'c-cn']);
     expect(JSON.parse(mounted.q('[data-prop=CityId]')?.getAttribute('data-condition') || 'null')).toEqual({
       And: [
-        ['IsActive', '=', true],
         ['CountryId', '=', 'c-cn'],
         ['StateId', '=', 's-gd'],
       ],
@@ -909,5 +931,210 @@ test('AddressInlineFormView hosts postal fields without catalog Label or audit c
     restoreSfc(ChoyManyToOneField as any);
     restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
+    overrideAddressFormatLoader(null);
+    clearAddressFormatCache();
+  }
+});
+
+test('AddressInlineFormView display renders Country.AddressFormat text', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/companies/c1',
+      fullPath: '/base/companies/c1',
+      params: { id: 'c1' },
+      meta: { pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'base.Address',
+    storeId: 'address-inline-display',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    clearAddressFormatCache();
+    overrideAddressFormatLoader(async () => '%(countryname)s %(statename)s %(cityname)s\n%(street1)s\n%(street2)s\n%(zip)s');
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubField(ChoyManyToOneField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'embedded', 'showHeader', 'titleProp'],
+      setup(_props: any, { slots }: any) {
+        return () =>
+          h(
+            'div',
+            { 'data-stub': 'ChoyFormView' },
+            slots.default?.({
+              viewMode: 'display',
+              formData: {
+                Street1: '天河路 2 号',
+                Zip: '510000',
+                CityId: { Id: 'city-gz', Name: '广州市' },
+                StateId: { Id: 's-gd', Name: '广东省' },
+                CountryId: { Id: 'c-cn', Name: '中国' },
+              },
+            }),
+          );
+      },
+    });
+
+    mounted = mountApp(AddressInlineFormView as any, {
+      props: { store, embedded: true, viewMode: 'display' },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+    await flushPromises();
+
+    const display = mounted.q('[data-testid=address-inline-display]')?.textContent || '';
+    expect(display).toContain('中国 广东省 广州市');
+    expect(display).toContain('天河路 2 号');
+    expect(display).toContain('510000');
+    expect(mounted.qa('[data-prop]').length).toBe(0);
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyManyToOneField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+    overrideAddressFormatLoader(null);
+    clearAddressFormatCache();
+  }
+});
+
+test('AddressInlineFormView registers Browse paths in display mode', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/companies/c1',
+      fullPath: '/base/companies/c1',
+      params: { id: 'c1' },
+      meta: { pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'base.Address',
+    storeId: 'address-inline-browse-paths',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    clearFieldsByStore(store.storeId);
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubField(ChoyManyToOneField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'embedded', 'showHeader', 'titleProp', 'initialValues'],
+      setup(_props: any, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, slots.default?.({ viewMode: 'display', formData: {} }));
+      },
+    });
+
+    mounted = mountApp(AddressInlineFormView as any, {
+      props: { store, recordId: 'addr-1', viewMode: 'display', embedded: true },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    const paths = exportFieldSelection(store.storeId);
+    expect(paths).toContain('Street1');
+    expect(paths).toContain('Zip');
+    expect(paths).toContain('CountryId');
+    expect(paths).toContain('CountryId.Name');
+    expect(paths).toContain('StateId.Name');
+    expect(paths).toContain('CityId.Name');
+
+    mounted.unmount();
+    mounted = null;
+    expect(exportFieldSelection(store.storeId)).not.toContain('Street1');
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyManyToOneField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+    clearFieldsByStore(store.storeId);
+  }
+});
+
+test('AddressInlineFormView seeds a ManyToOne country object for a new nested address', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/banks/b1',
+      fullPath: '/base/banks/b1',
+      params: { id: 'b1' },
+      meta: { pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'base.Address',
+    storeId: 'address-inline-default-country',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+
+  let mounted: MountAppResult | null = null;
+  let seenInitial: Record<string, unknown> | undefined;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubField(ChoyManyToOneField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'embedded', 'showHeader', 'titleProp', 'initialValues'],
+      setup(props: any, { slots }: any) {
+        seenInitial = props.initialValues;
+        return () =>
+          h(
+            'div',
+            { 'data-stub': 'ChoyFormView' },
+            slots.default?.({ viewMode: 'create', formData: props.initialValues || {} }),
+          );
+      },
+    });
+
+    mounted = mountApp(AddressInlineFormView as any, {
+      props: {
+        store,
+        embedded: true,
+        viewMode: 'create',
+        defaultCountryId: 'c-cn',
+        defaultCountry: { Id: 'c-cn', DisplayName: '中国', Name: '中国' },
+      },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    expect(seenInitial?.CountryId).toEqual({ Id: 'c-cn', DisplayName: '中国', Name: '中国' });
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyManyToOneField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+    clearFieldsByStore(store.storeId);
   }
 });

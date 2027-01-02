@@ -1,13 +1,22 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Compute, Field, Model } from '@/core/service';
+import { BaseModel, Compute, Field, Model, lockRowsById } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { condition } from '@/core/service/api/query';
 import { raiseDomainError } from '@/core/service/error';
 import { BaseErrCode } from '../error';
-import { createServiceByModel, getServiceFactory } from '@/core/service/rpc';
 import { _t, _lt } from '../i18n';
+import {
+  activateCatalogRows,
+  deactivateCatalogRows,
+  normalizeCatalogIds,
+} from './_catalog_activate';
+import {
+  assertLanguageCanDeactivate,
+  assertLanguagesCanDeactivate,
+  languageIsActiveGate,
+} from './_language_activate';
 import { assertCurrencySymbolPosition, assertCurrencySymbolSpacing, assertDirection } from './_option_validators';
 import {
   formatDateWithLanguage,
@@ -18,72 +27,6 @@ import {
   isValidPersonNameFormat,
   normalizePersonNameFormat,
 } from '@/core/service/utils/person_name';
-
-/**
- * Odoo-aligned guard: refuse deactivating a language still preferred by users/contacts.
- * Cross-app via dial; skipped when auth/partner are not loaded.
- */
-async function assertLanguageNotReferencedOnDeactivate(languageId: string): Promise<void> {
-  const id = String(languageId || '').trim();
-  if (!id) return;
-
-  if (getServiceFactory('auth.User')) {
-    const User = createServiceByModel<any>('auth.User');
-    const activeUsers = await User.Count(
-      condition({
-        And: [
-          ['LanguageId', '=', id],
-          ['IsActive', '=', true],
-        ],
-      }) as any
-    );
-    if (activeUsers > 0) {
-      raiseDomainError(
-        'base',
-        BaseErrCode.INVALID_ARGUMENT,
-        _t('Cannot deactivate a language that is currently used by users.', {
-          scope: 'service/models/language',
-        })
-      );
-    }
-  }
-
-  if (getServiceFactory('partner.Partner')) {
-    const Partner = createServiceByModel<any>('partner.Partner');
-    const activePartners = await Partner.Count(
-      condition({
-        And: [
-          ['LanguageId', '=', id],
-          ['IsActive', '=', true],
-        ],
-      }) as any
-    );
-    if (activePartners > 0) {
-      raiseDomainError(
-        'base',
-        BaseErrCode.INVALID_ARGUMENT,
-        _t('Cannot deactivate a language that is currently used by contacts.', {
-          scope: 'service/models/language',
-        })
-      );
-    }
-  }
-
-  if (getServiceFactory('auth.User')) {
-    const User = createServiceByModel<any>('auth.User');
-    // Includes inactive users (automated / archived principals), matching Odoo.
-    const anyUsers = await User.Count(['LanguageId', '=', id] as any);
-    if (anyUsers > 0) {
-      raiseDomainError(
-        'base',
-        BaseErrCode.INVALID_ARGUMENT,
-        _t('Cannot deactivate a language that is still referenced by inactive users.', {
-          scope: 'service/models/language',
-        })
-      );
-    }
-  }
-}
 
 export type LanguageFormatKind = 'number' | 'date' | 'time' | 'datetime';
 
@@ -105,26 +48,36 @@ export type LanguageFormatResult = {
 
 /** Activate command envelope (gRPC: base.Language/Activate). */
 export type LanguageActivateReq = {
-  Id: string;
+  Ids: string[];
 };
 
-/** Activate result: language is published to Preferences / guest switcher. */
-export type LanguageActivateResp = {
+/** One language after Activate: it appears in Preferences and the guest switcher. */
+export type LanguageActivateRecord = {
   Id: string;
   Code: string;
   IsActive: true;
 };
 
-/** Deactivate command envelope (gRPC: base.Language/Deactivate). */
-export type LanguageDeactivateReq = {
-  Id: string;
+/** Activate result in the same order as the request Ids. */
+export type LanguageActivateResp = {
+  Records: LanguageActivateRecord[];
 };
 
-/** Deactivate result: language is unpublished from Preferences / guest switcher. */
-export type LanguageDeactivateResp = {
+/** Deactivate command envelope (gRPC: base.Language/Deactivate). */
+export type LanguageDeactivateReq = {
+  Ids: string[];
+};
+
+/** One language after Deactivate: it stays on file but is unpublished. */
+export type LanguageDeactivateRecord = {
   Id: string;
   Code: string;
   IsActive: false;
+};
+
+/** Deactivate result in the same order as the request Ids. */
+export type LanguageDeactivateResp = {
+  Records: LanguageDeactivateRecord[];
 };
 
 /** ReloadTerminology command envelope (gRPC: base.Language/ReloadTerminology). */
@@ -163,31 +116,6 @@ function reloadTerminologyHost(): {
 } {
   const root = globalThis as { $choysum?: { i18n?: { reloadTerminologyForLang?: (lang: string) => Promise<ReloadTerminologyHostStats> } } };
   return root.$choysum?.i18n || {};
-}
-
-/**
- * Per-row refcounted gate for Activate/Deactivate → UpdateById.
- * Keyed by Language Id so a concurrent Activate on A cannot authorize UpdateById(IsActive) on B.
- * Refcount keeps nested/overlapping writes on the same Id from clearing the gate early.
- */
-const languageIsActiveInternalIds = new Map<string, number>();
-
-function isLanguageIsActiveInternalWrite(id: string | null | undefined): boolean {
-  const key = String(id || '').trim();
-  return !!key && (languageIsActiveInternalIds.get(key) || 0) > 0;
-}
-
-async function withLanguageIsActiveInternalWrite<T>(id: string, fn: () => Promise<T>): Promise<T> {
-  const key = String(id || '').trim();
-  if (!key) return await fn();
-  languageIsActiveInternalIds.set(key, (languageIsActiveInternalIds.get(key) || 0) + 1);
-  try {
-    return await fn();
-  } finally {
-    const next = (languageIsActiveInternalIds.get(key) || 1) - 1;
-    if (next > 0) languageIsActiveInternalIds.set(key, next);
-    else languageIsActiveInternalIds.delete(key);
-  }
 }
 
 /** Fixed projection returned by GetActiveLanguages. Callers cannot request extra fields. */
@@ -431,52 +359,45 @@ export default class Language extends BaseModel {
   }
 
   /**
-   * Publish a language to Preferences / guest switcher (sets IsActive=true).
+   * Publish languages to Preferences / guest switcher (sets IsActive=true).
    * Does not import PO / terminology. gRPC: base.Language/Activate
    */
   public static async Activate(req: LanguageActivateReq): Promise<LanguageActivateResp> {
-    const id = String(req?.Id || '').trim();
-    if (!id) {
-      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Id is required', { scope: 'service/models/language' }));
+    const ids = normalizeCatalogIds(req?.Ids);
+    if (!ids.length) {
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Ids is required', { scope: 'service/models/language' }));
     }
-    return withLanguageIsActiveInternalWrite(id, async () => {
-      const row = await this.Browse(id, ['Id', 'Code', 'IsActive'] as const);
-      if (!row) {
-        raiseDomainError('base', BaseErrCode.NOT_FOUND, _t('Language not found', { scope: 'service/models/language' }));
-      }
-      // Always write so overlapping Activate/Deactivate cannot return a stale early success.
-      const updated = await this.UpdateById(id, { IsActive: true } as Partial<Language>, ['Id', 'Code', 'IsActive'] as const);
-      return {
-        Id: String((updated as Language).Id || id),
-        Code: String((updated as Language).Code || (row as Language).Code || ''),
-        IsActive: true,
-      };
+    await lockRowsById(this, ids);
+    const Records = await activateCatalogRows({
+      model: this as any,
+      ids,
+      gate: languageIsActiveGate,
+      notFoundMessage: _t('Language not found', { scope: 'service/models/language' }),
+      fields: ['Id', 'Code', 'IsActive'],
     });
+    return { Records };
   }
 
   /**
-   * Unpublish a language from Preferences / guest switcher (sets IsActive=false).
+   * Unpublish languages from Preferences / guest switcher (sets IsActive=false).
    * Refuses when users/contacts still prefer it (Odoo-aligned). Does not purge terminology.
    * gRPC: base.Language/Deactivate
    */
   public static async Deactivate(req: LanguageDeactivateReq): Promise<LanguageDeactivateResp> {
-    const id = String(req?.Id || '').trim();
-    if (!id) {
-      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Id is required', { scope: 'service/models/language' }));
+    const ids = normalizeCatalogIds(req?.Ids);
+    if (!ids.length) {
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Ids is required', { scope: 'service/models/language' }));
     }
-    return withLanguageIsActiveInternalWrite(id, async () => {
-      const row = await this.Browse(id, ['Id', 'Code', 'IsActive'] as const);
-      if (!row) {
-        raiseDomainError('base', BaseErrCode.NOT_FOUND, _t('Language not found', { scope: 'service/models/language' }));
-      }
-      // Always write so overlapping Activate/Deactivate cannot return a stale early success.
-      const updated = await this.UpdateById(id, { IsActive: false } as Partial<Language>, ['Id', 'Code', 'IsActive'] as const);
-      return {
-        Id: String((updated as Language).Id || id),
-        Code: String((updated as Language).Code || (row as Language).Code || ''),
-        IsActive: false,
-      };
+    await lockRowsById(this, ids);
+    const Records = await deactivateCatalogRows({
+      model: this as any,
+      ids,
+      gate: languageIsActiveGate,
+      notFoundMessage: _t('Language not found', { scope: 'service/models/language' }),
+      fields: ['Id', 'Code', 'IsActive'],
+      beforeDeactivate: assertLanguagesCanDeactivate,
     });
+    return { Records };
   }
 
   /**
@@ -626,7 +547,7 @@ export default class Language extends BaseModel {
       }
 
       if (this.IsActive !== undefined && Boolean(this.IsActive) !== prevActive) {
-        if (!isLanguageIsActiveInternalWrite(this.Id)) {
+        if (!languageIsActiveGate.isInternalWrite(this.Id)) {
           raiseDomainError(
             'base',
             BaseErrCode.INVALID_ARGUMENT,
@@ -637,28 +558,8 @@ export default class Language extends BaseModel {
         }
       }
 
-      // Refuse deactivating the last active language (only on active → inactive).
       if (this.IsActive === false && prevActive) {
-        const others = await Language.Search(
-          condition<Language>({
-            And: [
-              ['IsActive', '=', true],
-              ['Id', '!=', this.Id],
-            ],
-          }),
-          { fields: ['Id'], limit: 1 }
-        );
-        if (!others?.length) {
-          raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('At least one language must stay active', { scope: 'service/models/language' }));
-        }
-      }
-
-      if (prev === 'en_US' && this.IsActive === false && prevActive) {
-        raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('The root language en_US cannot be deactivated', { scope: 'service/models/language' }));
-      }
-
-      if (this.IsActive === false && prevActive) {
-        await assertLanguageNotReferencedOnDeactivate(String(this.Id));
+        await assertLanguageCanDeactivate(String(this.Id));
       }
     }
   }

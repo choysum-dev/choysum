@@ -17,12 +17,7 @@ export function relationId(value: unknown): string {
 export function statePickerCondition(formData: Record<string, unknown> | undefined): QueryCondition<any> {
   const countryId = relationId(formData?.CountryId);
   if (!countryId) return ['CountryId', '=', ''] as unknown as QueryCondition<any>;
-  return {
-    And: [
-      ['IsActive', '=', true],
-      ['CountryId', '=', countryId],
-    ],
-  } as unknown as QueryCondition<any>;
+  return ['CountryId', '=', countryId] as unknown as QueryCondition<any>;
 }
 
 /** Limit city options to the selected country and, when set, state. */
@@ -31,9 +26,8 @@ export function cityPickerCondition(formData: Record<string, unknown> | undefine
   const stateId = relationId(formData?.StateId);
   if (!countryId) return ['CountryId', '=', ''] as unknown as QueryCondition<any>;
   const parts: QueryCondition<any>[] = [
-    ['IsActive', '=', true] as unknown as QueryCondition<any>,
     ['CountryId', '=', countryId] as unknown as QueryCondition<any>,
   ];
   if (stateId) parts.push(['StateId', '=', stateId] as unknown as QueryCondition<any>);
-  return { And: parts };
+  return parts.length === 1 ? parts[0] : { And: parts };
 }

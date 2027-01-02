@@ -49,7 +49,6 @@ SPDX-License-Identifier: Apache-2.0
             </ChoyCol>
             <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="ZipRequired" /></ChoyCol>
             <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="StateRequired" /></ChoyCol>
-            <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" widget="switch" /></ChoyCol>
             <ChoyCol :span="12"><ChoyTextField :store="store" prop="AddressFormat" /></ChoyCol>
           </ChoyGrid>
         </ChoySection>

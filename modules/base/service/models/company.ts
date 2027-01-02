@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { BaseModel, Field, Model } from '@/core/service';
+import { BaseModel, Field, Model, lockRowsById } from '@/core/service';
 import type { ModelCtor, RowOf } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { Onchange } from '@/core/service/api/onchange';
@@ -22,6 +22,17 @@ import { fail, mapNormalizationToBase, assertRequiredTranslatedText } from './_b
 import { lockCompanyTreeWrite } from './_company_tree_lock';
 import { ensureCurrencyActive } from './_ensure_currency_active';
 import {
+  assertCompaniesCanActivate,
+  assertCompaniesCanDeactivate,
+  assertCompanyCanDeactivate,
+  assertCompanyParentActiveOnActivate,
+  isCompanyIsActiveInternalWrite,
+  loadCompanyActiveRows,
+  normalizeCompanyIds,
+  sortCompanyIdsByTreeDepth,
+  withCompanyIsActiveInternalWrite,
+} from './_company_activate';
+import {
   applyInitialSetup,
   getInitialSetupOptions,
   type ApplyInitialSetupReq,
@@ -37,6 +48,40 @@ export type {
   GetInitialSetupOptionsResp,
   InitialSetupOrganization,
 } from './_company_initial_setup';
+
+/** Activate command envelope (gRPC: base.Company/Activate). */
+export type CompanyActivateReq = {
+  Ids: string[];
+};
+
+/** One company after Activate: it can be chosen as a working company again. */
+export type CompanyActivateRecord = {
+  Id: string;
+  Code: string;
+  IsActive: true;
+};
+
+/** Activate result in the same order as the request Ids. */
+export type CompanyActivateResp = {
+  Records: CompanyActivateRecord[];
+};
+
+/** Deactivate command envelope (gRPC: base.Company/Deactivate). */
+export type CompanyDeactivateReq = {
+  Ids: string[];
+};
+
+/** One company after Deactivate: it stays on file but cannot be chosen as a working company. */
+export type CompanyDeactivateRecord = {
+  Id: string;
+  Code: string;
+  IsActive: false;
+};
+
+/** Deactivate result in the same order as the request Ids. */
+export type CompanyDeactivateResp = {
+  Records: CompanyDeactivateRecord[];
+};
 
 @Model('Company', {
   parentField: 'ParentId',
@@ -119,7 +164,7 @@ export default class Company extends BaseModel {
     index: true,
     tracking: true,
     string: _lt('Active', { scope: 'base.model.Company.fields' }),
-    help: _lt('Inactive companies stay on file but cannot be chosen as a working company.', {
+    help: _lt('Inactive companies stay on file but cannot be chosen as a working company. After create, change this with Activate or Deactivate.', {
       scope: 'base.model.Company.fields',
     }),
   })
@@ -140,7 +185,6 @@ export default class Company extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     index: true,
     string: _lt('Country', { scope: 'base.model.Company.fields' }),
   })
@@ -263,7 +307,7 @@ export default class Company extends BaseModel {
     }
   }
 
-  @Constraint<Company>(['Name', 'Code', 'Timezone', 'CurrencyId', 'ParentId', 'Phone', 'Email', 'Website', 'Vat'])
+  @Constraint<Company>(['Name', 'Code', 'Timezone', 'CurrencyId', 'ParentId', 'Phone', 'Email', 'Website', 'Vat', 'IsActive'])
   async validateCompanyConstraint(): Promise<void> {
     const currentId = String(this.Id || '').trim() || undefined;
 
@@ -281,6 +325,103 @@ export default class Company extends BaseModel {
     if (currentId) {
       await Company.validateParentUpdate(currentId, this.ParentId);
     }
+
+    const nextActive = this.IsActive !== false;
+    if (nextActive) {
+      await assertCompanyParentActiveOnActivate(this.ParentId);
+    }
+
+    // After create, IsActive flips only via Activate/Deactivate.
+    if (currentId) {
+      const existingRows = await Company.Search(['Id', '=', currentId], { fields: ['IsActive', 'ParentId'], limit: 1 });
+      if (!existingRows?.length) {
+        return;
+      }
+      const prevActive = Boolean(existingRows[0]?.IsActive);
+      if (this.IsActive !== undefined && Boolean(this.IsActive) !== prevActive) {
+        if (!isCompanyIsActiveInternalWrite(currentId)) {
+          raiseDomainError(
+            'base',
+            BaseErrCode.INVALID_ARGUMENT,
+            _t('Use Company.Activate or Company.Deactivate to change active state', {
+              scope: 'service/models/company',
+            }),
+          );
+        }
+      }
+      if (this.IsActive === false && prevActive) {
+        await assertCompanyCanDeactivate(currentId);
+      }
+      if (this.IsActive === true && !prevActive) {
+        const parentId = this.ParentId !== undefined ? this.ParentId : existingRows[0]?.ParentId;
+        await assertCompanyParentActiveOnActivate(parentId);
+      }
+    }
+  }
+
+  /**
+   * Make companies available as working companies (sets IsActive=true).
+   * Parents in the same batch are activated before their branches.
+   * gRPC: base.Company/Activate
+   */
+  public static async Activate(req: CompanyActivateReq): Promise<CompanyActivateResp> {
+    const ids = normalizeCompanyIds(req?.Ids);
+    if (!ids.length) {
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Ids is required', { scope: 'service/models/company' }));
+    }
+    await lockRowsById(this, ids);
+    const rows = await loadCompanyActiveRows(ids);
+    await assertCompaniesCanActivate(rows);
+    const ordered = await sortCompanyIdsByTreeDepth(rows, 'asc');
+    const byId = new Map<string, CompanyActivateRecord>();
+    for (const id of ordered) {
+      byId.set(id, await withCompanyIsActiveInternalWrite(id, async () => {
+        const row = await this.Browse(id, ['Id', 'Code', 'IsActive', 'ParentId'] as const);
+        if (!row) {
+          raiseDomainError('base', BaseErrCode.NOT_FOUND, _t('Company not found', { scope: 'service/models/company' }));
+        }
+        await assertCompanyParentActiveOnActivate((row as Company).ParentId);
+        const updated = await this.UpdateById(id, { IsActive: true } as Partial<Company>, ['Id', 'Code', 'IsActive'] as const);
+        return {
+          Id: String((updated as Company).Id || id),
+          Code: String((updated as Company).Code || (row as Company).Code || ''),
+          IsActive: true as const,
+        };
+      }));
+    }
+    return { Records: ids.map(id => byId.get(id)!) };
+  }
+
+  /**
+   * Keep companies on file but stop them from being chosen as a working company (sets IsActive=false).
+   * Branches in the same batch are deactivated before their parents.
+   * gRPC: base.Company/Deactivate
+   */
+  public static async Deactivate(req: CompanyDeactivateReq): Promise<CompanyDeactivateResp> {
+    const ids = normalizeCompanyIds(req?.Ids);
+    if (!ids.length) {
+      raiseDomainError('base', BaseErrCode.INVALID_ARGUMENT, _t('Ids is required', { scope: 'service/models/company' }));
+    }
+    await lockRowsById(this, ids);
+    const rows = await loadCompanyActiveRows(ids);
+    await assertCompaniesCanDeactivate(ids);
+    const ordered = await sortCompanyIdsByTreeDepth(rows, 'desc');
+    const byId = new Map<string, CompanyDeactivateRecord>();
+    for (const id of ordered) {
+      byId.set(id, await withCompanyIsActiveInternalWrite(id, async () => {
+        const row = await this.Browse(id, ['Id', 'Code', 'IsActive'] as const);
+        if (!row) {
+          raiseDomainError('base', BaseErrCode.NOT_FOUND, _t('Company not found', { scope: 'service/models/company' }));
+        }
+        const updated = await this.UpdateById(id, { IsActive: false } as Partial<Company>, ['Id', 'Code', 'IsActive'] as const);
+        return {
+          Id: String((updated as Company).Id || id),
+          Code: String((updated as Company).Code || (row as Company).Code || ''),
+          IsActive: false as const,
+        };
+      }));
+    }
+    return { Records: ids.map(id => byId.get(id)!) };
   }
 
   static override async Create<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
@@ -353,7 +494,7 @@ export default class Company extends BaseModel {
   }
 
   /**
-   * Choices and defaults for the first-run organization step: active countries,
+   * Choices and defaults for the first-run organization step: countries,
    * all currencies (inactive included), IANA timezones, active languages, and
    * the seed main company's current values. Read-only.
    * gRPC: base.Company/GetInitialSetupOptions (setupgate admits it only while setup is pending).

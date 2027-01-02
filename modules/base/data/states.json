@@ -12,8 +12,7 @@
         "Code": "11",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -28,8 +27,7 @@
         "Code": "12",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -44,8 +42,7 @@
         "Code": "13",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -60,8 +57,7 @@
         "Code": "14",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -76,8 +72,7 @@
         "Code": "15",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -92,8 +87,7 @@
         "Code": "21",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -108,8 +102,7 @@
         "Code": "22",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -124,8 +117,7 @@
         "Code": "23",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -140,8 +132,7 @@
         "Code": "31",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -156,8 +147,7 @@
         "Code": "32",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -172,8 +162,7 @@
         "Code": "33",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -188,8 +177,7 @@
         "Code": "34",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -204,8 +192,7 @@
         "Code": "35",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -220,8 +207,7 @@
         "Code": "36",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -236,8 +222,7 @@
         "Code": "37",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -252,8 +237,7 @@
         "Code": "41",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -268,8 +252,7 @@
         "Code": "42",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -284,8 +267,7 @@
         "Code": "43",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -300,8 +282,7 @@
         "Code": "44",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -316,8 +297,7 @@
         "Code": "45",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -332,8 +312,7 @@
         "Code": "46",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -348,8 +327,7 @@
         "Code": "50",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -364,8 +342,7 @@
         "Code": "51",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -380,8 +357,7 @@
         "Code": "52",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -396,8 +372,7 @@
         "Code": "53",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -412,8 +387,7 @@
         "Code": "54",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -428,8 +402,7 @@
         "Code": "61",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -444,8 +417,7 @@
         "Code": "62",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -460,8 +432,7 @@
         "Code": "63",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -476,8 +447,7 @@
         "Code": "64",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -492,8 +462,7 @@
         "Code": "65",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -508,8 +477,7 @@
         "Code": "71",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -524,8 +492,7 @@
         "Code": "81",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     },
     {
@@ -540,8 +507,7 @@
         "Code": "82",
         "CountryId": {
           "ref": "base.country_cn"
-        },
-        "IsActive": true
+        }
       }
     }
   ]

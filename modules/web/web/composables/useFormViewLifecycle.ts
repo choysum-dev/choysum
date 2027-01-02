@@ -28,7 +28,7 @@ const { _t: _tConfirmDiscard } = createTranslate('web', {
   location: 'confirmDiscardIfDirty',
 });
 
-/** Same scope as ChoyFormView so refresh toasts extract into FormView msgctxt. */
+/** Same scope as ChoyFormView so delete/restore/refresh strings extract into FormView msgctxt. */
 const { _t: _tFormRefresh } = createTranslate('web', { scope: 'web/components/view/FormView' });
 
 type FormController = ReturnType<typeof createFormController>;
@@ -383,11 +383,15 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
   function handleDelete() {
     const currId = (opts.controller.vm.original as any)?.Id;
     if (!currId) return;
-    confirmChoyAction(opts._t('Are you sure you want to delete the current record? This action cannot be undone.'), opts._t('Confirm delete'), {
-      confirmText: opts._t('Delete'),
-      cancelText: opts._t('Cancel'),
-      destructive: true,
-    })
+    confirmChoyAction(
+      _tFormRefresh('Are you sure you want to delete the current record? This action cannot be undone.'),
+      _tFormRefresh('Confirm delete'),
+      {
+        confirmText: _tFormRefresh('Delete'),
+        cancelText: _tFormRefresh('Cancel'),
+        destructive: true,
+      },
+    )
       .then(async () => {
         const id = String(currId);
         const ok = await opts.emitCancelable('before-delete', { id });
@@ -395,7 +399,7 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
         await opts.controller.delete();
         opts.resetOnchangeAgg();
         opts.emit('mode-change', { mode: 'display' });
-        ChoyMessage.success(opts._t('Record deleted'));
+        ChoyMessage.success(_tFormRefresh('Record deleted'));
         let defaultPrevented = false;
         opts.emit('delete-success', {
           id,
@@ -424,7 +428,7 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
       })
       .catch((e: unknown) => {
         if (e === 'cancel' || e === 'dismiss') return;
-        ChoyMessage.error(opts._t('Delete failed'));
+        ChoyMessage.error(_tFormRefresh('Delete failed'));
         const err = e instanceof Error ? e : new Error(String(e));
         opts.emit('action-error', { action: 'delete', error: err });
       });

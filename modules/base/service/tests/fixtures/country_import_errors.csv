@@ -1,3 +1,3 @@
-ExternalId,Name,Code,DefaultCurrencyId/Code,ZipRequired,StateRequired,IsActive
-base.company_main,Blocked,BLK001,CNY,true,false,true
-Valid,import.valid_country,VAL001,CNY,true,false,true
+ExternalId,Name,Code,DefaultCurrencyId/Code,ZipRequired,StateRequired
+base.company_main,Blocked,BLK001,CNY,true,false
+Valid,import.valid_country,VAL001,CNY,true,false

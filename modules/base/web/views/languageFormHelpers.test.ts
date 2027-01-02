@@ -25,7 +25,7 @@ test('languageFormHelpers: selection option catalogs', () => {
   expect(GROUPING_SELECTION).toContain('[3,0]');
   expect(GROUPING_SELECTION).toContain('[]');
   expect(FIRST_DAY_SELECTION).toEqual(['0', '1', '2', '3', '4', '5', '6']);
-  expect(LANGUAGE_LIST_COLUMN_PROPS).toEqual(['Name', 'Code', 'Direction', 'IsActive', 'DateFormat']);
+  expect(LANGUAGE_LIST_COLUMN_PROPS).toEqual(['Name', 'Code', 'Direction', 'DateFormat', 'IsActive']);
   expect(isLanguageCodeReadonly('create')).toBe(false);
   expect(isLanguageCodeReadonly('edit')).toBe(true);
   expect(isLanguageCodeReadonly('display')).toBe(true);
@@ -118,7 +118,7 @@ test('languageFormHelpers: activateLanguage calls Activate then reloads', async 
   const calls: string[] = [];
   await activateLanguage({
     activate: async req => {
-      calls.push(`activate:${req.Id}`);
+      calls.push(`activate:${req.Ids?.[0]}`);
     },
     recordId: 'lang-1',
     reloadRecord: async () => {
@@ -177,7 +177,7 @@ test('languageFormHelpers: deactivateLanguage calls Deactivate then reloads', as
   const calls: string[] = [];
   await deactivateLanguage({
     deactivate: async req => {
-      calls.push(`deactivate:${req.Id}`);
+      calls.push(`deactivate:${req.Ids?.[0]}`);
     },
     recordId: 'lang-2',
     reloadRecord: async () => {

@@ -10,7 +10,6 @@ test('base.proxy_symbol_binding: instance update persists changed scalar field',
     {
       Name: uid('ProxySymbolBindingCategory'),
       Code: uid('PSB').slice(-16),
-      IsActive: true,
     } as any,
     ['Id', 'Name'] as any
   );

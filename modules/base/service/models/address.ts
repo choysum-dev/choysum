@@ -85,7 +85,6 @@ export default class Address extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
     string: _lt('Country', { scope: 'base.model.Address.fields' }),
@@ -98,7 +97,6 @@ export default class Address extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => State, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     index: true,
     string: _lt('State/Province', { scope: 'base.model.Address.fields' }),
     help: _lt('Must belong to the selected country. Required when that country marks state as required.', {
@@ -110,7 +108,6 @@ export default class Address extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => City, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     index: true,
     string: _lt('City', { scope: 'base.model.Address.fields' }),
     help: _lt('Must belong to the selected country and, when set, the selected state.', {
@@ -204,9 +201,9 @@ function addressPickerConditions(countryValue: unknown, stateValue: unknown) {
   const countryId = normalizeRefId(countryValue);
   const stateId = normalizeRefId(stateValue);
   const stateCondition = countryId
-    ? { And: [['IsActive', '=', true], ['CountryId', '=', countryId]] }
+    ? ['CountryId', '=', countryId]
     : [...NO_PARENT_CONDITION];
-  const cityParts: Array<[string, '=', unknown]> = [['IsActive', '=', true]];
+  const cityParts: Array<[string, '=', unknown]> = [];
   if (countryId) cityParts.push(['CountryId', '=', countryId]);
   else cityParts.push(['CountryId', '=', '']);
   if (stateId) cityParts.push(['StateId', '=', stateId]);

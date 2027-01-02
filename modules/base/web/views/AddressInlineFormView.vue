@@ -5,56 +5,38 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoyFormView
+    :key="formKey"
     ref="formViewRef"
     v-bind="formBind"
     title-prop="DisplayName"
     v-on="$attrs"
+    @change="onDraftChange"
   >
-    <template #default="{ formData }">
+    <template #default="{ formData, viewMode: mode }">
       <div data-anchor="choy.form.sheet" class="min-h-full" data-testid="address-inline-form">
         <ChoySection>
-          <ChoyGrid :cols="12">
-            <ChoyCol :span="3">
-              <ChoyManyToOneField
-                :store="store"
-                prop="CountryId"
-                hide-label
-                :placeholder="_t('Country')"
-                :search-view="CountryListView"
-                :search-view-title="_t('Select Country')"
-              />
-            </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyManyToOneField
-                :store="store"
-                prop="StateId"
-                hide-label
-                :placeholder="_t('State/Province')"
-                :search-view="StateListView"
-                :search-view-title="_t('Select State/Province')"
-                :condition="statePickerCondition(formData)"
-              />
-            </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyManyToOneField
-                :store="store"
-                prop="CityId"
-                hide-label
-                :placeholder="_t('City')"
-                :search-view="CityListView"
-                :search-view-title="_t('Select City')"
-                :condition="cityPickerCondition(formData)"
-              />
-            </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyVarcharField :store="store" prop="Zip" hide-label :placeholder="_t('ZIP')" />
-            </ChoyCol>
-            <ChoyCol :span="6">
-              <ChoyVarcharField :store="store" prop="Street1" hide-label :placeholder="_t('Address Line 1')" />
-            </ChoyCol>
-            <ChoyCol :span="6">
-              <ChoyVarcharField :store="store" prop="Street2" hide-label :placeholder="_t('Address Line 2')" />
-            </ChoyCol>
+          <div
+            v-if="isDisplayMode(mode)"
+            class="whitespace-pre-line"
+            data-testid="address-inline-display"
+          >
+            <AddressFormatFields
+              :store="store"
+              :form-data="formData"
+              :rows="formatRows"
+              watch-only
+              @country-id="onCountryId"
+            />
+            {{ displayText(formData) }}
+          </div>
+          <ChoyGrid v-else :cols="12" :responsive="false">
+            <AddressFormatFields
+              :store="store"
+              :form-data="formData"
+              :rows="formatRows"
+              hide-label
+              @country-id="onCountryId"
+            />
           </ChoyGrid>
         </ChoySection>
       </div>
@@ -63,28 +45,27 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { createTranslate } from '@/web/web/i18n';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { createModelStore } from '@/web/web/stores/registry';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Address from '@/base/service/models/address';
-import CountryListView from './CountryListView.vue';
-import StateListView from './StateListView.vue';
-import CityListView from './CityListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { cityPickerCondition, statePickerCondition } from './addressPicker';
+import AddressFormatFields from './AddressFormatFields.vue';
+import { relationId } from './addressPicker';
 import {
-  ChoyCol,
-  ChoyFormView,
-  ChoyGrid,
-  ChoyManyToOneField,
-  ChoySection,
-  ChoyVarcharField,
-} from '@/web';
+  addressFormatValues,
+  formatCountryId,
+  parseAddressFormat,
+  registerAddressFormBrowseFields,
+  renderAddressFormat,
+  unregisterAddressFormBrowseFields,
+  useCountryAddressFormat,
+} from './addressFormat';
+import { ChoyFormView, ChoyGrid, ChoySection } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import type { FormSubmitHandler } from '@/web/web/components/view/formViewTypes';
 
 defineOptions({ name: 'AddressInlineFormView', inheritAttrs: true });
-const { _t } = createTranslate('base', { scope: 'web/views/AddressInlineFormView' });
 
 const props = withDefaults(
   defineProps<{
@@ -92,6 +73,8 @@ const props = withDefaults(
     recordId?: string;
     viewMode?: ViewMode;
     initialValues?: Partial<Address>;
+    defaultCountryId?: string;
+    defaultCountry?: Record<string, unknown> | string;
     embedded?: boolean;
     submitHandler?: FormSubmitHandler<Address>;
   }>(),
@@ -99,6 +82,9 @@ const props = withDefaults(
 );
 
 const store = resolvePageStore(props.store, 'AddressInlineFormView');
+const draft = ref<Record<string, unknown>>({});
+const formatRows = computed(() => parseAddressFormat(addressFormat.value));
+const defaultCountryRow = ref<Record<string, unknown> | null>(null);
 const formViewRef = ref<{
   submit?: (...args: unknown[]) => unknown;
   getFormData?: () => unknown;
@@ -106,11 +92,92 @@ const formViewRef = ref<{
   validate?: () => unknown;
   cancel?: (...args: unknown[]) => unknown;
 } | null>(null);
+
+let registeredStoreId = '';
+
+/** Keep nested Browse selection registered even when display mounts no inputs. */
+function syncBrowseRegistration(nextStoreId: string) {
+  const id = String(nextStoreId || '').trim();
+  if (registeredStoreId && registeredStoreId !== id) {
+    unregisterAddressFormBrowseFields(registeredStoreId);
+    registeredStoreId = '';
+  }
+  if (!id || registeredStoreId === id) return;
+  registerAddressFormBrowseFields(id);
+  registeredStoreId = id;
+}
+
+syncBrowseRegistration(String((store as { storeId?: string }).storeId || ''));
+watch(
+  () => String((store as { storeId?: string }).storeId || ''),
+  next => syncBrowseRegistration(next),
+);
+onBeforeUnmount(() => {
+  if (registeredStoreId) unregisterAddressFormBrowseFields(registeredStoreId);
+  registeredStoreId = '';
+});
+
+const defaultCountrySeedId = computed(
+  () => relationId(props.defaultCountry) || relationId(props.defaultCountryId),
+);
+
+watch(
+  defaultCountrySeedId,
+  async id => {
+    if (!id) {
+      defaultCountryRow.value = null;
+      return;
+    }
+    const host = props.defaultCountry;
+    if (host && typeof host === 'object' && relationId(host) === id) {
+      defaultCountryRow.value = { ...(host as Record<string, unknown>), Id: id };
+      if (String((host as { DisplayName?: unknown; Name?: unknown }).DisplayName || (host as { Name?: unknown }).Name || '').trim()) {
+        return;
+      }
+    } else {
+      defaultCountryRow.value = { Id: id };
+    }
+    try {
+      const countryStore = createModelStore('base.Country', { storeId: 'address-inline-default-country' });
+      const row = await countryStore.Browse(id, ['Id', 'Name', 'DisplayName', 'Code'] as any);
+      if (relationId(row) === id) defaultCountryRow.value = row as Record<string, unknown>;
+    } catch {
+      defaultCountryRow.value = { Id: id };
+    }
+  },
+  { immediate: true },
+);
+
+const mergedInitialValues = computed(() => {
+  const initial = { ...(props.initialValues || {}) } as Record<string, unknown>;
+  if (!relationId(initial.CountryId) && defaultCountryRow.value) {
+    initial.CountryId = defaultCountryRow.value;
+  }
+  return initial;
+});
+
+const formKey = computed(() => {
+  const recordId = String(props.recordId || '').trim();
+  if (recordId) return recordId;
+  const countryId = relationId(mergedInitialValues.value.CountryId);
+  const label = String(
+    (mergedInitialValues.value.CountryId as { DisplayName?: unknown; Name?: unknown } | undefined)?.DisplayName ||
+      (mergedInitialValues.value.CountryId as { Name?: unknown } | undefined)?.Name ||
+      '',
+  ).trim();
+  return `create:${countryId}:${label}`;
+});
+
+const countryId = computed(() =>
+  formatCountryId(draft.value, defaultCountryRow.value || props.defaultCountryId || mergedInitialValues.value.CountryId),
+);
+const addressFormat = useCountryAddressFormat(countryId);
+
 const formBind = computed(() => ({
   store,
   recordId: props.recordId,
   viewMode: props.viewMode,
-  initialValues: props.initialValues,
+  initialValues: mergedInitialValues.value,
   embedded: props.embedded,
   submitHandler: props.submitHandler,
   showHeader: false,
@@ -118,6 +185,22 @@ const formBind = computed(() => ({
   showMessages: false,
   resolveRecordIdFromRoute: false,
 }));
+
+function isDisplayMode(mode: string | undefined): boolean {
+  return mode === 'display' || props.viewMode === 'display';
+}
+
+function displayText(formData: Record<string, unknown> | undefined): string {
+  return renderAddressFormat(addressFormat.value, addressFormatValues(formData));
+}
+
+function onDraftChange(payload: { formData?: Record<string, unknown> }) {
+  if (payload?.formData) draft.value = payload.formData;
+}
+
+function onCountryId(countryId: string) {
+  draft.value = { ...draft.value, CountryId: countryId };
+}
 
 defineExpose({
   submit: (...args: unknown[]) => formViewRef.value?.submit?.(...args),

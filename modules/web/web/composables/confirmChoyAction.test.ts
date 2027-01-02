@@ -35,4 +35,13 @@ describe('confirmChoyAction', () => {
     resolveConfirmChoy('confirm');
     await pending;
   });
+
+  test('omitted button labels fall back to OK and Cancel', async () => {
+    const store = useConfirmChoyStore();
+    const pending = confirmChoyAction('Leave?', 'Confirm leave');
+    expect(store.confirmText).toBe('OK');
+    expect(store.cancelText).toBe('Cancel');
+    resolveConfirmChoy('confirm');
+    await pending;
+  });
 });

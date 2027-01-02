@@ -10,6 +10,7 @@ SPDX-License-Identifier: Apache-2.0
     title-prop="DisplayName"
     :action-ids="{ create: addressActions.create, edit: addressActions.edit, copy: addressActions.copy, delete: addressActions.delete }"
     v-on="$attrs"
+    @change="onDraftChange"
   >
     <template #default="{ formData, viewMode: mode }">
       <div data-anchor="choy.form.sheet" class="min-h-full">
@@ -39,38 +40,15 @@ SPDX-License-Identifier: Apache-2.0
           </ChoyFormSheetHeader>
         </div>
         <ChoySection>
-          <ChoyGrid :cols="12">
+          <ChoyGrid :cols="12" :responsive="false">
             <ChoyCol v-if="showBodyLabel(mode)" :span="3"><ChoyVarcharField :store="store" prop="Label" /></ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyManyToOneField
-                :store="store"
-                prop="CountryId"
-                :search-view="CountryListView"
-                :search-view-title="_t('Select Country')"
-              />
-            </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyManyToOneField
-                :store="store"
-                prop="StateId"
-                :search-view="StateListView"
-                :search-view-title="_t('Select State/Province')"
-                :condition="statePickerCondition(formData)"
-              />
-            </ChoyCol>
-            <ChoyCol :span="3">
-              <ChoyManyToOneField
-                :store="store"
-                prop="CityId"
-                :search-view="CityListView"
-                :search-view-title="_t('Select City')"
-                :condition="cityPickerCondition(formData)"
-              />
-            </ChoyCol>
-            <ChoyCol v-if="!showBodyLabel(mode)" :span="3"><ChoyVarcharField :store="store" prop="Zip" /></ChoyCol>
-            <ChoyCol :span="6"><ChoyVarcharField :store="store" prop="Street1" /></ChoyCol>
-            <ChoyCol :span="6"><ChoyVarcharField :store="store" prop="Street2" /></ChoyCol>
-            <ChoyCol v-if="showBodyLabel(mode)" :span="3"><ChoyVarcharField :store="store" prop="Zip" /></ChoyCol>
+            <AddressFormatFields
+              :store="store"
+              :form-data="formData"
+              :rows="formatRows"
+              :first-row-lead="showBodyLabel(mode) ? 3 : 0"
+              @country-id="onCountryId"
+            />
           </ChoyGrid>
         </ChoySection>
         <ChoySection v-if="!embedded">
@@ -85,12 +63,11 @@ SPDX-License-Identifier: Apache-2.0
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import AddressFormatFields from './AddressFormatFields.vue';
+import { formatCountryId, parseAddressFormat, useCountryAddressFormat } from './addressFormat';
 import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Address from '@/base/service/models/address';
-import CountryListView from './CountryListView.vue';
-import StateListView from './StateListView.vue';
-import CityListView from './CityListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
   ChoyCol,
@@ -98,14 +75,12 @@ import {
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
-  ChoyManyToOneField,
   ChoySection,
   ChoyTabs,
   ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
 import type { FormSubmitHandler } from '@/web/web/components/view/formViewTypes';
-import { cityPickerCondition, statePickerCondition } from './addressPicker';
 import { addressActions } from './address_actions';
 
 defineOptions({ name: 'AddressFormView', inheritAttrs: true });
@@ -135,6 +110,18 @@ const props = withDefaults(
 );
 
 const store = resolvePageStore(props.store, 'AddressFormView');
+const draft = ref<Record<string, unknown>>({});
+const countryId = computed(() => formatCountryId(draft.value));
+const addressFormat = useCountryAddressFormat(countryId);
+const formatRows = computed(() => parseAddressFormat(addressFormat.value));
+
+function onDraftChange(payload: { formData?: Record<string, unknown> }) {
+  if (payload?.formData) draft.value = payload.formData;
+}
+
+function onCountryId(nextCountryId: string) {
+  draft.value = { ...draft.value, CountryId: nextCountryId };
+}
 
 /** Create keeps Label in the sheet title; browse and nested hosts show it on the grid. */
 function showBodyLabel(mode: string | undefined): boolean {

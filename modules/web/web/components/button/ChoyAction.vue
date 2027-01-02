@@ -32,7 +32,7 @@ SPDX-License-Identifier: Apache-2.0
 </template>
 
 <script setup lang="ts">
-import { computed, inject, unref } from 'vue';
+import { computed, getCurrentInstance, inject, unref } from 'vue';
 import ChoyButton from './ChoyButton.vue';
 import DropdownMenuItem from '../vendor/ui/dropdown-menu/DropdownMenuItem.vue';
 import type { ClassValue } from '../../lib/utils';
@@ -113,9 +113,36 @@ const resolvedSize = computed(
     isButton.value ? (props.size ?? unref(chrome)?.size ?? 'default') : 'default',
 );
 
+const instance = getCurrentInstance();
+
+/**
+ * Prefer Vue emit so async @execute rejections stay inside component error handling.
+ * After a menu close unmounts this item, emit is a no-op — fall back to the vnode listener.
+ */
+function emitExecute(): void {
+  if (instance && !instance.isUnmounted) {
+    emit('execute');
+    return;
+  }
+  const handler = instance?.vnode.props?.onExecute;
+  try {
+    if (typeof handler === 'function') {
+      handler();
+      return;
+    }
+    if (Array.isArray(handler)) {
+      for (const fn of handler) {
+        if (typeof fn === 'function') fn();
+      }
+    }
+  } catch {
+    // Unmounted emit fallback: parent handlers may throw (same as Vue event errors).
+  }
+}
+
 const { pending, aclVisible, offlineBlocked, effectiveDisabled, activate } = useChoyActionPolicy(
   props,
-  () => emit('execute'),
+  emitExecute,
 );
 
 async function onClick(event: Event) {
@@ -132,7 +159,8 @@ async function onSelect(event?: Event) {
   // Menu select should not bubble into clickable parents (kanban cards, list rows).
   // Payload may be missing in stubs / reka-ui select handlers — guard before calling.
   event?.stopPropagation?.();
-  await activate(event);
+  // Let the dropdown close before a confirm dialog; preventDefault would keep both overlays.
+  await activate(event, { preventDefaultOnConfirm: false });
 }
 
 defineExpose({

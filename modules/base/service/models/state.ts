@@ -9,10 +9,7 @@ import Country from './country';
 import { fail, normalizeCodeOptional, assertRequiredTranslatedText, assertRefId } from './_base_bridge';
 
 @Model('State', {
-  orderBy: [
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Name', order: 'asc' },
-  ],
+  orderBy: [{ field: 'Name', order: 'asc' }],
 })
 export default class State extends BaseModel {
   @Field({
@@ -40,7 +37,6 @@ export default class State extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
     uniqueIndex: 'uidx_base_state_country_code',
@@ -50,15 +46,6 @@ export default class State extends BaseModel {
     }),
   })
   CountryId: Country;
-
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'base.model.State.fields' }),
-  })
-  IsActive: boolean;
 
   private static async ensureUniqueness(values: {
     Name?: unknown;
@@ -90,7 +77,6 @@ export default class State extends BaseModel {
   @Constraint<State>(['Name', 'Code', 'CountryId'])
   async validateStateConstraint(): Promise<void> {
     const currentId = String(this.Id || '').trim() || undefined;
-
     await State.ensureUniqueness(this, currentId);
   }
 }

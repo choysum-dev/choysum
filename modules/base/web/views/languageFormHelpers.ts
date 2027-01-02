@@ -13,7 +13,7 @@ export const GROUPING_SELECTION = ['[3,0]', '[3,2,0]', '[3,3]', '[]'] as const;
 export const FIRST_DAY_SELECTION = ['0', '1', '2', '3', '4', '5', '6'] as const;
 
 /** List columns for LanguageListView. */
-export const LANGUAGE_LIST_COLUMN_PROPS = ['Name', 'Code', 'Direction', 'IsActive', 'DateFormat'] as const;
+export const LANGUAGE_LIST_COLUMN_PROPS = ['Name', 'Code', 'Direction', 'DateFormat', 'IsActive'] as const;
 
 /**
  * Code is editable only while creating a Language row.
@@ -143,14 +143,14 @@ export function resolveLanguageRecordId(opts: {
 
 /** Call Language.Activate then refresh the form row and active-language overlays. */
 export async function activateLanguage(opts: {
-  activate: (req: { Id: string }) => Promise<unknown>;
+  activate: (req: { Ids: string[] }) => Promise<unknown>;
   recordId: string;
   reloadRecord?: () => Promise<void>;
   reloadActiveLanguages?: () => Promise<void>;
 }): Promise<void> {
   const id = String(opts.recordId || '').trim();
   if (!id) return;
-  await opts.activate({ Id: id });
+  await opts.activate({ Ids: [id] });
   try {
     if (opts.reloadRecord) await opts.reloadRecord();
   } catch {
@@ -161,14 +161,14 @@ export async function activateLanguage(opts: {
 
 /** Call Language.Deactivate then refresh the form row and active-language overlays. */
 export async function deactivateLanguage(opts: {
-  deactivate: (req: { Id: string }) => Promise<unknown>;
+  deactivate: (req: { Ids: string[] }) => Promise<unknown>;
   recordId: string;
   reloadRecord?: () => Promise<void>;
   reloadActiveLanguages?: () => Promise<void>;
 }): Promise<void> {
   const id = String(opts.recordId || '').trim();
   if (!id) return;
-  await opts.deactivate({ Id: id });
+  await opts.deactivate({ Ids: [id] });
   try {
     if (opts.reloadRecord) await opts.reloadRecord();
   } catch {

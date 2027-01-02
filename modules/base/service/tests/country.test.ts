@@ -34,7 +34,6 @@ test('base.country: normalizes Code and validates AddressFormat tokens', async (
       Code: ` ${expectedCode.toLowerCase()} `,
       ZipRequired: true,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id', 'Code'] as any
   );
@@ -48,7 +47,6 @@ test('base.country: normalizes Code and validates AddressFormat tokens', async (
         AddressFormat: 'X %(BadToken)s Y',
         ZipRequired: true,
         StateRequired: false,
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -61,7 +59,6 @@ test('base.country: normalizes Code and validates AddressFormat tokens', async (
       AddressFormat: '%(Street1)s %(Zip)s %(CountryCode)s',
       ZipRequired: true,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -77,7 +74,6 @@ test('base.country: repository exposes stable kernelCode metadata for kernel fai
         // Code is required, so the missing value should trigger the kernel required error.
         ZipRequired: true,
         StateRequired: false,
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -310,7 +306,6 @@ test('base.country: Name bilingual write/read unwraps by lang', async () => {
       Code: code,
       ZipRequired: true,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id', 'Name', 'Code'] as any
   );

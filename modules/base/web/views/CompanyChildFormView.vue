@@ -31,7 +31,6 @@ SPDX-License-Identifier: Apache-2.0
               :search-view-title="_t('Select Currency')"
             />
           </ChoyCol>
-          <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" /></ChoyCol>
         </ChoyGrid>
       </ChoySection>
     </div>
@@ -46,7 +45,6 @@ import type Company from '@/base/service/models/company';
 import CurrencyListView from './CurrencyListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
-  ChoyBooleanField,
   ChoyCol,
   ChoyFormView,
   ChoyGrid,

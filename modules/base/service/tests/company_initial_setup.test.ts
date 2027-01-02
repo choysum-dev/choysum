@@ -50,10 +50,10 @@ async function createInactiveCurrency(): Promise<{ id: string; code: string }> {
   return { id: String((created as any).Id), code };
 }
 
-test('GetInitialSetupOptions: fixed shape, inactive currencies listed, inactive countries hidden', async () => {
-  const hiddenCountryCode = countryCode8();
+test('GetInitialSetupOptions: fixed shape, inactive currencies listed, countries listed', async () => {
+  const extraCountryCode = countryCode8();
   await Country.Create(
-    { Name: uid('HiddenCountry'), Code: hiddenCountryCode, ZipRequired: false, StateRequired: false, IsActive: false } as any,
+    { Name: uid('ExtraCountry'), Code: extraCountryCode, ZipRequired: false, StateRequired: false } as any,
     ['Id'] as any
   );
 
@@ -66,7 +66,7 @@ test('GetInitialSetupOptions: fixed shape, inactive currencies listed, inactive 
   expect(resp.Currencies.length > 150).toBe(true);
 
   expect(resp.Countries.length >= 249).toBe(true);
-  expect(resp.Countries.some(c => c.Code === hiddenCountryCode)).toBe(false);
+  expect(resp.Countries.some(c => c.Code === extraCountryCode)).toBe(true);
   const us = resp.Countries.find(c => c.Code === 'US');
   expect(us?.DefaultCurrencyCode).toBe('USD');
   expect(resp.Countries.find(c => c.Code === 'AQ')?.DefaultCurrencyCode).toBeUndefined();
@@ -230,22 +230,3 @@ test('ApplyInitialSetup: rejects invalid input with field metadata', async () =>
   expect((missing as ChoysumError).code).toBe('NOT_FOUND');
 });
 
-test('ApplyInitialSetup: inactive country is rejected', async () => {
-  const companyId = await createTargetCompany();
-  const code = countryCode8();
-  await Country.Create(
-    { Name: uid('InactiveCountry'), Code: code, ZipRequired: false, StateRequired: false, IsActive: false } as any,
-    ['Id'] as any
-  );
-  await expectFieldError(
-    () =>
-      Company.ApplyInitialSetup({
-        CompanyId: companyId,
-        Name: 'Acme',
-        CountryCode: code,
-        CurrencyCode: 'CNY',
-        Timezone: 'Asia/Shanghai',
-      }),
-    'CountryCode'
-  );
-});

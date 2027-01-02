@@ -7,10 +7,7 @@ import { _lt } from '../i18n';
 import { normalizeCodeOptional } from './_base_bridge';
 
 @Model('UoMCategory', {
-  orderBy: [
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Name', order: 'asc' },
-  ],
+  orderBy: [{ field: 'Name', order: 'asc' }],
 })
 export default class UoMCategory extends BaseModel {
   @Field({
@@ -32,17 +29,8 @@ export default class UoMCategory extends BaseModel {
   })
   Code?: string | null;
 
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'base.model.UoMCategory.fields' }),
-  })
-  IsActive: boolean;
-
   @Constraint<UoMCategory>(['Code'])
-  validateUoMCategoryConstraint(): void {
+  async validateUoMCategoryConstraint(): Promise<void> {
     if (this.Code != null) {
       // Preserve null from normalizeCodeOptional so update can persist SQL NULL.
       this.Code = normalizeCodeOptional(this.Code);

@@ -15,7 +15,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField prop="Name" :store="store" />
     <ChoyVarcharField prop="Code" :store="store" />
-    <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
     <!-- Built-in (IsBuiltIn): read-only; column label comes from the field string. -->
     <ChoyBooleanField
       :store="store"
@@ -24,6 +23,7 @@ SPDX-License-Identifier: Apache-2.0
       :readonly="true"
       data-testid="role-list-builtin"
     />
+    <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
   </ChoyListView>
 </template>
 

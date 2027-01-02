@@ -15,21 +15,23 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyTableColumn type="index" :vColumnProps="{ align: 'right' }" />
     <ChoyVarcharField :store="store" prop="Name" />
     <ChoyVarcharField :store="store" prop="Code" />
-    <ChoyBooleanField :store="store" prop="IsActive" />
   </ChoyListView>
 </template>
 
 <script setup lang="ts">
-import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type UoMCategory from '@/base/service/models/uom_category';
+import { uomCategoryActions } from './uom_category_actions';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
-import { ChoyBooleanField, ChoyListView, ChoySearchView, ChoyTableColumn, ChoyVarcharField} from '@/web';
-import { uomCategoryActions } from './uom_category_actions';
+import {
+  ChoyListView,
+  ChoySearchView,
+  ChoyTableColumn,
+  ChoyVarcharField,
+} from '@/web';
 
 defineOptions({ name: 'UoMCategoryListView', inheritAttrs: true });
-const { _t } = createTranslate('base', { scope: 'web/views/UoMCategoryListView' });
 const props = defineProps<{ store?: ModelStore<UoMCategory> }>();
 const store = resolvePageStore(props.store, 'UoMCategoryListView');
 const { listRef, expose } = useListViewExpose<UoMCategory>();

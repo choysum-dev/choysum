@@ -6,8 +6,7 @@
       "noupdate": true,
       "values": {
         "Name": { "en_US": "Unit", "zh_CN": "单位" },
-        "Code": "UNIT",
-        "IsActive": true
+        "Code": "UNIT"
       }
     },
     {
@@ -16,8 +15,7 @@
       "noupdate": true,
       "values": {
         "Name": { "en_US": "Weight", "zh_CN": "重量" },
-        "Code": "WEIGHT",
-        "IsActive": true
+        "Code": "WEIGHT"
       }
     },
     {
@@ -26,8 +24,7 @@
       "noupdate": true,
       "values": {
         "Name": { "en_US": "Length", "zh_CN": "长度" },
-        "Code": "LENGTH",
-        "IsActive": true
+        "Code": "LENGTH"
       }
     },
     {
@@ -36,8 +33,7 @@
       "noupdate": true,
       "values": {
         "Name": { "en_US": "Volume", "zh_CN": "体积" },
-        "Code": "VOLUME",
-        "IsActive": true
+        "Code": "VOLUME"
       }
     },
     {
@@ -46,8 +42,7 @@
       "noupdate": true,
       "values": {
         "Name": { "en_US": "Time", "zh_CN": "时间" },
-        "Code": "TIME",
-        "IsActive": true
+        "Code": "TIME"
       }
     },
     {

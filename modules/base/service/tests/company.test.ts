@@ -9,9 +9,37 @@ import Country from '@/base/service/models/country';
 import Currency from '@/base/service/models/currency';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
+import { ChoysumError } from '@/core/service/error';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 
 import { companyCode8, currencyCode3, expectRepoValidationFailed, uid } from './_helpers';
+
+async function createTestCurrency() {
+  return Currency.Create(
+    {
+      Name: uid('CurrencyAct'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: true,
+    } as any,
+    ['Id'] as any,
+  );
+}
+
+async function createTestCompany(currencyId: unknown, extra: Record<string, unknown> = {}) {
+  return Company.Create(
+    {
+      Name: uid('CompanyAct'),
+      Code: companyCode8(),
+      Timezone: 'UTC',
+      CurrencyId: currencyId,
+      IsActive: true,
+      ...extra,
+    } as any,
+    ['Id', 'Code', 'IsActive', 'ParentId'] as any,
+  );
+}
 
 test('base.company: invalid timezone is rejected', async () => {
   const currency = await Currency.Create(
@@ -502,4 +530,192 @@ test('base.company bank account: required fields and masked number', async () =>
       });
     }
   );
+});
+
+test('base.company: UpdateById cannot change IsActive; Activate/Deactivate can', async () => {
+  const currency = await createTestCurrency();
+  const created = await createTestCompany((currency as any).Id);
+  const id = String((created as any).Id);
+  const code = String((created as any).Code);
+
+  let bypassErr: unknown;
+  try {
+    await Company.UpdateById(id, { IsActive: false } as any, ['Id', 'IsActive'] as any);
+  } catch (err) {
+    bypassErr = err;
+  }
+  expect(bypassErr instanceof ChoysumError).toBe(true);
+  expect(String((bypassErr as ChoysumError).message || '')).toMatch(/Activate|Deactivate/i);
+  expect(Boolean((await Company.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+
+  const deactivated = await Company.Deactivate({ Ids: [id] });
+  expect(deactivated.Records).toEqual([{ Id: id, Code: code, IsActive: false }]);
+  expect(Boolean((await Company.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(false);
+
+  const activated = await Company.Activate({ Ids: [id] });
+  expect(activated.Records).toEqual([{ Id: id, Code: code, IsActive: true }]);
+  expect(Boolean((await Company.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+
+  const again = await Company.Activate({ Ids: [id] });
+  expect(again.Records[0]?.IsActive).toBe(true);
+
+  await Company.UpdateById(id, { Name: uid('CompanyActRenamed') } as any, ['Id', 'Name'] as any);
+  expect(Boolean((await Company.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+});
+
+test('base.company: Activate/Deactivate require Ids', async () => {
+  let activateErr: unknown;
+  try {
+    await Company.Activate({ Ids: [''] });
+  } catch (err) {
+    activateErr = err;
+  }
+  expect(activateErr instanceof ChoysumError).toBe(true);
+
+  let deactivateErr: unknown;
+  try {
+    await Company.Deactivate({ Ids: ['   '] });
+  } catch (err) {
+    deactivateErr = err;
+  }
+  expect(deactivateErr instanceof ChoysumError).toBe(true);
+
+  let emptyErr: unknown;
+  try {
+    await Company.Activate({ Ids: [] });
+  } catch (err) {
+    emptyErr = err;
+  }
+  expect(emptyErr instanceof ChoysumError).toBe(true);
+});
+
+test('base.company: Deactivate refuses a parent that still has active branches', async () => {
+  const currency = await createTestCurrency();
+  const parent = await createTestCompany((currency as any).Id);
+  const parentId = String((parent as any).Id);
+  await createTestCompany((currency as any).Id, { ParentId: parentId });
+
+  let err: unknown;
+  try {
+    await Company.Deactivate({ Ids: [parentId] });
+  } catch (e) {
+    err = e;
+  }
+  expect(err instanceof ChoysumError).toBe(true);
+  expect(String((err as ChoysumError).message || '')).toMatch(/branches/i);
+  expect(Boolean((await Company.Browse(parentId, ['IsActive'] as any) as any).IsActive)).toBe(true);
+});
+
+test('base.company: Activate refuses a branch whose parent is inactive', async () => {
+  const currency = await createTestCurrency();
+  const parent = await createTestCompany((currency as any).Id);
+  const parentId = String((parent as any).Id);
+  const child = await createTestCompany((currency as any).Id, { ParentId: parentId });
+  const childId = String((child as any).Id);
+
+  await Company.Deactivate({ Ids: [childId] });
+  await Company.Deactivate({ Ids: [parentId] });
+
+  let err: unknown;
+  try {
+    await Company.Activate({ Ids: [childId] });
+  } catch (e) {
+    err = e;
+  }
+  expect(err instanceof ChoysumError).toBe(true);
+  expect(String((err as ChoysumError).message || '')).toMatch(/parent is inactive/i);
+  expect(Boolean((await Company.Browse(childId, ['IsActive'] as any) as any).IsActive)).toBe(false);
+
+  await Company.Activate({ Ids: [parentId] });
+  const activated = await Company.Activate({ Ids: [childId] });
+  expect(activated.Records[0]?.IsActive).toBe(true);
+});
+
+test('base.company: Deactivate refuses the current working company', async () => {
+  const currency = await createTestCurrency();
+  const created = await createTestCompany((currency as any).Id);
+  const id = String((created as any).Id);
+
+  let err: unknown;
+  try {
+    await withContext({ activeCompanyId: id, enabledCompanyIds: [id] } as any, async () => {
+      await Company.Deactivate({ Ids: [id] });
+    });
+  } catch (e) {
+    err = e;
+  }
+  expect(err instanceof ChoysumError).toBe(true);
+  expect(String((err as ChoysumError).message || '')).toMatch(/working company/i);
+  expect(Boolean((await Company.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+});
+
+test('base.company: Activate/Deactivate accept multiple Ids and keep request order', async () => {
+  const currency = await createTestCurrency();
+  const first = await createTestCompany((currency as any).Id);
+  const second = await createTestCompany((currency as any).Id);
+  const firstId = String((first as any).Id);
+  const secondId = String((second as any).Id);
+  const firstCode = String((first as any).Code);
+  const secondCode = String((second as any).Code);
+
+  const deactivated = await Company.Deactivate({ Ids: [secondId, firstId, secondId] });
+  expect(deactivated.Records).toEqual([
+    { Id: secondId, Code: secondCode, IsActive: false },
+    { Id: firstId, Code: firstCode, IsActive: false },
+  ]);
+
+  const activated = await Company.Activate({ Ids: [firstId, secondId] });
+  expect(activated.Records).toEqual([
+    { Id: firstId, Code: firstCode, IsActive: true },
+    { Id: secondId, Code: secondCode, IsActive: true },
+  ]);
+});
+
+test('base.company: Deactivate batch can include a parent and its active branch', async () => {
+  const currency = await createTestCurrency();
+  const parent = await createTestCompany((currency as any).Id);
+  const parentId = String((parent as any).Id);
+  const child = await createTestCompany((currency as any).Id, { ParentId: parentId });
+  const childId = String((child as any).Id);
+
+  await Company.Deactivate({ Ids: [parentId, childId] });
+  expect(Boolean((await Company.Browse(parentId, ['IsActive'] as any) as any).IsActive)).toBe(false);
+  expect(Boolean((await Company.Browse(childId, ['IsActive'] as any) as any).IsActive)).toBe(false);
+
+  await Company.Activate({ Ids: [childId, parentId] });
+  expect(Boolean((await Company.Browse(parentId, ['IsActive'] as any) as any).IsActive)).toBe(true);
+  expect(Boolean((await Company.Browse(childId, ['IsActive'] as any) as any).IsActive)).toBe(true);
+});
+
+test('base.company: Activate/Deactivate batch fails closed when any Id is missing', async () => {
+  const currency = await createTestCurrency();
+  const created = await createTestCompany((currency as any).Id);
+  const id = String((created as any).Id);
+
+  let err: unknown;
+  try {
+    await Company.Deactivate({ Ids: [id, 'missing-company-id'] });
+  } catch (e) {
+    err = e;
+  }
+  expect(err instanceof ChoysumError).toBe(true);
+  expect(Boolean((await Company.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+});
+
+test('base.company: Deactivate batch cannot turn off every active company', async () => {
+  const active = await Company.Search(['IsActive', '=', true] as any, { fields: ['Id'], limit: 10000 } as any);
+  const ids = (active || []).map(row => String((row as any).Id || '').trim()).filter(Boolean);
+  expect(ids.length).toBeGreaterThan(0);
+
+  let err: unknown;
+  try {
+    await Company.Deactivate({ Ids: ids });
+  } catch (e) {
+    err = e;
+  }
+  expect(err instanceof ChoysumError).toBe(true);
+  expect(String((err as ChoysumError).message || '')).toMatch(/stay active/i);
+  for (const id of ids) {
+    expect(Boolean((await Company.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
+  }
 });

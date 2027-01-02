@@ -20,15 +20,12 @@ function orderByOf(ctor: unknown) {
   return MetadataStorage.instance.getModelMetadata(ctor as any).orderBy;
 }
 
-test('base catalog models: active rows sort first, then the catalog key', () => {
+test('base catalog models: default list order uses active flag when present, then the catalog key', () => {
   expect(orderByOf(Company)).toEqual([
     { field: 'IsActive', order: 'desc' },
     { field: 'Name', order: 'asc' },
   ]);
-  expect(orderByOf(Country)).toEqual([
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Code', order: 'asc' },
-  ]);
+  expect(orderByOf(Country)).toEqual([{ field: 'Code', order: 'asc' }]);
   expect(orderByOf(Currency)).toEqual([
     { field: 'IsActive', order: 'desc' },
     { field: 'Code', order: 'asc' },
@@ -37,14 +34,8 @@ test('base catalog models: active rows sort first, then the catalog key', () => 
     { field: 'IsActive', order: 'desc' },
     { field: 'Code', order: 'asc' },
   ]);
-  expect(orderByOf(State)).toEqual([
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Name', order: 'asc' },
-  ]);
-  expect(orderByOf(City)).toEqual([
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Name', order: 'asc' },
-  ]);
+  expect(orderByOf(State)).toEqual([{ field: 'Name', order: 'asc' }]);
+  expect(orderByOf(City)).toEqual([{ field: 'Name', order: 'asc' }]);
   expect(orderByOf(Bank)).toEqual([
     { field: 'IsActive', order: 'desc' },
     { field: 'Name', order: 'asc' },
@@ -53,10 +44,7 @@ test('base catalog models: active rows sort first, then the catalog key', () => 
     { field: 'IsActive', order: 'desc' },
     { field: 'Name', order: 'asc' },
   ]);
-  expect(orderByOf(UoMCategory)).toEqual([
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Name', order: 'asc' },
-  ]);
+  expect(orderByOf(UoMCategory)).toEqual([{ field: 'Name', order: 'asc' }]);
   expect(orderByOf(Sequence)).toEqual([
     { field: 'IsActive', order: 'desc' },
     { field: 'Name', order: 'asc' },

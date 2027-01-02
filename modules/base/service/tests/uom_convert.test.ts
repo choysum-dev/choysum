@@ -12,7 +12,6 @@ async function createCategory(): Promise<string> {
     {
       Name: uid('UomCategory'),
       Code: uid('UCODE').replace(/[^A-Za-z0-9]/g, '').slice(-12) || 'UCODE',
-      IsActive: true,
     } as any,
     ['Id'] as any
   );

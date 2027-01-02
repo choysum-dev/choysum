@@ -11,5 +11,5 @@ export async function ensureCurrencyActive(currencyRef: unknown): Promise<void> 
   const row = await Currency.Browse(id, ['Id', 'IsActive'] as any);
   if (!row?.Id) return;
   if ((row as any).IsActive === true) return;
-  await Currency.UpdateById(id, { IsActive: true } as any);
+  await Currency.Activate({ Ids: [id] });
 }

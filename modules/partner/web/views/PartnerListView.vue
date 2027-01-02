@@ -20,8 +20,8 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyManyToOneIdField :store="store" prop="CompanyId" />
     <ChoyIntField :store="store" prop="CustomerRank" />
     <ChoyIntField :store="store" prop="SupplierRank" />
-    <ChoyBooleanField :store="store" prop="IsActive" />
     <ChoyDatetimeField :store="store" prop="UpdatedAt" mode="datetime" />
+    <ChoyBooleanField :store="store" prop="IsActive" />
   </ChoyListView>
 </template>
 

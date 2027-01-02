@@ -34,7 +34,6 @@ test('base.country: repository update passes current row into constraint context
       Code: countryCode8(),
       ZipRequired: false,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -86,7 +85,6 @@ test('base.country: repository update strips select-only compute fields instead 
       Code: countryCode8(),
       ZipRequired: false,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id', 'Name', 'DisplayName'] as any
   );
@@ -115,7 +113,6 @@ test('base.country: repository create strips select-only compute fields by defau
       DisplayName: 'forbidden_create_display_name',
       ZipRequired: false,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id', 'Name', 'DisplayName'] as any
   );
@@ -142,7 +139,6 @@ test('base.country: repository create accepts select-only field via context whit
           DisplayName: 'allowed_create_display_name',
           ZipRequired: false,
           StateRequired: false,
-          IsActive: true,
         } as any,
         ['Id'] as any
       )
@@ -171,7 +167,6 @@ test('base.country: model-specific create whitelist does not reintroduce strippe
           DisplayName: 'should_be_denied_by_model_override',
           ZipRequired: false,
           StateRequired: false,
-          IsActive: true,
         } as any,
         ['Id', 'Name', 'DisplayName'] as any
       )
@@ -200,7 +195,6 @@ test('base.country: repository create rejects unknown fields when platform unkno
             UnknownWriteField: 'forbidden',
             ZipRequired: false,
             StateRequired: false,
-            IsActive: true,
           } as any,
           ['Id'] as any
         );
@@ -238,7 +232,6 @@ test('base.country: repository create whitelist audit skips stripped compute fie
           DisplayName: 'audit_whitelisted',
           ZipRequired: false,
           StateRequired: false,
-          IsActive: true,
         } as any,
         ['Id'] as any
       );
@@ -276,7 +269,6 @@ test('base.country: repository create accepts select-only field via global white
           DisplayName: 'allowed_by_global_whitelist',
           ZipRequired: false,
           StateRequired: false,
-          IsActive: true,
         } as any,
         ['Id'] as any
       )
@@ -293,7 +285,6 @@ test('base.country: repository update strips select-only compute even with creat
       Code: countryCode8(),
       ZipRequired: false,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id', 'Name', 'DisplayName'] as any
   );
@@ -329,7 +320,6 @@ test('base.country: repository create ignores unknown fields when platform unkno
       UnknownWriteField: 'ignored_when_guard_off',
       ZipRequired: false,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -344,7 +334,6 @@ test('base.country: repository update rejects unknown fields when platform unkno
       Code: countryCode8(),
       ZipRequired: false,
       StateRequired: false,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );

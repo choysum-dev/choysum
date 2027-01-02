@@ -65,7 +65,6 @@ test('base.audit_uid: Create stamps CreatedUid/UpdatedUid; soft delete stamps De
     {
       Name: uid('AuditUidCategory'),
       Code: uid('AUC').slice(-16),
-      IsActive: true,
     } as any,
     ['Id', 'CreatedUid', 'UpdatedUid', 'DeletedUid', 'DeletedAt'] as any
   );
@@ -118,7 +117,6 @@ test('base.audit_uid: no actor leaves uid null while timestamps still write', as
     {
       Name: uid('AuditUidNoActor'),
       Code: uid('AUNA').slice(-16),
-      IsActive: true,
     } as any,
     ['Id', 'CreatedUid', 'UpdatedUid', 'CreatedAt', 'UpdatedAt'] as any
   );

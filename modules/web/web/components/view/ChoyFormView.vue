@@ -41,7 +41,8 @@ SPDX-License-Identifier: Apache-2.0
       [identity: title] [主 → 次 → ⋯] | [找] | [看]
       create/edit: platform Save/Cancel; Reset/New/Copy/Delete in ⋮;
         statusbar-buttons hidden; statusbar-status ribbon stays when present.
-      display: platform Edit; domain flow → optional statusbar (#statusbar-buttons | #statusbar-status).
+      display: platform Edit; domain flow → optional statusbar (#statusbar-buttons | #statusbar-status);
+        low-frequency record actions may use #title-menu (shown in display only).
       settings: Save/Discard only (no CRUD / Reset overflow / statusbar).
     -->
     <template v-if="resolvedShowActions" #primary-actions>
@@ -162,12 +163,21 @@ SPDX-License-Identifier: Apache-2.0
         <Undo2 class="size-4" aria-hidden="true" />
         {{ _t('Restore') }}
       </ChoyAction>
-      <slot name="title-menu" />
+      <!-- Domain extras sit after lifecycle and before Reset / Refresh. Display only. -->
+      <DropdownMenuSeparator v-if="showFormTitleMenu() && showFormLifecycleInOverflow" />
+      <slot
+        v-if="showFormTitleMenu()"
+        name="title-menu"
+        :form-data="exposedFormData"
+        :record-id="effectiveRecordId"
+        :view-mode="viewMode"
+        :loading="loading"
+      />
       <!-- Match List: separator before platform tools (Reset / Refresh). -->
       <DropdownMenuSeparator
         v-if="
           (showResetInOverflow || showRefreshInOverflow) &&
-          (showFormLifecycleInOverflow || !!$slots['title-menu'])
+          (showFormLifecycleInOverflow || showFormTitleMenu())
         "
       />
       <ChoyAction
@@ -539,8 +549,16 @@ defineSlots<{
   'statusbar-status'(): any;
   /** Trailing chrome (ViewSwitcher, pager companions, former button-box). */
   trailing(): any;
-  /** Extra items inside the title ⋮ menu. */
-  'title-menu'(): any;
+  /**
+   * Extra items inside the title ⋮ menu after New/Copy/Delete/Restore.
+   * Rendered in display only; create/edit keep platform Reset/Refresh.
+   */
+  'title-menu'(props: {
+    formData: Partial<ClientModel<T>>;
+    recordId?: string;
+    viewMode: ViewMode;
+    loading: boolean;
+  }): any;
   /**
    * Paper-outside region (view-footer). Put ChoyComments and similar strips here,
    * not in default.
@@ -1121,6 +1139,9 @@ function hasStatusbarButtons(): boolean {
 }
 function hasStatusbarStatus(): boolean {
   return !!slots['statusbar-status'];
+}
+function showFormTitleMenu(): boolean {
+  return !!slots['title-menu'] && !isEditing.value;
 }
 
 /** Reset lives in ⋮ during create/edit so the left bar stays [Save][Cancel][title][⋮]. */

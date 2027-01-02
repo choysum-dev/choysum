@@ -12,10 +12,7 @@ import { fail, assertCodeRequired } from './_base_bridge';
 import { ensureCurrencyActive } from './_ensure_currency_active';
 
 @Model('Country', {
-  orderBy: [
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Code', order: 'asc' },
-  ],
+  orderBy: [{ field: 'Code', order: 'asc' }],
 })
 export default class Country extends BaseModel {
   @Field({
@@ -87,15 +84,6 @@ export default class Country extends BaseModel {
   })
   StateRequired: boolean;
 
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'base.model.Country.fields' }),
-  })
-  IsActive: boolean;
-
   private validateAddressFormat(value: unknown): string | null {
     if (value === undefined || value === null) return null;
     const format = String(value).trim();
@@ -114,7 +102,7 @@ export default class Country extends BaseModel {
   }
 
   @Constraint<Country>(['Code', 'AddressFormat'])
-  validateCountryConstraint(): void {
+  async validateCountryConstraint(): Promise<void> {
     this.Code = assertCodeRequired(this.Code as string);
     if (this.AddressFormat != null) {
       // Preserve null so clearing AddressFormat on update persists SQL NULL.

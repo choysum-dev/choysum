@@ -766,12 +766,12 @@ msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/components/field/ChoyManyToOneField.vue:163
+#: web/components/field/ChoyManyToOneField.vue:167
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Create \"%s\""
 msgstr "创建“%s”"
 
-#: web/components/field/ChoyManyToOneField.vue:172
+#: web/components/field/ChoyManyToOneField.vue:176
 msgctxt "web/components/field/ChoyManyToOneField"
 msgid "Create failed"
 msgstr "创建失败"
@@ -796,12 +796,12 @@ msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/components/field/ChoyManyToOneIdField.vue:181
+#: web/components/field/ChoyManyToOneIdField.vue:185
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Create \"%s\""
 msgstr "创建“%s”"
 
-#: web/components/field/ChoyManyToOneIdField.vue:190
+#: web/components/field/ChoyManyToOneIdField.vue:194
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Create failed"
 msgstr "创建失败"
@@ -816,7 +816,7 @@ msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Please select..."
 msgstr "请选择…"
 
-#: web/components/field/ChoyManyToOneIdField.vue:138
+#: web/components/field/ChoyManyToOneIdField.vue:142
 msgctxt "web/components/field/ChoyManyToOneIdField"
 msgid "Select record"
 msgstr "选择记录"
@@ -2346,22 +2346,32 @@ msgctxt "web/components/view/ChoySearchFit"
 msgid "Show search"
 msgstr "显示搜索"
 
-#: web/composables/useFormViewLifecycle.ts:436
+#: web/composables/useFormViewLifecycle.ts:386
+msgctxt "web/components/view/FormView"
+msgid "Are you sure you want to delete the current record? This action cannot be undone."
+msgstr "确定要删除当前记录吗？此操作无法撤销。"
+
+#: web/composables/useFormViewLifecycle.ts:440
 msgctxt "web/components/view/FormView"
 msgid "Are you sure you want to restore the current record?"
 msgstr "确定要恢复当前记录吗？"
 
-#: web/components/view/ChoyFormView.vue:36 web/composables/useFormViewLifecycle.ts:440
+#: web/components/view/ChoyFormView.vue:37 web/composables/useFormViewLifecycle.ts:391 web/composables/useFormViewLifecycle.ts:444
 msgctxt "web/components/view/FormView"
 msgid "Cancel"
 msgstr "取消"
 
-#: web/composables/useFormViewLifecycle.ts:437
+#: web/composables/useFormViewLifecycle.ts:387
+msgctxt "web/components/view/FormView"
+msgid "Confirm delete"
+msgstr "确认删除"
+
+#: web/composables/useFormViewLifecycle.ts:441
 msgctxt "web/components/view/FormView"
 msgid "Confirm restore"
 msgstr "确认恢复"
 
-#: web/components/view/ChoyFormView.vue:63
+#: web/components/view/ChoyFormView.vue:64
 msgctxt "web/components/view/FormView"
 msgid "Copy"
 msgstr "复制"
@@ -2371,27 +2381,32 @@ msgctxt "web/components/view/FormView"
 msgid "Created successfully"
 msgstr "创建成功"
 
-#: web/components/view/ChoyFormView.vue:67
+#: web/components/view/ChoyFormView.vue:68 web/composables/useFormViewLifecycle.ts:390
 msgctxt "web/components/view/FormView"
 msgid "Delete"
 msgstr "删除"
+
+#: web/composables/useFormViewLifecycle.ts:431
+msgctxt "web/components/view/FormView"
+msgid "Delete failed"
+msgstr "删除失败"
 
 #: web/components/view/ChoyFormView.vue:90
 msgctxt "web/components/view/FormView"
 msgid "Details"
 msgstr "详情"
 
-#: web/components/view/ChoyFormView.vue:742
+#: web/components/view/ChoyFormView.vue:750
 msgctxt "web/components/view/FormView"
 msgid "Discard"
 msgstr "放弃"
 
-#: web/components/view/ChoyFormView.vue:107
+#: web/components/view/ChoyFormView.vue:110
 msgctxt "web/components/view/FormView"
 msgid "Document actions"
 msgstr "单据操作"
 
-#: web/components/view/ChoyFormView.vue:43
+#: web/components/view/ChoyFormView.vue:44
 msgctxt "web/components/view/FormView"
 msgid "Edit"
 msgstr "编辑"
@@ -2401,7 +2416,7 @@ msgctxt "web/components/view/FormView"
 msgid "Failed to load"
 msgstr "加载失败"
 
-#: web/components/view/ChoyFormView.vue:59
+#: web/components/view/ChoyFormView.vue:60
 msgctxt "web/components/view/FormView"
 msgid "New"
 msgstr "新建"
@@ -2416,7 +2431,12 @@ msgctxt "web/components/view/FormView"
 msgid "Please fix the errors in the form first"
 msgstr "请先修正表单中的错误"
 
-#: web/composables/useFormViewLifecycle.ts:449
+#: web/composables/useFormViewLifecycle.ts:402
+msgctxt "web/components/view/FormView"
+msgid "Record deleted"
+msgstr "记录已删除"
+
+#: web/composables/useFormViewLifecycle.ts:453
 msgctxt "web/components/view/FormView"
 msgid "Record restored"
 msgstr "记录已恢复"
@@ -2431,22 +2451,22 @@ msgctxt "web/components/view/FormView"
 msgid "Refreshed"
 msgstr "已刷新"
 
-#: web/components/view/ChoyFormView.vue:81
+#: web/components/view/ChoyFormView.vue:84
 msgctxt "web/components/view/FormView"
 msgid "Reset"
 msgstr "重置"
 
-#: web/components/view/ChoyFormView.vue:71 web/composables/useFormViewLifecycle.ts:439
+#: web/components/view/ChoyFormView.vue:72 web/composables/useFormViewLifecycle.ts:443
 msgctxt "web/components/view/FormView"
 msgid "Restore"
 msgstr "恢复"
 
-#: web/composables/useFormViewLifecycle.ts:454
+#: web/composables/useFormViewLifecycle.ts:458
 msgctxt "web/components/view/FormView"
 msgid "Restore failed"
 msgstr "恢复失败"
 
-#: web/components/view/ChoyFormView.vue:733 web/components/view/ChoyFormView.vue:740
+#: web/components/view/ChoyFormView.vue:741 web/components/view/ChoyFormView.vue:748
 msgctxt "web/components/view/FormView"
 msgid "Save"
 msgstr "保存"
@@ -2456,17 +2476,17 @@ msgctxt "web/components/view/FormView"
 msgid "Saved successfully"
 msgstr "保存成功"
 
-#: web/components/view/ChoyFormView.vue:733 web/components/view/ChoyFormView.vue:740
+#: web/components/view/ChoyFormView.vue:741 web/components/view/ChoyFormView.vue:748
 msgctxt "web/components/view/FormView"
 msgid "Saving..."
 msgstr "保存中..."
 
-#: web/components/view/ChoyFormView.vue:106
+#: web/components/view/ChoyFormView.vue:109
 msgctxt "web/components/view/FormView"
 msgid "Status bar"
 msgstr "状态栏"
 
-#: web/components/view/ChoyFormView.vue:120
+#: web/components/view/ChoyFormView.vue:123
 msgctxt "web/components/view/FormView"
 msgid "View switcher"
 msgstr "视图切换"
@@ -3055,6 +3075,21 @@ msgstr "分组关系"
 msgctxt "web/components/view/search/SearchFilterGroup"
 msgid "Remove group"
 msgstr "移除分组"
+
+#: web/composables/confirmChoyAction.ts:69
+msgctxt "web/composables/confirmChoyAction"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/composables/confirmChoyAction.ts:67
+msgctxt "web/composables/confirmChoyAction"
+msgid "Confirm"
+msgstr "确认"
+
+#: web/composables/confirmChoyAction.ts:68
+msgctxt "web/composables/confirmChoyAction"
+msgid "OK"
+msgstr "确定"
 
 #: web/composables/export/useQuickRecordExport.ts:93
 msgctxt "web/composables/export/useQuickRecordExport"
@@ -4778,22 +4813,6 @@ msgstr "编辑术语"
 #~ msgctxt "web/components/view/FormView"
 #~ msgid "Activity"
 #~ msgstr "动态"
-
-#~ msgctxt "web/components/view/FormView"
-#~ msgid "Are you sure you want to delete the current record? This action cannot be undone."
-#~ msgstr "确定要删除当前记录吗？此操作无法撤销。"
-
-#~ msgctxt "web/components/view/FormView"
-#~ msgid "Confirm delete"
-#~ msgstr "确认删除"
-
-#~ msgctxt "web/components/view/FormView"
-#~ msgid "Delete failed"
-#~ msgstr "删除失败"
-
-#~ msgctxt "web/components/view/FormView"
-#~ msgid "Record deleted"
-#~ msgstr "记录已删除"
 
 #~ msgctxt "web/components/view/FormView"
 #~ msgid "Refresh"

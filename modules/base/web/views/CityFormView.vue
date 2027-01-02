@@ -30,7 +30,6 @@ SPDX-License-Identifier: Apache-2.0
       <ChoySection>
         <ChoyGrid :cols="12">
           <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Code" /></ChoyCol>
-          <ChoyCol :span="4"><ChoyBooleanField :store="store" prop="IsActive" widget="switch" /></ChoyCol>
           <ChoyCol :span="4">
             <ChoyManyToOneField
               :store="store"
@@ -68,8 +67,8 @@ import type City from '@/base/service/models/city';
 import CountryListView from './CountryListView.vue';
 import StateListView from './StateListView.vue';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
+import { statePickerCondition } from './addressPicker';
 import {
-  ChoyBooleanField,
   ChoyCol,
   ChoyFormAuditTab,
   ChoyFormSheetHeader,
@@ -81,7 +80,6 @@ import {
   ChoyVarcharField,
 } from '@/web';
 import type { ChoyViewMode as ViewMode } from '@/web';
-import type { QueryCondition } from '@/core/service/api/query';
 import { cityActions } from './city_actions';
 
 defineOptions({ name: 'CityFormView', inheritAttrs: true });
@@ -90,26 +88,4 @@ const requiredRules = computed(() => [{ required: true, message: _t('Required') 
 const props = defineProps<{ store?: ModelStore<City>; recordId?: string; viewMode?: ViewMode }>();
 const store = resolvePageStore(props.store, 'CityFormView');
 const { recordId, viewMode } = props;
-
-/** Read a ManyToOne Id from a form draft value. */
-function relationId(value: unknown): string {
-  if (value == null) return '';
-  if (typeof value === 'string' || typeof value === 'number') return String(value).trim();
-  if (typeof value === 'object' && 'Id' in (value as Record<string, unknown>)) {
-    return String((value as { Id?: unknown }).Id ?? '').trim();
-  }
-  return '';
-}
-
-/** Limit state options to the selected country; empty country matches no rows. */
-function statePickerCondition(formData: Record<string, unknown> | undefined): QueryCondition<any> {
-  const countryId = relationId(formData?.CountryId);
-  if (!countryId) return ['CountryId', '=', ''] as unknown as QueryCondition<any>;
-  return {
-    And: [
-      ['IsActive', '=', true],
-      ['CountryId', '=', countryId],
-    ],
-  } as unknown as QueryCondition<any>;
-}
 </script>

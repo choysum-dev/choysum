@@ -26,8 +26,8 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyVarcharField prop="Email" :store="store" />
     <ChoyVarcharField prop="Phone" :store="store" />
     <ChoyVarcharField prop="FullName" :store="store" />
-    <ChoyBooleanField :store="store" prop="IsActive" widget="switch" data-testid="user-list-active" />
     <ChoyDatetimeField prop="CreatedAt" mode="datetime" :store="store" />
+    <ChoyBooleanField :store="store" prop="IsActive" widget="switch" data-testid="user-list-active" />
   </ChoyListView>
 </template>
 

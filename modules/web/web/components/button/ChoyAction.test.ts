@@ -580,4 +580,57 @@ describe('ChoyAction menu-item', () => {
       w.unmount();
     }
   });
+
+  test('confirm on menu-item does not preventDefault so the dropdown can close', async () => {
+    let runs = 0;
+    const w = mountApp(ChoyAction as any, {
+      props: { as: 'menu-item', confirm: 'Sure?', 'data-testid': 'ami-conf' },
+      on: {
+        onExecute: () => {
+          runs += 1;
+        },
+      },
+      slots: { default: () => 'Deactivate' },
+    });
+    try {
+      await flushPromises();
+      const onSelect = w.setupState()?.onSelect as ((e: Event) => Promise<void>) | undefined;
+      let prevented = false;
+      const ev = {
+        stopPropagation() {},
+        preventDefault() {
+          prevented = true;
+        },
+      } as unknown as Event;
+      const pending = onSelect?.(ev);
+      expect(prevented).toBe(false);
+      expect(useConfirmChoyStore().open).toBe(true);
+      resolveConfirmChoy('confirm');
+      await pending;
+      expect(runs).toBe(1);
+    } finally {
+      w.unmount();
+    }
+  });
+
+  test('confirm on menu-item still executes after the item unmounts', async () => {
+    let runs = 0;
+    const w = mountApp(ChoyAction as any, {
+      props: { as: 'menu-item', confirm: 'Sure?', 'data-testid': 'ami-conf-unmount' },
+      on: {
+        onExecute: () => {
+          runs += 1;
+        },
+      },
+      slots: { default: () => 'Deactivate' },
+    });
+    await flushPromises();
+    const onSelect = w.setupState()?.onSelect as ((e: Event) => Promise<void>) | undefined;
+    const pending = onSelect?.(new Event('select'));
+    expect(useConfirmChoyStore().open).toBe(true);
+    w.unmount();
+    resolveConfirmChoy('confirm');
+    await pending;
+    expect(runs).toBe(1);
+  });
 });

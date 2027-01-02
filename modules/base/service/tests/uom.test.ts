@@ -13,7 +13,6 @@ async function createCategory(): Promise<string> {
     {
       Name: uid('UomCategory'),
       Code: uid('UCODE').slice(-12),
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
