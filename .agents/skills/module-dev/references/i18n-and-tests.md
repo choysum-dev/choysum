@@ -31,20 +31,16 @@ Extract / sync (module name or `--all` required; `sync` also needs `--lang`):
 Prefer updating msgids via extract rather than hand-editing catalogs when the
 tooling covers the path.
 
-CI terminology gate (empty `msgstr` fails):
-
-```bash
-bash scripts/ci/i18n_status.sh
-# same as: ./choysum i18n status --all --lang zh_CN
-```
-
+CI terminology gate (empty `msgstr` fails): run
+`bash scripts/ci/i18n_status.sh`. That script is the source of truth; it
+currently calls `./choysum i18n status --all --lang zh_CN`.
 `./choysum i18n status` without `--all --lang` is not the CI check.
 
 When a PR is under review, wait until every check on the current head is
-terminal before treating CI as finished. `codecov/patch` targets 100% of
-modified coverable lines (`codecov.yml`). An in-progress Codecov comment is
-incomplete until unit and Go coverage uploads for that head finish; re-read
-the report after those uploads land.
+terminal before treating CI as finished. `codecov/patch` currently targets
+100% of modified coverable lines; `codecov.yml` is the source of truth. An
+in-progress Codecov comment is incomplete until unit and Go coverage
+uploads for that head finish; re-read the report after those uploads land.
 
 ## Test decision tree
 
@@ -94,7 +90,7 @@ Prefer tests that lock:
 | Layer | Prefer covering |
 | --- | --- |
 | 0 Action + router/menu | `resourceWiring`: route `actions` literals match `*_actions.ts` (incl. restore); Settings vs top-level menu paths stable; collection `viewKind` / `model` meta (sandbox exemplar). |
-| Page / view | Mount: `actionIds` reach List/Form; soft-delete restore id present when delete is; `IsActive` models keep the flag read-only and wire Activate / Deactivate; no accidental value-import of `@Model` if that regression was seen. |
+| Page / view | Mount: `actionIds` reach List/Form; soft-delete restore id present when delete is; `IsActive` models keep the flag read-only on List / Form / nested O2M and wire Activate / Deactivate; no accidental value-import of `@Model` if that regression was seen. |
 | Field | Widget choice / required presentation where custom; contract-row delete lock if Form special-cases it; nested O2M/M2M display open (index / `false` / host `@row-click`) when the Form changes those tables. |
 | Dialog | Behavior: submit calls dedicated handler/RPC (not generic Update for secrets); opener context props. |
 | Special shells | Guard redirects (setup/login); Login/Setup submit to session verbs; shell XPath anchor present when extending AppShell. |

@@ -213,14 +213,21 @@ Exemplars: `base.Company`, `base.Currency`, `base.Language`, `base.Sequence`,
 Contract:
 
 - Field help says the inactive row stays on file and that later changes go
-  through Activate or Deactivate.
+  through Activate or Deactivate. Help exemplars: `base.Company`,
+  `base.Currency`, `base.Sequence`, `auth.User`, `auth.Role`.
+  `base.Language` and `task.Schedule` still describe only the inactive
+  effect; align their help when those fields are next edited.
 - `Activate` / `Deactivate` take one `{ Ids }` envelope, drop blank /
   duplicate ids, fail closed when `Ids` is empty, and fail the whole batch
   when any id is missing. Return records in request order.
-- Gate the `IsActive` write to the current row for the duration of that
-  verb (request-scoped, refcounted). Nested Activate on the same id stays
-  open until the outer call finishes. A gate on row A must not authorize
-  `UpdateById(IsActive)` on row B.
+- Gate the `IsActive` write to the current **request** and current **row**
+  for the duration of that verb (`getCurrentReq` /
+  `getOrInitReqServiceState`, refcounted). Nested Activate on the same id
+  stays open until the outer call finishes. A gate on row A must not
+  authorize `UpdateById(IsActive)` on row B. A process-wide or module-level
+  map is not enough: another request must not observe this request's gate.
+  Gate exemplars: `auth.User` / `auth.Role` (`_is_active_write.ts`) and
+  `task.Schedule` (`_schedule_activate.ts`).
 - After create, a write that would change `IsActive` without that gate
   fails with a domain error that names the Activate / Deactivate verbs.
 - Writing the same `IsActive` value is a no-op, not a verb bypass.
