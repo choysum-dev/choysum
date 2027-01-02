@@ -873,17 +873,17 @@ msgctxt "base.model.UoM.fields"
 msgid "Symbol"
 msgstr ""
 
-#: service/models/uom_category.ts:29
+#: service/models/uom_category.ts:56
 msgctxt "base.model.UoMCategory.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/uom_category.ts:20
+#: service/models/uom_category.ts:47
 msgctxt "base.model.UoMCategory.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/uom_category.ts:36
+#: service/models/uom_category.ts:63
 msgctxt "base.model.UoMCategory.fields"
 msgid "Units"
 msgstr ""
@@ -2336,7 +2336,7 @@ msgctxt "web/views/CompanyListView"
 msgid "Country"
 msgstr ""
 
-#: web/views/CompanyListView.vue:24
+#: web/views/CompanyListView.vue:23
 msgctxt "web/views/CompanyListView"
 msgid "Currency"
 msgstr ""
@@ -2367,7 +2367,7 @@ msgctxt "web/views/CompanyListView"
 msgid "Failed to update company state"
 msgstr ""
 
-#: web/views/CompanyListView.vue:28
+#: web/views/CompanyListView.vue:26
 msgctxt "web/views/CompanyListView"
 msgid "Name"
 msgstr ""
@@ -2695,7 +2695,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Activate"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:206
+#: web/views/LanguageFormView.vue:226
 msgctxt "web/views/LanguageFormView"
 msgid "Activate failed"
 msgstr ""
@@ -2737,7 +2737,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Deactivate"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:228
+#: web/views/LanguageFormView.vue:248
 msgctxt "web/views/LanguageFormView"
 msgid "Deactivate failed"
 msgstr ""
@@ -2764,7 +2764,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Example"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:75
+#: web/views/LanguageFormView.vue:95
 msgctxt "web/views/LanguageFormView"
 msgid "Friday"
 msgstr ""
@@ -2779,7 +2779,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Language"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:71
+#: web/views/LanguageFormView.vue:91
 msgctxt "web/views/LanguageFormView"
 msgid "Monday"
 msgstr ""
@@ -2804,7 +2804,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:76
+#: web/views/LanguageFormView.vue:96
 msgctxt "web/views/LanguageFormView"
 msgid "Saturday"
 msgstr ""
@@ -2814,8 +2814,8 @@ msgctxt "web/views/LanguageFormView"
 msgid "Scanned %s installed modules; none provide i18n/%s.po."
 msgstr ""
 
-#: web/views/LanguageFormView.vue:70
-#: web/views/LanguageFormView.vue:78
+#: web/views/LanguageFormView.vue:90
+#: web/views/LanguageFormView.vue:98
 msgctxt "web/views/LanguageFormView"
 msgid "Sunday"
 msgstr ""
@@ -2835,12 +2835,12 @@ msgctxt "web/views/LanguageFormView"
 msgid "This does not enable the language in Preferences or the guest switcher."
 msgstr ""
 
-#: web/views/LanguageFormView.vue:74
+#: web/views/LanguageFormView.vue:94
 msgctxt "web/views/LanguageFormView"
 msgid "Thursday"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:72
+#: web/views/LanguageFormView.vue:92
 msgctxt "web/views/LanguageFormView"
 msgid "Tuesday"
 msgstr ""
@@ -2851,12 +2851,12 @@ msgctxt "web/views/LanguageFormView"
 msgid "Update translations"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:253
+#: web/views/LanguageFormView.vue:273
 msgctxt "web/views/LanguageFormView"
 msgid "Update translations failed"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:73
+#: web/views/LanguageFormView.vue:93
 msgctxt "web/views/LanguageFormView"
 msgid "Wednesday"
 msgstr ""
@@ -3161,6 +3161,11 @@ msgctxt "web/views/UoMFormView"
 msgid "Copy Unit of Measure"
 msgstr ""
 
+#: web/views/UoMFactorPreview.vue:65
+msgctxt "web/views/UoMFormView"
+msgid "Could not load the category reference unit."
+msgstr ""
+
 #: web/views/uom_actions.ts:10
 msgctxt "web/views/UoMFormView"
 msgid "Create Unit of Measure"
@@ -3176,6 +3181,11 @@ msgctxt "web/views/UoMFormView"
 msgid "Edit Unit of Measure"
 msgstr ""
 
+#: web/views/UoMFactorPreview.vue:70
+msgctxt "web/views/UoMFormView"
+msgid "Reference unit factor must be 1."
+msgstr ""
+
 #: web/views/UoMFormView.vue:27
 msgctxt "web/views/UoMFormView"
 msgid "Required"
@@ -3186,17 +3196,12 @@ msgctxt "web/views/UoMFormView"
 msgid "Select Category"
 msgstr ""
 
-#: web/views/UoMFactorPreview.vue:52
-msgctxt "web/views/UoMFormView"
-msgid "Select a category to preview conversion."
-msgstr ""
-
-#: web/views/UoMFactorPreview.vue:53
+#: web/views/UoMFactorPreview.vue:66
 msgctxt "web/views/UoMFormView"
 msgid "This category has no reference unit yet."
 msgstr ""
 
-#: web/views/UoMFactorPreview.vue:54
+#: web/views/UoMFactorPreview.vue:69
 msgctxt "web/views/UoMFormView"
 msgid "This unit is the category reference. Factor is 1."
 msgstr ""

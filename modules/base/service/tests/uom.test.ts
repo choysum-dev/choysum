@@ -146,6 +146,9 @@ test('base.uom_category: Units is the inverse OneToMany of CategoryId', () => {
   const units = MetadataStorage.instance.getModelMetadata(UoMCategory).fields.get('Units');
   expect(units?.type).toBe('OneToMany');
   expect(units?.relation?.inverseField).toBe('CategoryId');
+  const target = units?.relation?.targetModel;
+  const targetModel = typeof target === 'function' ? target() : target;
+  expect(targetModel).toBe(UoM);
 });
 
 test('base.uom: Name is translate and may repeat within CategoryId', async () => {
@@ -481,4 +484,104 @@ test('base.uom: Delete by query refuses removing the reference while others rema
 
   const deleted = await UoM.Delete(['CategoryId', '=', categoryId] as any);
   expect(deleted).toBeGreaterThan(0);
+});
+
+async function unitNames(categoryId: string): Promise<string[]> {
+  const rows = await UoM.Search(['CategoryId', '=', categoryId] as any, {
+    fields: ['Name', 'IsReference'],
+    limit: 10,
+  } as any);
+  return (rows || []).map(row => String((row as { Name?: unknown }).Name || '')).sort();
+}
+
+test('base.uom_category: nested Units writes create the reference unit before conversion units', async () => {
+  const dozen = uid('UomDozenNested');
+  const units = uid('UomUnitNested');
+  const created = await UoMCategory.Create(
+    {
+      Name: uid('UomCategoryNestedCreate'),
+      Code: uid('UCODE').slice(-12),
+      Units: [
+        { Name: dozen, IsReference: false, Factor: '12' },
+        { Name: units, IsReference: true, Factor: '1' },
+      ],
+    } as any,
+    ['Id'] as any,
+  );
+  expect((await unitNames(String((created as any).Id))).sort()).toEqual([dozen, units].sort());
+
+  const arrayCategory = await createCategory();
+  await UoMCategory.UpdateById(
+    arrayCategory,
+    {
+      Units: [
+        { Name: uid('UomDozenArray'), IsReference: false, Factor: '12' },
+        { Name: uid('UomUnitArray'), IsReference: true, Factor: '1' },
+      ],
+    } as any,
+    ['Id'] as any,
+  );
+  expect((await UoM.Search(['CategoryId', '=', arrayCategory] as any, { fields: ['Id'], limit: 5 } as any) || []).length).toBe(2);
+
+  const createPatchCategory = await createCategory();
+  await UoMCategory.Update(
+    ['Id', '=', createPatchCategory] as any,
+    {
+      Units: {
+        create: [
+          { Name: uid('UomDozenCreatePatch'), IsReference: false, Factor: '12' },
+          { Name: uid('UomUnitCreatePatch'), IsReference: true, Factor: '1' },
+        ],
+      },
+    } as any,
+    ['Id'] as any,
+  );
+  expect(
+    (await UoM.Search(['CategoryId', '=', createPatchCategory] as any, { fields: ['Id'], limit: 5 } as any) || []).length,
+  ).toBe(2);
+
+  const replaceCategory = await createCategory();
+  await UoMCategory.UpdateById(
+    replaceCategory,
+    {
+      Units: {
+        replace: [
+          { Name: uid('UomDozenReplace'), IsReference: false, Factor: '12' },
+          { Name: uid('UomUnitReplace'), IsReference: true, Factor: '1' },
+        ],
+      },
+    } as any,
+    ['Id'] as any,
+  );
+  expect(
+    (await UoM.Search(['CategoryId', '=', replaceCategory] as any, { fields: ['Id'], limit: 5 } as any) || []).length,
+  ).toBe(2);
+
+  const many = await UoMCategory.CreateMany(
+    [
+      {
+        Name: uid('UomCategoryManyA'),
+        Code: uid('UCODE').slice(-12),
+        Units: [
+          { Name: uid('UomDozenManyA'), IsReference: false, Factor: '12' },
+          { Name: uid('UomUnitManyA'), IsReference: true, Factor: '1' },
+        ],
+      },
+      {
+        Name: uid('UomCategoryManyB'),
+        Code: uid('UCODE').slice(-12),
+        Units: [
+          { Name: uid('UomDozenManyB'), IsReference: false, Factor: '24' },
+          { Name: uid('UomUnitManyB'), IsReference: true, Factor: '1' },
+        ],
+      },
+    ] as any,
+    ['Id'] as any,
+  );
+  expect(many.length).toBe(2);
+  for (const row of many) {
+    expect((await UoM.Search(['CategoryId', '=', String((row as any).Id)] as any, { fields: ['Id'], limit: 5 } as any) || []).length).toBe(
+      2,
+    );
+  }
 });

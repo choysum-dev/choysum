@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import type { QueryCondition } from '@/core/service/api/query';
+import { condition } from '@/core/service/api/query';
 import type { NamedFilter } from '@/web/web/query/types';
 import { createTranslate } from '@/web/web/i18n';
 
@@ -18,7 +18,7 @@ export function catalogActiveOnlyDefaultFilter(
 ): NamedFilter {
   return {
     name: _t('Active only'),
-    query: ['IsActive', '=', true] as unknown as QueryCondition<any>,
+    query: condition(['IsActive', '=', true]),
     selected: false,
   };
 }

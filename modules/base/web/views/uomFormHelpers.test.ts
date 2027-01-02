@@ -31,8 +31,18 @@ test('uomFactorPreviewText describes the category reference and a dozen factor',
 
   expect(
     uomFactorPreviewText({
+      unitName: 'Units',
+      factor: 12,
+      isReference: true,
+      referenceName: 'Units',
+      hasCategory: true,
+    }),
+  ).toEqual({ kind: 'reference', unitName: 'Units', factor: '12', referenceName: 'Units' });
+
+  expect(
+    uomFactorPreviewText({
       unitName: 'Dozen',
-      factor: '12',
+      factor: { toString: () => '12' },
       isReference: false,
       referenceName: 'Units',
       hasCategory: true,
@@ -40,8 +50,23 @@ test('uomFactorPreviewText describes the category reference and a dozen factor',
   ).toEqual({ kind: 'factor', unitName: 'Dozen', factor: '12', referenceName: 'Units' });
 });
 
-test('uomFormHelpers relationId reads strings and Id objects', () => {
+test('uomFactorPreviewText stays incomplete when the conversion draft is missing a name or factor', () => {
+  expect(
+    uomFactorPreviewText({
+      unitName: '',
+      factor: '12',
+      isReference: false,
+      referenceName: 'Units',
+      hasCategory: true,
+    }).kind,
+  ).toBe('incomplete');
+});
+
+test('uomFormHelpers relationId reads strings, numbers, and Id objects', () => {
   expect(relationId('cat-1')).toBe('cat-1');
+  expect(relationId(7)).toBe('7');
   expect(relationId({ Id: 'cat-2' })).toBe('cat-2');
   expect(relationId({})).toBe('');
+  expect(relationId(null)).toBe('');
+  expect(relationId(true)).toBe('');
 });

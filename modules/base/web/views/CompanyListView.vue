@@ -48,9 +48,7 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyManyToOneField :store="store" prop="CountryId">
       <ChoyVarcharField :store="store" prop="CountryId.Name" :label="_t('Country')" />
     </ChoyManyToOneField>
-    <ChoyManyToOneField :store="store" prop="CurrencyId">
-      <ChoyVarcharField :store="store" prop="CurrencyId.Code" :label="_t('Currency')" />
-    </ChoyManyToOneField>
+    <ChoyVarcharField :store="store" prop="CurrencyId.Code" :label="_t('Currency')" />
     <ChoySelectionField :store="store" prop="Timezone" />
     <ChoyManyToOneField :store="store" prop="ParentId">
       <ChoyVarcharField :store="store" prop="ParentId.Name" :label="_t('Name')" />

@@ -76,8 +76,9 @@ test('CompanyListView shows country, currency, and timezone columns', async () =
     const props = mounted.qa('[data-prop]').map(el => el.getAttribute('data-prop'));
     expect(props).toContain('CountryId');
     expect(props).toContain('CountryId.Name');
-    expect(props).toContain('CurrencyId');
     expect(props).toContain('CurrencyId.Code');
+    expect(props).not.toContain('CurrencyId');
+    expect(mounted.q('[data-prop="CurrencyId.Code"]')?.getAttribute('data-stub')).toBe('ChoyVarcharField');
     expect(props).toContain('Timezone');
     expect(mounted.q('[data-prop=Timezone]')?.getAttribute('data-stub')).toBe('ChoySelectionField');
     expect(mounted.q('[data-stub=ChoyListView]')?.getAttribute('data-search-view')).toBe('CatalogActiveSearchView');

@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <template>
   <ChoySearchView
-    :store="store"
+    :store="props.store"
     :default-filters="filters"
     :initial-emit="true"
     @query-update="onQueryUpdate as any"
@@ -21,7 +21,6 @@ import { catalogActiveOnlyDefaultFilter } from './catalogSearchDefaults';
 
 defineOptions({ name: 'CatalogActiveSearchView' });
 const props = defineProps<{ store: ModelStore<any> }>();
-const { store } = props;
 const filters = computed(() => [catalogActiveOnlyDefaultFilter()]);
 const emit = defineEmits<{ (e: 'query-update', payload: QueryUpdatePayload<any>): void }>();
 

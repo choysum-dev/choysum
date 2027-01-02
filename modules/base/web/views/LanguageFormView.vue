@@ -254,8 +254,28 @@ const { canAction } = usePermission();
 const store = resolvePageStore(props.store, 'LanguageFormView');
 const { recordId, viewMode } = props;
 
+let previewMemoKey = '';
+let previewMemo = buildLanguageFormatPreview({});
+
 function formatPreview(formData: Record<string, unknown> | undefined) {
-  return buildLanguageFormatPreview(formData);
+  const row = formData || {};
+  const key = [
+    row.DecimalSeparator,
+    row.ThousandSeparator,
+    row.Grouping,
+    row.DateFormat,
+    row.TimeFormat,
+    row.FirstDayOfWeek,
+    row.CurrencySymbolPosition,
+    row.CurrencySymbolSpacing,
+  ]
+    .map(value => String(value ?? ''))
+    .join('\u0001');
+  if (key !== previewMemoKey) {
+    previewMemoKey = key;
+    previewMemo = buildLanguageFormatPreview(formData);
+  }
+  return previewMemo;
 }
 
 function firstDayLabel(formData: Record<string, unknown> | undefined): string {

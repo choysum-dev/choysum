@@ -19,20 +19,33 @@ import { createTranslate } from '@/web/web/i18n';
 import { createModelStore } from '@/web/web/stores/registry';
 import { relationId, uomFactorPreviewText } from './uomFormHelpers';
 
+type ReferenceLookup = {
+  status: 'pending' | 'ready' | 'failed';
+  name: string;
+};
+
 defineOptions({ name: 'UoMFactorPreview' });
 const { _t } = createTranslate('base', { scope: 'web/views/UoMFormView' });
 const props = defineProps<{ formData?: Record<string, unknown> }>();
-const referenceByCategory = reactive<Record<string, string>>({});
-const pendingCategories = new Set<string>();
+const lookups = reactive<Record<string, ReferenceLookup>>({});
 
 function categoryKey(formData: Record<string, unknown> | undefined): string {
   return relationId(formData?.CategoryId);
 }
 
+function factorIsOne(value: unknown): boolean {
+  const raw = String(value ?? '').trim();
+  if (!raw) return true;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n === 1 : raw === '1';
+}
+
 async function hydrateReference(formData: Record<string, unknown> | undefined): Promise<void> {
   const categoryId = categoryKey(formData);
-  if (!categoryId || referenceByCategory[categoryId] || pendingCategories.has(categoryId)) return;
-  pendingCategories.add(categoryId);
+  if (!categoryId) return;
+  const current = lookups[categoryId];
+  if (current?.status === 'pending' || current?.status === 'ready') return;
+  lookups[categoryId] = { status: 'pending', name: '' };
   try {
     const uomStore = createModelStore('base.UoM');
     const result = await (uomStore as any).Search(
@@ -40,33 +53,37 @@ async function hydrateReference(formData: Record<string, unknown> | undefined): 
       { fields: ['Id', 'Name'], limit: 1 },
     );
     const rows = Array.isArray(result?.rows) ? result.rows : Array.isArray(result) ? result : [];
-    const name = String(rows[0]?.Name ?? '').trim();
-    if (name) referenceByCategory[categoryId] = name;
+    lookups[categoryId] = { status: 'ready', name: String(rows[0]?.Name ?? '').trim() };
   } catch {
-    // Preview stays empty when Search is unavailable (FE unit stubs).
-  } finally {
-    pendingCategories.delete(categoryId);
+    lookups[categoryId] = { status: 'failed', name: '' };
   }
 }
 
 const caption = computed(() => {
   const formData = props.formData;
   const categoryId = categoryKey(formData);
-  const hasCategory = !!categoryId || !!(formData?.CategoryId && typeof formData.CategoryId === 'object');
-  const referenceName =
-    formData?.IsReference === true
-      ? String(formData?.Name ?? '').trim() || referenceByCategory[categoryId]
-      : referenceByCategory[categoryId];
+  const lookup = categoryId ? lookups[categoryId] : undefined;
+  const persistedName = lookup?.status === 'ready' ? lookup.name : '';
+  const draftName = String(formData?.Name ?? '').trim();
+  const draftIsReference = formData?.IsReference === true;
+  const conflictingReference =
+    draftIsReference && !!persistedName && !!draftName && persistedName !== draftName;
   const preview = uomFactorPreviewText({
     unitName: formData?.Name,
     factor: formData?.Factor,
-    isReference: formData?.IsReference,
-    referenceName,
-    hasCategory,
+    isReference: draftIsReference && !conflictingReference,
+    referenceName: persistedName || (draftIsReference ? draftName : ''),
+    hasCategory: !!categoryId,
   });
-  if (preview.kind === 'need-category') return hasCategory || formData ? _t('Select a category to preview conversion.') : '';
+  if (!categoryId) return '';
+  if (!lookup || lookup.status === 'pending') return '';
+  if (lookup.status === 'failed') return _t('Could not load the category reference unit.');
   if (preview.kind === 'need-reference') return _t('This category has no reference unit yet.');
-  if (preview.kind === 'reference') return _t('This unit is the category reference. Factor is 1.');
+  if (preview.kind === 'reference') {
+    return factorIsOne(formData?.Factor)
+      ? _t('This unit is the category reference. Factor is 1.')
+      : _t('Reference unit factor must be 1.');
+  }
   if (preview.kind === 'factor') return `1 ${preview.unitName} = ${preview.factor} ${preview.referenceName}`;
   return '';
 });

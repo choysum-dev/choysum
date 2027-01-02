@@ -27,3 +27,8 @@ test('buildLanguageFormatPreview falls back when the draft is empty', () => {
   expect(preview.date).toMatch(/2026/);
   expect(preview.currency).toContain('¥');
 });
+
+test('buildLanguageFormatPreview ignores a non-numeric first day of week', () => {
+  const preview = buildLanguageFormatPreview({ FirstDayOfWeek: 'weekday' });
+  expect(preview.date).toMatch(/2026/);
+});

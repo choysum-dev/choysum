@@ -32,7 +32,7 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyCol :span="4"><ChoyVarcharField :store="store" prop="Code" /></ChoyCol>
         </ChoyGrid>
       </ChoySection>
-      <ChoySection v-if="mode !== 'create'">
+      <ChoySection v-if="mode && mode !== 'create'">
         <ChoyOneToManyField :store="store" prop="Units" data-testid="uom-category-form-units">
           <ChoyVarcharField :store="store" prop="Units.Name" />
           <ChoyVarcharField :store="store" prop="Units.Symbol" />

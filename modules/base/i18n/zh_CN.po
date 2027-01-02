@@ -866,17 +866,17 @@ msgctxt "base.model.UoM.fields"
 msgid "Symbol"
 msgstr "符号"
 
-#: service/models/uom_category.ts:29
+#: service/models/uom_category.ts:56
 msgctxt "base.model.UoMCategory.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/uom_category.ts:20
+#: service/models/uom_category.ts:47
 msgctxt "base.model.UoMCategory.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/uom_category.ts:36
+#: service/models/uom_category.ts:63
 msgctxt "base.model.UoMCategory.fields"
 msgid "Units"
 msgstr "单位"
@@ -2301,7 +2301,7 @@ msgctxt "web/views/CompanyListView"
 msgid "Country"
 msgstr "国家/地区"
 
-#: web/views/CompanyListView.vue:24
+#: web/views/CompanyListView.vue:23
 msgctxt "web/views/CompanyListView"
 msgid "Currency"
 msgstr "币种"
@@ -2331,7 +2331,7 @@ msgctxt "web/views/CompanyListView"
 msgid "Failed to update company state"
 msgstr "更新公司状态失败"
 
-#: web/views/CompanyListView.vue:28
+#: web/views/CompanyListView.vue:26
 msgctxt "web/views/CompanyListView"
 msgid "Name"
 msgstr "名称"
@@ -2651,7 +2651,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Activate"
 msgstr "启用"
 
-#: web/views/LanguageFormView.vue:206
+#: web/views/LanguageFormView.vue:226
 msgctxt "web/views/LanguageFormView"
 msgid "Activate failed"
 msgstr "启用失败"
@@ -2691,7 +2691,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Deactivate"
 msgstr "停用"
 
-#: web/views/LanguageFormView.vue:228
+#: web/views/LanguageFormView.vue:248
 msgctxt "web/views/LanguageFormView"
 msgid "Deactivate failed"
 msgstr "停用失败"
@@ -2716,7 +2716,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Example"
 msgstr "示例"
 
-#: web/views/LanguageFormView.vue:75
+#: web/views/LanguageFormView.vue:95
 msgctxt "web/views/LanguageFormView"
 msgid "Friday"
 msgstr "星期五"
@@ -2731,7 +2731,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Language"
 msgstr "语言"
 
-#: web/views/LanguageFormView.vue:71
+#: web/views/LanguageFormView.vue:91
 msgctxt "web/views/LanguageFormView"
 msgid "Monday"
 msgstr "星期一"
@@ -2756,7 +2756,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/LanguageFormView.vue:76
+#: web/views/LanguageFormView.vue:96
 msgctxt "web/views/LanguageFormView"
 msgid "Saturday"
 msgstr "星期六"
@@ -2766,7 +2766,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Scanned %s installed modules; none provide i18n/%s.po."
 msgstr "已扫描 %s 个已安装模块，均无 i18n/%s.po。"
 
-#: web/views/LanguageFormView.vue:70 web/views/LanguageFormView.vue:78
+#: web/views/LanguageFormView.vue:90 web/views/LanguageFormView.vue:98
 msgctxt "web/views/LanguageFormView"
 msgid "Sunday"
 msgstr "星期日"
@@ -2786,12 +2786,12 @@ msgctxt "web/views/LanguageFormView"
 msgid "This does not enable the language in Preferences or the guest switcher."
 msgstr "这不会在偏好设置或访客切换器中启用该语言。"
 
-#: web/views/LanguageFormView.vue:74
+#: web/views/LanguageFormView.vue:94
 msgctxt "web/views/LanguageFormView"
 msgid "Thursday"
 msgstr "星期四"
 
-#: web/views/LanguageFormView.vue:72
+#: web/views/LanguageFormView.vue:92
 msgctxt "web/views/LanguageFormView"
 msgid "Tuesday"
 msgstr "星期二"
@@ -2801,12 +2801,12 @@ msgctxt "web/views/LanguageFormView"
 msgid "Update translations"
 msgstr "更新翻译"
 
-#: web/views/LanguageFormView.vue:253
+#: web/views/LanguageFormView.vue:273
 msgctxt "web/views/LanguageFormView"
 msgid "Update translations failed"
 msgstr "更新翻译失败"
 
-#: web/views/LanguageFormView.vue:73
+#: web/views/LanguageFormView.vue:93
 msgctxt "web/views/LanguageFormView"
 msgid "Wednesday"
 msgstr "星期三"
@@ -3106,6 +3106,11 @@ msgctxt "web/views/UoMFormView"
 msgid "Copy Unit of Measure"
 msgstr "复制计量单位"
 
+#: web/views/UoMFactorPreview.vue:65
+msgctxt "web/views/UoMFormView"
+msgid "Could not load the category reference unit."
+msgstr "无法加载该类别的参考单位。"
+
 #: web/views/uom_actions.ts:10
 msgctxt "web/views/UoMFormView"
 msgid "Create Unit of Measure"
@@ -3121,6 +3126,11 @@ msgctxt "web/views/UoMFormView"
 msgid "Edit Unit of Measure"
 msgstr "编辑计量单位"
 
+#: web/views/UoMFactorPreview.vue:70
+msgctxt "web/views/UoMFormView"
+msgid "Reference unit factor must be 1."
+msgstr "参考单位的系数必须为 1。"
+
 #: web/views/UoMFormView.vue:27
 msgctxt "web/views/UoMFormView"
 msgid "Required"
@@ -3131,17 +3141,12 @@ msgctxt "web/views/UoMFormView"
 msgid "Select Category"
 msgstr "选择类别"
 
-#: web/views/UoMFactorPreview.vue:52
-msgctxt "web/views/UoMFormView"
-msgid "Select a category to preview conversion."
-msgstr "请先选择类别以预览换算。"
-
-#: web/views/UoMFactorPreview.vue:53
+#: web/views/UoMFactorPreview.vue:66
 msgctxt "web/views/UoMFormView"
 msgid "This category has no reference unit yet."
 msgstr "该类别还没有参考单位。"
 
-#: web/views/UoMFactorPreview.vue:54
+#: web/views/UoMFactorPreview.vue:69
 msgctxt "web/views/UoMFormView"
 msgid "This unit is the category reference. Factor is 1."
 msgstr "该单位是本类别的参考单位，系数为 1。"
@@ -4539,6 +4544,10 @@ msgstr "属性定义"
 #~ msgctxt "web/views/UoMFormView"
 #~ msgid "Inactive"
 #~ msgstr "停用"
+
+#~ msgctxt "web/views/UoMFormView"
+#~ msgid "Select a category to preview conversion."
+#~ msgstr "请先选择类别以预览换算。"
 
 #~ msgctxt "web/views/UoMFormView"
 #~ msgid "The unit stays on file but cannot be chosen on documents."

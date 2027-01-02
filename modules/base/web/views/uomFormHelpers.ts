@@ -15,7 +15,7 @@ function text(value: unknown): string {
 
 function factorText(value: unknown): string {
   if (value == null || value === '') return '';
-  if (typeof value === 'object' && value && 'toString' in value) {
+  if (typeof value === 'object' && 'toString' in value) {
     return String((value as { toString: () => string }).toString()).trim();
   }
   return String(value).trim();
@@ -39,7 +39,7 @@ export function uomFactorPreviewText(input: UoMFactorPreviewInput): {
     return { kind: 'need-reference', unitName, factor, referenceName };
   }
   if (isReference) {
-    return { kind: 'reference', unitName, factor: factor || '1', referenceName: referenceName || unitName };
+    return { kind: 'reference', unitName, factor, referenceName: referenceName || unitName };
   }
   if (!unitName || !factor || !referenceName) {
     return { kind: 'incomplete', unitName, factor, referenceName };
