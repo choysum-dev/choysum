@@ -30,6 +30,12 @@ SPDX-License-Identifier: Apache-2.0
             {{ displayText(formData) }}
           </div>
           <ChoyGrid v-else :cols="12" :responsive="false">
+            <AddressHostCountrySeed
+              :country="defaultCountryRow || props.defaultCountry || props.defaultCountryId"
+              :form-data="formData"
+              :record-id="props.recordId"
+              :enabled="!isDisplayMode(mode)"
+            />
             <AddressFormatFields
               :store="store"
               :form-data="formData"
@@ -38,6 +44,14 @@ SPDX-License-Identifier: Apache-2.0
               @country-id="onCountryId"
             />
           </ChoyGrid>
+          <p
+            v-if="countryMismatchHint(formData)"
+            class="mt-2 text-sm text-muted-foreground"
+            role="status"
+            data-testid="address-inline-country-mismatch"
+          >
+            {{ props.mismatchHint }}
+          </p>
         </ChoySection>
       </div>
     </template>
@@ -51,6 +65,7 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Address from '@/base/service/models/address';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import AddressFormatFields from './AddressFormatFields.vue';
+import AddressHostCountrySeed from './AddressHostCountrySeed.vue';
 import { relationId } from './addressPicker';
 import {
   addressFormatValues,
@@ -75,6 +90,7 @@ const props = withDefaults(
     initialValues?: Partial<Address>;
     defaultCountryId?: string;
     defaultCountry?: Record<string, unknown> | string;
+    mismatchHint?: string;
     embedded?: boolean;
     submitHandler?: FormSubmitHandler<Address>;
   }>(),
@@ -158,14 +174,7 @@ const mergedInitialValues = computed(() => {
 
 const formKey = computed(() => {
   const recordId = String(props.recordId || '').trim();
-  if (recordId) return recordId;
-  const countryId = relationId(mergedInitialValues.value.CountryId);
-  const label = String(
-    (mergedInitialValues.value.CountryId as { DisplayName?: unknown; Name?: unknown } | undefined)?.DisplayName ||
-      (mergedInitialValues.value.CountryId as { Name?: unknown } | undefined)?.Name ||
-      '',
-  ).trim();
-  return `create:${countryId}:${label}`;
+  return recordId || 'create';
 });
 
 const countryId = computed(() =>
@@ -200,6 +209,15 @@ function onDraftChange(payload: { formData?: Record<string, unknown> }) {
 
 function onCountryId(countryId: string) {
   draft.value = { ...draft.value, CountryId: countryId };
+}
+
+/** True when the host country and this address country are both set and differ. */
+function countryMismatchHint(formData: Record<string, unknown> | undefined): boolean {
+  const hint = String(props.mismatchHint || '').trim();
+  if (!hint) return false;
+  const hostId = defaultCountrySeedId.value;
+  const addressId = relationId(formData?.CountryId) || relationId(draft.value.CountryId);
+  return !!hostId && !!addressId && hostId !== addressId;
 }
 
 defineExpose({

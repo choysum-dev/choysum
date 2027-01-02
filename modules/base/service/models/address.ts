@@ -88,7 +88,7 @@ export default class Address extends BaseModel {
     notNull: true,
     index: true,
     string: _lt('Country', { scope: 'base.model.Address.fields' }),
-    help: _lt('Shared postal address used by companies, banks, and contacts. Changing country clears state and city.', {
+    help: _lt('Country of this postal address. It sets the address format and can differ from the company or bank country. Changing country clears state and city.', {
       scope: 'base.model.Address.fields',
     }),
   })

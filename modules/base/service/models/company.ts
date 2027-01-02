@@ -186,7 +186,10 @@ export default class Company extends BaseModel {
     type: 'ManyToOne',
     relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
     index: true,
-    string: _lt('Country', { scope: 'base.model.Company.fields' }),
+    string: _lt('Company Country', { scope: 'base.model.Company.fields' }),
+    help: _lt('Used for localization and the default currency. It can differ from the address country.', {
+      scope: 'base.model.Company.fields',
+    }),
   })
   CountryId?: Country;
 

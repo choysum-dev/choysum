@@ -18,11 +18,13 @@ import {
   ChoyFormSheetHeader,
   ChoyFormView,
   ChoyGrid,
+  ChoyImageField,
   ChoyIntField,
   ChoyJsonField,
   ChoyManyToOneField,
   ChoyOneToManyField,
   ChoySection,
+  ChoySelectionField,
   ChoyTab,
   ChoyTabs,
   ChoyTextField,
@@ -38,8 +40,10 @@ import {
   type MountAppResult,
 } from '@/web/web/__tests__/mountApp';
 import AddressFormView from './AddressFormView.vue';
+import AddressHostCountrySeed from './AddressHostCountrySeed.vue';
 import AddressInlineFormView from './AddressInlineFormView.vue';
 import BankFormView from './BankFormView.vue';
+import CompanyFormView from './CompanyFormView.vue';
 import { cityPickerCondition, relationId, statePickerCondition } from './addressPicker';
 import {
   clearAddressFormatCache,
@@ -1136,5 +1140,357 @@ test('AddressInlineFormView seeds a ManyToOne country object for a new nested ad
     restoreSfc(ChoyFormSheetHeader as any);
     restoreSfc(ChoyFormView as any);
     clearFieldsByStore(store.storeId);
+  }
+});
+
+test('AddressInlineFormView keeps an existing nested address country', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/companies/c1',
+      fullPath: '/base/companies/c1',
+      params: { id: 'c1' },
+      meta: { pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'base.Address',
+    storeId: 'address-inline-keep-country',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+
+  let mounted: MountAppResult | null = null;
+  let seenInitial: Record<string, unknown> | undefined;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubField(ChoyManyToOneField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'embedded', 'showHeader', 'titleProp', 'initialValues'],
+      setup(props: any, { slots }: any) {
+        seenInitial = props.initialValues;
+        return () =>
+          h(
+            'div',
+            { 'data-stub': 'ChoyFormView' },
+            slots.default?.({ viewMode: 'edit', formData: props.initialValues || {} }),
+          );
+      },
+    });
+
+    mounted = mountApp(AddressInlineFormView as any, {
+      props: {
+        store,
+        recordId: 'a1',
+        embedded: true,
+        viewMode: 'edit',
+        initialValues: { Id: 'a1', CountryId: { Id: 'c-us', DisplayName: 'United States' } },
+        defaultCountryId: 'c-cn',
+        defaultCountry: { Id: 'c-cn', DisplayName: '中国', Name: '中国' },
+      },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    expect(relationId(seenInitial?.CountryId)).toBe('c-us');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyManyToOneField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+    clearFieldsByStore(store.storeId);
+  }
+});
+
+test('AddressInlineFormView shows a hint when host and address countries differ', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/companies/c1',
+      fullPath: '/base/companies/c1',
+      params: { id: 'c1' },
+      meta: { pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'base.Address',
+    storeId: 'address-inline-country-mismatch',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubField(ChoyManyToOneField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'embedded', 'showHeader', 'titleProp'],
+      setup(_props: any, { slots }: any) {
+        return () =>
+          h(
+            'div',
+            { 'data-stub': 'ChoyFormView' },
+            slots.default?.({
+              viewMode: 'display',
+              formData: { CountryId: { Id: 'c-us' } },
+            }),
+          );
+      },
+    });
+
+    mounted = mountApp(AddressInlineFormView as any, {
+      props: {
+        store,
+        recordId: 'a1',
+        embedded: true,
+        viewMode: 'display',
+        defaultCountryId: 'c-cn',
+        mismatchHint: 'The address country differs from the company country.',
+      },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    expect(mounted.q('[data-testid=address-inline-country-mismatch]')?.textContent).toContain(
+      'The address country differs from the company country.',
+    );
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyManyToOneField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+    clearFieldsByStore(store.storeId);
+  }
+});
+
+test('AddressHostCountrySeed fills an empty address country from the host', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const draft: Record<string, unknown> = {};
+  const formRoot = {
+    getField(path: string) {
+      return draft[path];
+    },
+    setField(path: string, value: unknown) {
+      draft[path] = value;
+    },
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    mounted = mountApp(AddressHostCountrySeed as any, {
+      props: {
+        country: { Id: 'c-cn', DisplayName: '中国' },
+        formData: {},
+        enabled: true,
+      },
+      plugins: [pinia],
+      provide: { 'form-root': formRoot },
+    });
+    await flushPromises();
+
+    expect(relationId(draft.CountryId)).toBe('c-cn');
+
+    mounted.unmount();
+    mounted = null;
+
+    draft.CountryId = { Id: 'c-us' };
+    mounted = mountApp(AddressHostCountrySeed as any, {
+      props: {
+        country: { Id: 'c-cn', DisplayName: '中国' },
+        formData: { Id: 'a1', CountryId: { Id: 'c-us' } },
+        recordId: 'a1',
+        enabled: true,
+      },
+      plugins: [pinia],
+      provide: { 'form-root': formRoot },
+    });
+    await flushPromises();
+
+    expect(relationId(draft.CountryId)).toBe('c-us');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+  }
+});
+
+test('AddressHostCountrySeed follows host country on a new address until the user overrides it', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const draft: Record<string, unknown> = {};
+  const formRoot = {
+    getField(path: string) {
+      return draft[path];
+    },
+    setField(path: string, value: unknown) {
+      draft[path] = value;
+    },
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    mounted = mountApp(AddressHostCountrySeed as any, {
+      props: {
+        country: { Id: 'c-cn', DisplayName: '中国' },
+        formData: draft,
+        enabled: true,
+      },
+      plugins: [pinia],
+      provide: { 'form-root': formRoot },
+      reactiveProps: true,
+    });
+    await flushPromises();
+    expect(relationId(draft.CountryId)).toBe('c-cn');
+
+    mounted.props.country = { Id: 'c-au', DisplayName: '澳大利亚' };
+    mounted.props.formData = { ...draft };
+    await flushPromises();
+    expect(relationId(draft.CountryId)).toBe('c-au');
+
+    draft.CountryId = { Id: 'c-at' };
+    mounted.props.formData = { ...draft };
+    await flushPromises();
+
+    mounted.props.country = { Id: 'c-jp', DisplayName: '日本' };
+    mounted.props.formData = { ...draft };
+    await flushPromises();
+    expect(relationId(draft.CountryId)).toBe('c-at');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+  }
+});
+
+test('CompanyFormView and BankFormView pass host-country defaults into the nested address', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/companies/c1',
+      fullPath: '/base/companies/c1',
+      params: { id: 'c1' },
+      meta: { pageKind: 'record' },
+    },
+  });
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubField(ChoyVirtualField);
+    stubField(ChoyBooleanField);
+    stubField(ChoyOneToManyField);
+    stubField(ChoyImageField);
+    stubField(ChoySelectionField);
+    stubSfc(ChoyManyToOneField as any, {
+      name: 'ChoyManyToOneField',
+      props: ['store', 'prop', 'formViewProps'],
+      setup(props: any) {
+        return () =>
+          h('div', {
+            'data-stub': 'ChoyManyToOneField',
+            'data-prop': props.prop,
+            'data-form-view-props': props.formViewProps ? JSON.stringify(props.formViewProps) : '',
+          });
+      },
+    });
+    stubSfc(ChoyBadge as any, {
+      name: 'ChoyBadge',
+      setup(_: unknown, { attrs, slots }: any) {
+        return () => h('span', { 'data-stub': 'ChoyBadge', ...attrs }, slots.default?.());
+      },
+    });
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'titleProp'],
+      setup(props: any, { slots }: any) {
+        return () =>
+          h(
+            'div',
+            { 'data-stub': 'ChoyFormView' },
+            slots.default?.({
+              viewMode: 'edit',
+              formData: { CountryId: { Id: 'c-cn', DisplayName: '中国' } },
+            }),
+          );
+      },
+    });
+
+    const companyStore = {
+      modelName: 'base.Company',
+      storeId: 'company-form-address-country-default',
+      state: { queryState: {}, result: { rows: [], total: 0 } },
+      metadata: { fields: {} },
+    };
+    mounted = mountApp(CompanyFormView as any, {
+      props: { store: companyStore, recordId: 'c1', viewMode: 'edit' },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+    const companyAddress = mounted
+      .qa('[data-stub=ChoyManyToOneField]')
+      .find(el => el.getAttribute('data-prop') === 'AddressId');
+    const companyProps = JSON.parse(companyAddress?.getAttribute('data-form-view-props') || '{}');
+    expect(companyProps.defaultCountryId).toBe('c-cn');
+    expect(companyProps.mismatchHint).toBe('The address country differs from the company country.');
+    mounted.unmount();
+    mounted = null;
+
+    const bankStore = {
+      modelName: 'base.Bank',
+      storeId: 'bank-form-address-country-default',
+      state: { queryState: {}, result: { rows: [], total: 0 } },
+      metadata: { fields: {} },
+    };
+    mounted = mountApp(BankFormView as any, {
+      props: { store: bankStore, recordId: 'b1', viewMode: 'edit' },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+    const bankAddress = mounted
+      .qa('[data-stub=ChoyManyToOneField]')
+      .find(el => el.getAttribute('data-prop') === 'AddressId');
+    const bankProps = JSON.parse(bankAddress?.getAttribute('data-form-view-props') || '{}');
+    expect(bankProps.defaultCountryId).toBe('c-cn');
+    expect(bankProps.mismatchHint).toBe('The address country differs from the bank country.');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyManyToOneField as any);
+    restoreSfc(ChoyVirtualField as any);
+    restoreSfc(ChoyBooleanField as any);
+    restoreSfc(ChoyOneToManyField as any);
+    restoreSfc(ChoyImageField as any);
+    restoreSfc(ChoySelectionField as any);
+    restoreSfc(ChoyBadge as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
   }
 });

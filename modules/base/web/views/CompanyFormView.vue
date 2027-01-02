@@ -143,7 +143,6 @@ SPDX-License-Identifier: Apache-2.0
               <ChoyManyToOneField
                 :store="store"
                 prop="CountryId"
-                :label="_t('Company Country')"
                 :search-view="CountryListView"
                 :search-view-title="_t('Select Country')"
               />
@@ -342,14 +341,15 @@ function childDefaultRecord() {
   };
 }
 
-/** Pass the host country into a new nested address. */
+/** Pass the host country into a nested address and a mismatch hint when they differ. */
 function addressFormViewProps(formData: Record<string, unknown> | undefined) {
+  const mismatchHint = _t('The address country differs from the company country.');
   const country = formData?.CountryId;
   const countryId = relationId(country);
-  if (!countryId) return {};
+  if (!countryId) return { mismatchHint };
   return country && typeof country === 'object'
-    ? { defaultCountryId: countryId, defaultCountry: country }
-    : { defaultCountryId: countryId };
+    ? { defaultCountryId: countryId, defaultCountry: country, mismatchHint }
+    : { defaultCountryId: countryId, mismatchHint };
 }
 
 function hasLogo(formData: Record<string, unknown> | undefined): boolean {

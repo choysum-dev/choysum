@@ -21,6 +21,11 @@ msgctxt "base.model.Address.fields"
 msgid "Country"
 msgstr "国家/地区"
 
+#: service/models/address.ts:91
+msgctxt "base.model.Address.fields"
+msgid "Country of this postal address. It sets the address format and can differ from the company or bank country. Changing country clears state and city."
+msgstr "该通讯地址所在的国家/地区。它决定地址格式，可以与公司或银行的国家/地区不同。更改国家/地区会清空州/省和城市。"
+
 #: service/models/address.ts:28
 msgctxt "base.model.Address.fields"
 msgid "Display Name"
@@ -46,11 +51,6 @@ msgctxt "base.model.Address.fields"
 msgid "Required when the selected country marks ZIP as required."
 msgstr "该国家/地区要求填写邮政编码时必填。"
 
-#: service/models/address.ts:91
-msgctxt "base.model.Address.fields"
-msgid "Shared postal address used by companies, banks, and contacts. Changing country clears state and city."
-msgstr "公司、银行和联系人共用的通讯地址。更改国家/地区会清空州/省和城市。"
-
 #: service/models/address.ts:101
 msgctxt "base.model.Address.fields"
 msgid "State/Province"
@@ -61,22 +61,27 @@ msgctxt "base.model.Address.fields"
 msgid "ZIP"
 msgstr "邮政编码"
 
-#: service/models/bank.ts:103
+#: service/models/bank.ts:106
 msgctxt "base.model.Bank.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/bank.ts:114
+#: service/models/bank.ts:117
 msgctxt "base.model.Bank.fields"
 msgid "Address"
 msgstr "地址"
 
-#: service/models/bank.ts:91
+#: service/models/bank.ts:94
 msgctxt "base.model.Bank.fields"
 msgid "BIC"
 msgstr "银行识别码（BIC）"
 
-#: service/models/bank.ts:92
+#: service/models/bank.ts:83
+msgctxt "base.model.Bank.fields"
+msgid "Bank Country"
+msgstr "银行国家/地区"
+
+#: service/models/bank.ts:95
 msgctxt "base.model.Bank.fields"
 msgid "Bank Identifier Code (SWIFT), typically 8 or 11 characters."
 msgstr "银行识别码（SWIFT），通常为 8 或 11 个字符。"
@@ -86,12 +91,12 @@ msgctxt "base.model.Bank.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/bank.ts:83
+#: service/models/bank.ts:84
 msgctxt "base.model.Bank.fields"
-msgid "Country"
-msgstr "国家/地区"
+msgid "Country of this bank. It can differ from the branch address country."
+msgstr "该银行所属国家/地区。可以与分支机构地址的国家/地区不同。"
 
-#: service/models/bank.ts:104
+#: service/models/bank.ts:107
 msgctxt "base.model.Bank.fields"
 msgid "Inactive banks stay on file but cannot be chosen on company bank accounts. After create, change this with Activate or Deactivate."
 msgstr "停用后银行仍保留在档案中，但不能再选到公司银行账户。创建后请用启用或停用更改此状态。"
@@ -141,12 +146,12 @@ msgctxt "base.model.Company.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/company.ts:197
+#: service/models/company.ts:200
 msgctxt "base.model.Company.fields"
 msgid "Address"
 msgstr "地址"
 
-#: service/models/company.ts:243
+#: service/models/company.ts:246
 msgctxt "base.model.Company.fields"
 msgid "Bank Accounts"
 msgstr "银行账户"
@@ -156,7 +161,7 @@ msgctxt "base.model.Company.fields"
 msgid "Base Currency"
 msgstr "本位币"
 
-#: service/models/company.ts:236
+#: service/models/company.ts:239
 msgctxt "base.model.Company.fields"
 msgid "Branches"
 msgstr "分支机构"
@@ -166,22 +171,22 @@ msgctxt "base.model.Company.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/company.ts:229
+#: service/models/company.ts:189
+msgctxt "base.model.Company.fields"
+msgid "Company Country"
+msgstr "公司国家/地区"
+
+#: service/models/company.ts:232
 msgctxt "base.model.Company.fields"
 msgid "Company tax / VAT identifier."
 msgstr "公司税号 / 增值税识别号。"
-
-#: service/models/company.ts:189
-msgctxt "base.model.Company.fields"
-msgid "Country"
-msgstr "国家/地区"
 
 #: service/models/company.ts:179
 msgctxt "base.model.Company.fields"
 msgid "Default language for this company. Empty uses the session language."
 msgstr "该公司的默认语言。留空则使用会话语言。"
 
-#: service/models/company.ts:213
+#: service/models/company.ts:216
 msgctxt "base.model.Company.fields"
 msgid "Email"
 msgstr "邮箱"
@@ -221,7 +226,7 @@ msgctxt "base.model.Company.fields"
 msgid "Parent in the company tree; cannot be self or a descendant."
 msgstr "公司树中的上级公司；不能是自身或下级。"
 
-#: service/models/company.ts:205
+#: service/models/company.ts:208
 msgctxt "base.model.Company.fields"
 msgid "Phone"
 msgstr "电话"
@@ -236,7 +241,7 @@ msgctxt "base.model.Company.fields"
 msgid "Short unique code used in references and integrations."
 msgstr "用于引用与集成的短唯一编码。"
 
-#: service/models/company.ts:228
+#: service/models/company.ts:231
 msgctxt "base.model.Company.fields"
 msgid "Tax ID"
 msgstr "税号"
@@ -246,7 +251,12 @@ msgctxt "base.model.Company.fields"
 msgid "Time Zone"
 msgstr "时区"
 
-#: service/models/company.ts:220
+#: service/models/company.ts:190
+msgctxt "base.model.Company.fields"
+msgid "Used for localization and the default currency. It can differ from the address country."
+msgstr "用于本地化和默认币种。可以与地址中的国家/地区不同。"
+
+#: service/models/company.ts:223
 msgctxt "base.model.Company.fields"
 msgid "Website"
 msgstr "网站"
@@ -1106,7 +1116,7 @@ msgctxt "service/models/address"
 msgid "Zip is required for this country"
 msgstr "此国家/地区要求填写邮政编码"
 
-#: service/models/bank.ts:153 service/models/bank.ts:170
+#: service/models/bank.ts:156 service/models/bank.ts:173
 msgctxt "service/models/bank"
 msgid "Bank not found"
 msgstr "未找到银行"
@@ -1116,12 +1126,12 @@ msgctxt "service/models/bank"
 msgid "Cannot deactivate a bank that is used by a company bank account"
 msgstr "不能停用仍被公司银行账户使用的银行"
 
-#: service/models/bank.ts:146 service/models/bank.ts:163
+#: service/models/bank.ts:149 service/models/bank.ts:166
 msgctxt "service/models/bank"
 msgid "Ids is required"
 msgstr "Ids 为必填项"
 
-#: service/models/bank.ts:135
+#: service/models/bank.ts:138
 msgctxt "service/models/bank"
 msgid "Use Bank.Activate or Bank.Deactivate to change active state"
 msgstr "请使用银行的启用或停用操作更改启用状态"
@@ -1141,7 +1151,7 @@ msgctxt "service/models/city"
 msgid "State.CountryId must equal City.CountryId"
 msgstr "State.CountryId 必须与 City.CountryId 相同"
 
-#: service/models/company.ts:250
+#: service/models/company.ts:253
 msgctxt "service/models/company"
 msgid "%s is required"
 msgstr "%s 为必填项"
@@ -1176,12 +1186,12 @@ msgctxt "service/models/company"
 msgid "Cannot deactivate the current working company"
 msgstr "不能停用当前工作公司"
 
-#: service/models/company.ts:263
+#: service/models/company.ts:266
 msgctxt "service/models/company"
 msgid "Company Code must be unique"
 msgstr "公司编码必须唯一"
 
-#: service/models/_company_activate.ts:62 service/models/company.ts:381 service/models/company.ts:414
+#: service/models/_company_activate.ts:62 service/models/company.ts:384 service/models/company.ts:417
 msgctxt "service/models/company"
 msgid "Company not found"
 msgstr "未找到公司"
@@ -1196,7 +1206,7 @@ msgctxt "service/models/company"
 msgid "CompanyId is required"
 msgstr "CompanyId 不能为空"
 
-#: service/models/company.ts:272
+#: service/models/company.ts:275
 msgctxt "service/models/company"
 msgid "CurrencyId is required"
 msgstr "CurrencyId 为必填项"
@@ -1206,12 +1216,12 @@ msgctxt "service/models/company"
 msgid "Deactivate active branches before deactivating this company"
 msgstr "请先停用仍启用的分支机构，再停用该公司"
 
-#: service/models/company.ts:370 service/models/company.ts:403
+#: service/models/company.ts:373 service/models/company.ts:406
 msgctxt "service/models/company"
 msgid "Ids is required"
 msgstr "Ids 为必填项"
 
-#: service/models/_company_initial_setup.ts:301 service/models/company.ts:283
+#: service/models/_company_initial_setup.ts:301 service/models/company.ts:286
 msgctxt "service/models/company"
 msgid "Invalid IANA timezone: %s"
 msgstr "无效的 IANA 时区：%s"
@@ -1226,17 +1236,17 @@ msgctxt "service/models/company"
 msgid "Organization name is too long"
 msgstr "组织名称过长"
 
-#: service/models/company.ts:306
+#: service/models/company.ts:309
 msgctxt "service/models/company"
 msgid "ParentId cannot be a descendant of the company"
 msgstr "ParentId 不能是该公司的下级公司"
 
-#: service/models/company.ts:293
+#: service/models/company.ts:296
 msgctxt "service/models/company"
 msgid "ParentId cannot be self"
 msgstr "ParentId 不能指向自身"
 
-#: service/models/company.ts:280
+#: service/models/company.ts:283
 msgctxt "service/models/company"
 msgid "Timezone is required"
 msgstr "时区为必填项"
@@ -1251,7 +1261,7 @@ msgctxt "service/models/company"
 msgid "Unknown currency: %s"
 msgstr "未知币种：%s"
 
-#: service/models/company.ts:345
+#: service/models/company.ts:348
 msgctxt "service/models/company"
 msgid "Use Company.Activate or Company.Deactivate to change active state"
 msgstr "请使用公司的启用或停用操作更改启用状态"
@@ -2066,7 +2076,7 @@ msgctxt "web/views/BankFormView"
 msgid "Activate"
 msgstr "启用"
 
-#: web/views/BankFormView.vue:159
+#: web/views/BankFormView.vue:160
 msgctxt "web/views/BankFormView"
 msgid "Activate failed"
 msgstr "启用失败"
@@ -2080,11 +2090,6 @@ msgstr "启用"
 msgctxt "web/views/BankFormView"
 msgid "Bank"
 msgstr "银行"
-
-#: web/views/BankFormView.vue:44
-msgctxt "web/views/BankFormView"
-msgid "Bank Country"
-msgstr "银行国家/地区"
 
 #: web/views/BankFormView.vue:13
 msgctxt "web/views/BankFormView"
@@ -2111,7 +2116,7 @@ msgctxt "web/views/BankFormView"
 msgid "Deactivate bank"
 msgstr "停用银行"
 
-#: web/views/BankFormView.vue:178
+#: web/views/BankFormView.vue:179
 msgctxt "web/views/BankFormView"
 msgid "Deactivate failed"
 msgstr "停用失败"
@@ -2145,6 +2150,11 @@ msgstr "选择地址"
 msgctxt "web/views/BankFormView"
 msgid "Select Country"
 msgstr "选择国家/地区"
+
+#: web/views/BankFormView.vue:65
+msgctxt "web/views/BankFormView"
+msgid "The address country differs from the bank country."
+msgstr "地址国家/地区与银行国家/地区不同。"
 
 #: web/views/BankFormView.vue:11
 msgctxt "web/views/BankFormView"
@@ -2271,7 +2281,7 @@ msgctxt "web/views/CompanyFormView"
 msgid "Activate"
 msgstr "启用"
 
-#: web/views/CompanyFormView.vue:198
+#: web/views/CompanyFormView.vue:199
 msgctxt "web/views/CompanyFormView"
 msgid "Activate failed"
 msgstr "启用失败"
@@ -2316,11 +2326,6 @@ msgctxt "web/views/CompanyFormView"
 msgid "Company"
 msgstr "公司"
 
-#: web/views/CompanyFormView.vue:70
-msgctxt "web/views/CompanyFormView"
-msgid "Company Country"
-msgstr "公司国家/地区"
-
 #: web/views/company_actions.ts:10
 msgctxt "web/views/CompanyFormView"
 msgid "Copy Company"
@@ -2341,7 +2346,7 @@ msgctxt "web/views/CompanyFormView"
 msgid "Deactivate company"
 msgstr "停用公司"
 
-#: web/views/CompanyFormView.vue:217
+#: web/views/CompanyFormView.vue:218
 msgctxt "web/views/CompanyFormView"
 msgid "Deactivate failed"
 msgstr "停用失败"
@@ -2415,6 +2420,11 @@ msgstr "选择上级公司"
 msgctxt "web/views/CompanyFormView"
 msgid "Select a time zone"
 msgstr "选择时区"
+
+#: web/views/CompanyFormView.vue:97
+msgctxt "web/views/CompanyFormView"
+msgid "The address country differs from the company country."
+msgstr "地址国家/地区与公司国家/地区不同。"
 
 #: web/views/CompanyFormView.vue:11
 msgctxt "web/views/CompanyFormView"
@@ -2786,7 +2796,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Activate failed"
 msgstr "启用失败"
 
-#: web/views/LanguageFormView.vue:37
+#: web/views/LanguageFormView.vue:41
 msgctxt "web/views/LanguageFormView"
 msgid "Active"
 msgstr "启用"
@@ -2806,12 +2816,12 @@ msgctxt "web/views/LanguageFormView"
 msgid "Create Language"
 msgstr "新建语言"
 
-#: web/views/LanguageFormView.vue:83
+#: web/views/LanguageFormView.vue:87
 msgctxt "web/views/LanguageFormView"
 msgid "Currency & Person Name"
 msgstr "货币与人名"
 
-#: web/views/LanguageFormView.vue:70
+#: web/views/LanguageFormView.vue:74
 msgctxt "web/views/LanguageFormView"
 msgid "Date & Time"
 msgstr "日期与时间"
@@ -2841,7 +2851,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Edit Language"
 msgstr "编辑语言"
 
-#: web/views/LanguageFormView.vue:37
+#: web/views/LanguageFormView.vue:41
 msgctxt "web/views/LanguageFormView"
 msgid "Inactive"
 msgstr "停用"
@@ -2856,7 +2866,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "No packaged translations found for %s"
 msgstr "未找到 %s 的包装翻译"
 
-#: web/views/LanguageFormView.vue:57
+#: web/views/LanguageFormView.vue:61
 msgctxt "web/views/LanguageFormView"
 msgid "Number Format"
 msgstr "数字格式"
@@ -2891,7 +2901,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "This does not enable the language in Preferences or the guest switcher."
 msgstr "这不会在偏好设置或访客切换器中启用该语言。"
 
-#: web/views/LanguageFormView.vue:21 web/views/language_actions.ts:25
+#: web/views/LanguageFormView.vue:25 web/views/language_actions.ts:25
 msgctxt "web/views/LanguageFormView"
 msgid "Update translations"
 msgstr "更新翻译"
@@ -2901,7 +2911,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Update translations failed"
 msgstr "更新翻译失败"
 
-#: web/views/LanguageFormView.vue:46
+#: web/views/LanguageFormView.vue:50
 msgctxt "web/views/LanguageFormView"
 msgid "e.g. en_US"
 msgstr "例如 en_US"
@@ -3391,6 +3401,14 @@ msgctxt "web/views/settings_actions"
 msgid "Property Definition"
 msgstr "属性定义"
 
+#~ msgctxt "base.model.Address.fields"
+#~ msgid "Shared postal address used by companies, banks, and contacts. Changing country clears state and city."
+#~ msgstr "公司、银行和联系人共用的通讯地址。更改国家/地区会清空州/省和城市。"
+
+#~ msgctxt "base.model.Bank.fields"
+#~ msgid "Country"
+#~ msgstr "国家/地区"
+
 #~ msgctxt "base.model.City.fields"
 #~ msgid "Active"
 #~ msgstr "启用"
@@ -3398,6 +3416,10 @@ msgstr "属性定义"
 #~ msgctxt "base.model.City.fields"
 #~ msgid "Inactive cities stay on file but cannot be chosen on addresses. After create, change this with Activate or Deactivate."
 #~ msgstr "停用后城市仍保留在档案中，但不能再选到地址。创建后请用启用或停用更改此状态。"
+
+#~ msgctxt "base.model.Company.fields"
+#~ msgid "Country"
+#~ msgstr "国家/地区"
 
 #~ msgctxt "base.model.Company.fields"
 #~ msgid "Inactive companies stay on file but cannot be chosen as a working company."
@@ -3852,6 +3874,10 @@ msgstr "属性定义"
 #~ msgstr "编辑地址"
 
 #~ msgctxt "web/views/BankFormView"
+#~ msgid "Bank Country"
+#~ msgstr "银行国家/地区"
+
+#~ msgctxt "web/views/BankFormView"
 #~ msgid "Bank Information"
 #~ msgstr "银行信息"
 
@@ -3978,6 +4004,10 @@ msgstr "属性定义"
 #~ msgctxt "web/views/CompanyFormView"
 #~ msgid "Basic Information"
 #~ msgstr "基本信息"
+
+#~ msgctxt "web/views/CompanyFormView"
+#~ msgid "Company Country"
+#~ msgstr "公司国家/地区"
 
 #~ msgctxt "web/views/CompanyListView"
 #~ msgid "Company"

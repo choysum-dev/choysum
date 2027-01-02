@@ -80,7 +80,10 @@ export default class Bank extends BaseModel {
     type: 'ManyToOne',
     relation: { targetModel: () => Country, onDelete: 'RESTRICT' },
     index: true,
-    string: _lt('Country', { scope: 'base.model.Bank.fields' }),
+    string: _lt('Bank Country', { scope: 'base.model.Bank.fields' }),
+    help: _lt('Country of this bank. It can differ from the branch address country.', {
+      scope: 'base.model.Bank.fields',
+    }),
   })
   CountryId?: Country;
 
