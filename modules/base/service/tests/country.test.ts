@@ -9,7 +9,8 @@ import { getTestRepository } from '@/core/service/testing';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
 
-import { countryCode8, expectRepoValidationFailed, uid } from './_helpers';
+import Currency from '@/base/service/models/currency';
+import { countryCode8, currencyCode3, expectRepoValidationFailed, uid } from './_helpers';
 
 function isPostgresDialect(): boolean {
   const dialect = String((globalThis as any)?.$choysum?.db?.dialectName || '')
@@ -325,4 +326,34 @@ test('base.country: Name bilingual write/read unwraps by lang', async () => {
     Country.Search(['Name', 'ilike', zhName] as any, { fields: ['Id', 'Name', 'Code'], limit: 5 } as any)
   );
   expect(hit?.some((r: any) => String(r.Code) === code)).toBe(true);
+});
+
+test('base.country: Update DefaultCurrencyId activates an inactive currency', async () => {
+  const currency = await Currency.Create(
+    {
+      Name: uid('CountryDefCur'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: false,
+    } as any,
+    ['Id'] as any,
+  );
+  const currencyId = String((currency as any).Id);
+  const created = await Country.Create(
+    {
+      Name: uid('CountryDef'),
+      Code: countryCode8(),
+      ZipRequired: false,
+      StateRequired: false,
+    } as any,
+    ['Id'] as any,
+  );
+  const id = String((created as any).Id);
+  await Country.Update(['Id', '=', id] as any, { DefaultCurrencyId: currencyId } as any, ['Id'] as any);
+  expect(Boolean((await Currency.Browse(currencyId, ['IsActive'] as any) as any).IsActive)).toBe(true);
+
+  await Currency.Deactivate({ Ids: [currencyId] });
+  await Country.UpdateById(id, { DefaultCurrencyId: currencyId } as any, ['Id'] as any);
+  expect(Boolean((await Currency.Browse(currencyId, ['IsActive'] as any) as any).IsActive)).toBe(true);
 });

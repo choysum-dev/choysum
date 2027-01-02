@@ -9,6 +9,7 @@ import {
   mountApp,
   type MountAppResult,
 } from '@/web/web/__tests__/mountApp';
+import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 import CurrencyFormView from './CurrencyFormView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
@@ -130,6 +131,74 @@ test('CurrencyFormView: header hosts the active badge instead of an IsActive swi
     expect(mounted.q('[data-testid=choy-form-sheet-stats]')).toBeNull();
     expect(title?.querySelector('[data-prop=IsActive]')).toBeNull();
   } finally {
+    mounted.unmount();
+  }
+});
+
+test('CurrencyFormView: Deactivate, missing methods, and reload branches', async () => {
+  const row = { Id: 'cur-paths', Code: 'JPY', IsActive: true, Name: 'Yen' };
+  const { store, deactivateCalls } = buildStore(row);
+  const mounted = await mountCurrencyForm(store, 'cur-paths');
+  try {
+    const setup = mounted.setupState();
+    await setup.onDeactivate('cur-paths');
+    await flushPromises();
+    expect(deactivateCalls).toEqual([{ Ids: ['cur-paths'] }]);
+
+    await setup.onActivate('  ');
+    await setup.onDeactivate('');
+    setup.activeBusy = true;
+    await setup.onActivate('cur-paths');
+    await setup.onDeactivate('cur-paths');
+    setup.activeBusy = false;
+
+    setup.formViewRef = { getViewMode: () => 'edit' };
+    (store as any).Browse = async () => ({});
+    await setup.reloadRecordViaBrowse('cur-paths');
+    await setup.reloadRecordViaBrowse('  ');
+    delete (store as any).Browse;
+    await setup.reloadRecordViaBrowse('cur-paths');
+    (store as any).Browse = async () => ({ Id: 'cur-paths', Code: 'JPY', IsActive: false, Name: 'Yen' });
+
+    setup.formViewRef = {
+      getViewMode: () => 'display',
+      reloadDisplay: async () => undefined,
+    };
+    await setup.reloadRecord('cur-paths');
+    setup.formViewRef = {
+      getViewMode: () => 'display',
+      refresh: async () => undefined,
+    };
+    await setup.reloadRecord('cur-paths');
+    setup.formViewRef = {
+      getViewMode: () => 'display',
+      reloadDisplay: async () => {
+        throw new Error('reload failed');
+      },
+    };
+    await setup.reloadRecord('cur-paths');
+    setup.formViewRef = { getViewMode: () => 'edit' };
+    await setup.reloadRecord('cur-paths');
+
+    delete (store as any).Activate;
+    await setup.onActivate('cur-paths');
+    delete (store as any).Deactivate;
+    await setup.onDeactivate('cur-paths');
+  } finally {
+    mounted.unmount();
+  }
+});
+
+test('CurrencyFormView: missing Activate still toasts when the host exists', async () => {
+  const { store } = buildStore({ Id: 'cur-toast', Code: 'GBP', IsActive: false, Name: 'Pound' });
+  delete (store as any).Activate;
+  const mounted = await mountCurrencyForm(store, 'cur-toast');
+  const orig = ChoyMessage.error;
+  ChoyMessage.error = (() => 0) as typeof ChoyMessage.error;
+  try {
+    await mounted.setupState().onActivate('cur-toast');
+  } finally {
+    ChoyMessage.error = orig;
     mounted.unmount();
   }
 });

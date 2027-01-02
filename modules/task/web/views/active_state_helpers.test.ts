@@ -1,0 +1,77 @@
+// SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+
+import {
+  activeRowFields,
+  activeRowMatchesId,
+  activeRowOverrideFields,
+  isActiveValue,
+  mergeActiveFormFields,
+  resolveActiveCurrentRow,
+  selectedActiveIds,
+  shouldPreferBrowseReloadAfterActiveAction,
+  unwrapActiveListRecord,
+} from './active_state_helpers';
+
+test('active_state_helpers: unwraps rows and matches ids', () => {
+  expect(activeRowFields(null)).toBeNull();
+  expect(activeRowFields({ payload: { Id: 's1' } })).toEqual({ Id: 's1' });
+  expect(activeRowFields({ raw: { Id: 's2' } })).toEqual({ Id: 's2' });
+  expect(activeRowMatchesId(null, 's1')).toBe(false);
+  expect(activeRowMatchesId({ key: 's1' }, 's1')).toBe(true);
+  expect(activeRowMatchesId({ payload: { Id: 's1' } }, 's1')).toBe(true);
+  expect(unwrapActiveListRecord({ record: { Id: 's3', IsActive: false } })).toEqual({
+    Id: 's3',
+    IsActive: false,
+  });
+  expect(unwrapActiveListRecord('x')).toBeNull();
+});
+
+test('active_state_helpers: resolve, override, merge, and browse reload', () => {
+  expect(
+    resolveActiveCurrentRow({
+      recordId: 's1',
+      records: { s1: { payload: { Id: 's1', IsActive: false } } },
+    }),
+  ).toEqual({ Id: 's1', IsActive: false });
+  expect(
+    resolveActiveCurrentRow({
+      recordId: 's1',
+      records: {},
+      rows: [{ key: 's1', payload: { Id: 's1', IsActive: true } }],
+    }),
+  ).toEqual({ Id: 's1', IsActive: true });
+  expect(activeRowOverrideFields({ id: 's1', fields: { IsActive: false } }, 's1')).toEqual({ IsActive: false });
+  expect(
+    mergeActiveFormFields({
+      recordId: 's1',
+      fromStore: { Id: 's1', IsActive: true },
+      formData: { Id: 's1', IsActive: undefined },
+    }),
+  ).toEqual({ Id: 's1', IsActive: true });
+  expect(shouldPreferBrowseReloadAfterActiveAction('edit')).toBe(true);
+  expect(isActiveValue(undefined)).toBe(true);
+  expect(isActiveValue(false)).toBe(false);
+});
+
+test('active_state_helpers: selected ids split by active flag', () => {
+  expect(selectedActiveIds(null, true)).toEqual([]);
+  expect(
+    selectedActiveIds(
+      [
+        { Id: 'on', IsActive: true },
+        { record: { Id: 'off', IsActive: false } },
+        { key: 'missing' },
+        { Id: 'on', IsActive: true },
+        null,
+      ],
+      true,
+    ),
+  ).toEqual(['on', 'missing']);
+  expect(
+    selectedActiveIds(
+      [{ Id: 'on', IsActive: true }, { record: { payload: { Id: 'off', IsActive: false } } }],
+      false,
+    ),
+  ).toEqual(['off']);
+});

@@ -3,6 +3,7 @@
 
 import {
   currencyRowFields,
+  currencyRowMatchesId,
   currencyRowOverrideFields,
   isCurrencyActiveValue,
   mergeCurrencyFormFields,
@@ -61,4 +62,10 @@ test('currencyFormHelpers: selected ids split by active flag', () => {
   ];
   expect(selectedCurrencyIdsForActive(selected, true)).toEqual(['cur-on', 'cur-missing']);
   expect(selectedCurrencyIdsForActive(selected, false)).toEqual(['cur-off']);
+});
+
+test('currencyFormHelpers: row match uses RecordRow key or payload Id', () => {
+  expect(currencyRowMatchesId(null, 'cur-1')).toBe(false);
+  expect(currencyRowMatchesId({ key: 'cur-1' }, 'cur-1')).toBe(true);
+  expect(currencyRowMatchesId({ payload: { Id: 'cur-1' } }, 'cur-1')).toBe(true);
 });

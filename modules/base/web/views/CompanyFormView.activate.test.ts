@@ -9,6 +9,7 @@ import {
   mountApp,
   type MountAppResult,
 } from '@/web/web/__tests__/mountApp';
+import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 import CompanyFormView from './CompanyFormView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
@@ -128,6 +129,71 @@ test('CompanyFormView: header hosts the active badge instead of an IsActive swit
     expect(title?.querySelector('[data-testid=company-form-active-badge]')).toBeTruthy();
     expect(mounted.q('[data-testid=choy-form-sheet-stats]')).toBeNull();
     expect(title?.querySelector('[data-prop=IsActive]')).toBeNull();
+  } finally {
+    mounted.unmount();
+  }
+});
+
+test('CompanyFormView: Deactivate, missing methods, helpers, and reload branches', async () => {
+  const { store, deactivateCalls } = buildStore({ Id: 'c-paths', Code: 'BR02', IsActive: true, Name: 'Branch' });
+  const mounted = await mountCompanyForm(store, 'c-paths');
+  try {
+    const setup = mounted.setupState();
+    expect(setup.hasLogo({ Logo: '  ' })).toBe(false);
+    expect(setup.hasLogo({ Logo: 'logo.png' })).toBe(true);
+    expect(setup.hasLogo({ Logo: { Id: 'att-1' } })).toBe(true);
+    expect(setup.hasLogo({})).toBe(false);
+    setup.formViewRef = {
+      getFormData: () => ({ Timezone: 'Asia/Shanghai', CurrencyId: 'cur-1', IsActive: true }),
+    };
+    expect(setup.childDefaultRecord().Timezone).toBe('Asia/Shanghai');
+    expect(setup.addressFormViewProps({}).mismatchHint).toBeTruthy();
+    expect(setup.addressFormViewProps({ CountryId: 'c-cn' }).defaultCountryId).toBe('c-cn');
+    expect(setup.addressFormViewProps({ CountryId: { Id: 'c-cn', DisplayName: '中国' } }).defaultCountry.Id).toBe(
+      'c-cn',
+    );
+
+    await setup.onDeactivate('c-paths');
+    await flushPromises();
+    expect(deactivateCalls).toEqual([{ Ids: ['c-paths'] }]);
+    await setup.onActivate('  ');
+    await setup.onDeactivate('');
+    setup.activeBusy = true;
+    await setup.onActivate('c-paths');
+    await setup.onDeactivate('c-paths');
+    setup.activeBusy = false;
+
+    (store as any).Browse = async () => ({});
+    await setup.reloadRecordViaBrowse('c-paths');
+    await setup.reloadRecordViaBrowse('');
+    delete (store as any).Browse;
+    await setup.reloadRecordViaBrowse('c-paths');
+    (store as any).Browse = async () => ({ Id: 'c-paths', Code: 'BR02', IsActive: false });
+
+    setup.formViewRef = { getViewMode: () => 'display', reloadDisplay: async () => undefined };
+    await setup.reloadRecord('c-paths');
+    setup.formViewRef = { getViewMode: () => 'display', refresh: async () => undefined };
+    await setup.reloadRecord('c-paths');
+    setup.formViewRef = {
+      getViewMode: () => 'display',
+      reloadDisplay: async () => {
+        throw new Error('reload failed');
+      },
+    };
+    await setup.reloadRecord('c-paths');
+    setup.formViewRef = { getViewMode: () => 'edit' };
+    await setup.reloadRecord('c-paths');
+
+    delete (store as any).Activate;
+    const orig = ChoyMessage.error;
+    ChoyMessage.error = (() => 0) as typeof ChoyMessage.error;
+    try {
+      await setup.onActivate('c-paths');
+      delete (store as any).Deactivate;
+      await setup.onDeactivate('c-paths');
+    } finally {
+      ChoyMessage.error = orig;
+    }
   } finally {
     mounted.unmount();
   }

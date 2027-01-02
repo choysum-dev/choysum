@@ -17,6 +17,7 @@ function makeBinding(opts?: {
   prop?: string;
   relationStore?: any;
   meta?: Record<string, unknown>;
+  env?: Record<string, unknown>;
 }): { binding: UseField; value: any } {
   const value = ref(opts?.value ?? null);
   const record = ref({ Id: '1' });
@@ -26,6 +27,7 @@ function makeBinding(opts?: {
       isEditMode: false,
       viewMode: 'display',
       fieldPrefix: null,
+      ...(opts?.env ?? {}),
     },
     prop: opts?.prop || 'CurrencyId',
     meta: (opts?.meta ?? { type: 'ManyToOneId', relationModel: 'base.Currency' }) as any,
@@ -420,6 +422,44 @@ describe('ChoyManyToOneIdField display hydrate', () => {
     expect(typeof ss.unresolvedIdLabel).toBe('function');
     expect(ss.unresolvedIdLabel('cur-pending')).toBe('');
     m.unmount();
+  });
+
+  test('nested parent-value writes back onto the id field', async () => {
+    const DummyForm = defineComponent({
+      name: 'DummyForm',
+      setup: () => () => h('div'),
+    });
+    stubSfc(ChoyManyToOneNestedForm as any, {
+      name: 'ChoyManyToOneNestedForm',
+      emits: ['update:parentValue'],
+      setup(_: unknown, { emit }: any) {
+        return () =>
+          h('button', {
+            type: 'button',
+            'data-test': 'nested-write',
+            onClick: () => emit('update:parentValue', null),
+          });
+      },
+    });
+    try {
+      const { binding, value } = makeBinding({
+        value: 'addr-1',
+        relationStore: { Browse: fnRecorder(async () => null), fullModelName: 'base.Address' },
+        env: { isEditMode: true, viewMode: 'edit' },
+      });
+      const m = mountApp(ChoyManyToOneIdField as any, {
+        props: { binding, renderMode: 'form', formView: DummyForm, formPresentation: 'inline' },
+        plugins: [createPinia()],
+      });
+      await flushPromises();
+      await nextTick();
+      m.click('[data-test="nested-write"]');
+      await flushPromises();
+      expect(value.value).toBeNull();
+      m.unmount();
+    } finally {
+      restoreSfc(ChoyManyToOneNestedForm as any);
+    }
   });
 
   test('inline formView hides the relation picker', async () => {

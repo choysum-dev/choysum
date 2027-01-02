@@ -204,11 +204,16 @@ function addressPickerConditions(countryValue: unknown, stateValue: unknown) {
     ? ['CountryId', '=', countryId]
     : [...NO_PARENT_CONDITION];
   const cityParts: Array<[string, '=', unknown]> = [];
-  if (countryId) cityParts.push(['CountryId', '=', countryId]);
-  else cityParts.push(['CountryId', '=', '']);
-  if (stateId) cityParts.push(['StateId', '=', stateId]);
+  cityParts.push(['CountryId', '=', countryId || '']);
+  if (stateId) {
+    cityParts.push(['StateId', '=', stateId]);
+  }
+  let cityCondition: unknown = cityParts[0];
+  if (cityParts.length > 1) {
+    cityCondition = { And: cityParts };
+  }
   return [
     { field: 'StateId' as const, condition: stateCondition },
-    { field: 'CityId' as const, condition: cityParts.length === 1 ? cityParts[0] : { And: cityParts } },
+    { field: 'CityId' as const, condition: cityCondition },
   ];
 }

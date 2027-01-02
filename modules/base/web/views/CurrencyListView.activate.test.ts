@@ -164,6 +164,21 @@ test('CurrencyListView: Activate sends inactive selected Ids and does not Update
   }
 });
 
+test('CurrencyListView: missing Activate method surfaces an error and does not UpdateById', async () => {
+  const { store, updateByIdCalls } = buildStore();
+  delete (store as any).Activate;
+  const selected = [{ Id: 'cur-off', IsActive: false }];
+  const mounted = await mountCurrencyList(store, selected);
+  try {
+    await mounted.setupState().onActivateSelected(selected);
+    await flushPromises();
+    expect(updateByIdCalls).toEqual([]);
+  } finally {
+    mounted.unmount();
+    restoreListStubs();
+  }
+});
+
 test('CurrencyListView: Deactivate sends active selected Ids and does not UpdateById', async () => {
   const { store, deactivateCalls, updateByIdCalls } = buildStore();
   const selected = [

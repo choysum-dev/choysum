@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import Schedule from '@/task/service/models/schedule';
+import { withScheduleIsActiveInternalWrite } from '@/task/service/models/_schedule_activate';
 import { ChoysumError } from '@/core/service/error';
+import { getCurrentReq, getOrInitReqServiceState } from '@/core/service/api/context';
 
 const RR_CACHE_KEY = Symbol.for('choysum.recordrule.cache');
 const FR_CACHE_KEY = Symbol.for('choysum.fieldrule.cache');
@@ -96,6 +98,62 @@ test('task.Schedule: Create can set IsActive false', async () => {
   expect(Boolean((await Schedule.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(false);
   const activated = await Schedule.Activate({ Ids: [id] });
   expect(activated.Records[0]?.IsActive).toBe(true);
+});
+
+test('task.Schedule: Update can change Name without flipping IsActive', async () => {
+  resetRequestContext();
+  const { id, name } = await createTestSchedule(true);
+  const nextName = `${name}_renamed`;
+  await Schedule.Update(['Id', '=', id] as any, { Name: nextName } as any, ['Id', 'Name', 'IsActive'] as any);
+  const row = await Schedule.Browse(id, ['Name', 'IsActive'] as any);
+  expect(String((row as any).Name)).toBe(nextName);
+  expect(Boolean((row as any).IsActive)).toBe(true);
+});
+
+test('task.Schedule: Activate/Deactivate fail closed on a missing Id', async () => {
+  resetRequestContext();
+  let missingErr: unknown;
+  try {
+    await Schedule.Activate({ Ids: ['schedule-missing'] });
+  } catch (err) {
+    missingErr = err;
+  }
+  expect(String((missingErr as Error)?.message || missingErr)).toMatch(/not found|NOT_FOUND/i);
+
+  const { id } = await createTestSchedule(true);
+  const originalBrowse = Schedule.Browse;
+  Schedule.Browse = (async () => null) as typeof Schedule.Browse;
+  let activateBrowseErr: unknown;
+  try {
+    await Schedule.Activate({ Ids: [id] });
+  } catch (err) {
+    activateBrowseErr = err;
+  }
+  expect(String((activateBrowseErr as Error)?.message || activateBrowseErr)).toMatch(/not found|NOT_FOUND/i);
+
+  let deactivateBrowseErr: unknown;
+  try {
+    await Schedule.Deactivate({ Ids: [id] });
+  } catch (err) {
+    deactivateBrowseErr = err;
+  } finally {
+    Schedule.Browse = originalBrowse;
+  }
+  expect(String((deactivateBrowseErr as Error)?.message || deactivateBrowseErr)).toMatch(/not found|NOT_FOUND/i);
+});
+
+test('task.Schedule: nested IsActive write gate stays open until the outer call finishes', async () => {
+  resetRequestContext();
+  const req = getCurrentReq();
+  const state = getOrInitReqServiceState(req) as Record<string, unknown>;
+  const key = 'task.Schedule.isActiveWrite:sched-nested';
+  await withScheduleIsActiveInternalWrite('sched-nested', async () => {
+    await withScheduleIsActiveInternalWrite('sched-nested', async () => {
+      expect(Number(state[key] || 0)).toBe(2);
+    });
+    expect(Number(state[key] || 0)).toBe(1);
+  });
+  expect(state[key]).toBeUndefined();
 });
 
 test('task.Schedule: Activate/Deactivate require Ids', async () => {

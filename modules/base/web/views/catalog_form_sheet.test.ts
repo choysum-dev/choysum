@@ -5,7 +5,7 @@
  * Base catalog Forms: sheet identity header and audit chrome.
  */
 
-import { h } from 'vue';
+import { h, reactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import * as VueRouter from 'vue-router';
 import {
@@ -1380,6 +1380,199 @@ test('AddressHostCountrySeed follows host country on a new address until the use
     mounted = null;
   } finally {
     mounted?.unmount();
+  }
+});
+
+test('AddressFormView draft change and explicit route-identity bind', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/addresses/r1',
+      fullPath: '/base/addresses/r1',
+      params: { id: 'r1' },
+      meta: { pageKind: 'record' },
+    },
+  });
+  const store = {
+    modelName: 'base.Address',
+    storeId: 'address-form-draft',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubField(ChoyManyToOneField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      inheritAttrs: false,
+      props: ['store', 'recordId', 'viewMode', 'resolveRecordIdFromRoute'],
+      setup(props: any, { slots }: any) {
+        return () =>
+          h(
+            'div',
+            {
+              'data-stub': 'ChoyFormView',
+              'data-resolve-route': String(props.resolveRecordIdFromRoute),
+            },
+            slots.default?.({ viewMode: 'display', formData: { CountryId: 'c-cn' } }),
+          );
+      },
+    });
+    mounted = mountApp(AddressFormView as any, {
+      props: { store, resolveRecordIdFromRoute: false },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+    expect(mounted.q('[data-stub=ChoyFormView]')?.getAttribute('data-resolve-route')).toBe('false');
+    mounted.setupState().onDraftChange({ formData: { CountryId: 'c-us', Street1: 'Main' } });
+    mounted.setupState().onCountryId('c-jp');
+    expect(mounted.setupState().draft.CountryId).toBe('c-jp');
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyManyToOneField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('AddressHostCountrySeed fills a saved address that still has an empty country', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const draft: Record<string, unknown> = { Id: 'a-empty' };
+  const formRoot = {
+    getField(path: string) {
+      return draft[path];
+    },
+    setField(path: string, value: unknown) {
+      draft[path] = value;
+    },
+  };
+  const mounted = mountApp(AddressHostCountrySeed as any, {
+    props: {
+      country: { Id: 'c-cn', DisplayName: '中国' },
+      formData: { Id: 'a-empty' },
+      recordId: 'a-empty',
+      enabled: true,
+    },
+    plugins: [pinia],
+    provide: { 'form-root': formRoot },
+  });
+  try {
+    await flushPromises();
+    expect(relationId(draft.CountryId)).toBe('c-cn');
+  } finally {
+    mounted.unmount();
+  }
+});
+
+test('AddressHostCountrySeed records the host when the address already matches it', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const draft: Record<string, unknown> = { CountryId: { Id: 'c-cn' } };
+  const formRoot = {
+    getField(path: string) {
+      return draft[path];
+    },
+    setField(path: string, value: unknown) {
+      draft[path] = value;
+    },
+  };
+  const mounted = mountApp(AddressHostCountrySeed as any, {
+    props: {
+      country: { Id: 'c-cn' },
+      formData: draft,
+      enabled: true,
+    },
+    plugins: [pinia],
+    provide: { 'form-root': formRoot },
+    reactiveProps: true,
+  });
+  try {
+    await flushPromises();
+    mounted.props.formData = { ...draft };
+    await flushPromises();
+    expect(relationId(draft.CountryId)).toBe('c-cn');
+  } finally {
+    mounted.unmount();
+  }
+});
+
+test('AddressInlineFormView rebinds Browse paths when the store id changes', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/companies/c1',
+      fullPath: '/base/companies/c1',
+      params: { id: 'c1' },
+      meta: { pageKind: 'record' },
+    },
+  });
+  const store = reactive({
+    modelName: 'base.Address',
+    storeId: 'address-inline-store-a',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  });
+  const previousHook = (globalThis as any).__choysumFeCreateModelStore;
+  (globalThis as any).__choysumFeCreateModelStore = (modelName: string) => {
+    if (modelName === 'base.Country') {
+      return {
+        Browse: async (id: string) => ({ Id: id, Name: '中国', DisplayName: '中国', Code: 'CN' }),
+      };
+    }
+    return null;
+  };
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubField(ChoyManyToOneField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'embedded', 'initialValues'],
+      setup(_props: any, { slots }: any) {
+        return () =>
+          h('div', { 'data-stub': 'ChoyFormView' }, slots.default?.({ viewMode: 'create', formData: {} }));
+      },
+    });
+    mounted = mountApp(AddressInlineFormView as any, {
+      props: {
+        store,
+        embedded: true,
+        viewMode: 'create',
+        defaultCountryId: 'c-cn',
+        defaultCountry: { Id: 'c-cn' },
+      },
+      plugins: [pinia, router as any],
+      reactiveProps: true,
+    });
+    await flushPromises();
+    mounted.setupState().onDraftChange({ formData: { CountryId: 'c-cn' } });
+    store.storeId = 'address-inline-store-b';
+    await flushPromises();
+    expect(exportFieldSelection('address-inline-store-b')).toContain('Street1');
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyManyToOneField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+    (globalThis as any).__choysumFeCreateModelStore = previousHook;
+    clearFieldsByStore('address-inline-store-a');
+    clearFieldsByStore('address-inline-store-b');
   }
 });
 

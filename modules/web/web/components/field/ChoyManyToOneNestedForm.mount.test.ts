@@ -104,3 +104,38 @@ test('filled nested drafts keep writable fields and drop client markers', async 
     restore();
   }
 });
+
+test('nested form reads parent Id, copies object drafts, and remounts when the parent changes', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const restore = replaceStoreFactory('base.Address', () => ({ modelName: 'base.Address' }));
+  const updates: unknown[] = [];
+  const parentValue = { Id: 'addr-1', Street1: 'Old Road', CountryId: { Id: '' } };
+  const mounted = mountApp(ChoyManyToOneNestedForm as any, {
+    props: {
+      formView: DummyFilledForm,
+      relationModelName: 'base.Address',
+      viewMode: 'edit',
+      parentValue,
+    },
+    plugins: [pinia],
+    reactiveProps: true,
+    on: {
+      'onUpdate:parentValue': (value: unknown) => updates.push(value),
+    } as any,
+  });
+  await nextTick();
+  try {
+    const setup = mounted.setupState();
+    expect(setup?.nestedRecordId).toBe('addr-1');
+    expect(setup?.nestedInitialValues).toEqual(parentValue);
+    setup?.publishNested?.({ CountryId: { Name: 'blank' } });
+    expect(updates[updates.length - 1]).toEqual({ Id: 'addr-1', CountryId: { Name: 'blank' } });
+    mounted.props.parentValue = { Id: 'addr-2', Street1: 'New Road' };
+    await nextTick();
+    expect(setup?.nestedFormKey).toBeGreaterThan(0);
+  } finally {
+    mounted.unmount();
+    restore();
+  }
+});

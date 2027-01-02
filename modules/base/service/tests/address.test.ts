@@ -232,3 +232,55 @@ test('base.address: StateId.Id onchange still clears city', async () => {
   expect(value && typeof value === 'object').toBe(true);
   expect(value.CityId == null).toBe(true);
 });
+
+test('base.address: StateId onchange scopes city options to country and state', async () => {
+  const result = await Address.Onchange(
+    {
+      CountryId: 'country-keep',
+      StateId: { Id: 'state-keep' },
+      CityId: 'city-prev',
+    } as any,
+    ['StateId'] as any,
+  );
+  const conditions = (result as any)?.condition || [];
+  const city = conditions.find((item: any) => item.field === 'CityId');
+  expect(city?.condition).toEqual({
+    And: [
+      ['CountryId', '=', 'country-keep'],
+      ['StateId', '=', 'state-keep'],
+    ],
+  });
+});
+
+test('base.address: empty country onchange matches no state or city rows', async () => {
+  const result = await Address.Onchange(
+    {
+      CountryId: '',
+      StateId: '',
+      CityId: '',
+    } as any,
+    ['CountryId'] as any,
+  );
+  const conditions = (result as any)?.condition || [];
+  const state = conditions.find((item: any) => item.field === 'StateId');
+  const city = conditions.find((item: any) => item.field === 'CityId');
+  expect(state?.condition).toEqual(['CountryId', '=', '']);
+  expect(city?.condition).toEqual(['CountryId', '=', '']);
+});
+
+test('base.address: CountryId onchange clears state and scopes city options to the country', async () => {
+  const result = await Address.Onchange(
+    {
+      CountryId: 'country-keep',
+      StateId: 'state-keep',
+      CityId: 'city-prev',
+    } as any,
+    ['CountryId'] as any,
+  );
+  const value = (result as any)?.value;
+  expect(value?.StateId == null).toBe(true);
+  expect(value?.CityId == null).toBe(true);
+  const conditions = (result as any)?.condition || [];
+  const city = conditions.find((item: any) => item.field === 'CityId');
+  expect(city?.condition).toEqual(['CountryId', '=', 'country-keep']);
+});

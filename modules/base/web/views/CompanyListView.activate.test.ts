@@ -160,6 +160,21 @@ test('CompanyListView: Activate sends inactive selected Ids and does not UpdateB
   }
 });
 
+test('CompanyListView: missing Activate method surfaces an error and does not UpdateById', async () => {
+  const { store, updateByIdCalls } = buildStore();
+  delete (store as any).Activate;
+  const selected = [{ Id: 'c-off', IsActive: false }];
+  const mounted = await mountCompanyList(store, selected);
+  try {
+    await mounted.setupState().onActivateSelected(selected);
+    await flushPromises();
+    expect(updateByIdCalls).toEqual([]);
+  } finally {
+    mounted.unmount();
+    restoreListStubs();
+  }
+});
+
 test('CompanyListView: Deactivate sends active selected Ids and does not UpdateById', async () => {
   const { store, deactivateCalls, updateByIdCalls } = buildStore();
   const selected = [

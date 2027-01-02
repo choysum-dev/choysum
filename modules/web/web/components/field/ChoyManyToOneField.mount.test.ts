@@ -951,6 +951,39 @@ describe('ChoyManyToOneField mount coverage', () => {
     }
   });
 
+  test('nested parent-value writes back onto the field', async () => {
+    const DummyForm = defineComponent({
+      name: 'DummyForm',
+      setup: () => () => h('div', { 'data-test': 'nested-editor' }),
+    });
+    stubSfc(ChoyManyToOneNestedForm as any, {
+      name: 'ChoyManyToOneNestedForm',
+      emits: ['update:parentValue'],
+      setup(_: unknown, { emit }: any) {
+        return () =>
+          h('button', {
+            type: 'button',
+            'data-test': 'nested-write',
+            onClick: () => emit('update:parentValue', { Id: 'addr-2', DisplayName: 'Branch' }),
+          });
+      },
+    });
+    try {
+      const { binding, value } = makeBinding({
+        value: { Id: 'addr-1' },
+        relationStore: { NameSearch: fnRecorder(async () => []), fullModelName: 'base.Address' },
+      });
+      const m = mountField({ binding, formView: DummyForm, formPresentation: 'inline' });
+      await nextTick();
+      m.click('[data-test="nested-write"]');
+      await flushPromises();
+      expect(value.value).toEqual({ Id: 'addr-2', DisplayName: 'Branch' });
+      m.unmount();
+    } finally {
+      restoreSfc(ChoyManyToOneNestedForm as any);
+    }
+  });
+
   test('dialog formView keeps the relation picker', async () => {
     const DummyForm = defineComponent({
       name: 'DummyForm',

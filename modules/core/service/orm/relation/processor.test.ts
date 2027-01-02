@@ -135,6 +135,30 @@ class RelationProcessorCreateFailTarget extends BaseModel {
   }
 }
 
+@Model('test.RelationProcessorUpdateMissTarget')
+class RelationProcessorUpdateMissTarget extends BaseModel {
+  static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    _id: string,
+    _values: Partial<Updateable<RowOf<C>>>,
+    _returnFields?: F
+  ): Promise<PartialOrProjected<RowOf<C>, F>> {
+    return null as unknown as PartialOrProjected<RowOf<C>, F>;
+  }
+}
+
+@Model('test.RelationProcessorUpdateThrowTarget')
+class RelationProcessorUpdateThrowTarget extends BaseModel {
+  static override async UpdateById<C extends ModelCtor, F extends FieldSelection<RowOf<C>> | undefined = undefined>(
+    this: C,
+    _id: string,
+    _values: Partial<Updateable<RowOf<C>>>,
+    _returnFields?: F
+  ): Promise<PartialOrProjected<RowOf<C>, F>> {
+    throw new Error('update exploded');
+  }
+}
+
 class DummyProcessor extends RelationProcessor<any> {
   constructor(modelClass: any = RelationProcessorParent) {
     super(modelClass);
@@ -253,6 +277,10 @@ class DummyProcessor extends RelationProcessor<any> {
 
   async exposeGetOrCreateId(value: unknown, targetClass: any) {
     return await this.getOrCreateId(value, targetClass);
+  }
+
+  exposeIsBlankNestedRelationWrite(value: unknown) {
+    return this.isBlankNestedRelationWrite(value);
   }
 
   exposeCalculateRelationDiff(existingIds: string[], newItems: any[]) {
@@ -506,6 +534,25 @@ test('relation processor value helpers and getOrCreateId branches are handled', 
     invalidMessage = String((error as Error)?.message || error);
   }
   expect(invalidMessage.includes('Invalid relation item')).toBe(true);
+
+  expect(processor.exposeIsBlankNestedRelationWrite({ DisplayName: 'HQ', CreatedAt: null })).toBe(true);
+
+  let updateMissMessage = '';
+  try {
+    await processor.exposeGetOrCreateId({ Id: 'id-miss', Name: 'gone' }, RelationProcessorUpdateMissTarget as any);
+  } catch (error) {
+    updateMissMessage = String((error as Error)?.message || error);
+  }
+  expect(updateMissMessage.includes('Failed to update relation entity')).toBe(true);
+
+  let updateThrowMessage = '';
+  try {
+    await processor.exposeGetOrCreateId({ Id: 'id-throw', Name: 'boom' }, RelationProcessorUpdateThrowTarget as any);
+  } catch (error) {
+    updateThrowMessage = String((error as Error)?.message || error);
+  }
+  expect(updateThrowMessage.includes('Failed to update relation entity')).toBe(true);
+  expect(updateThrowMessage.includes('update exploded')).toBe(true);
 });
 
 test('relation processor diff and association removal cover delete policy branches', async () => {

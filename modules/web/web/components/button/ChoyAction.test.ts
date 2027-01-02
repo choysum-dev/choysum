@@ -613,6 +613,33 @@ describe('ChoyAction menu-item', () => {
     }
   });
 
+  test('unmounted execute still invokes an array of vnode listeners', async () => {
+    let runs = 0;
+    const w = mountApp(ChoyAction as any, {
+      props: { as: 'menu-item', confirm: 'Sure?', 'data-testid': 'ami-array-unmount' },
+      on: {
+        onExecute: [
+          () => {
+            runs += 1;
+          },
+          'skip',
+          () => {
+            runs += 1;
+          },
+        ],
+      } as any,
+      slots: { default: () => 'Deactivate' },
+    });
+    await flushPromises();
+    const onSelect = w.setupState()?.onSelect as ((e: Event) => Promise<void>) | undefined;
+    const pending = onSelect?.(new Event('select'));
+    expect(useConfirmChoyStore().open).toBe(true);
+    w.unmount();
+    resolveConfirmChoy('confirm');
+    await pending;
+    expect(runs).toBe(2);
+  });
+
   test('confirm on menu-item still executes after the item unmounts', async () => {
     let runs = 0;
     const w = mountApp(ChoyAction as any, {

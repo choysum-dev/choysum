@@ -409,3 +409,70 @@ test('base.uom: cannot delete the reference unit while other units remain', asyn
   const leftover = await UoM.Search(['CategoryId', '=', categoryId] as any, { fields: ['Id'], limit: 5 } as any);
   expect((leftover || []).length).toBe(0);
 });
+
+test('base.uom: CreateMany of only conversion units keeps request order', async () => {
+  const categoryId = await createCategory();
+  await UoM.Create(
+    {
+      Name: uid('UomRefExisting'),
+      CategoryId: categoryId,
+      IsReference: true,
+      Factor: '1',
+    } as any,
+    ['Id'] as any,
+  );
+  const created = await UoM.CreateMany(
+    [
+      {
+        Name: uid('UomDozenOnly'),
+        CategoryId: categoryId,
+        IsReference: false,
+        Factor: '12',
+      },
+      {
+        Name: uid('UomHalfOnly'),
+        CategoryId: categoryId,
+        IsReference: false,
+        Factor: '0.5',
+      },
+    ] as any,
+    ['Id', 'IsReference'] as any,
+  );
+  expect(created.length).toBe(2);
+  expect((created[0] as any)?.IsReference).toBe(false);
+  expect((created[1] as any)?.IsReference).toBe(false);
+});
+
+test('base.uom: Delete by query refuses removing the reference while others remain', async () => {
+  const categoryId = await createCategory();
+  const ref = await UoM.Create(
+    {
+      Name: uid('UomRefQuery'),
+      CategoryId: categoryId,
+      IsReference: true,
+      Factor: '1',
+    } as any,
+    ['Id'] as any,
+  );
+  await UoM.Create(
+    {
+      Name: uid('UomDozenQuery'),
+      CategoryId: categoryId,
+      IsReference: false,
+      Factor: '12',
+    } as any,
+    ['Id'] as any,
+  );
+
+  let err: unknown;
+  try {
+    await UoM.Delete(['Id', '=', String((ref as any).Id)] as any);
+  } catch (e) {
+    err = e;
+  }
+  expect(err).toBeTruthy();
+  expect(String((err as { message?: string })?.message || err)).toMatch(/reference unit/i);
+
+  const deleted = await UoM.Delete(['CategoryId', '=', categoryId] as any);
+  expect(deleted).toBeGreaterThan(0);
+});

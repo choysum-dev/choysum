@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import * as VueRouter from 'vue-router';
 import { useAuthStore } from '@/auth/web/stores/auth';
 import { flushPromises, mountApp, type MountAppResult } from '@/web/web/__tests__/mountApp';
+import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 import UserFormView from './UserFormView.vue';
 
 const createFeStubRouter = (VueRouter as any).createFeStubRouter;
@@ -112,6 +113,57 @@ test('UserFormView: Activate calls User.Activate and does not UpdateById', async
     await flushPromises();
     expect(activateCalls).toEqual([{ Ids: ['u-act'] }]);
     expect(updateByIdCalls).toEqual([]);
+  } finally {
+    mounted.unmount();
+  }
+});
+
+test('UserFormView: Deactivate, missing methods, and reload branches', async () => {
+  const { store, deactivateCalls } = buildStore({ Id: 'u-paths', Username: 'drew', IsActive: true });
+  const mounted = await mountUserForm(store, 'u-paths');
+  try {
+    const setup = mounted.setupState();
+    await setup.onDeactivate('u-paths');
+    await flushPromises();
+    expect(deactivateCalls).toEqual([{ Ids: ['u-paths'] }]);
+    await setup.onActivate('  ');
+    await setup.onDeactivate('');
+    setup.activeBusy = true;
+    await setup.onActivate('u-paths');
+    await setup.onDeactivate('u-paths');
+    setup.activeBusy = false;
+
+    (store as any).Browse = async () => ({});
+    await setup.reloadRecordViaBrowse('u-paths');
+    await setup.reloadRecordViaBrowse('');
+    delete (store as any).Browse;
+    await setup.reloadRecordViaBrowse('u-paths');
+    (store as any).Browse = async () => ({ Id: 'u-paths', Username: 'drew', IsActive: false });
+
+    setup.formViewRef = { getViewMode: () => 'display', reloadDisplay: async () => undefined };
+    await setup.reloadRecord('u-paths');
+    setup.formViewRef = { getViewMode: () => 'display', refresh: async () => undefined };
+    await setup.reloadRecord('u-paths');
+    setup.formViewRef = {
+      getViewMode: () => 'display',
+      reloadDisplay: async () => {
+        throw new Error('reload failed');
+      },
+    };
+    await setup.reloadRecord('u-paths');
+    setup.formViewRef = { getViewMode: () => 'edit' };
+    await setup.reloadRecord('u-paths');
+
+    delete (store as any).Activate;
+    const orig = ChoyMessage.error;
+    ChoyMessage.error = (() => 0) as typeof ChoyMessage.error;
+    try {
+      await setup.onActivate('u-paths');
+      delete (store as any).Deactivate;
+      await setup.onDeactivate('u-paths');
+    } finally {
+      ChoyMessage.error = orig;
+    }
   } finally {
     mounted.unmount();
   }

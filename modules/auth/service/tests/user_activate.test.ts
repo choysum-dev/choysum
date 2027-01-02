@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import User from '@/auth/service/models/user/user';
+import { withAuthIsActiveInternalWrite } from '@/auth/service/models/_is_active_write';
 import { createServiceByModel } from '@/core/service/rpc';
 import { withPermissionGraphBypass } from '@/core/service/api/authz_bypass';
 import { ChoysumError } from '@/core/service/error';
@@ -118,5 +119,72 @@ test('auth.user: Deactivate rejects the current session user', async () => {
     expect(err instanceof ChoysumError).toBe(true);
     expect(String((err as ChoysumError).message || '')).toMatch(/current user/i);
     expect(Boolean((await User.Browse(sessionId, ['IsActive'] as any) as any).IsActive)).toBe(true);
+  });
+});
+
+test('auth.user: Activate/Deactivate fail closed on a missing Id', async () => {
+  await withPermissionGraphBypass(async () => {
+    let activateErr: unknown;
+    try {
+      await User.Activate({ Ids: ['missing-user-id'] });
+    } catch (err) {
+      activateErr = err;
+    }
+    expect(activateErr instanceof ChoysumError).toBe(true);
+
+    let deactivateErr: unknown;
+    try {
+      await User.Deactivate({ Ids: ['missing-user-id'] });
+    } catch (err) {
+      deactivateErr = err;
+    }
+    expect(deactivateErr instanceof ChoysumError).toBe(true);
+  });
+});
+
+test('auth.user: Activate/Deactivate fail when Browse misses a loaded row', async () => {
+  await withPermissionGraphBypass(async () => {
+    const { id } = await createTestUser('ubrowse');
+    const origBrowse = User.Browse.bind(User);
+    (User as any).Browse = async () => null;
+    try {
+      let err: unknown;
+      try {
+        await User.Deactivate({ Ids: [id] });
+      } catch (caught) {
+        err = caught;
+      }
+      expect(err instanceof ChoysumError).toBe(true);
+    } finally {
+      (User as any).Browse = origBrowse;
+    }
+    await User.Deactivate({ Ids: [id] });
+    (User as any).Browse = async () => null;
+    try {
+      let err: unknown;
+      try {
+        await User.Activate({ Ids: [id] });
+      } catch (caught) {
+        err = caught;
+      }
+      expect(err instanceof ChoysumError).toBe(true);
+    } finally {
+      (User as any).Browse = origBrowse;
+    }
+    await User.Activate({ Ids: [id] });
+  });
+});
+
+test('auth.user: nested IsActive writes keep the inner gate until the outer call finishes', async () => {
+  await withPermissionGraphBypass(async () => {
+    const { id } = await createTestUser('unest');
+    await withAuthIsActiveInternalWrite('User', id, async () => {
+      await withAuthIsActiveInternalWrite('User', id, async () => {
+        await User.UpdateById(id, { FirstName: 'Nested' } as any, ['Id', 'FirstName'] as any);
+      });
+      await User.UpdateById(id, { IsActive: false } as any, ['Id', 'IsActive'] as any);
+    });
+    expect(Boolean((await User.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(false);
+    await User.Activate({ Ids: [id] });
   });
 });

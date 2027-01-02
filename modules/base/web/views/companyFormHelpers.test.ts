@@ -3,6 +3,7 @@
 
 import {
   companyRowFields,
+  companyRowMatchesId,
   companyRowOverrideFields,
   isCompanyActiveValue,
   mergeCompanyFormFields,
@@ -61,4 +62,11 @@ test('companyFormHelpers: selected ids split by active flag', () => {
   ];
   expect(selectedCompanyIdsForActive(selected, true)).toEqual(['c-on', 'c-missing']);
   expect(selectedCompanyIdsForActive(selected, false)).toEqual(['c-off']);
+});
+
+test('companyFormHelpers: row match uses RecordRow key or payload Id', () => {
+  expect(companyRowMatchesId(null, 'c1')).toBe(false);
+  expect(companyRowMatchesId({ key: 'c1' }, 'c1')).toBe(true);
+  expect(companyRowMatchesId({ payload: { Id: 'c1' } }, 'c1')).toBe(true);
+  expect(companyRowMatchesId({ Id: 'other' }, 'c1')).toBe(false);
 });

@@ -86,3 +86,72 @@ test('auth.role: Create can set IsActive false', async () => {
     expect(activated.Records[0]?.IsActive).toBe(true);
   });
 });
+
+test('auth.role: Activate/Deactivate require Ids and fail closed on a missing Id', async () => {
+  await withPermissionGraphBypass(async () => {
+    let activateErr: unknown;
+    try {
+      await Role.Activate({ Ids: [''] });
+    } catch (err) {
+      activateErr = err;
+    }
+    expect(activateErr instanceof ChoysumError).toBe(true);
+
+    let deactivateErr: unknown;
+    try {
+      await Role.Deactivate({ Ids: [] });
+    } catch (err) {
+      deactivateErr = err;
+    }
+    expect(deactivateErr instanceof ChoysumError).toBe(true);
+
+    let missingActivate: unknown;
+    try {
+      await Role.Activate({ Ids: ['missing-role-id'] });
+    } catch (err) {
+      missingActivate = err;
+    }
+    expect(missingActivate instanceof ChoysumError).toBe(true);
+
+    let missingDeactivate: unknown;
+    try {
+      await Role.Deactivate({ Ids: ['missing-role-id'] });
+    } catch (err) {
+      missingDeactivate = err;
+    }
+    expect(missingDeactivate instanceof ChoysumError).toBe(true);
+  });
+});
+
+test('auth.role: Activate/Deactivate fail when Browse misses a loaded row', async () => {
+  await withPermissionGraphBypass(async () => {
+    const { id } = await createTestRole();
+    const origBrowse = Role.Browse.bind(Role);
+    (Role as any).Browse = async () => null;
+    try {
+      let err: unknown;
+      try {
+        await Role.Deactivate({ Ids: [id] });
+      } catch (caught) {
+        err = caught;
+      }
+      expect(err instanceof ChoysumError).toBe(true);
+    } finally {
+      (Role as any).Browse = origBrowse;
+    }
+    await Role.Deactivate({ Ids: [id] });
+    (Role as any).Browse = async () => null;
+    try {
+      let err: unknown;
+      try {
+        await Role.Activate({ Ids: [id] });
+      } catch (caught) {
+        err = caught;
+      }
+      expect(err instanceof ChoysumError).toBe(true);
+    } finally {
+      (Role as any).Browse = origBrowse;
+    }
+    await Role.Activate({ Ids: [id] });
+  });
+});

@@ -737,3 +737,27 @@ test('base.currency: Deactivate batch cannot turn off every active currency', as
     expect(Boolean((await Currency.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
   }
 });
+
+test('base.currency: Activate/Deactivate fail when Browse misses a loaded row', async () => {
+  const created = await createTestCurrency();
+  const id = String((created as any).Id);
+  const origBrowse = Currency.Browse.bind(Currency);
+  (Currency as any).Browse = async () => null;
+  try {
+    await expectBaseNotFound(async () => {
+      await Currency.Deactivate({ Ids: [id] });
+    });
+  } finally {
+    (Currency as any).Browse = origBrowse;
+  }
+  await Currency.Deactivate({ Ids: [id] });
+  (Currency as any).Browse = async () => null;
+  try {
+    await expectBaseNotFound(async () => {
+      await Currency.Activate({ Ids: [id] });
+    });
+  } finally {
+    (Currency as any).Browse = origBrowse;
+  }
+  await Currency.Activate({ Ids: [id] });
+});

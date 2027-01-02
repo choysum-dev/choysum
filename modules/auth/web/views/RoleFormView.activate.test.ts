@@ -12,6 +12,7 @@ import {
   ChoyTabs,
 } from '@/web';
 import { flushPromises, mountApp, restoreSfc, stubSfc, type MountAppResult } from '@/web/web/__tests__/mountApp';
+import { ChoyMessage } from '@/web/web/composables/useChoyMessage';
 import RoleFormView from './RoleFormView.vue';
 import RoleGrantUsersField from './RoleGrantUsersField.vue';
 import RoleDataRulesField from './RoleDataRulesField.vue';
@@ -143,6 +144,58 @@ test('RoleFormView: Activate calls Role.Activate and does not UpdateById', async
     await flushPromises();
     expect(built.activateCalls).toEqual([{ Ids: ['r-act'] }]);
     expect(built.updateByIdCalls).toEqual([]);
+  } finally {
+    mounted.unmount();
+    restoreRoleFormStubs();
+  }
+});
+
+test('RoleFormView: Deactivate, missing methods, and reload branches', async () => {
+  const built = buildStore({ Id: 'r-paths', Code: 'QA', Name: 'QA', IsActive: true });
+  const mounted = await mountRoleForm(built.store, built.row, 'r-paths');
+  try {
+    const setup = mounted.setupState();
+    await setup.onDeactivate('r-paths');
+    await flushPromises();
+    expect(built.deactivateCalls).toEqual([{ Ids: ['r-paths'] }]);
+    await setup.onActivate('  ');
+    await setup.onDeactivate('');
+    setup.activeBusy = true;
+    await setup.onActivate('r-paths');
+    await setup.onDeactivate('r-paths');
+    setup.activeBusy = false;
+
+    (built.store as any).Browse = async () => ({});
+    await setup.reloadRecordViaBrowse('r-paths');
+    await setup.reloadRecordViaBrowse('');
+    delete (built.store as any).Browse;
+    await setup.reloadRecordViaBrowse('r-paths');
+    (built.store as any).Browse = async () => ({ Id: 'r-paths', Code: 'QA', Name: 'QA', IsActive: false });
+
+    setup.formViewRef = { getViewMode: () => 'display', reloadDisplay: async () => undefined };
+    await setup.reloadRecord('r-paths');
+    setup.formViewRef = { getViewMode: () => 'display', refresh: async () => undefined };
+    await setup.reloadRecord('r-paths');
+    setup.formViewRef = {
+      getViewMode: () => 'display',
+      reloadDisplay: async () => {
+        throw new Error('reload failed');
+      },
+    };
+    await setup.reloadRecord('r-paths');
+    setup.formViewRef = { getViewMode: () => 'edit' };
+    await setup.reloadRecord('r-paths');
+
+    delete (built.store as any).Activate;
+    const orig = ChoyMessage.error;
+    ChoyMessage.error = (() => 0) as typeof ChoyMessage.error;
+    try {
+      await setup.onActivate('r-paths');
+      delete (built.store as any).Deactivate;
+      await setup.onDeactivate('r-paths');
+    } finally {
+      ChoyMessage.error = orig;
+    }
   } finally {
     mounted.unmount();
     restoreRoleFormStubs();

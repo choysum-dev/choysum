@@ -6,13 +6,21 @@ import Address from '@/base/service/models/address';
 import Bank from '@/base/service/models/bank';
 import CompanyBankAccount from '@/base/service/models/company_bank_account';
 import Country from '@/base/service/models/country';
+import { assertCompanyCanDeactivate } from '@/base/service/models/_company_activate';
+
 import Currency from '@/base/service/models/currency';
 import { MetadataStorage } from '@/core/service/api/metadata';
 import { withContext } from '@/core/service/api/context';
 import { ChoysumError } from '@/core/service/error';
 import { normalizeRefId } from '@/core/service/utils/normalization';
 
-import { companyCode8, currencyCode3, expectRepoValidationFailed, uid } from './_helpers';
+import {
+  getServiceFactory,
+  registerServiceFactory,
+  unregisterServiceFactory,
+} from '@/core/service/rpc';
+
+import { companyCode8, countryCode8, currencyCode3, expectBaseNotFound, expectRepoValidationFailed, uid } from './_helpers';
 
 async function createTestCurrency() {
   return Currency.Create(
@@ -716,4 +724,270 @@ test('base.company: Deactivate batch cannot turn off every active company', asyn
   for (const id of ids) {
     expect(Boolean((await Company.Browse(id, ['IsActive'] as any) as any).IsActive)).toBe(true);
   }
+});
+
+test('base.company: Activate/Deactivate fail when Browse misses a loaded row', async () => {
+  const currency = await createTestCurrency();
+  const created = await createTestCompany((currency as any).Id);
+  const id = String((created as any).Id);
+  const origBrowse = Company.Browse.bind(Company);
+  (Company as any).Browse = async () => null;
+  try {
+    await expectBaseNotFound(async () => {
+      await Company.Deactivate({ Ids: [id] });
+    });
+  } finally {
+    (Company as any).Browse = origBrowse;
+  }
+  await Company.Deactivate({ Ids: [id] });
+  (Company as any).Browse = async () => null;
+  try {
+    await expectBaseNotFound(async () => {
+      await Company.Activate({ Ids: [id] });
+    });
+  } finally {
+    (Company as any).Browse = origBrowse;
+  }
+  await Company.Activate({ Ids: [id] });
+});
+
+test('base.company: Update CurrencyId activates an inactive currency', async () => {
+  const currency = await createTestCurrency();
+  const other = await Currency.Create(
+    {
+      Name: uid('CompanyUpdCur'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: false,
+    } as any,
+    ['Id', 'IsActive'] as any,
+  );
+  const created = await createTestCompany((currency as any).Id);
+  const id = String((created as any).Id);
+  const otherId = String((other as any).Id);
+
+  await Company.Update(['Id', '=', id] as any, { CurrencyId: otherId } as any, ['Id', 'CurrencyId'] as any);
+  expect(Boolean((await Currency.Browse(otherId, ['IsActive'] as any) as any).IsActive)).toBe(true);
+
+  const third = await Currency.Create(
+    {
+      Name: uid('CompanyUpdCur2'),
+      Code: currencyCode3(),
+      DecimalDigits: 2,
+      Rounding: '0.01',
+      IsActive: false,
+    } as any,
+    ['Id'] as any,
+  );
+  const thirdId = String((third as any).Id);
+  await Company.UpdateById(id, { CurrencyId: thirdId } as any, ['Id', 'CurrencyId'] as any);
+  expect(Boolean((await Currency.Browse(thirdId, ['IsActive'] as any) as any).IsActive)).toBe(true);
+});
+
+test('base.company: CountryId onchange fills currency from the country default', async () => {
+  const currency = await createTestCurrency();
+  const country = await Country.Create(
+    {
+      Name: uid('CompanyOnchangeCountry'),
+      Code: countryCode8(),
+      DefaultCurrencyId: (currency as any).Id,
+    } as any,
+    ['Id'] as any,
+  );
+  const result = await Company.Onchange(
+    { CountryId: String((country as any).Id) } as any,
+    ['CountryId'] as any,
+  );
+  const value = (result as any)?.value || result;
+  expect(normalizeRefId(value?.CurrencyId) || String(value?.CurrencyId || '')).toBe(String((currency as any).Id));
+
+  const empty = await Company.Onchange({ CountryId: '' } as any, ['CountryId'] as any);
+  expect(empty).toBeTruthy();
+});
+
+async function withMockUserCount(
+  countImpl: (cond: unknown) => number | Promise<number>,
+  fn: () => Promise<void>,
+): Promise<void> {
+  const previous = getServiceFactory('auth.User');
+  if (previous) unregisterServiceFactory('auth.User');
+  registerServiceFactory('auth.User', () => ({
+    Count: async (cond: unknown) => countImpl(cond),
+  }));
+  try {
+    await fn();
+  } finally {
+    unregisterServiceFactory('auth.User');
+    if (previous) registerServiceFactory('auth.User', previous);
+  }
+}
+
+test('base.company: Deactivate refuses a company that is a user home or active company', async () => {
+  const currency = await createTestCurrency();
+  const home = await createTestCompany((currency as any).Id);
+  const homeId = String((home as any).Id);
+  await withMockUserCount(() => 1, async () => {
+    let err: unknown;
+    try {
+      await Company.Deactivate({ Ids: [homeId] });
+    } catch (caught) {
+      err = caught;
+    }
+    expect(err instanceof ChoysumError).toBe(true);
+    expect(String((err as ChoysumError).message || '')).toMatch(/home company|active company/i);
+  });
+
+  const activeCo = await createTestCompany((currency as any).Id);
+  const activeId = String((activeCo as any).Id);
+  await withMockUserCount(cond => {
+    const text = JSON.stringify(cond);
+    return text.includes('ActiveCompanyId') ? 1 : 0;
+  }, async () => {
+    let err: unknown;
+    try {
+      await Company.Deactivate({ Ids: [activeId] });
+    } catch (caught) {
+      err = caught;
+    }
+    expect(err instanceof ChoysumError).toBe(true);
+    expect(String((err as ChoysumError).message || '')).toMatch(/active company/i);
+  });
+
+  const batchA = await createTestCompany((currency as any).Id);
+  const batchB = await createTestCompany((currency as any).Id);
+  await withMockUserCount(() => 1, async () => {
+    let err: unknown;
+    try {
+      await Company.Deactivate({ Ids: [String((batchA as any).Id), String((batchB as any).Id)] });
+    } catch (caught) {
+      err = caught;
+    }
+    expect(err instanceof ChoysumError).toBe(true);
+  });
+  await withMockUserCount(cond => {
+    const text = JSON.stringify(cond);
+    return text.includes('ActiveCompanyId') ? 1 : 0;
+  }, async () => {
+    let err: unknown;
+    try {
+      await Company.Deactivate({ Ids: [String((batchA as any).Id), String((batchB as any).Id)] });
+    } catch (caught) {
+      err = caught;
+    }
+    expect(err instanceof ChoysumError).toBe(true);
+  });
+});
+
+test('base.company: constraint deactivate guards still refuse last, working, branch, and user companies', async () => {
+  const currency = await createTestCurrency();
+  const parent = await createTestCompany((currency as any).Id);
+  const parentId = String((parent as any).Id);
+  await createTestCompany((currency as any).Id, { ParentId: parentId });
+
+  let branchErr: unknown;
+  try {
+    await assertCompanyCanDeactivate(parentId);
+  } catch (caught) {
+    branchErr = caught;
+  }
+  expect(branchErr instanceof ChoysumError).toBe(true);
+  expect(String((branchErr as ChoysumError).message || '')).toMatch(/branches/i);
+
+  const working = await createTestCompany((currency as any).Id);
+  const workingId = String((working as any).Id);
+  let workingErr: unknown;
+  try {
+    await withContext({ activeCompanyId: workingId, enabledCompanyIds: [workingId] } as any, async () => {
+      await assertCompanyCanDeactivate(workingId);
+    });
+  } catch (caught) {
+    workingErr = caught;
+  }
+  expect(workingErr instanceof ChoysumError).toBe(true);
+  expect(String((workingErr as ChoysumError).message || '')).toMatch(/working company/i);
+
+  const home = await createTestCompany((currency as any).Id);
+  const homeId = String((home as any).Id);
+  await withMockUserCount(() => 1, async () => {
+    let err: unknown;
+    try {
+      await assertCompanyCanDeactivate(homeId);
+    } catch (caught) {
+      err = caught;
+    }
+    expect(err instanceof ChoysumError).toBe(true);
+    expect(String((err as ChoysumError).message || '')).toMatch(/home company/i);
+  });
+  await withMockUserCount(cond => (JSON.stringify(cond).includes('ActiveCompanyId') ? 1 : 0), async () => {
+    let err: unknown;
+    try {
+      await assertCompanyCanDeactivate(homeId);
+    } catch (caught) {
+      err = caught;
+    }
+    expect(err instanceof ChoysumError).toBe(true);
+    expect(String((err as ChoysumError).message || '')).toMatch(/active company/i);
+  });
+
+  const origSearch = Company.Search.bind(Company);
+  (Company as any).Search = async () => [];
+  try {
+    let lastErr: unknown;
+    try {
+      await assertCompanyCanDeactivate(homeId);
+    } catch (caught) {
+      lastErr = caught;
+    }
+    expect(lastErr instanceof ChoysumError).toBe(true);
+    expect(String((lastErr as ChoysumError).message || '')).toMatch(/stay active/i);
+  } finally {
+    (Company as any).Search = origSearch;
+  }
+});
+
+test('base.company bank account: BankId and AccountType are validated', async () => {
+  const currency = await createTestCurrency();
+  const company = await createTestCompany((currency as any).Id);
+  const companyId = String((company as any).Id);
+  const bank = await Bank.Create({ Name: uid('BankVal') } as any, ['Id'] as any);
+
+  await withContext(
+    { activeCompanyId: companyId, enabledCompanyIds: [companyId] } as any,
+    async () => {
+      const missingCompany = Object.create(CompanyBankAccount.prototype) as CompanyBankAccount;
+      missingCompany.BankId = (bank as any).Id;
+      missingCompany.AccountName = 'Main';
+      missingCompany.AccountNo = '1';
+      let companyErr: unknown;
+      try {
+        missingCompany.validateCompanyBankAccountConstraint();
+      } catch (caught) {
+        companyErr = caught;
+      }
+      expect(companyErr).toBeTruthy();
+      await expectRepoValidationFailed('create', async () => {
+        await CompanyBankAccount.Create(
+          {
+            CompanyId: companyId,
+            AccountName: 'Main',
+            AccountNo: '1',
+          } as any,
+          ['Id'] as any,
+        );
+      });
+      await expectRepoValidationFailed('create', async () => {
+        await CompanyBankAccount.Create(
+          {
+            CompanyId: companyId,
+            BankId: (bank as any).Id,
+            AccountName: 'Main',
+            AccountNo: '1',
+            AccountType: 'crypto',
+          } as any,
+          ['Id'] as any,
+        );
+      });
+    },
+  );
 });

@@ -105,6 +105,28 @@ async function runLanguageDeactivate(wrapper: ReturnType<typeof mountLanguageFor
   await (wrapper.vm as any).$.setupState.onDeactivate(recordId);
 }
 
+test('LanguageFormView: badge treats missing IsActive as active once a row is loaded', async () => {
+  const { store } = buildStore(
+    { Id: 'lang-missing-flag', Code: 'zh_TW', IsActive: true, Name: 'Chinese (TW)' },
+    { recordsEntry: { Id: 'lang-missing-flag', Code: 'zh_TW', Name: 'Chinese (TW)' } },
+  );
+  const wrapper = mountLanguageForm(store, 'lang-missing-flag');
+  await flushPromises();
+  expect(wrapper.find('[data-testid="language-form-active-badge"]').text()).toMatch(/Active|启用/);
+  const badgeIsActive = (wrapper.vm as any).$.setupState.badgeIsActive as (formData: Record<string, unknown>) => boolean;
+  expect(badgeIsActive({ Id: 'lang-missing-flag' })).toBe(true);
+  wrapper.unmount();
+
+  const inactive = buildStore({ Id: 'lang-off-badge', Code: 'xx_XX', IsActive: false, Name: 'Off' });
+  const inactiveWrapper = mountLanguageForm(inactive.store, 'lang-off-badge');
+  await flushPromises();
+  const inactiveBadge = (inactiveWrapper.vm as any).$.setupState.badgeIsActive as (
+    formData: Record<string, unknown>,
+  ) => boolean;
+  expect(inactiveBadge({ Id: 'lang-off-badge', IsActive: false })).toBe(false);
+  inactiveWrapper.unmount();
+});
+
 test('LanguageFormView: display shows Activate when inactive', async () => {
   const { store, activateCalls, updateByIdCalls, browseCalls } = buildStore({
     Id: 'lang-inactive',
