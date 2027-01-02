@@ -59,8 +59,8 @@ export type UseFormViewLifecycleOpts<T extends BaseModel> = {
   _t: (key: string, ...args: any[]) => string;
   fieldsMetadata?: () => Record<string, { isReadonly?: boolean } | undefined> | undefined;
   /**
-   * When set (e.g. dialog hosts), runs after dirty confirm instead of create→router.back /
-   * edit→beginDisplay. Used by embedded FormViews that are not route-backed.
+   * When set (e.g. dialog hosts), runs after dirty confirm instead of create-route
+   * history back or in-place beginDisplay. Used by embedded FormViews that are not route-backed.
    */
   cancelHandler?: () => void | Promise<void>;
   /**
@@ -87,6 +87,18 @@ function normalizeRecordId(raw: unknown): string | undefined {
 }
 
 export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifecycleOpts<T>) {
+  /** Create pages leave via history; copy stays on the record route and restores display. */
+  function isCreateRouteCancel(): boolean {
+    const kind = String(
+      opts.route.meta && typeof opts.route.meta === 'object'
+        ? (opts.route.meta as { pageKind?: unknown }).pageKind ?? ''
+        : '',
+    ).trim();
+    if (kind === 'create') return true;
+    if (kind === 'record' || kind === 'collection') return false;
+    return !effectiveRecordId.value;
+  }
+
   /** True when the active route still belongs to this form's model (or meta.model is unset). */
   function routeBelongsToForm(): boolean {
     const routeModel = String(
@@ -310,7 +322,7 @@ export function useFormViewLifecycle<T extends BaseModel>(opts: UseFormViewLifec
         await opts.cancelHandler();
         return;
       }
-      if (opts.viewMode.value === 'create') {
+      if (opts.viewMode.value === 'create' && isCreateRouteCancel()) {
         await awaitCreateCancelBack();
         return;
       }
