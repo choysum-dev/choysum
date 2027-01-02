@@ -252,6 +252,12 @@ Key inventory for Parameters: [`app-setting`](../../app-setting/SKILL.md).
 
 - Writable business models: create / edit / delete; pair restore on soft
   delete
+- Models with `IsActive` Activate/Deactivate: List shows `IsActive` as a
+  read-only boolean; Form shows an Active / Inactive badge, not a writable
+  switch. Register `*_activate` / `*_deactivate` actions whose `requires`
+  names those methods. Create may still set the initial flag. After create,
+  Form / List call `Activate` / `Deactivate`, never `UpdateById({ IsActive })`.
+  Exemplars: `base.Company`, `auth.User`, `task.Schedule`.
 - Append-only history that is inspection-only: List + Form with
   `view-mode="display"`; no create route; omit copy. Do not also bind a
   mutable `viewMode` on that Form. Exemplars: audit `RecordEvent`;

@@ -186,7 +186,7 @@ Per model:
 | Check | Ask |
 | --- | --- |
 | Model is the API | Does the verb hang on the `{application}.{Model}` that owns the duty? |
-| CRUD vs action | Can ordinary writes stay on BaseModel CRUD? Is a custom verb justified? |
+| CRUD vs action | Can ordinary writes stay on BaseModel CRUD? Is a custom verb justified? After create, `IsActive` flips only through `Activate` / `Deactivate` (`{ Ids }` → records in request order), not `Update` / `UpdateById` ([model-and-imd](./model-and-imd.md)). |
 | Session façade (P6) | Do interactive clients use only the agreed session model (auth: `auth.User`)? |
 | Worker isolation (P5) | Are `Execute*` / `FanOut*` / `CleanExpired*` / similar `private`/`protected` and closed to interactive roles? |
 
