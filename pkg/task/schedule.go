@@ -12,7 +12,7 @@ import (
 // ScheduleEntry is the stable schedule record exchanged across scheduler seams.
 type ScheduleEntry struct {
 	ID                  string
-	Active              bool
+	IsActive            bool
 	Name                string
 	TargetApp           string
 	FullMethod          string

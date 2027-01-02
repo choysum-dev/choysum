@@ -9,8 +9,7 @@
         "Symbol": "Dozen",
         "CategoryId": { "ref": "base.uom_category_unit" },
         "IsReference": false,
-        "Factor": "12",
-        "IsActive": true
+        "Factor": "12"
       }
     },
     {
@@ -22,8 +21,7 @@
         "Symbol": "g",
         "CategoryId": { "ref": "base.uom_category_weight" },
         "IsReference": false,
-        "Factor": "0.001",
-        "IsActive": true
+        "Factor": "0.001"
       }
     },
     {
@@ -35,8 +33,7 @@
         "Symbol": "t",
         "CategoryId": { "ref": "base.uom_category_weight" },
         "IsReference": false,
-        "Factor": "1000",
-        "IsActive": true
+        "Factor": "1000"
       }
     },
     {
@@ -48,8 +45,7 @@
         "Symbol": "mm",
         "CategoryId": { "ref": "base.uom_category_length" },
         "IsReference": false,
-        "Factor": "0.001",
-        "IsActive": true
+        "Factor": "0.001"
       }
     },
     {
@@ -61,8 +57,7 @@
         "Symbol": "km",
         "CategoryId": { "ref": "base.uom_category_length" },
         "IsReference": false,
-        "Factor": "1000",
-        "IsActive": true
+        "Factor": "1000"
       }
     },
     {
@@ -74,8 +69,7 @@
         "Symbol": "mL",
         "CategoryId": { "ref": "base.uom_category_volume" },
         "IsReference": false,
-        "Factor": "0.001",
-        "IsActive": true
+        "Factor": "0.001"
       }
     },
     {
@@ -87,8 +81,7 @@
         "Symbol": "d",
         "CategoryId": { "ref": "base.uom_category_time" },
         "IsReference": false,
-        "Factor": "24",
-        "IsActive": true
+        "Factor": "24"
       }
     }
   ]

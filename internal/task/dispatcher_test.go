@@ -346,7 +346,7 @@ func TestDocumentAttachmentGCScheduleDispatchFlow(t *testing.T) {
 	due := fixedNow.Add(-2 * time.Minute)
 	schedule := Schedule{
 		Id:                "sch-document-gc",
-		Active:            true,
+		IsActive:          true,
 		Name:              "document.attachment.gc",
 		TargetApp:         "document",
 		FullMethod:        "document.Attachment/RunGarbageCollection",

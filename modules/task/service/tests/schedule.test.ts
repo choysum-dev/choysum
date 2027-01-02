@@ -74,7 +74,7 @@ test('task.Schedule create/update/trigger basics', async () => {
 
   const now = Date.now();
   const schedule = await Schedule.Create({
-    Active: true,
+    IsActive: true,
     Name: 'test_schedule',
     TargetApp: 'auth',
     FullMethod: 'auth.User/Login',
@@ -92,13 +92,13 @@ test('task.Schedule create/update/trigger basics', async () => {
   expect(nextRunAtMs >= now).toBe(true);
   expect(nextRunAtMs <= now + 2 * 60 * 1000).toBe(true);
 
-  await Schedule.UpdateById(schedule.Id as any, { Active: false } as any);
-  const updated = await Schedule.Browse(schedule.Id as any, ['Id', 'Active', 'NextRunAt'] as any);
-  expect(updated.Active).toBe(false);
+  await Schedule.Deactivate({ Ids: [String(schedule.Id)] });
+  const updated = await Schedule.Browse(schedule.Id as any, ['Id', 'IsActive', 'NextRunAt'] as any);
+  expect(updated.IsActive).toBe(false);
   expect(Boolean(updated.NextRunAt)).toBe(false);
 
   const triggerSchedule = await Schedule.Create({
-    Active: true,
+    IsActive: true,
     Name: 'trigger_schedule',
     TargetApp: 'auth',
     FullMethod: 'auth.User/Login',
@@ -130,7 +130,7 @@ test('task.Schedule create/update/trigger basics', async () => {
 test('task.Schedule TriggerSchedule requires a session even when SchedulerUserId is stored', async () => {
   resetRequestContext();
   const schedule = await Schedule.Create({
-    Active: true,
+    IsActive: true,
     Name: 'sessionless_trigger',
     TargetApp: 'auth',
     FullMethod: 'auth.User/Login',
@@ -156,7 +156,7 @@ test('task.Schedule Create requires TargetApp and FullMethod', async () => {
   let missingApp: unknown;
   try {
     await Schedule.Create({
-      Active: true,
+      IsActive: true,
       Name: 'missing_app',
       FullMethod: 'auth.User/Login',
       PayloadTemplateJson: {},
@@ -171,7 +171,7 @@ test('task.Schedule Create requires TargetApp and FullMethod', async () => {
   let missingMethod: unknown;
   try {
     await Schedule.Create({
-      Active: true,
+      IsActive: true,
       Name: 'missing_method',
       TargetApp: 'auth',
       PayloadTemplateJson: {},
@@ -185,7 +185,7 @@ test('task.Schedule Create requires TargetApp and FullMethod', async () => {
 
   const created = await Schedule.CreateMany([
     {
-      Active: true,
+      IsActive: true,
       Name: 'create_many_schedule',
       TargetApp: 'auth',
       FullMethod: 'auth.User/Login',
@@ -196,7 +196,7 @@ test('task.Schedule Create requires TargetApp and FullMethod', async () => {
   ] as any);
   expect(Array.isArray(created) ? created.length : 1).toBeGreaterThan(0);
   const id = String((Array.isArray(created) ? created[0] : created)?.Id || '');
-  await Schedule.Update(['Id', '=', id] as any, { Active: false } as any);
+  await Schedule.Deactivate({ Ids: [id] });
 
   let missingScheduleId: unknown;
   try {
@@ -212,7 +212,7 @@ test('task.Schedule Create rejects an invalid cron expression', async () => {
   let error: unknown;
   try {
     await Schedule.Create({
-      Active: true,
+      IsActive: true,
       Name: 'invalid_cron_create',
       TargetApp: 'auth',
       FullMethod: 'auth.User/Login',
@@ -229,7 +229,7 @@ test('task.Schedule Create rejects an invalid cron expression', async () => {
 test('task.Schedule assignNextRunAt clears NextRunAt when the cron expression has no upcoming run', async () => {
   resetRequestContext();
   const schedule = await Schedule.Create({
-    Active: true,
+    IsActive: true,
     Name: 'bad_cron_schedule',
     TargetApp: 'auth',
     FullMethod: 'auth.User/Login',
@@ -256,7 +256,7 @@ test('task.Schedule assignNextRunAt clears NextRunAt when the cron expression ha
 test('task.Schedule Create overwrites forged actor ids from the session', async () => {
   resetRequestContext();
   const schedule = await Schedule.Create({
-    Active: true,
+    IsActive: true,
     Name: 'session_actor_schedule',
     TargetApp: 'auth',
     FullMethod: 'auth.User/Login',
@@ -302,7 +302,7 @@ test('task.Schedule TriggerSchedule rejects missing and inactive schedules', asy
   }
 
   const arrayTemplate = await Schedule.Create({
-    Active: true,
+    IsActive: true,
     Name: 'array_payload_template',
     TargetApp: 'auth',
     FullMethod: 'auth.User/Login',
@@ -314,7 +314,7 @@ test('task.Schedule TriggerSchedule rejects missing and inactive schedules', asy
   expect(stored?.PayloadTemplateJson && typeof stored.PayloadTemplateJson === 'object' && !Array.isArray(stored.PayloadTemplateJson)).toBe(true);
 
   const schedule = await Schedule.Create({
-    Active: true,
+    IsActive: true,
     Name: 'inactive_trigger',
     TargetApp: 'auth',
     FullMethod: 'auth.User/Login',
@@ -322,7 +322,7 @@ test('task.Schedule TriggerSchedule rejects missing and inactive schedules', asy
     CronExpr: '* * * * *',
     Timezone: 'UTC',
   });
-  await Schedule.UpdateById(schedule.Id as any, { Active: false } as any);
+  await Schedule.Deactivate({ Ids: [String(schedule.Id)] });
   let inactive: unknown;
   try {
     await Schedule.TriggerSchedule({ ScheduleId: schedule.Id as any });
@@ -355,7 +355,7 @@ test('task.Schedule validateTimezoneConstraint normalizes and rejects invalid va
 test('task.Schedule UpdateById runs timezone constraint', async () => {
   resetRequestContext();
   const schedule = await Schedule.Create({
-    Active: true,
+    IsActive: true,
     Name: 'tz_constraint_schedule',
     TargetApp: 'auth',
     FullMethod: 'auth.User/Login',
@@ -392,7 +392,7 @@ test('task.Schedule Name bilingual write/read unwraps by lang', async () => {
 
   const created = await Schedule.Create(
     {
-      Active: true,
+      IsActive: true,
       Name: { en_US: enName, zh_CN: zhName } as any,
       TargetApp: 'auth',
       FullMethod: 'auth.User/Login',

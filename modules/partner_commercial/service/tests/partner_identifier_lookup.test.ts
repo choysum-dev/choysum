@@ -92,7 +92,6 @@ test('partner.PartnerIdentifier Lookup matches normalized type and value', async
         CompanyId: companyId,
         IdentifierType: 'VAT',
         Value: 'ab-12',
-        IsActive: true,
       } as any,
       ['Id'] as any
     );
@@ -107,21 +106,57 @@ test('partner.PartnerIdentifier Lookup matches normalized type and value', async
   expect(missing.Found).toBe(false);
 });
 
-test('partner.PartnerIdentifier Lookup ignores inactive identifiers', async () => {
+test('partner.PartnerIdentifier Lookup ignores identifiers outside ValidFrom/ValidTo', async () => {
   const companyId = await ensureCompanyId();
-  const found = await withCompany(companyId, async () => {
-    const partner = await Partner.NameCreate(uid('Inactive'), undefined, { returnFields: ['Id'] });
+  const future = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+  const notYet = await withCompany(companyId, async () => {
+    const partner = await Partner.NameCreate(uid('FutureId'), undefined, { returnFields: ['Id'] });
     await PartnerIdentifier.Create(
       {
         PartnerId: String((partner as any).Id),
         CompanyId: companyId,
         IdentifierType: 'vat',
-        Value: 'inactive-1',
-        IsActive: false,
+        Value: 'future-1',
+        ValidFrom: future,
       } as any,
       ['Id'] as any
     );
-    return PartnerIdentifier.Lookup({ IdentifierType: 'vat', Value: 'inactive-1' });
+    return PartnerIdentifier.Lookup({ IdentifierType: 'vat', Value: 'future-1' });
   });
-  expect(found.Found).toBe(false);
+  expect(notYet.Found).toBe(false);
+
+  const expired = await withCompany(companyId, async () => {
+    const partner = await Partner.NameCreate(uid('ExpiredId'), undefined, { returnFields: ['Id'] });
+    await PartnerIdentifier.Create(
+      {
+        PartnerId: String((partner as any).Id),
+        CompanyId: companyId,
+        IdentifierType: 'vat',
+        Value: 'expired-1',
+        ValidTo: past,
+      } as any,
+      ['Id'] as any
+    );
+    return PartnerIdentifier.Lookup({ IdentifierType: 'vat', Value: 'expired-1' });
+  });
+  expect(expired.Found).toBe(false);
+
+  const live = await withCompany(companyId, async () => {
+    const partner = await Partner.NameCreate(uid('LiveId'), undefined, { returnFields: ['Id'] });
+    await PartnerIdentifier.Create(
+      {
+        PartnerId: String((partner as any).Id),
+        CompanyId: companyId,
+        IdentifierType: 'vat',
+        Value: 'live-1',
+        ValidFrom: past,
+        ValidTo: future,
+      } as any,
+      ['Id'] as any
+    );
+    return PartnerIdentifier.Lookup({ IdentifierType: 'vat', Value: 'live-1' });
+  });
+  expect(live.Found).toBe(true);
 });

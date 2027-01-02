@@ -116,8 +116,6 @@ function prepareChannelCreatePayload(payload: Record<string, unknown>): void {
   }
   payload.Name = name;
 
-  if (payload.Active == null) payload.Active = true;
-
   const channelType = payload.ChannelType as ChannelTypeLiteral;
   const pairKeyRaw = normalizeLooseOptionalText(payload.ChatPairKey) ?? null;
   if (channelType === 'chat') {
@@ -254,15 +252,6 @@ export default class Channel extends BaseModel {
     string: _lt('Description', { scope: 'message.model.Channel.fields' }),
   })
   Description: string | null;
-
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'message.model.Channel.fields' }),
-  })
-  Active: boolean;
 
   /**
    * Unordered user-pair key for ChannelType=chat (`uidA:uidB` sorted).

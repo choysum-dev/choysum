@@ -60,15 +60,8 @@ export async function assertLanguagesNotReferencedOnDeactivate(ids: string[]): P
 
   if (getServiceFactory('partner.Partner')) {
     const Partner = createServiceByModel<any>('partner.Partner');
-    const activePartners = await Partner.Count(
-      condition({
-        And: [
-          ['LanguageId', 'in', ids],
-          ['IsActive', '=', true],
-        ],
-      }) as any,
-    );
-    if (activePartners > 0) {
+    const partners = await Partner.Count(['LanguageId', 'in', ids] as any);
+    if (partners > 0) {
       raiseDomainError(
         'base',
         BaseErrCode.INVALID_ARGUMENT,

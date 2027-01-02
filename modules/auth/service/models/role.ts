@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026-present Brian Wang <wangbuke@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 
-import { Model, Field, SqlCompute, type ModelCtor, type RowOf } from '@/core/service';
+import { Model, Field, SqlCompute, lockRowsById, type ModelCtor, type RowOf } from '@/core/service';
 import type { Insertable, Updateable } from '@/core/service/api/input';
 import type { FieldSelection, PartialOrProjected, RowOrProjected } from '@/core/service/api/selection';
 import type { QueryCondition, SearchOptions, SoftDeleteOptions } from '@/core/service/api/query';
@@ -45,6 +45,46 @@ import {
   projectUpdateGrants,
   type RoleAuthzSaveAnalysis,
 } from './_role_save_authz';
+import { loadRoleActiveRows } from './_role_activate';
+import {
+  assertAuthIsActiveWriteAllowed,
+  normalizeAuthIds,
+  withAuthIsActiveInternalWrite,
+} from './_is_active_write';
+
+/** Activate command envelope (gRPC: auth.Role/Activate). */
+export type RoleActivateReq = {
+  Ids: string[];
+};
+
+/** One role after Activate: it can grant permissions again. */
+export type RoleActivateRecord = {
+  Id: string;
+  Code: string;
+  IsActive: true;
+};
+
+/** Activate result in the same order as the request Ids. */
+export type RoleActivateResp = {
+  Records: RoleActivateRecord[];
+};
+
+/** Deactivate command envelope (gRPC: auth.Role/Deactivate). */
+export type RoleDeactivateReq = {
+  Ids: string[];
+};
+
+/** One role after Deactivate: it stays on file but no longer grants permissions. */
+export type RoleDeactivateRecord = {
+  Id: string;
+  Code: string;
+  IsActive: false;
+};
+
+/** Deactivate result in the same order as the request Ids. */
+export type RoleDeactivateResp = {
+  Records: RoleDeactivateRecord[];
+};
 
 /** Create or update a role after SaveAuthz checks UI parent grants and Method allows. */
 export type SaveRoleAuthzReq = {
@@ -175,7 +215,7 @@ export default class Role extends AuthzMutationModel {
     index: true,
     tracking: true,
     string: _lt('Active', { scope: 'auth.model.Role.fields' }),
-    help: _lt('Off means this role no longer grants permissions and cannot be assigned.', {
+    help: _lt('Inactive roles stay on file but no longer grant permissions and cannot be assigned. After create, change this with Activate or Deactivate.', {
       scope: 'auth.model.Role.fields',
     }),
   })
@@ -487,6 +527,82 @@ export default class Role extends AuthzMutationModel {
   }
 
   /**
+   * Allow roles to grant permissions again (sets IsActive=true).
+   * gRPC: auth.Role/Activate
+   */
+  public static async Activate(req: RoleActivateReq): Promise<RoleActivateResp> {
+    const ids = normalizeAuthIds(req?.Ids);
+    if (!ids.length) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Ids is required', { scope: 'service/models/role' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    await lockRowsById(this, ids);
+    await loadRoleActiveRows(ids);
+    const byId = new Map<string, RoleActivateRecord>();
+    for (const id of ids) {
+      byId.set(
+        id,
+        await withAuthIsActiveInternalWrite('Role', id, async () => {
+          const row = await this.Browse(id, ['Id', 'Code', 'IsActive'] as any);
+          if (!row) {
+            throw newAuthError({
+              code: AuthErrCode.ROLE_NOT_FOUND,
+              message: _t('Role not found', { scope: 'service/models/role' }),
+            }).withGrpcCode(GrpcCode.NotFound);
+          }
+          const updated = await this.UpdateById(id, { IsActive: true } as any, ['Id', 'Code', 'IsActive'] as any);
+          return {
+            Id: String((updated as Role).Id || id),
+            Code: String((updated as Role).Code || (row as Role).Code || ''),
+            IsActive: true as const,
+          };
+        }),
+      );
+    }
+    return { Records: ids.map(id => byId.get(id)!) };
+  }
+
+  /**
+   * Keep roles on file but stop them from granting permissions (sets IsActive=false).
+   * gRPC: auth.Role/Deactivate
+   */
+  public static async Deactivate(req: RoleDeactivateReq): Promise<RoleDeactivateResp> {
+    const ids = normalizeAuthIds(req?.Ids);
+    if (!ids.length) {
+      throw newAuthError({
+        code: AuthErrCode.VALIDATION_FAILED,
+        message: _t('Ids is required', { scope: 'service/models/role' }),
+      }).withGrpcCode(GrpcCode.InvalidArgument);
+    }
+    await lockRowsById(this, ids);
+    await loadRoleActiveRows(ids);
+    const byId = new Map<string, RoleDeactivateRecord>();
+    for (const id of ids) {
+      byId.set(
+        id,
+        await withAuthIsActiveInternalWrite('Role', id, async () => {
+          const row = await this.Browse(id, ['Id', 'Code', 'IsActive'] as any);
+          if (!row) {
+            throw newAuthError({
+              code: AuthErrCode.ROLE_NOT_FOUND,
+              message: _t('Role not found', { scope: 'service/models/role' }),
+            }).withGrpcCode(GrpcCode.NotFound);
+          }
+          const updated = await this.UpdateById(id, { IsActive: false } as any, ['Id', 'Code', 'IsActive'] as any);
+          return {
+            Id: String((updated as Role).Id || id),
+            Code: String((updated as Role).Code || (row as Role).Code || ''),
+            IsActive: false as const,
+          };
+        }),
+      );
+    }
+    return { Records: ids.map(id => byId.get(id)!) };
+  }
+
+  /**
    * Update matching roles while keeping the UI access projection synchronized.
    * Built-in roles reject Code / IsBuiltIn identity changes.
    */
@@ -498,6 +614,7 @@ export default class Role extends AuthzMutationModel {
     options?: SoftDeleteOptions
   ): Promise<Array<PartialOrProjected<RowOf<C>, F>>> {
     await assertSystemRoleIdentityMutable(this, condition, values as Record<string, unknown>, options);
+    await assertRoleIsActiveWriteAllowed(this, condition, values as Record<string, unknown>, options);
     const payload = { ...values } as Record<string, unknown>;
     const grantWrite = takeGrantWrite(payload, 'UserGrants');
     if (grantWrite.present) {
@@ -571,6 +688,12 @@ export default class Role extends AuthzMutationModel {
     options?: SoftDeleteOptions
   ): Promise<PartialOrProjected<RowOf<C>, F>> {
     await assertSystemRoleIdentityMutable(
+      this,
+      { And: [['Id', '=', id]] } as QueryCondition<RowOf<C>>,
+      values as Record<string, unknown>,
+      options
+    );
+    await assertRoleIsActiveWriteAllowed(
       this,
       { And: [['Id', '=', id]] } as QueryCondition<RowOf<C>>,
       values as Record<string, unknown>,
@@ -770,5 +893,33 @@ async function assertSystemRoleIdentityMutable<C extends ModelCtor>(
     if (touchesIsBuiltIn && !isSystemRoleFlag(values.IsBuiltIn)) {
       throwSystemRoleProtected('unmarked as system');
     }
+  }
+}
+
+/**
+ * After create, IsActive flips only via Activate/Deactivate.
+ */
+async function assertRoleIsActiveWriteAllowed<C extends ModelCtor>(
+  model: C,
+  condition: QueryCondition<RowOf<C>>,
+  values: Record<string, unknown>,
+  options?: SoftDeleteOptions
+): Promise<void> {
+  if (!Object.prototype.hasOwnProperty.call(values, 'IsActive')) return;
+  const rows = await withRecordRuleBypass(() =>
+    model.Search(condition, { ...options, fields: ['Id', 'IsActive'] as never })
+  );
+  for (const row of rows) {
+    const currentId = String((row as { Id?: unknown }).Id || '').trim();
+    if (!currentId) continue;
+    assertAuthIsActiveWriteAllowed({
+      model: 'Role',
+      currentId,
+      nextIsActive: values.IsActive,
+      prevActive: Boolean((row as { IsActive?: unknown }).IsActive),
+      message: _t('Use Role.Activate or Role.Deactivate to change active state', {
+        scope: 'service/models/role',
+      }),
+    });
   }
 }

@@ -70,6 +70,13 @@ async function resolveTestCompanyId(): Promise<string> {
   return id;
 }
 
+/** Search hydrates ManyToOne CurrencyId; Create needs the scalar id. */
+function companyCurrencyId(row: { CurrencyId?: unknown } | undefined): string {
+  const raw = row?.CurrencyId;
+  if (raw && typeof raw === 'object') return String((raw as { Id?: unknown }).Id || '').trim();
+  return String(raw || '').trim();
+}
+
 async function withLibraryScope<T>(fn: (companyId: string) => Promise<T>): Promise<T> {
   resetRequestContext();
   const companyId = await (async () => {
@@ -273,7 +280,7 @@ test('DocumentTag rejects a tag from another company', async () => {
           Name: uid('lib-co'),
           Code: uid('C').slice(0, 8).toUpperCase(),
           Timezone: String(current[0]?.Timezone || 'UTC'),
-          CurrencyId: current[0]?.CurrencyId,
+          CurrencyId: companyCurrencyId(current[0]),
           IsActive: true,
         } as any,
         ['Id'] as any,
@@ -464,7 +471,7 @@ test('company change is rejected while tags still belong to the old company', as
           Name: uid('lib-co-move'),
           Code: uid('M').slice(0, 8).toUpperCase(),
           Timezone: String(current[0]?.Timezone || 'UTC'),
-          CurrencyId: current[0]?.CurrencyId,
+          CurrencyId: companyCurrencyId(current[0]),
           IsActive: true,
         } as any,
         ['Id'] as any,
@@ -635,7 +642,7 @@ test('Restore keeps File attached after a deleted document changes company', asy
             Name: uid('lib-co-file'),
             Code: uid('F').slice(0, 8).toUpperCase(),
             Timezone: String(current[0]?.Timezone || 'UTC'),
-            CurrencyId: current[0]?.CurrencyId,
+            CurrencyId: companyCurrencyId(current[0]),
             IsActive: true,
           } as any,
           ['Id'] as any,
@@ -671,7 +678,7 @@ test('tag company change is rejected while a deleted document still snapshots it
           Name: uid('lib-co-snap'),
           Code: uid('S').slice(0, 8).toUpperCase(),
           Timezone: String(current[0]?.Timezone || 'UTC'),
-          CurrencyId: current[0]?.CurrencyId,
+          CurrencyId: companyCurrencyId(current[0]),
           IsActive: true,
         } as any,
         ['Id'] as any,
@@ -708,7 +715,7 @@ test('tag company change is rejected while a live document still snapshots it', 
           Name: uid('lib-co-live-snap'),
           Code: uid('L').slice(0, 8).toUpperCase(),
           Timezone: String(current[0]?.Timezone || 'UTC'),
-          CurrencyId: current[0]?.CurrencyId,
+          CurrencyId: companyCurrencyId(current[0]),
           IsActive: true,
         } as any,
         ['Id'] as any,
@@ -745,7 +752,7 @@ test('folder company change is rejected while children documents or parent remai
           Name: uid('lib-co-folder'),
           Code: uid('D').slice(0, 8).toUpperCase(),
           Timezone: String(current[0]?.Timezone || 'UTC'),
-          CurrencyId: current[0]?.CurrencyId,
+          CurrencyId: companyCurrencyId(current[0]),
           IsActive: true,
         } as any,
         ['Id'] as any,
@@ -972,7 +979,7 @@ test('Folder Restore refuses a same-company mismatch and a stored parent cycle',
           Name: uid('lib-co-restore'),
           Code: uid('R').slice(0, 8).toUpperCase(),
           Timezone: String(current[0]?.Timezone || 'UTC'),
-          CurrencyId: current[0]?.CurrencyId,
+          CurrencyId: companyCurrencyId(current[0]),
           IsActive: true,
         } as any,
         ['Id'] as any,
@@ -1090,7 +1097,7 @@ test('Document FolderId updates lock and validate the target folder', async () =
           Name: uid('lib-co-doc-folder'),
           Code: uid('F').slice(0, 8).toUpperCase(),
           Timezone: String(current[0]?.Timezone || 'UTC'),
-          CurrencyId: current[0]?.CurrencyId,
+          CurrencyId: companyCurrencyId(current[0]),
           IsActive: true,
         } as any,
         ['Id'] as any,
@@ -1249,7 +1256,7 @@ test('tag company change ignores deleted documents with unreadable snapshots', a
           Name: uid('lib-co-bad'),
           Code: uid('B').slice(0, 8).toUpperCase(),
           Timezone: String(current[0]?.Timezone || 'UTC'),
-          CurrencyId: current[0]?.CurrencyId,
+          CurrencyId: companyCurrencyId(current[0]),
           IsActive: true,
         } as any,
         ['Id'] as any,

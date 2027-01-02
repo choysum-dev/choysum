@@ -61,47 +61,37 @@ msgctxt "base.model.Address.fields"
 msgid "ZIP"
 msgstr "邮政编码"
 
-#: service/models/bank.ts:106
-msgctxt "base.model.Bank.fields"
-msgid "Active"
-msgstr "启用"
-
-#: service/models/bank.ts:117
+#: service/models/bank.ts:59
 msgctxt "base.model.Bank.fields"
 msgid "Address"
 msgstr "地址"
 
-#: service/models/bank.ts:94
+#: service/models/bank.ts:48
 msgctxt "base.model.Bank.fields"
 msgid "BIC"
 msgstr "银行识别码（BIC）"
 
-#: service/models/bank.ts:83
+#: service/models/bank.ts:37
 msgctxt "base.model.Bank.fields"
 msgid "Bank Country"
 msgstr "银行国家/地区"
 
-#: service/models/bank.ts:95
+#: service/models/bank.ts:49
 msgctxt "base.model.Bank.fields"
 msgid "Bank Identifier Code (SWIFT), typically 8 or 11 characters."
 msgstr "银行识别码（SWIFT），通常为 8 或 11 个字符。"
 
-#: service/models/bank.ts:75
+#: service/models/bank.ts:29
 msgctxt "base.model.Bank.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/bank.ts:84
+#: service/models/bank.ts:38
 msgctxt "base.model.Bank.fields"
 msgid "Country of this bank. It can differ from the branch address country."
 msgstr "该银行所属国家/地区。可以与分支机构地址的国家/地区不同。"
 
-#: service/models/bank.ts:107
-msgctxt "base.model.Bank.fields"
-msgid "Inactive banks stay on file but cannot be chosen on company bank accounts. After create, change this with Activate or Deactivate."
-msgstr "停用后银行仍保留在档案中，但不能再选到公司银行账户。创建后请用启用或停用更改此状态。"
-
-#: service/models/bank.ts:67
+#: service/models/bank.ts:21
 msgctxt "base.model.Bank.fields"
 msgid "Name"
 msgstr "名称"
@@ -261,77 +251,72 @@ msgctxt "base.model.Company.fields"
 msgid "Website"
 msgstr "网站"
 
-#: service/models/company_bank_account.ts:55
+#: service/models/company_bank_account.ts:51
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Account Name"
 msgstr "账户名称"
 
-#: service/models/company_bank_account.ts:64 service/models/company_bank_account.ts:71
+#: service/models/company_bank_account.ts:60 service/models/company_bank_account.ts:67
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Account Number"
 msgstr "账号"
 
-#: service/models/company_bank_account.ts:86
+#: service/models/company_bank_account.ts:82
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Account Type"
 msgstr "账户类型"
 
-#: service/models/company_bank_account.ts:127
-msgctxt "base.model.CompanyBankAccount.fields"
-msgid "Active"
-msgstr "启用"
-
-#: service/models/company_bank_account.ts:46
+#: service/models/company_bank_account.ts:42
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Bank"
 msgstr "银行"
 
-#: service/models/company_bank_account.ts:110
+#: service/models/company_bank_account.ts:106
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Branch Name"
 msgstr "开户行名称"
 
-#: service/models/company_bank_account.ts:79
+#: service/models/company_bank_account.ts:75
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Checking"
 msgstr "支票账户"
 
-#: service/models/company_bank_account.ts:36
+#: service/models/company_bank_account.ts:33
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Company"
 msgstr "公司"
 
-#: service/models/company_bank_account.ts:81
+#: service/models/company_bank_account.ts:77
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Corporate"
 msgstr "对公账户"
 
-#: service/models/company_bank_account.ts:118
+#: service/models/company_bank_account.ts:114
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Currency"
 msgstr "币种"
 
-#: service/models/company_bank_account.ts:94
+#: service/models/company_bank_account.ts:90
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "IBAN"
 msgstr "IBAN"
 
-#: service/models/company_bank_account.ts:72
+#: service/models/company_bank_account.ts:68
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Masked account number for display."
 msgstr "用于展示的掩码账号。"
 
-#: service/models/company_bank_account.ts:82
+#: service/models/company_bank_account.ts:78
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Other"
 msgstr "其他"
 
-#: service/models/company_bank_account.ts:102
+#: service/models/company_bank_account.ts:98
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Routing Code"
 msgstr "联行号"
 
-#: service/models/company_bank_account.ts:80
+#: service/models/company_bank_account.ts:76
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Savings"
 msgstr "储蓄账户"
@@ -836,57 +821,47 @@ msgctxt "base.model.State.fields"
 msgid "Unique within the same country."
 msgstr "在同一国家/地区内唯一。"
 
-#: service/models/uom.ts:153
-msgctxt "base.model.UoM.fields"
-msgid "Active"
-msgstr "启用"
-
-#: service/models/uom.ts:103
+#: service/models/uom.ts:54
 msgctxt "base.model.UoM.fields"
 msgid "Category"
 msgstr "类别"
 
-#: service/models/uom.ts:132
+#: service/models/uom.ts:83
 msgctxt "base.model.UoM.fields"
 msgid "Conversion Factor"
 msgstr "换算系数"
 
-#: service/models/uom.ts:154
-msgctxt "base.model.UoM.fields"
-msgid "Inactive units stay on file but cannot be chosen on documents. After create, change this with Activate or Deactivate."
-msgstr "停用后计量单位仍保留在档案中，但不能再选到单据。创建后请用启用或停用更改此状态。"
-
-#: service/models/uom.ts:133
+#: service/models/uom.ts:84
 msgctxt "base.model.UoM.fields"
 msgid "Multiplier to convert this unit to the category reference unit."
 msgstr "换算到该类别基准单位的乘数。"
 
-#: service/models/uom.ts:86
+#: service/models/uom.ts:37
 msgctxt "base.model.UoM.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/uom.ts:112
+#: service/models/uom.ts:63
 msgctxt "base.model.UoM.fields"
 msgid "One reference unit per category; its factor must be 1."
 msgstr "每个类别仅一个基准单位；其换算因子必须为 1。"
 
-#: service/models/uom.ts:142
+#: service/models/uom.ts:93
 msgctxt "base.model.UoM.fields"
 msgid "Optional rounding increment after conversion. Empty keeps full precision."
 msgstr "换算后的可选舍入增量。留空则保持完整精度。"
 
-#: service/models/uom.ts:111
+#: service/models/uom.ts:62
 msgctxt "base.model.UoM.fields"
 msgid "Reference Unit"
 msgstr "基准单位"
 
-#: service/models/uom.ts:141
+#: service/models/uom.ts:92
 msgctxt "base.model.UoM.fields"
 msgid "Rounding"
 msgstr "舍入精度"
 
-#: service/models/uom.ts:93
+#: service/models/uom.ts:44
 msgctxt "base.model.UoM.fields"
 msgid "Symbol"
 msgstr "符号"
@@ -1116,26 +1091,6 @@ msgctxt "service/models/address"
 msgid "Zip is required for this country"
 msgstr "此国家/地区要求填写邮政编码"
 
-#: service/models/bank.ts:156 service/models/bank.ts:173
-msgctxt "service/models/bank"
-msgid "Bank not found"
-msgstr "未找到银行"
-
-#: service/models/_bank_activate.ts:36
-msgctxt "service/models/bank"
-msgid "Cannot deactivate a bank that is used by a company bank account"
-msgstr "不能停用仍被公司银行账户使用的银行"
-
-#: service/models/bank.ts:149 service/models/bank.ts:166
-msgctxt "service/models/bank"
-msgid "Ids is required"
-msgstr "Ids 为必填项"
-
-#: service/models/bank.ts:138
-msgctxt "service/models/bank"
-msgid "Use Bank.Activate or Bank.Deactivate to change active state"
-msgstr "请使用银行的启用或停用操作更改启用状态"
-
 #: service/models/city.ts:95
 msgctxt "service/models/city"
 msgid "City Code must be unique within Country + State"
@@ -1266,27 +1221,27 @@ msgctxt "service/models/company"
 msgid "Use Company.Activate or Company.Deactivate to change active state"
 msgstr "请使用公司的启用或停用操作更改启用状态"
 
-#: service/models/company_bank_account.ts:140
+#: service/models/company_bank_account.ts:127
 msgctxt "service/models/company_bank_account"
 msgid "AccountName is required"
 msgstr "账户名称为必填项"
 
-#: service/models/company_bank_account.ts:143
+#: service/models/company_bank_account.ts:130
 msgctxt "service/models/company_bank_account"
 msgid "AccountNo is required"
 msgstr "账号为必填项"
 
-#: service/models/company_bank_account.ts:148
+#: service/models/company_bank_account.ts:135
 msgctxt "service/models/company_bank_account"
 msgid "AccountType must be one of checking, savings, corporate, other"
 msgstr "账户类型必须是支票、储蓄、对公或其他"
 
-#: service/models/company_bank_account.ts:137
+#: service/models/company_bank_account.ts:124
 msgctxt "service/models/company_bank_account"
 msgid "BankId is required"
 msgstr "银行为必填项"
 
-#: service/models/company_bank_account.ts:134
+#: service/models/company_bank_account.ts:121
 msgctxt "service/models/company_bank_account"
 msgid "CompanyId is required"
 msgstr "公司为必填项"
@@ -1516,60 +1471,45 @@ msgctxt "service/models/state"
 msgid "State Code must be unique within Country"
 msgstr "州/省编码在同一国家/地区内必须唯一"
 
-#: service/models/_uom_activate.ts:47
+#: service/models/_uom_delete.ts:44
 msgctxt "service/models/uom"
-msgid "Cannot deactivate the reference unit while other units in the category are active"
-msgstr "该类别仍有其他启用单位时，不能停用基准单位"
+msgid "Cannot delete the reference unit while other units in the category remain"
+msgstr "同类中仍有其他单位时，不能删除参考单位"
 
-#: service/models/uom.ts:174
+#: service/models/uom.ts:113
 msgctxt "service/models/uom"
 msgid "Each UoM category can only have one reference unit"
 msgstr "每个计量单位类别只能有一个基准单位"
 
-#: service/models/uom.ts:180
+#: service/models/uom.ts:119
 msgctxt "service/models/uom"
 msgid "Each UoM category must have one reference unit"
 msgstr "每个计量单位类别必须有一个基准单位"
 
-#: service/models/uom.ts:201
+#: service/models/uom.ts:140
 msgctxt "service/models/uom"
 msgid "Factor must be a valid decimal"
 msgstr "Factor 必须为有效的小数"
 
-#: service/models/uom.ts:200
+#: service/models/uom.ts:139
 msgctxt "service/models/uom"
 msgid "Factor must be greater than 0"
 msgstr "Factor 必须大于 0"
 
-#: service/models/uom.ts:254 service/models/uom.ts:271
-msgctxt "service/models/uom"
-msgid "Ids is required"
-msgstr "Ids 为必填项"
-
-#: service/models/uom.ts:204
+#: service/models/uom.ts:143
 msgctxt "service/models/uom"
 msgid "Reference UoM must have Factor = 1"
 msgstr "基准计量单位的 Factor 必须等于 1"
 
-#: service/models/uom.ts:213
+#: service/models/uom.ts:152
 msgctxt "service/models/uom"
 msgid "Rounding must be a valid decimal"
 msgstr "Rounding 必须为有效的小数"
 
-#: service/models/uom.ts:212
+#: service/models/uom.ts:151
 msgctxt "service/models/uom"
 msgid "Rounding must be greater than 0"
 msgstr "Rounding 必须大于 0"
-
-#: service/models/uom.ts:261 service/models/uom.ts:278
-msgctxt "service/models/uom"
-msgid "UoM not found"
-msgstr "未找到计量单位"
-
-#: service/models/uom.ts:243
-msgctxt "service/models/uom"
-msgid "Use UoM.Activate or UoM.Deactivate to change active state"
-msgstr "请使用计量单位的启用或停用操作更改启用状态"
 
 #: web/menu/menus.ts:59
 msgctxt "web/menu/menus"
@@ -2071,30 +2011,10 @@ msgctxt "web/views/AddressFormatFields"
 msgid "ZIP"
 msgstr "邮政编码"
 
-#: web/views/BankFormView.vue:7 web/views/bank_actions.ts:15
-msgctxt "web/views/BankFormView"
-msgid "Activate"
-msgstr "启用"
-
-#: web/views/BankFormView.vue:160
-msgctxt "web/views/BankFormView"
-msgid "Activate failed"
-msgstr "启用失败"
-
-#: web/views/BankFormView.vue:33
-msgctxt "web/views/BankFormView"
-msgid "Active"
-msgstr "启用"
-
 #: web/views/bank_actions.ts:11
 msgctxt "web/views/BankFormView"
 msgid "Bank"
 msgstr "银行"
-
-#: web/views/BankFormView.vue:13
-msgctxt "web/views/BankFormView"
-msgid "Cancel"
-msgstr "取消"
 
 #: web/views/bank_actions.ts:10
 msgctxt "web/views/BankFormView"
@@ -2106,21 +2026,6 @@ msgctxt "web/views/BankFormView"
 msgid "Create Bank"
 msgstr "新建银行"
 
-#: web/views/BankFormView.vue:12 web/views/BankFormView.vue:17 web/views/bank_actions.ts:20
-msgctxt "web/views/BankFormView"
-msgid "Deactivate"
-msgstr "停用"
-
-#: web/views/BankFormView.vue:10
-msgctxt "web/views/BankFormView"
-msgid "Deactivate bank"
-msgstr "停用银行"
-
-#: web/views/BankFormView.vue:179
-msgctxt "web/views/BankFormView"
-msgid "Deactivate failed"
-msgstr "停用失败"
-
 #: web/views/bank_actions.ts:10
 msgctxt "web/views/BankFormView"
 msgid "Delete Bank"
@@ -2131,85 +2036,25 @@ msgctxt "web/views/BankFormView"
 msgid "Edit Bank"
 msgstr "编辑银行"
 
-#: web/views/BankFormView.vue:33
-msgctxt "web/views/BankFormView"
-msgid "Inactive"
-msgstr "停用"
-
-#: web/views/BankFormView.vue:43
+#: web/views/BankFormView.vue:27
 msgctxt "web/views/BankFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/BankFormView.vue:47
+#: web/views/BankFormView.vue:20
 msgctxt "web/views/BankFormView"
 msgid "Select Address"
 msgstr "选择地址"
 
-#: web/views/BankFormView.vue:44
+#: web/views/BankFormView.vue:17
 msgctxt "web/views/BankFormView"
 msgid "Select Country"
 msgstr "选择国家/地区"
 
-#: web/views/BankFormView.vue:65
+#: web/views/BankFormView.vue:34
 msgctxt "web/views/BankFormView"
 msgid "The address country differs from the bank country."
 msgstr "地址国家/地区与银行国家/地区不同。"
-
-#: web/views/BankFormView.vue:11
-msgctxt "web/views/BankFormView"
-msgid "The bank stays on file but cannot be chosen on company bank accounts."
-msgstr "该银行会保留在档案中，但不能再选到公司银行账户。"
-
-#: web/views/BankListView.vue:7
-msgctxt "web/views/BankListView"
-msgid "Activate"
-msgstr "启用"
-
-#: web/views/BankListView.vue:72
-msgctxt "web/views/BankListView"
-msgid "Activate failed"
-msgstr "启用失败"
-
-#: web/views/BankListView.vue:59
-msgctxt "web/views/BankListView"
-msgid "Cancel"
-msgstr "取消"
-
-#: web/views/BankListView.vue:11 web/views/BankListView.vue:58
-msgctxt "web/views/BankListView"
-msgid "Deactivate"
-msgstr "停用"
-
-#: web/views/BankListView.vue:53
-msgctxt "web/views/BankListView"
-msgid "Deactivate bank"
-msgstr "停用银行"
-
-#: web/views/BankListView.vue:53
-msgctxt "web/views/BankListView"
-msgid "Deactivate banks"
-msgstr "停用银行"
-
-#: web/views/BankListView.vue:72
-msgctxt "web/views/BankListView"
-msgid "Deactivate failed"
-msgstr "停用失败"
-
-#: web/views/BankListView.vue:39
-msgctxt "web/views/BankListView"
-msgid "Failed to update bank state"
-msgstr "更新银行启用状态失败"
-
-#: web/views/BankListView.vue:57
-msgctxt "web/views/BankListView"
-msgid "Selected banks stay on file but cannot be chosen on company bank accounts."
-msgstr "所选银行会保留在档案中，但不能再选到公司银行账户。"
-
-#: web/views/BankListView.vue:56
-msgctxt "web/views/BankListView"
-msgid "The bank stays on file but cannot be chosen on company bank accounts."
-msgstr "该银行会保留在档案中，但不能再选到公司银行账户。"
 
 #: web/views/city_actions.ts:11
 msgctxt "web/views/CityFormView"
@@ -2251,7 +2096,7 @@ msgctxt "web/views/CityFormView"
 msgid "Select State/Province"
 msgstr "选择州/省"
 
-#: web/views/CompanyBankAccountFormView.vue:24
+#: web/views/CompanyBankAccountFormView.vue:23
 msgctxt "web/views/CompanyBankAccountFormView"
 msgid "Required"
 msgstr "必填"
@@ -2301,12 +2146,12 @@ msgctxt "web/views/CompanyFormView"
 msgid "Bank Accounts"
 msgstr "银行账户"
 
-#: web/views/CompanyFormView.vue:102
+#: web/views/CompanyFormView.vue:101
 msgctxt "web/views/CompanyFormView"
 msgid "Branch"
 msgstr "分支机构"
 
-#: web/views/CompanyFormView.vue:96
+#: web/views/CompanyFormView.vue:95
 msgctxt "web/views/CompanyFormView"
 msgid "Branches"
 msgstr "分支机构"
@@ -2361,7 +2206,7 @@ msgctxt "web/views/CompanyFormView"
 msgid "Edit Bank Account"
 msgstr "编辑银行账户"
 
-#: web/views/CompanyFormView.vue:102
+#: web/views/CompanyFormView.vue:101
 msgctxt "web/views/CompanyFormView"
 msgid "Edit Branch"
 msgstr "编辑分支机构"
@@ -2381,7 +2226,7 @@ msgctxt "web/views/CompanyFormView"
 msgid "New Bank Account"
 msgstr "新建银行账户"
 
-#: web/views/CompanyFormView.vue:102
+#: web/views/CompanyFormView.vue:101
 msgctxt "web/views/CompanyFormView"
 msgid "New Branch"
 msgstr "新建分支机构"
@@ -3191,26 +3036,6 @@ msgctxt "web/views/UoMCategoryFormView"
 msgid "Unit of Measure Category"
 msgstr "计量单位类别"
 
-#: web/views/UoMFormView.vue:7 web/views/uom_actions.ts:15
-msgctxt "web/views/UoMFormView"
-msgid "Activate"
-msgstr "启用"
-
-#: web/views/UoMFormView.vue:148
-msgctxt "web/views/UoMFormView"
-msgid "Activate failed"
-msgstr "启用失败"
-
-#: web/views/UoMFormView.vue:33
-msgctxt "web/views/UoMFormView"
-msgid "Active"
-msgstr "启用"
-
-#: web/views/UoMFormView.vue:13
-msgctxt "web/views/UoMFormView"
-msgid "Cancel"
-msgstr "取消"
-
 #: web/views/uom_actions.ts:10
 msgctxt "web/views/UoMFormView"
 msgid "Copy Unit of Measure"
@@ -3220,21 +3045,6 @@ msgstr "复制计量单位"
 msgctxt "web/views/UoMFormView"
 msgid "Create Unit of Measure"
 msgstr "新建计量单位"
-
-#: web/views/UoMFormView.vue:12 web/views/UoMFormView.vue:17 web/views/uom_actions.ts:20
-msgctxt "web/views/UoMFormView"
-msgid "Deactivate"
-msgstr "停用"
-
-#: web/views/UoMFormView.vue:167
-msgctxt "web/views/UoMFormView"
-msgid "Deactivate failed"
-msgstr "停用失败"
-
-#: web/views/UoMFormView.vue:10
-msgctxt "web/views/UoMFormView"
-msgid "Deactivate unit of measure"
-msgstr "停用计量单位"
 
 #: web/views/uom_actions.ts:10
 msgctxt "web/views/UoMFormView"
@@ -3246,80 +3056,20 @@ msgctxt "web/views/UoMFormView"
 msgid "Edit Unit of Measure"
 msgstr "编辑计量单位"
 
-#: web/views/UoMFormView.vue:33
-msgctxt "web/views/UoMFormView"
-msgid "Inactive"
-msgstr "停用"
-
-#: web/views/UoMFormView.vue:42
+#: web/views/UoMFormView.vue:26
 msgctxt "web/views/UoMFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/UoMFormView.vue:43
+#: web/views/UoMFormView.vue:16
 msgctxt "web/views/UoMFormView"
 msgid "Select Category"
 msgstr "选择类别"
-
-#: web/views/UoMFormView.vue:11
-msgctxt "web/views/UoMFormView"
-msgid "The unit stays on file but cannot be chosen on documents."
-msgstr "该计量单位会保留在档案中，但不能再选到单据。"
 
 #: web/views/uom_actions.ts:11
 msgctxt "web/views/UoMFormView"
 msgid "Unit of Measure"
 msgstr "计量单位"
-
-#: web/views/UoMListView.vue:7
-msgctxt "web/views/UoMListView"
-msgid "Activate"
-msgstr "启用"
-
-#: web/views/UoMListView.vue:73
-msgctxt "web/views/UoMListView"
-msgid "Activate failed"
-msgstr "启用失败"
-
-#: web/views/UoMListView.vue:60
-msgctxt "web/views/UoMListView"
-msgid "Cancel"
-msgstr "取消"
-
-#: web/views/UoMListView.vue:11 web/views/UoMListView.vue:59
-msgctxt "web/views/UoMListView"
-msgid "Deactivate"
-msgstr "停用"
-
-#: web/views/UoMListView.vue:73
-msgctxt "web/views/UoMListView"
-msgid "Deactivate failed"
-msgstr "停用失败"
-
-#: web/views/UoMListView.vue:54
-msgctxt "web/views/UoMListView"
-msgid "Deactivate unit of measure"
-msgstr "停用计量单位"
-
-#: web/views/UoMListView.vue:54
-msgctxt "web/views/UoMListView"
-msgid "Deactivate units of measure"
-msgstr "停用计量单位"
-
-#: web/views/UoMListView.vue:40
-msgctxt "web/views/UoMListView"
-msgid "Failed to update unit of measure state"
-msgstr "更新计量单位启用状态失败"
-
-#: web/views/UoMListView.vue:58
-msgctxt "web/views/UoMListView"
-msgid "Selected units stay on file but cannot be chosen on documents."
-msgstr "所选计量单位会保留在档案中，但不能再选到单据。"
-
-#: web/views/UoMListView.vue:57
-msgctxt "web/views/UoMListView"
-msgid "The unit stays on file but cannot be chosen on documents."
-msgstr "该计量单位会保留在档案中，但不能再选到单据。"
 
 #: web/views/settings_actions.ts:13
 msgctxt "web/views/settings_actions"
@@ -3406,8 +3156,16 @@ msgstr "属性定义"
 #~ msgstr "公司、银行和联系人共用的通讯地址。更改国家/地区会清空州/省和城市。"
 
 #~ msgctxt "base.model.Bank.fields"
+#~ msgid "Active"
+#~ msgstr "启用"
+
+#~ msgctxt "base.model.Bank.fields"
 #~ msgid "Country"
 #~ msgstr "国家/地区"
+
+#~ msgctxt "base.model.Bank.fields"
+#~ msgid "Inactive banks stay on file but cannot be chosen on company bank accounts. After create, change this with Activate or Deactivate."
+#~ msgstr "停用后银行仍保留在档案中，但不能再选到公司银行账户。创建后请用启用或停用更改此状态。"
 
 #~ msgctxt "base.model.City.fields"
 #~ msgid "Active"
@@ -3432,6 +3190,10 @@ msgstr "属性定义"
 #~ msgctxt "base.model.Company.fields"
 #~ msgid "Shown in the app sidebar header; empty uses the product logo."
 #~ msgstr "显示在应用侧栏顶部；为空时使用产品 Logo。"
+
+#~ msgctxt "base.model.CompanyBankAccount.fields"
+#~ msgid "Active"
+#~ msgstr "启用"
 
 #~ msgctxt "base.model.Country.fields"
 #~ msgid "Active"
@@ -3497,6 +3259,14 @@ msgstr "属性定义"
 #~ msgid "Inactive states stay on file but cannot be chosen on addresses. After create, change this with Activate or Deactivate."
 #~ msgstr "停用后省/州仍保留在档案中，但不能再选到地址。创建后请用启用或停用更改此状态。"
 
+#~ msgctxt "base.model.UoM.fields"
+#~ msgid "Active"
+#~ msgstr "启用"
+
+#~ msgctxt "base.model.UoM.fields"
+#~ msgid "Inactive units stay on file but cannot be chosen on documents. After create, change this with Activate or Deactivate."
+#~ msgstr "停用后计量单位仍保留在档案中，但不能再选到单据。创建后请用启用或停用更改此状态。"
+
 #~ msgctxt "base.model.UoMCategory.fields"
 #~ msgid "Active"
 #~ msgstr "启用"
@@ -3522,8 +3292,24 @@ msgstr "属性定义"
 #~ msgstr "OlderThan 格式必须为 YYYY-MM-DD"
 
 #~ msgctxt "service/models/bank"
+#~ msgid "Bank not found"
+#~ msgstr "未找到银行"
+
+#~ msgctxt "service/models/bank"
 #~ msgid "Cannot activate a bank whose country is inactive"
 #~ msgstr "不能启用所属国家已停用的银行"
+
+#~ msgctxt "service/models/bank"
+#~ msgid "Cannot deactivate a bank that is used by a company bank account"
+#~ msgstr "不能停用仍被公司银行账户使用的银行"
+
+#~ msgctxt "service/models/bank"
+#~ msgid "Ids is required"
+#~ msgstr "Ids 为必填项"
+
+#~ msgctxt "service/models/bank"
+#~ msgid "Use Bank.Activate or Bank.Deactivate to change active state"
+#~ msgstr "请使用银行的启用或停用操作更改启用状态"
 
 #~ msgctxt "service/models/city"
 #~ msgid "Cannot activate a city whose country is inactive"
@@ -3612,6 +3398,22 @@ msgstr "属性定义"
 #~ msgctxt "service/models/uom"
 #~ msgid "Cannot activate a unit whose category is inactive"
 #~ msgstr "不能启用所属类别已停用的计量单位"
+
+#~ msgctxt "service/models/uom"
+#~ msgid "Cannot deactivate the reference unit while other units in the category are active"
+#~ msgstr "该类别仍有其他启用单位时，不能停用基准单位"
+
+#~ msgctxt "service/models/uom"
+#~ msgid "Ids is required"
+#~ msgstr "Ids 为必填项"
+
+#~ msgctxt "service/models/uom"
+#~ msgid "UoM not found"
+#~ msgstr "未找到计量单位"
+
+#~ msgctxt "service/models/uom"
+#~ msgid "Use UoM.Activate or UoM.Deactivate to change active state"
+#~ msgstr "请使用计量单位的启用或停用操作更改启用状态"
 
 #~ msgctxt "service/models/uom_category"
 #~ msgid "Deactivate active units before deactivating this category"
@@ -3874,6 +3676,18 @@ msgstr "属性定义"
 #~ msgstr "编辑地址"
 
 #~ msgctxt "web/views/BankFormView"
+#~ msgid "Activate"
+#~ msgstr "启用"
+
+#~ msgctxt "web/views/BankFormView"
+#~ msgid "Activate failed"
+#~ msgstr "启用失败"
+
+#~ msgctxt "web/views/BankFormView"
+#~ msgid "Active"
+#~ msgstr "启用"
+
+#~ msgctxt "web/views/BankFormView"
 #~ msgid "Bank Country"
 #~ msgstr "银行国家/地区"
 
@@ -3881,9 +3695,45 @@ msgstr "属性定义"
 #~ msgid "Bank Information"
 #~ msgstr "银行信息"
 
+#~ msgctxt "web/views/BankFormView"
+#~ msgid "Cancel"
+#~ msgstr "取消"
+
+#~ msgctxt "web/views/BankFormView"
+#~ msgid "Deactivate"
+#~ msgstr "停用"
+
+#~ msgctxt "web/views/BankFormView"
+#~ msgid "Deactivate bank"
+#~ msgstr "停用银行"
+
+#~ msgctxt "web/views/BankFormView"
+#~ msgid "Deactivate failed"
+#~ msgstr "停用失败"
+
+#~ msgctxt "web/views/BankFormView"
+#~ msgid "Inactive"
+#~ msgstr "停用"
+
+#~ msgctxt "web/views/BankFormView"
+#~ msgid "The bank stays on file but cannot be chosen on company bank accounts."
+#~ msgstr "该银行会保留在档案中，但不能再选到公司银行账户。"
+
+#~ msgctxt "web/views/BankListView"
+#~ msgid "Activate"
+#~ msgstr "启用"
+
+#~ msgctxt "web/views/BankListView"
+#~ msgid "Activate failed"
+#~ msgstr "启用失败"
+
 #~ msgctxt "web/views/BankListView"
 #~ msgid "Bank"
 #~ msgstr "银行"
+
+#~ msgctxt "web/views/BankListView"
+#~ msgid "Cancel"
+#~ msgstr "取消"
 
 #~ msgctxt "web/views/BankListView"
 #~ msgid "Copy Bank"
@@ -3894,12 +3744,40 @@ msgstr "属性定义"
 #~ msgstr "新建银行"
 
 #~ msgctxt "web/views/BankListView"
+#~ msgid "Deactivate"
+#~ msgstr "停用"
+
+#~ msgctxt "web/views/BankListView"
+#~ msgid "Deactivate bank"
+#~ msgstr "停用银行"
+
+#~ msgctxt "web/views/BankListView"
+#~ msgid "Deactivate banks"
+#~ msgstr "停用银行"
+
+#~ msgctxt "web/views/BankListView"
+#~ msgid "Deactivate failed"
+#~ msgstr "停用失败"
+
+#~ msgctxt "web/views/BankListView"
 #~ msgid "Delete Bank"
 #~ msgstr "删除银行"
 
 #~ msgctxt "web/views/BankListView"
 #~ msgid "Edit Bank"
 #~ msgstr "编辑银行"
+
+#~ msgctxt "web/views/BankListView"
+#~ msgid "Failed to update bank state"
+#~ msgstr "更新银行启用状态失败"
+
+#~ msgctxt "web/views/BankListView"
+#~ msgid "Selected banks stay on file but cannot be chosen on company bank accounts."
+#~ msgstr "所选银行会保留在档案中，但不能再选到公司银行账户。"
+
+#~ msgctxt "web/views/BankListView"
+#~ msgid "The bank stays on file but cannot be chosen on company bank accounts."
+#~ msgstr "该银行会保留在档案中，但不能再选到公司银行账户。"
 
 #~ msgctxt "web/views/CityFormView"
 #~ msgid "Activate"
@@ -4538,8 +4416,56 @@ msgstr "属性定义"
 #~ msgstr "计量单位类别"
 
 #~ msgctxt "web/views/UoMFormView"
+#~ msgid "Activate"
+#~ msgstr "启用"
+
+#~ msgctxt "web/views/UoMFormView"
+#~ msgid "Activate failed"
+#~ msgstr "启用失败"
+
+#~ msgctxt "web/views/UoMFormView"
+#~ msgid "Active"
+#~ msgstr "启用"
+
+#~ msgctxt "web/views/UoMFormView"
+#~ msgid "Cancel"
+#~ msgstr "取消"
+
+#~ msgctxt "web/views/UoMFormView"
+#~ msgid "Deactivate"
+#~ msgstr "停用"
+
+#~ msgctxt "web/views/UoMFormView"
+#~ msgid "Deactivate failed"
+#~ msgstr "停用失败"
+
+#~ msgctxt "web/views/UoMFormView"
+#~ msgid "Deactivate unit of measure"
+#~ msgstr "停用计量单位"
+
+#~ msgctxt "web/views/UoMFormView"
+#~ msgid "Inactive"
+#~ msgstr "停用"
+
+#~ msgctxt "web/views/UoMFormView"
+#~ msgid "The unit stays on file but cannot be chosen on documents."
+#~ msgstr "该计量单位会保留在档案中，但不能再选到单据。"
+
+#~ msgctxt "web/views/UoMFormView"
 #~ msgid "Unit of Measure Information"
 #~ msgstr "计量单位信息"
+
+#~ msgctxt "web/views/UoMListView"
+#~ msgid "Activate"
+#~ msgstr "启用"
+
+#~ msgctxt "web/views/UoMListView"
+#~ msgid "Activate failed"
+#~ msgstr "启用失败"
+
+#~ msgctxt "web/views/UoMListView"
+#~ msgid "Cancel"
+#~ msgstr "取消"
 
 #~ msgctxt "web/views/UoMListView"
 #~ msgid "Copy Unit of Measure"
@@ -4550,12 +4476,40 @@ msgstr "属性定义"
 #~ msgstr "新建计量单位"
 
 #~ msgctxt "web/views/UoMListView"
+#~ msgid "Deactivate"
+#~ msgstr "停用"
+
+#~ msgctxt "web/views/UoMListView"
+#~ msgid "Deactivate failed"
+#~ msgstr "停用失败"
+
+#~ msgctxt "web/views/UoMListView"
+#~ msgid "Deactivate unit of measure"
+#~ msgstr "停用计量单位"
+
+#~ msgctxt "web/views/UoMListView"
+#~ msgid "Deactivate units of measure"
+#~ msgstr "停用计量单位"
+
+#~ msgctxt "web/views/UoMListView"
 #~ msgid "Delete Unit of Measure"
 #~ msgstr "删除计量单位"
 
 #~ msgctxt "web/views/UoMListView"
 #~ msgid "Edit Unit of Measure"
 #~ msgstr "编辑计量单位"
+
+#~ msgctxt "web/views/UoMListView"
+#~ msgid "Failed to update unit of measure state"
+#~ msgstr "更新计量单位启用状态失败"
+
+#~ msgctxt "web/views/UoMListView"
+#~ msgid "Selected units stay on file but cannot be chosen on documents."
+#~ msgstr "所选计量单位会保留在档案中，但不能再选到单据。"
+
+#~ msgctxt "web/views/UoMListView"
+#~ msgid "The unit stays on file but cannot be chosen on documents."
+#~ msgstr "该计量单位会保留在档案中，但不能再选到单据。"
 
 #~ msgctxt "web/views/UoMListView"
 #~ msgid "Unit of Measure"

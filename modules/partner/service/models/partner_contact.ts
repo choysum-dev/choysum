@@ -146,16 +146,6 @@ export default class PartnerContact extends MessageThreadModel {
   })
   IsDefault: boolean;
 
-  /** Whether this contact row is active. */
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'partner.model.PartnerContact.fields' }),
-  })
-  IsActive: boolean;
-
   /** Display ordering hint. */
   @Field({
     type: 'int',

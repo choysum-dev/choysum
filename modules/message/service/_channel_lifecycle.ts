@@ -23,7 +23,6 @@ export const DEFAULT_CHANNEL_LIFECYCLE_FIELDS = [
   'Name',
   'ChannelType',
   'Description',
-  'Active',
   'ChatPairKey',
   'CompanyId',
   'DisplayName',
@@ -151,7 +150,7 @@ async function loadChannelRow(channelId: string): Promise<Channel> {
   const rows = await Channel.sudo(
     () =>
       Channel.Search({ And: [['Id', '=', channelId]] }, {
-        fields: ['Id', 'Name', 'ChannelType', 'CompanyId', 'ChatPairKey', 'Active', 'DeletedAt'],
+        fields: ['Id', 'Name', 'ChannelType', 'CompanyId', 'ChatPairKey', 'DeletedAt'],
         limit: 1,
         withDeleted: true,
       }),
@@ -775,7 +774,7 @@ export async function getOrCreateChat(
   const existing = await Channel.sudo(
     () =>
       Channel.Search(chatPairCondition(pairKey, companyId), {
-        fields: ['Id', 'ChannelType', 'DeletedAt', 'Active', 'CompanyId'],
+        fields: ['Id', 'ChannelType', 'DeletedAt', 'CompanyId'],
         limit: 1,
         withDeleted: true,
       }),
@@ -791,7 +790,7 @@ export async function getOrCreateChat(
         () =>
           Channel.UpdateById(
             channelId,
-            { DeletedAt: null, Active: true } as never,
+            { DeletedAt: null } as never,
             ['Id'] as never,
             { withDeleted: true }
           ),
@@ -810,7 +809,6 @@ export async function getOrCreateChat(
                   ChannelType: 'chat',
                   ChatPairKey: pairKey,
                   CompanyId: companyId,
-                  Active: true,
                 } as never,
                 ['Id'] as never
               ),
@@ -838,7 +836,7 @@ export async function getOrCreateChat(
           () =>
             Channel.UpdateById(
               channelId,
-              { DeletedAt: null, Active: true } as never,
+              { DeletedAt: null } as never,
               ['Id'] as never,
               { withDeleted: true }
             ),
@@ -891,7 +889,6 @@ export async function createChannel(
           ChannelType: channelType,
           Description: req.Description == null || req.Description === '' ? null : String(req.Description),
           CompanyId: companyId,
-          Active: true,
         } as never,
         ['Id'] as never
       ),

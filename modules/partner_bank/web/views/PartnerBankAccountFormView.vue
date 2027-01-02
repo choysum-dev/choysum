@@ -66,12 +66,6 @@ SPDX-License-Identifier: Apache-2.0
           <ChoyBooleanField :store="store" prop="IsDefaultOutbound" widget="switch" />
         </ChoyCol>
       </ChoyGrid>
-
-      <ChoyGrid :cols="12">
-        <ChoyCol :span="6">
-          <ChoyBooleanField :store="store" prop="IsActive" widget="switch" />
-        </ChoyCol>
-      </ChoyGrid>
     </div>
   </ChoyFormView>
 </template>

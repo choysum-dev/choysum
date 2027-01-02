@@ -6,26 +6,23 @@ import { normalizeRefId } from '@/core/service/utils/normalization';
 import { raiseDomainError } from '@/core/service/error';
 import { BaseErrCode } from '../error';
 import { _t } from '../i18n';
-import { createCatalogIsActiveWriteGate } from './_catalog_activate';
-
-export const uomIsActiveGate = createCatalogIsActiveWriteGate();
 
 async function uomModel() {
   const { default: UoM } = await import('./uom');
   return UoM;
 }
 
-export async function assertUoMCanDeactivate(uomId: string): Promise<void> {
+export async function assertUoMCanDelete(uomId: string): Promise<void> {
   const id = String(uomId || '').trim();
   if (!id) return;
-  await assertUoMsCanDeactivate([id]);
+  await assertUoMsCanDelete([id]);
 }
 
 /**
- * Refuse deactivating a reference unit while other units in the same category
- * are still active.
+ * Refuse deleting a reference unit while other units in the same category
+ * remain. Conversion units in the same delete batch do not count as remaining.
  */
-export async function assertUoMsCanDeactivate(ids: string[]): Promise<void> {
+export async function assertUoMsCanDelete(ids: string[]): Promise<void> {
   if (!ids.length) return;
   const idSet = new Set(ids);
   const UoM = await uomModel();
@@ -37,7 +34,7 @@ export async function assertUoMsCanDeactivate(ids: string[]): Promise<void> {
     const categoryId = normalizeRefId((row as { CategoryId?: unknown }).CategoryId);
     if (!categoryId) continue;
     const siblings = await UoM.Search(
-      condition({ And: [['CategoryId', '=', categoryId], ['IsActive', '=', true]] }) as any,
+      condition({ And: [['CategoryId', '=', categoryId]] }) as any,
       { fields: ['Id'], limit: 10000 } as any,
     );
     const remaining = (siblings || []).some(item => !idSet.has(String((item as { Id?: unknown }).Id || '').trim()));
@@ -45,7 +42,7 @@ export async function assertUoMsCanDeactivate(ids: string[]): Promise<void> {
       raiseDomainError(
         'base',
         BaseErrCode.INVALID_ARGUMENT,
-        _t('Cannot deactivate the reference unit while other units in the category are active', {
+        _t('Cannot delete the reference unit while other units in the category remain', {
           scope: 'service/models/uom',
         }),
       );

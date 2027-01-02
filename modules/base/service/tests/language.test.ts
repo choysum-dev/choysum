@@ -419,6 +419,53 @@ test('base.language: Deactivate blocks when an active user prefers the language'
   expect(Boolean((await Language.Browse(langId, ['IsActive'] as any) as any).IsActive)).toBe(true);
 });
 
+test('base.language: Deactivate blocks when a partner prefers the language', async () => {
+  const { createServiceByModel, getServiceFactory } = await import('@/core/service/rpc');
+  if (!getServiceFactory('partner.Partner') || !getServiceFactory('base.Company')) {
+    return;
+  }
+
+  const Partner = createServiceByModel<any>('partner.Partner');
+  const Company = createServiceByModel<any>('base.Company');
+  const companies = await Company.Search(['Code', '=', 'MAIN'] as any, { fields: ['Id'], limit: 1 } as any);
+  const companyId = String((companies?.[0] as { Id?: string } | undefined)?.Id || '').trim();
+  expect(companyId).toBeTruthy();
+
+  const created = await Language.Create(
+    {
+      Name: uid('LangPartner'),
+      Code: `p_${companyCode8()}`.slice(0, 16),
+      Direction: 'ltr' as any,
+      IsActive: true,
+    } as any,
+    ['Id', 'Code'] as any
+  );
+  const langId = String((created as any).Id);
+  const code = `LP${companyCode8()}`.slice(0, 16);
+
+  await withContext({ activeCompanyId: companyId }, () =>
+    Partner.Create(
+      {
+        Name: uid('LangPartner'),
+        Code: code,
+        CompanyId: companyId,
+        LanguageId: langId,
+      } as any,
+      ['Id'] as any
+    )
+  );
+
+  let error: unknown;
+  try {
+    await Language.Deactivate({ Ids: [langId] });
+  } catch (err) {
+    error = err;
+  }
+  expect(error instanceof ChoysumError).toBe(true);
+  expect(String((error as ChoysumError).message || '')).toMatch(/used by contacts/i);
+  expect(Boolean((await Language.Browse(langId, ['IsActive'] as any) as any).IsActive)).toBe(true);
+});
+
 test('base.language: UpdateById cannot change IsActive; Activate/Deactivate can', async () => {
   const suffix = companyCode8();
   const created = await Language.Create(

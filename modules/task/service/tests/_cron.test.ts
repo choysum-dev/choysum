@@ -193,7 +193,7 @@ test('task._cron applyNextRunPreview keeps existing NextRunAt', () => {
 
 test('task._cron applyNextRunPreview clears inactive schedule preview', () => {
   const existing = new Date('2026-06-01T00:00:00Z');
-  const schedule = { Active: false, CronExpr: '0 0 * * *', Timezone: 'UTC', NextRunAt: existing as Date | null };
+  const schedule = { IsActive: false, CronExpr: '0 0 * * *', Timezone: 'UTC', NextRunAt: existing as Date | null };
   const result = applyNextRunPreview(schedule);
   expect(result.NextRunAt).toBe(null);
 });

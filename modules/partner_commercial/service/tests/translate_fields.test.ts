@@ -102,7 +102,6 @@ test('partner_commercial: Notes bilingual write/read unwraps by lang', async () 
         Name: uid('PartnerForId'),
         Code: partnerCode,
         CompanyId: companyId,
-        IsActive: true,
         IsCompany: true,
       } as any,
       ['Id'] as any
@@ -117,7 +116,6 @@ test('partner_commercial: Notes bilingual write/read unwraps by lang', async () 
         IdentifierType: 'tax_id',
         Value: uid('VAL').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20).toUpperCase() || 'VAL1',
         Notes: { en_US: enNotes, zh_CN: zhNotes } as any,
-        IsActive: true,
       } as any,
       ['Id', 'Notes'] as any
     );
@@ -141,7 +139,6 @@ test('partner_commercial: IssuedBy bilingual write/read unwraps by lang', async 
         Name: uid('PartnerForIssuedBy'),
         Code: partnerCode,
         CompanyId: companyId,
-        IsActive: true,
         IsCompany: true,
       } as any,
       ['Id'] as any
@@ -156,7 +153,6 @@ test('partner_commercial: IssuedBy bilingual write/read unwraps by lang', async 
         IdentifierType: 'tax_id',
         Value: uid('IVAL').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20).toUpperCase() || 'IVAL1',
         IssuedBy: { en_US: enIssued, zh_CN: zhIssued } as any,
-        IsActive: true,
       } as any,
       ['Id', 'IssuedBy'] as any
     );
@@ -187,7 +183,6 @@ test('partner_commercial: UpdateById with Notes-only backfills via Browse', asyn
         Name: uid('PartnerBrowseFallback'),
         Code: partnerCode,
         CompanyId: companyId,
-        IsActive: true,
         IsCompany: true,
       } as any,
       ['Id'] as any
@@ -200,7 +195,6 @@ test('partner_commercial: UpdateById with Notes-only backfills via Browse', asyn
         IdentifierType: 'tax_id',
         Value: uid('BVAL').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20).toUpperCase() || 'BVAL1',
         Notes: { en_US: 'before', zh_CN: '之前' } as any,
-        IsActive: true,
       } as any,
       ['Id', 'Notes'] as any
     );

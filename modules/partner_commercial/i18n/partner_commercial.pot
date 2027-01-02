@@ -12,105 +12,100 @@ msgctxt "partner_commercial.model.Partner.fields"
 msgid "Identifiers"
 msgstr ""
 
-#: service/models/partner_identifier.ts:111
-msgctxt "partner_commercial.model.PartnerIdentifier.fields"
-msgid "Active"
-msgstr ""
-
-#: service/models/partner_identifier.ts:49
+#: service/models/partner_identifier.ts:56
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/partner_identifier.ts:88
+#: service/models/partner_identifier.ts:94
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Country"
 msgstr ""
 
-#: service/models/partner_identifier.ts:121
+#: service/models/partner_identifier.ts:117
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Issued By"
 msgstr ""
 
-#: service/models/partner_identifier.ts:61
+#: service/models/partner_identifier.ts:68
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Lowercase category (e.g. tax_id, vat); unique per partner and value."
 msgstr ""
 
-#: service/models/partner_identifier.ts:146
+#: service/models/partner_identifier.ts:142
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Notes"
 msgstr ""
 
-#: service/models/partner_identifier.ts:99
+#: service/models/partner_identifier.ts:105
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "One primary row allowed per partner and identifier type."
 msgstr ""
 
-#: service/models/partner_identifier.ts:38
+#: service/models/partner_identifier.ts:45
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Partner"
 msgstr ""
 
-#: service/models/partner_identifier.ts:98
+#: service/models/partner_identifier.ts:104
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Primary"
 msgstr ""
 
-#: service/models/partner_identifier.ts:75
+#: service/models/partner_identifier.ts:82
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Stored in uppercase; duplicate type+value pairs for the same partner are rejected."
 msgstr ""
 
-#: service/models/partner_identifier.ts:60
+#: service/models/partner_identifier.ts:67
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Type"
 msgstr ""
 
-#: service/models/partner_identifier.ts:129
+#: service/models/partner_identifier.ts:125
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Valid From"
 msgstr ""
 
-#: service/models/partner_identifier.ts:137
+#: service/models/partner_identifier.ts:133
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Valid To"
 msgstr ""
 
-#: service/models/partner_identifier.ts:74
+#: service/models/partner_identifier.ts:81
 msgctxt "partner_commercial.model.PartnerIdentifier.fields"
 msgid "Value"
 msgstr ""
 
-#: service/models/partner_identifier.ts:303
+#: service/models/partner_identifier.ts:311
 msgctxt "service/models/partner_identifier"
 msgid "Ambiguous partner identifier match"
 msgstr ""
 
-#: service/models/partner_identifier.ts:249
-#: service/models/partner_identifier.ts:288
+#: service/models/partner_identifier.ts:245
+#: service/models/partner_identifier.ts:295
 msgctxt "service/models/partner_identifier"
 msgid "CompanyId is required"
 msgstr ""
 
-#: service/models/partner_identifier.ts:195
+#: service/models/partner_identifier.ts:191
 msgctxt "service/models/partner_identifier"
 msgid "Only one primary identifier is allowed per PartnerId + IdentifierType"
 msgstr ""
 
-#: service/models/partner_identifier.ts:169
+#: service/models/partner_identifier.ts:165
 msgctxt "service/models/partner_identifier"
 msgid "PartnerId + IdentifierType + Value must be unique"
 msgstr ""
 
-#: service/models/partner_identifier.ts:156
-#: service/models/partner_identifier.ts:182
-#: service/models/partner_identifier.ts:248
+#: service/models/partner_identifier.ts:152
+#: service/models/partner_identifier.ts:178
+#: service/models/partner_identifier.ts:244
 msgctxt "service/models/partner_identifier"
 msgid "PartnerId is required"
 msgstr ""
 
-#: service/models/partner_identifier.ts:257
+#: service/models/partner_identifier.ts:253
 msgctxt "service/models/partner_identifier"
 msgid "ValidFrom must be less than or equal to ValidTo"
 msgstr ""
@@ -125,7 +120,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Copy Identifier"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:21
+#: web/views/PartnerFormView.vue:18
 msgctxt "web/views/PartnerFormView"
 msgid "Country"
 msgstr ""
@@ -135,7 +130,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Create Identifier"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:30
+#: web/views/PartnerFormView.vue:27
 msgctxt "web/views/PartnerFormView"
 msgid "Delete"
 msgstr ""
@@ -145,7 +140,7 @@ msgctxt "web/views/PartnerFormView"
 msgid "Delete Identifier"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:28
+#: web/views/PartnerFormView.vue:25
 msgctxt "web/views/PartnerFormView"
 msgid "Edit"
 msgstr ""
@@ -166,11 +161,6 @@ msgctxt "web/views/PartnerFormView"
 msgid "Identifiers and Commercial Extensions"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:16
-msgctxt "web/views/PartnerFormView"
-msgid "Inactive"
-msgstr ""
-
 #: web/views/PartnerFormView.vue:6
 msgctxt "web/views/PartnerFormView"
 msgid "New Identifier"
@@ -186,17 +176,17 @@ msgctxt "web/views/PartnerFormView"
 msgid "Unnamed Type"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:23
+#: web/views/PartnerFormView.vue:20
 msgctxt "web/views/PartnerFormView"
 msgid "Valid From"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:25
+#: web/views/PartnerFormView.vue:22
 msgctxt "web/views/PartnerFormView"
 msgid "Valid To"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:20
+#: web/views/PartnerFormView.vue:17
 msgctxt "web/views/PartnerFormView"
 msgid "Value"
 msgstr ""

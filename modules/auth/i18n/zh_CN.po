@@ -1,117 +1,117 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: zh_CN\n"
 
-#: service/models/role.ts:207
+#: service/models/role.ts:247
 msgctxt "auth.model.Role.fields"
 msgid "Accessible UI Resources"
 msgstr "可访问的界面资源"
 
-#: service/models/role.ts:177
+#: service/models/role.ts:217
 msgctxt "auth.model.Role.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/role.ts:192
+#: service/models/role.ts:232
 msgctxt "auth.model.Role.fields"
 msgid "Built-in"
 msgstr "内置"
 
-#: service/models/role.ts:194
+#: service/models/role.ts:234
 msgctxt "auth.model.Role.fields"
 msgid "Built-in roles are seeded. Code and Built-in cannot be changed, and they should not be deleted."
 msgstr "内置角色由种子数据提供。编码和内置标记不可更改，且不应删除。"
 
-#: service/models/role.ts:150
+#: service/models/role.ts:190
 msgctxt "auth.model.Role.fields"
 msgid "Code"
 msgstr "编码"
 
-#: service/models/role.ts:239
+#: service/models/role.ts:279
 msgctxt "auth.model.Role.fields"
 msgid "Company-scoped and global user grants for this role."
 msgstr "该角色的按公司与全局用户授予。"
 
-#: service/models/role.ts:165
+#: service/models/role.ts:205
 msgctxt "auth.model.Role.fields"
 msgid "Description"
 msgstr "描述"
 
-#: service/models/role.ts:115
+#: service/models/role.ts:155
 msgctxt "auth.model.Role.fields"
 msgid "Display Name"
 msgstr "显示名称"
 
-#: service/models/role.ts:309
+#: service/models/role.ts:349
 msgctxt "auth.model.Role.fields"
 msgid "Field Rules"
 msgstr "字段规则"
 
-#: service/models/role.ts:135
+#: service/models/role.ts:175
 msgctxt "auth.model.Role.fields"
 msgid "Human-readable role name."
 msgstr "给人看的角色名称。"
 
-#: service/models/role.ts:276
+#: service/models/role.ts:218
+msgctxt "auth.model.Role.fields"
+msgid "Inactive roles stay on file but no longer grant permissions and cannot be assigned. After create, change this with Activate or Deactivate."
+msgstr "停用的角色仍会保留，但不再授予权限，也不能再分配。创建后请通过启用或停用更改该状态。"
+
+#: service/models/role.ts:316
 msgctxt "auth.model.Role.fields"
 msgid "Inherited By Roles"
 msgstr "被以下角色继承"
 
-#: service/models/role.ts:257
+#: service/models/role.ts:297
 msgctxt "auth.model.Role.fields"
 msgid "Inherited Roles"
 msgstr "继承角色"
 
-#: service/models/role.ts:299
+#: service/models/role.ts:339
 msgctxt "auth.model.Role.fields"
 msgid "Method Accesses"
 msgstr "方法访问"
 
-#: service/models/role.ts:134
+#: service/models/role.ts:174
 msgctxt "auth.model.Role.fields"
 msgid "Name"
 msgstr "名称"
 
-#: service/models/role.ts:178
-msgctxt "auth.model.Role.fields"
-msgid "Off means this role no longer grants permissions and cannot be assigned."
-msgstr "关闭后该角色不再授予权限，也不能再分配。"
-
-#: service/models/role.ts:258
+#: service/models/role.ts:298
 msgctxt "auth.model.Role.fields"
 msgid "Permissions from inherited roles are merged into this role."
 msgstr "继承角色的权限会合并进本角色。"
 
-#: service/models/role.ts:289
+#: service/models/role.ts:329
 msgctxt "auth.model.Role.fields"
 msgid "Record Rules"
 msgstr "记录规则"
 
-#: service/models/role.ts:277
+#: service/models/role.ts:317
 msgctxt "auth.model.Role.fields"
 msgid "Roles that inherit permissions from this role."
 msgstr "继承本角色权限的角色。"
 
-#: service/models/role.ts:151
+#: service/models/role.ts:191
 msgctxt "auth.model.Role.fields"
 msgid "Stable programmatic identifier, such as auth.admin. Used by permission seeds and code references."
 msgstr "稳定的程序化标识，例如 auth.admin。供权限种子和代码引用。"
 
-#: service/models/role.ts:319
+#: service/models/role.ts:359
 msgctxt "auth.model.Role.fields"
 msgid "UI Resources"
 msgstr "界面资源"
 
-#: service/models/role.ts:208
+#: service/models/role.ts:248
 msgctxt "auth.model.Role.fields"
 msgid "UI tree selection for this role. Until a grant exists, the tree does not show menus or actions."
 msgstr "该角色的 UI 树选择。尚未授予时，树本身不会显示菜单或动作。"
 
-#: service/models/role.ts:238
+#: service/models/role.ts:278
 msgctxt "auth.model.Role.fields"
 msgid "User Grants"
 msgstr "用户授予"
 
-#: service/models/role.ts:227
+#: service/models/role.ts:267
 msgctxt "auth.model.Role.fields"
 msgid "Users"
 msgstr "用户"
@@ -576,232 +576,232 @@ msgctxt "auth.model.Token.fields"
 msgid "When this token expires and can no longer be used."
 msgstr "该令牌到期后不能再使用。"
 
-#: service/models/user/user.ts:426
+#: service/models/user/user.ts:471
 msgctxt "auth.model.User.fields"
 msgid "Accessible Companies"
 msgstr "可访问公司"
 
-#: service/models/user/user.ts:539
+#: service/models/user/user.ts:584
 msgctxt "auth.model.User.fields"
 msgid "Active"
 msgstr "启用"
 
-#: service/models/user/user.ts:510
+#: service/models/user/user.ts:555
 msgctxt "auth.model.User.fields"
 msgid "Active Company"
 msgstr "当前公司"
 
-#: service/models/user/user.ts:335
+#: service/models/user/user.ts:380
 msgctxt "auth.model.User.fields"
 msgid "Avatar"
 msgstr "头像"
 
-#: service/models/user/user.ts:394
+#: service/models/user/user.ts:439
 msgctxt "auth.model.User.fields"
 msgid "Comfortable"
 msgstr "舒适"
 
-#: service/models/user/user.ts:395
+#: service/models/user/user.ts:440
 msgctxt "auth.model.User.fields"
 msgid "Compact"
 msgstr "紧凑"
 
-#: service/models/user/user.ts:427
+#: service/models/user/user.ts:472
 msgctxt "auth.model.User.fields"
 msgid "Companies this user can access. Computed from company-specific role grants. Global grants do not add companies, except a global auth.admin grant which includes every active company."
 msgstr "该用户可访问的公司。由公司范围角色授予计算得出。全局授予默认不增加公司，但全局 auth.admin 授予会包含全部启用公司。"
 
-#: service/models/user/user.ts:511
+#: service/models/user/user.ts:556
 msgctxt "auth.model.User.fields"
 msgid "Company used for current write operations. Updated when switching company."
 msgstr "当前写入操作使用的公司。切换公司时更新。"
 
-#: service/models/user/user.ts:666
+#: service/models/user/user.ts:711
 msgctxt "auth.model.User.fields"
 msgid "Company-scoped and global role grants for this user."
 msgstr "该用户的按公司与全局角色授予。"
 
-#: service/models/user/user.ts:379
+#: service/models/user/user.ts:424
 msgctxt "auth.model.User.fields"
 msgid "Dark"
 msgstr "深色"
 
-#: service/models/user/user.ts:399
+#: service/models/user/user.ts:444
 msgctxt "auth.model.User.fields"
 msgid "Density"
 msgstr "密度"
 
-#: service/models/user/user.ts:365
+#: service/models/user/user.ts:410
 msgctxt "auth.model.User.fields"
 msgid "Display timezone. Empty uses the browser timezone on first login."
 msgstr "显示时区。留空则首次登录时使用浏览器时区。"
 
-#: service/models/user/user.ts:218
+#: service/models/user/user.ts:263
 msgctxt "auth.model.User.fields"
 msgid "Email"
 msgstr "邮箱"
 
-#: service/models/user/user.ts:524
+#: service/models/user/user.ts:569
 msgctxt "auth.model.User.fields"
 msgid "Enabled Companies"
 msgstr "启用的公司"
 
-#: service/models/user/user.ts:278
+#: service/models/user/user.ts:323
 msgctxt "auth.model.User.fields"
 msgid "First Name"
 msgstr "名"
 
-#: service/models/user/user.ts:299
+#: service/models/user/user.ts:344
 msgctxt "auth.model.User.fields"
 msgid "Full Name"
 msgstr "全名"
 
-#: service/models/user/user.ts:300
+#: service/models/user/user.ts:345
 msgctxt "auth.model.User.fields"
 msgid "Generated from first name, last name, and the language person-name format."
 msgstr "由名、姓和语言的人名格式自动生成。"
 
-#: service/models/user/user.ts:264
+#: service/models/user/user.ts:309
 msgctxt "auth.model.User.fields"
 msgid "Has Usable Password"
 msgstr "已设置可用密码"
 
-#: service/models/user/user.ts:412
+#: service/models/user/user.ts:457
 msgctxt "auth.model.User.fields"
 msgid "Home company for this user. Distinct from additional companies and from the active write company. It must stay in the accessible companies."
 msgstr "该用户的主公司，与其他公司和当前写入公司不同。主公司必须仍在可访问公司内。"
 
-#: service/models/user/user.ts:349
+#: service/models/user/user.ts:585
+msgctxt "auth.model.User.fields"
+msgid "Inactive users stay on file but cannot sign in. After create, change this with Activate or Deactivate."
+msgstr "停用的用户仍会保留，但不能登录。创建后请通过启用或停用更改该状态。"
+
+#: service/models/user/user.ts:394
 msgctxt "auth.model.User.fields"
 msgid "Language"
 msgstr "语言"
 
-#: service/models/user/user.ts:350
+#: service/models/user/user.ts:395
 msgctxt "auth.model.User.fields"
 msgid "Language for the UI and terminology. Empty uses the session default."
 msgstr "界面与术语使用的语言。留空则使用当前会话默认语言。"
 
-#: service/models/user/user.ts:553
+#: service/models/user/user.ts:598
 msgctxt "auth.model.User.fields"
 msgid "Last Login"
 msgstr "最近登录"
 
-#: service/models/user/user.ts:289
+#: service/models/user/user.ts:334
 msgctxt "auth.model.User.fields"
 msgid "Last Name"
 msgstr "姓"
 
-#: service/models/user/user.ts:378
+#: service/models/user/user.ts:423
 msgctxt "auth.model.User.fields"
 msgid "Light"
 msgstr "浅色"
 
-#: service/models/user/user.ts:204
+#: service/models/user/user.ts:249
 msgctxt "auth.model.User.fields"
 msgid "Login name. Unique even among deleted users."
 msgstr "登录用户名。即使包含已删除用户也必须唯一。"
 
-#: service/models/user/user.ts:592
+#: service/models/user/user.ts:637
 msgctxt "auth.model.User.fields"
 msgid "Number of login session records for this user, including expired and revoked sessions that are not deleted."
 msgstr "该用户未删除的登录会话记录数，包括已过期和已吊销的会话。"
 
-#: service/models/user/user.ts:620
+#: service/models/user/user.ts:665
 msgctxt "auth.model.User.fields"
 msgid "Number of tokens for this user that are not revoked, including refresh tokens."
 msgstr "该用户未吊销的令牌数量，包括刷新令牌。"
 
-#: service/models/user/user.ts:540
-msgctxt "auth.model.User.fields"
-msgid "Off means this user cannot sign in. The record is kept."
-msgstr "关闭后该用户不能登录。记录仍会保留。"
-
-#: service/models/user/user.ts:234
+#: service/models/user/user.ts:279
 msgctxt "auth.model.User.fields"
 msgid "Optional contact number. When set, it must be unique and cannot be used to sign in."
 msgstr "可选联系电话。填写后必须唯一，且不能用来登录。"
 
-#: service/models/user/user.ts:219
+#: service/models/user/user.ts:264
 msgctxt "auth.model.User.fields"
 msgid "Optional. When set, it can also be used to sign in and must be unique."
 msgstr "可选。填写后也可用来登录，并且必须唯一。"
 
-#: service/models/user/user.ts:251
+#: service/models/user/user.ts:296
 msgctxt "auth.model.User.fields"
 msgid "Password Hash"
 msgstr "密码哈希"
 
-#: service/models/user/user.ts:233
+#: service/models/user/user.ts:278
 msgctxt "auth.model.User.fields"
 msgid "Phone"
 msgstr "电话"
 
-#: service/models/user/user.ts:411
+#: service/models/user/user.ts:456
 msgctxt "auth.model.User.fields"
 msgid "Primary Company"
 msgstr "主公司"
 
-#: service/models/user/user.ts:525
+#: service/models/user/user.ts:570
 msgctxt "auth.model.User.fields"
 msgid "Readable company scope for the current session. Must be a subset of accessible companies. Updated when switching company."
 msgstr "当前会话可读的公司范围，必须是可访问公司的子集。切换公司时更新。"
 
-#: service/models/user/user.ts:665
+#: service/models/user/user.ts:710
 msgctxt "auth.model.User.fields"
 msgid "Role Grants"
 msgstr "角色授予"
 
-#: service/models/user/user.ts:654
+#: service/models/user/user.ts:699
 msgctxt "auth.model.User.fields"
 msgid "Roles"
 msgstr "角色"
 
-#: service/models/user/user.ts:591
+#: service/models/user/user.ts:636
 msgctxt "auth.model.User.fields"
 msgid "Session Count"
 msgstr "会话数"
 
-#: service/models/user/user.ts:567
+#: service/models/user/user.ts:612
 msgctxt "auth.model.User.fields"
 msgid "Sessions"
 msgstr "会话"
 
-#: service/models/user/user.ts:380
+#: service/models/user/user.ts:425
 msgctxt "auth.model.User.fields"
 msgid "System"
 msgstr "跟随系统"
 
-#: service/models/user/user.ts:384
+#: service/models/user/user.ts:429
 msgctxt "auth.model.User.fields"
 msgid "Theme"
 msgstr "主题"
 
-#: service/models/user/user.ts:364
+#: service/models/user/user.ts:409
 msgctxt "auth.model.User.fields"
 msgid "Time Zone"
 msgstr "时区"
 
-#: service/models/user/user.ts:554
+#: service/models/user/user.ts:599
 msgctxt "auth.model.User.fields"
 msgid "Time of the most recent successful sign-in."
 msgstr "最近一次成功登录的时间。"
 
-#: service/models/user/user.ts:619
+#: service/models/user/user.ts:664
 msgctxt "auth.model.User.fields"
 msgid "Token Count"
 msgstr "令牌数"
 
-#: service/models/user/user.ts:580
+#: service/models/user/user.ts:625
 msgctxt "auth.model.User.fields"
 msgid "Tokens"
 msgstr "令牌"
 
-#: service/models/user/user.ts:265
+#: service/models/user/user.ts:310
 msgctxt "auth.model.User.fields"
 msgid "True when a login password is provisioned. False after admin create without a password."
 msgstr "已设置可登录密码时为真。管理员新建且未设密码时为假。"
 
-#: service/models/user/user.ts:203
+#: service/models/user/user.ts:248
 msgctxt "auth.model.User.fields"
 msgid "Username"
 msgstr "用户名"
@@ -861,40 +861,55 @@ msgctxt "auth.model.UserRole.fields"
 msgid "When enabled, this role applies in every company the user can already access. It does not add companies, except a global auth.admin grant which includes every active company. Leave off for a company-specific grant."
 msgstr "开启后，该角色在用户已可访问的每家公司生效。默认不增加公司，但全局 auth.admin 授予会包含全部启用公司。公司范围授予请关闭此项。"
 
-#: service/models/role.ts:721
+#: service/models/role.ts:844
 msgctxt "service/models/role"
 msgid "Built-in system roles cannot be %s"
 msgstr "内置系统角色不能%s"
 
-#: service/models/role.ts:654
+#: service/models/role.ts:538 service/models/role.ts:576
+msgctxt "service/models/role"
+msgid "Ids is required"
+msgstr "Ids 为必填项"
+
+#: service/models/role.ts:777
 msgctxt "service/models/role"
 msgid "Not allowed to save role authorization"
 msgstr "无权保存角色授权"
 
-#: service/models/role.ts:526
+#: service/models/_role_activate.ts:42 service/models/role.ts:552 service/models/role.ts:590
+msgctxt "service/models/role"
+msgid "Role not found"
+msgstr "角色不存在"
+
+#: service/models/role.ts:643
 msgctxt "service/models/role"
 msgid "Role.Update with AccessUiResourceIds only supports a single record"
 msgstr "带 AccessUiResourceIds 的 Role.Update 仅支持单条记录"
 
-#: service/models/role.ts:509
+#: service/models/role.ts:626
 msgctxt "service/models/role"
 msgid "Role.Update with UserGrants only supports a single record"
 msgstr "带 UserGrants 的 Role.Update 仅支持单条记录"
 
-#: service/models/role.ts:641
+#: service/models/role.ts:764
 msgctxt "service/models/role"
 msgid "SaveAuthz GapAction must be complete or keep"
 msgstr "SaveAuthz 的 GapAction 必须是 complete 或 keep"
 
-#: service/models/role.ts:630
+#: service/models/role.ts:753
 msgctxt "service/models/role"
 msgid "SaveAuthz requires Values"
 msgstr "SaveAuthz 需要 Values"
 
-#: service/models/role.ts:624
+#: service/models/role.ts:747
 msgctxt "service/models/role"
 msgid "SaveAuthz requires a payload"
 msgstr "SaveAuthz 需要请求体"
+
+#: service/models/role.ts:920
+msgctxt "service/models/role"
+msgid "Use Role.Activate or Role.Deactivate to change active state"
+msgstr "请使用角色的启用或停用操作更改启用状态"
 
 #: service/models/role_field_rule.ts:50
 msgctxt "service/models/role_field_rule"
@@ -1021,37 +1036,42 @@ msgctxt "service/models/token"
 msgid "userId is required"
 msgstr "userId 不能为空"
 
-#: service/models/user/user.ts:175
+#: service/models/user/user.ts:186
 msgctxt "service/models/user"
 msgid "%s requires a payload"
 msgstr "%s 需要请求体"
 
-#: service/models/user/user.ts:1811
+#: service/models/user/user.ts:1966
 msgctxt "service/models/user"
 msgid "Account is disabled"
 msgstr "账户已禁用"
 
-#: service/models/user/user.ts:1132
+#: service/models/user/_user_activate.ts:65
+msgctxt "service/models/user"
+msgid "Cannot deactivate the current user"
+msgstr "不能停用当前用户"
+
+#: service/models/user/user.ts:1287
 msgctxt "service/models/user"
 msgid "Client-hashed password cannot update multiple users"
 msgstr "客户端哈希密码不能用于批量更新多个用户"
 
-#: service/models/user/user.ts:1375
+#: service/models/user/user.ts:1530
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a password string"
 msgstr "CompleteInitialSetup 需要密码字符串"
 
-#: service/models/user/user.ts:1367
+#: service/models/user/user.ts:1522
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires a username"
 msgstr "CompleteInitialSetup 需要用户名"
 
-#: service/models/user/user.ts:1355
+#: service/models/user/user.ts:1510
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Admin object"
 msgstr "CompleteInitialSetup 需要 Admin 对象"
 
-#: service/models/user/user.ts:1361
+#: service/models/user/user.ts:1516
 msgctxt "service/models/user"
 msgid "CompleteInitialSetup requires an Organization object"
 msgstr "CompleteInitialSetup 需要 Organization 对象"
@@ -1066,77 +1086,82 @@ msgctxt "service/models/user"
 msgid "Current password is required"
 msgstr "请输入当前密码"
 
-#: service/models/user/user.ts:1835
+#: service/models/user/user.ts:1990
 msgctxt "service/models/user"
 msgid "Failed to change password"
 msgstr "更改密码失败"
 
-#: service/models/user/user.ts:2186
+#: service/models/user/user.ts:2341
 msgctxt "service/models/user"
 msgid "Failed to compute field rule spec"
 msgstr "计算字段规则规格失败"
 
-#: service/models/user/user.ts:1893
+#: service/models/user/user.ts:2048
 msgctxt "service/models/user"
 msgid "Failed to set password"
 msgstr "设置密码失败"
 
-#: service/models/user/user.ts:686
+#: service/models/user/user.ts:887 service/models/user/user.ts:926
+msgctxt "service/models/user"
+msgid "Ids is required"
+msgstr "Ids 为必填项"
+
+#: service/models/user/user.ts:731
 msgctxt "service/models/user"
 msgid "Invalid IANA timezone: %s"
 msgstr "无效的 IANA 时区：%s"
 
-#: service/models/user/user.ts:2167
+#: service/models/user/user.ts:2322
 msgctxt "service/models/user"
 msgid "Invalid model full name; expected \"<app>.<Model>\""
 msgstr "无效的模型全名；期望 \"<app>.<Model>\""
 
-#: service/models/user/user.ts:801
+#: service/models/user/user.ts:846
 msgctxt "service/models/user"
 msgid "Invalid or inactive language: %s"
 msgstr "无效或未启用的语言：%s"
 
-#: service/models/user/user.ts:1489
+#: service/models/user/user.ts:1644
 msgctxt "service/models/user"
 msgid "Login requires a boolean RememberMe"
 msgstr "登录需要布尔型 RememberMe"
 
-#: service/models/user/user.ts:1496
+#: service/models/user/user.ts:1651
 msgctxt "service/models/user"
 msgid "Login requires an object DeviceInfo"
 msgstr "登录需要对象 DeviceInfo"
 
-#: service/models/user/user.ts:1483
+#: service/models/user/user.ts:1638
 msgctxt "service/models/user"
 msgid "Login requires username and password"
 msgstr "登录需要用户名和密码"
 
-#: service/models/user/user.ts:1932
+#: service/models/user/user.ts:2087
 msgctxt "service/models/user"
 msgid "Logout failed"
 msgstr "退出失败"
 
-#: service/models/user/user.ts:1913
+#: service/models/user/user.ts:2068
 msgctxt "service/models/user"
 msgid "Logout requires a boolean AllDevices"
 msgstr "登出需要布尔型 AllDevices"
 
-#: service/models/user/user.ts:1906
+#: service/models/user/user.ts:2061
 msgctxt "service/models/user"
 msgid "Logout requires a token string"
 msgstr "登出需要令牌字符串"
 
-#: service/models/user/user.ts:1921
+#: service/models/user/user.ts:2076
 msgctxt "service/models/user"
 msgid "Logout requires an object DeviceInfo"
 msgstr "登出需要对象 DeviceInfo"
 
-#: service/models/user/user.ts:2151
+#: service/models/user/user.ts:2306
 msgctxt "service/models/user"
 msgid "Missing identity information (userId)"
 msgstr "缺少身份信息（userId）"
 
-#: service/models/user/user.ts:2159
+#: service/models/user/user.ts:2314
 msgctxt "service/models/user"
 msgid "Missing model name (model)"
 msgstr "缺少模型名称（model）"
@@ -1156,7 +1181,7 @@ msgctxt "service/models/user"
 msgid "New password must differ from the current password"
 msgstr "新密码不能与当前密码相同"
 
-#: service/models/user/user.ts:1866
+#: service/models/user/user.ts:2021
 msgctxt "service/models/user"
 msgid "Not allowed to set password for this user"
 msgstr "无权为此用户设置密码"
@@ -1176,57 +1201,57 @@ msgctxt "service/models/user"
 msgid "Password must be at least %s characters"
 msgstr "密码至少 %s 个字符"
 
-#: service/models/user/user.ts:730
+#: service/models/user/user.ts:775
 msgctxt "service/models/user"
 msgid "Primary company is required"
 msgstr "必须指定主公司"
 
-#: service/models/user/user.ts:747
+#: service/models/user/user.ts:792
 msgctxt "service/models/user"
 msgid "Primary company must be included in the user company grants"
 msgstr "主公司必须包含在用户的公司授予中"
 
-#: service/models/user/user.ts:1596
+#: service/models/user/user.ts:1751
 msgctxt "service/models/user"
 msgid "RefreshTokens requires a refresh token"
 msgstr "刷新令牌需要 refresh token"
 
-#: service/models/user/user.ts:1405
+#: service/models/user/user.ts:1560
 msgctxt "service/models/user"
 msgid "Register requires a User object"
 msgstr "注册需要 User 对象"
 
-#: service/models/user/user.ts:1411
+#: service/models/user/user.ts:1566
 msgctxt "service/models/user"
 msgid "Register requires a password string"
 msgstr "注册需要密码字符串"
 
-#: service/models/user/user.ts:1417
+#: service/models/user/user.ts:1572
 msgctxt "service/models/user"
 msgid "Self-registration is disabled"
 msgstr "自助注册已关闭"
 
-#: service/models/user/user.ts:1850
+#: service/models/user/user.ts:2005
 msgctxt "service/models/user"
 msgid "SetPassword requires UserId"
 msgstr "设置密码需要 UserId"
 
-#: service/models/user/user.ts:1778
+#: service/models/user/user.ts:1933
 msgctxt "service/models/user"
 msgid "Switch company scope failed"
 msgstr "切换公司范围失败"
 
-#: service/models/user/user.ts:1627
+#: service/models/user/user.ts:1782
 msgctxt "service/models/user"
 msgid "SwitchCompanyScope requires an ActiveCompanyId"
 msgstr "切换公司范围需要 ActiveCompanyId"
 
-#: service/models/user/user.ts:1337
+#: service/models/user/user.ts:1492
 msgctxt "service/models/user"
 msgid "Technical principal is unavailable"
 msgstr "技术主体不可用"
 
-#: service/models/user/user.ts:1608
+#: service/models/user/user.ts:1763
 msgctxt "service/models/user"
 msgid "Token refresh failed"
 msgstr "令牌刷新失败"
@@ -1236,52 +1261,57 @@ msgctxt "service/models/user"
 msgid "Use ChangePassword or SetPassword to change a password"
 msgstr "请使用 ChangePassword 或 SetPassword 修改密码"
 
+#: service/models/user/user.ts:872
+msgctxt "service/models/user"
+msgid "Use User.Activate or User.Deactivate to change active state"
+msgstr "请使用用户的启用或停用操作更改启用状态"
+
 #: service/models/user/_create_finish_company_skip.ts:13
 msgctxt "service/models/user"
 msgid "User creation failed: missing user id"
 msgstr "用户创建失败：缺少用户 ID"
 
-#: service/models/user/user.ts:1636 service/models/user/user.ts:1793
+#: service/models/user/user.ts:1791 service/models/user/user.ts:1948
 msgctxt "service/models/user"
 msgid "User is not logged in"
 msgstr "用户未登录"
 
-#: service/models/user/user.ts:1805 service/models/user/user.ts:1875
+#: service/models/user/_user_activate.ts:46 service/models/user/user.ts:1960 service/models/user/user.ts:2030 service/models/user/user.ts:902 service/models/user/user.ts:942
 msgctxt "service/models/user"
 msgid "User not found"
 msgstr "用户不存在"
 
-#: service/models/user/user.ts:1109
+#: service/models/user/user.ts:1264
 msgctxt "service/models/user"
 msgid "User.Update with Grants only supports a single record"
 msgstr "带 Grants 的 User.Update 仅支持单条记录"
 
-#: service/models/user/user.ts:1653
+#: service/models/user/user.ts:1808
 msgctxt "service/models/user"
 msgid "activeCompanyId cannot be empty"
 msgstr "activeCompanyId 不能为空"
 
-#: service/models/user/user.ts:1703
+#: service/models/user/user.ts:1858
 msgctxt "service/models/user"
 msgid "activeCompanyId is outside the allowed company scope"
 msgstr "activeCompanyId 不在允许的公司范围内"
 
-#: service/models/user/user.ts:1718
+#: service/models/user/user.ts:1873
 msgctxt "service/models/user"
 msgid "activeCompanyId must be included in enabledCompanyIds"
 msgstr "activeCompanyId 必须包含在 enabledCompanyIds 中"
 
-#: service/models/user/user.ts:834
+#: service/models/user/user.ts:984
 msgctxt "service/models/user"
 msgid "company scope violation"
 msgstr "超出当前公司范围"
 
-#: service/models/user/user.ts:1687
+#: service/models/user/user.ts:1842
 msgctxt "service/models/user"
 msgid "enabledCompanyIds contains an unauthorized company"
 msgstr "enabledCompanyIds 包含未授权的公司"
 
-#: service/models/user/user.ts:1671
+#: service/models/user/user.ts:1826
 msgctxt "service/models/user"
 msgid "enabledCompanyIds must be a string[] or omitted"
 msgstr "enabledCompanyIds 必须是 string[] 或省略"
@@ -1486,12 +1516,12 @@ msgctxt "service/models/user/_system_user"
 msgid "System user cannot be modified"
 msgstr "系统用户不能修改"
 
-#: service/models/user/user.ts:1537
+#: service/models/user/user.ts:1692
 msgctxt "service/models/user@Login"
 msgid "Login failed: unable to create token pair"
 msgstr "登录失败：无法创建令牌对"
 
-#: service/models/user/user.ts:1467
+#: service/models/user/user.ts:1622
 msgctxt "service/models/user@Register"
 msgid "User registration failed"
 msgstr "用户注册失败"
@@ -2211,32 +2241,32 @@ msgctxt "web/pages/Register"
 msgid "and"
 msgstr "和"
 
-#: web/pages/RoleFieldRuleList.vue:10
+#: web/pages/RoleFieldRuleList.vue:11
 msgctxt "web/pages/RoleFieldRuleList"
 msgid "Fields"
 msgstr "字段"
 
-#: web/pages/RoleList.vue:10
+#: web/pages/RoleList.vue:11
 msgctxt "web/pages/RoleList"
 msgid "Roles"
 msgstr "角色"
 
-#: web/pages/RoleMethodAccessList.vue:10
+#: web/pages/RoleMethodAccessList.vue:11
 msgctxt "web/pages/RoleMethodAccessList"
 msgid "Methods"
 msgstr "方法"
 
-#: web/pages/RoleRecordRuleList.vue:10
+#: web/pages/RoleRecordRuleList.vue:11
 msgctxt "web/pages/RoleRecordRuleList"
 msgid "Records"
 msgstr "记录"
 
-#: web/pages/RoleUiResourceList.vue:10
+#: web/pages/RoleUiResourceList.vue:11
 msgctxt "web/pages/RoleUiResourceList"
 msgid "UI Resources"
 msgstr "UI 资源"
 
-#: web/pages/SessionList.vue:10
+#: web/pages/SessionList.vue:11
 msgctxt "web/pages/SessionList"
 msgid "Login Sessions"
 msgstr "登录会话"
@@ -2391,17 +2421,17 @@ msgctxt "web/pages/Setup"
 msgid "Username must be at least %s characters"
 msgstr "用户名至少 %s 个字符"
 
-#: web/pages/TokenChart.vue:10
+#: web/pages/TokenChart.vue:11
 msgctxt "web/pages/TokenChart"
 msgid "Token Chart"
 msgstr "令牌图表"
 
-#: web/pages/TokenKanban.vue:10
+#: web/pages/TokenKanban.vue:11
 msgctxt "web/pages/TokenKanban"
 msgid "Token Kanban"
 msgstr "令牌看板"
 
-#: web/pages/TokenList.vue:10
+#: web/pages/TokenList.vue:11
 msgctxt "web/pages/TokenList"
 msgid "Access Tokens"
 msgstr "访问令牌"
@@ -2411,7 +2441,7 @@ msgctxt "web/pages/UserList"
 msgid "Users"
 msgstr "用户"
 
-#: web/pages/UserRoleList.vue:10
+#: web/pages/UserRoleList.vue:11
 msgctxt "web/pages/UserRoleList"
 msgid "Role Grants"
 msgstr "角色授予"
@@ -3036,27 +3066,47 @@ msgctxt "web/views/RoleFieldRuleListView"
 msgid "Global"
 msgstr "全局"
 
-#: web/views/RoleFormView.vue:9
+#: web/views/RoleFormView.vue:7 web/views/role_actions.ts:15
+msgctxt "web/views/RoleFormView"
+msgid "Activate"
+msgstr "启用"
+
+#: web/views/RoleFormView.vue:409
+msgctxt "web/views/RoleFormView"
+msgid "Activate failed"
+msgstr "启用失败"
+
+#: web/views/RoleFormView.vue:34
+msgctxt "web/views/RoleFormView"
+msgid "Active"
+msgstr "启用"
+
+#: web/views/RoleFormView.vue:32
 msgctxt "web/views/RoleFormView"
 msgid "Built-in"
 msgstr "内置"
 
-#: web/views/RoleFormView.vue:72
+#: web/views/RoleFormView.vue:86
 msgctxt "web/views/RoleFormView"
 msgid "Built-in system role; Code and Built-in cannot be changed."
 msgstr "内置系统角色；编码与内置标记不可修改。"
 
-#: web/views/RoleFormView.vue:137
+#: web/views/RoleFormView.vue:13
+msgctxt "web/views/RoleFormView"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/views/RoleFormView.vue:161
 msgctxt "web/views/RoleFormView"
 msgid "Checked features still depend on the items below."
 msgstr "已勾选的功能还依赖下面这些项。"
 
-#: web/views/RoleFormView.vue:170
+#: web/views/RoleFormView.vue:194
 msgctxt "web/views/RoleFormView"
 msgid "Complete and save"
 msgstr "补全并保存"
 
-#: web/views/RoleFormView.vue:156
+#: web/views/RoleFormView.vue:180
 msgctxt "web/views/RoleFormView"
 msgid "Completing will not change these denies."
 msgstr "补全不会改掉这些拒绝。"
@@ -3071,6 +3121,21 @@ msgctxt "web/views/RoleFormView"
 msgid "Create Role"
 msgstr "新建角色"
 
+#: web/views/RoleFormView.vue:12 web/views/RoleFormView.vue:17 web/views/role_actions.ts:20
+msgctxt "web/views/RoleFormView"
+msgid "Deactivate"
+msgstr "停用"
+
+#: web/views/RoleFormView.vue:428
+msgctxt "web/views/RoleFormView"
+msgid "Deactivate failed"
+msgstr "停用失败"
+
+#: web/views/RoleFormView.vue:10
+msgctxt "web/views/RoleFormView"
+msgid "Deactivate role"
+msgstr "停用角色"
+
 #: web/views/role_actions.ts:10
 msgctxt "web/views/RoleFormView"
 msgid "Delete Role"
@@ -3081,92 +3146,97 @@ msgctxt "web/views/RoleFormView"
 msgid "Edit Role"
 msgstr "编辑角色"
 
-#: web/views/RoleFormView.vue:108
+#: web/views/RoleFormView.vue:132
 msgctxt "web/views/RoleFormView"
 msgid "Explicit deny stays on Access Rules → UI Resources."
 msgstr "显式拒绝请在授权规则 → 界面资源中维护。"
 
-#: web/views/RoleFormView.vue:32
+#: web/views/RoleFormView.vue:34
+msgctxt "web/views/RoleFormView"
+msgid "Inactive"
+msgstr "停用"
+
+#: web/views/RoleFormView.vue:56
 msgctxt "web/views/RoleFormView"
 msgid "Inherited Roles"
 msgstr "继承角色"
 
-#: web/views/RoleFormView.vue:154
+#: web/views/RoleFormView.vue:178
 msgctxt "web/views/RoleFormView"
 msgid "Methods already denied"
 msgstr "方法已被拒绝"
 
-#: web/views/RoleFormView.vue:305
+#: web/views/RoleFormView.vue:447
 msgctxt "web/views/RoleFormView"
 msgid "Missing actions"
 msgstr "缺失的动作"
 
-#: web/views/RoleFormView.vue:303
+#: web/views/RoleFormView.vue:445
 msgctxt "web/views/RoleFormView"
 msgid "Missing menus"
 msgstr "缺失的菜单"
 
-#: web/views/RoleFormView.vue:306
+#: web/views/RoleFormView.vue:448
 msgctxt "web/views/RoleFormView"
 msgid "Missing menus, routes, or actions"
 msgstr "缺失的菜单、路由或动作"
 
-#: web/views/RoleFormView.vue:146
+#: web/views/RoleFormView.vue:170
 msgctxt "web/views/RoleFormView"
 msgid "Missing methods"
 msgstr "缺失的方法"
 
-#: web/views/RoleFormView.vue:304
+#: web/views/RoleFormView.vue:446
 msgctxt "web/views/RoleFormView"
 msgid "Missing routes"
 msgstr "缺失的路由"
 
-#: web/views/RoleFormView.vue:94
+#: web/views/RoleFormView.vue:118
 msgctxt "web/views/RoleFormView"
 msgid "No UI resource grants in this tree"
 msgstr "此树尚无界面资源授权"
 
-#: web/views/RoleFormView.vue:44
+#: web/views/RoleFormView.vue:68
 msgctxt "web/views/RoleFormView"
 msgid "No UI resource grants; Service permissions may still apply"
 msgstr "尚无界面资源授权；服务权限仍可能生效"
 
-#: web/views/RoleFormView.vue:74
+#: web/views/RoleFormView.vue:98
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; Service permissions or UI resource grants may still apply"
 msgstr "尚未勾选菜单；服务权限或界面资源授权仍可能生效"
 
-#: web/views/RoleFormView.vue:59
+#: web/views/RoleFormView.vue:83
 msgctxt "web/views/RoleFormView"
 msgid "No menus checked; UI resource grants may still apply"
 msgstr "尚未勾选菜单；UI 资源授权仍可能生效"
 
-#: web/views/RoleFormView.vue:54 web/views/RoleFormView.vue:85
+#: web/views/RoleFormView.vue:109 web/views/RoleFormView.vue:78
 msgctxt "web/views/RoleFormView"
 msgid "Open Service Permissions"
 msgstr "打开服务权限"
 
-#: web/views/RoleFormView.vue:69 web/views/RoleFormView.vue:88
+#: web/views/RoleFormView.vue:112 web/views/RoleFormView.vue:93
 msgctxt "web/views/RoleFormView"
 msgid "Open UI resource grants"
 msgstr "打开 UI 资源授权"
 
-#: web/views/RoleFormView.vue:133
+#: web/views/RoleFormView.vue:157
 msgctxt "web/views/RoleFormView"
 msgid "Permissions are incomplete"
 msgstr "权限还不完整"
 
-#: web/views/RoleFormView.vue:34
+#: web/views/RoleFormView.vue:58
 msgctxt "web/views/RoleFormView"
 msgid "Permissions from inherited roles are merged into this role."
 msgstr "继承角色的权限会合并进本角色。"
 
-#: web/views/RoleFormView.vue:119
+#: web/views/RoleFormView.vue:143
 msgctxt "web/views/RoleFormView"
 msgid "Record, field, and method grants are deny-by-default."
 msgstr "记录、字段与方法按默认拒绝授权。"
 
-#: web/views/RoleFormView.vue:71
+#: web/views/RoleFormView.vue:85
 msgctxt "web/views/RoleFormView"
 msgid "Required"
 msgstr "必填"
@@ -3176,52 +3246,57 @@ msgctxt "web/views/RoleFormView"
 msgid "Role"
 msgstr "角色"
 
-#: web/views/RoleFormView.vue:167
+#: web/views/RoleFormView.vue:191
 msgctxt "web/views/RoleFormView"
 msgid "Save without completing"
 msgstr "不补全，直接保存"
 
-#: web/views/RoleFormView.vue:98
+#: web/views/RoleFormView.vue:122
 msgctxt "web/views/RoleFormView"
 msgid "Select Global, an application, or a menu and turn on the switches this role should see. Until a grant exists, the UI tree does not grant menu or action visibility."
 msgstr "请选择全局、某个应用或某个菜单，并打开该角色应看到的开关。在存在授权之前，界面树不会授予菜单或动作可见性。"
 
-#: web/views/RoleFormView.vue:36
+#: web/views/RoleFormView.vue:60
 msgctxt "web/views/RoleFormView"
 msgid "Select Role"
 msgstr "选择角色"
 
-#: web/views/RoleFormView.vue:115
+#: web/views/RoleFormView.vue:139
 msgctxt "web/views/RoleFormView"
 msgid "Service Permissions"
 msgstr "服务权限"
 
-#: web/views/RoleFormView.vue:63
+#: web/views/RoleFormView.vue:11
+msgctxt "web/views/RoleFormView"
+msgid "The role stays on file but no longer grants permissions and cannot be assigned."
+msgstr "角色仍会保留，但不再授予权限，也不能再分配。"
+
+#: web/views/RoleFormView.vue:87
 msgctxt "web/views/RoleFormView"
 msgid "This role has UI resource grants editable on this tree. Select a menu to review switches, or open Access Rules → UI Resources for the cross-role ledger."
 msgstr "该角色已有可在此树中编辑的界面资源授权。选择菜单查看开关，或打开 访问规则 → 界面资源 查看跨角色账本。"
 
-#: web/views/RoleFormView.vue:48
+#: web/views/RoleFormView.vue:72
 msgctxt "web/views/RoleFormView"
 msgid "This role has no UI resource grants, but record, field, or method rules are present and can still grant access. Open Service Permissions to review, or select a menu here to turn on UI access switches."
 msgstr "该角色没有界面资源授权，但已有记录、字段或方法规则，仍可能授予访问。请打开服务权限核对，或在此选择菜单打开界面访问开关。"
 
-#: web/views/RoleFormView.vue:78
+#: web/views/RoleFormView.vue:102
 msgctxt "web/views/RoleFormView"
 msgid "This role has service permissions or UI resource grants. Review those grants, or select a menu here to turn on UI access switches."
 msgstr "该角色已有服务权限或界面资源授权。请核对这些授权，或在此选择菜单打开界面访问开关。"
 
-#: web/views/RoleFormView.vue:41
+#: web/views/RoleFormView.vue:65
 msgctxt "web/views/RoleFormView"
 msgid "UI Permissions"
 msgstr "界面权限"
 
-#: web/views/RoleFormView.vue:53
+#: web/views/RoleFormView.vue:67
 msgctxt "web/views/RoleFormView"
 msgid "Unable to load picker. Close and reopen to retry."
 msgstr "无法加载选择器，请关闭后重试。"
 
-#: web/views/RoleFormView.vue:29
+#: web/views/RoleFormView.vue:53
 msgctxt "web/views/RoleFormView"
 msgid "Users"
 msgstr "用户"
@@ -3260,6 +3335,56 @@ msgstr "用户名"
 msgctxt "web/views/RoleGrantUsersField"
 msgid "Users with a global grant have this role in every company they can already access. A global grant does not add companies."
 msgstr "拥有全局授予的用户，会在其已可访问的每个公司拥有该角色。全局授予不会新增公司。"
+
+#: web/views/RoleListView.vue:7
+msgctxt "web/views/RoleListView"
+msgid "Activate"
+msgstr "启用"
+
+#: web/views/RoleListView.vue:74
+msgctxt "web/views/RoleListView"
+msgid "Activate failed"
+msgstr "启用失败"
+
+#: web/views/RoleListView.vue:61
+msgctxt "web/views/RoleListView"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/views/RoleListView.vue:11 web/views/RoleListView.vue:60
+msgctxt "web/views/RoleListView"
+msgid "Deactivate"
+msgstr "停用"
+
+#: web/views/RoleListView.vue:74
+msgctxt "web/views/RoleListView"
+msgid "Deactivate failed"
+msgstr "停用失败"
+
+#: web/views/RoleListView.vue:55
+msgctxt "web/views/RoleListView"
+msgid "Deactivate role"
+msgstr "停用角色"
+
+#: web/views/RoleListView.vue:55
+msgctxt "web/views/RoleListView"
+msgid "Deactivate roles"
+msgstr "停用角色"
+
+#: web/views/RoleListView.vue:41
+msgctxt "web/views/RoleListView"
+msgid "Failed to update role state"
+msgstr "更新角色状态失败"
+
+#: web/views/RoleListView.vue:59
+msgctxt "web/views/RoleListView"
+msgid "Selected roles stay on file but no longer grant permissions and cannot be assigned."
+msgstr "所选角色仍会保留，但不再授予权限，也不能再分配。"
+
+#: web/views/RoleListView.vue:58
+msgctxt "web/views/RoleListView"
+msgid "The role stays on file but no longer grants permissions and cannot be assigned."
+msgstr "角色仍会保留，但不再授予权限，也不能再分配。"
 
 #: web/views/role_method_access_actions.ts:10
 msgctxt "web/views/RoleMethodAccessFormView"
@@ -3726,22 +3851,42 @@ msgctxt "web/views/TokenListView"
 msgid "View switcher"
 msgstr "视图切换"
 
-#: web/views/UserFormView.vue:46
+#: web/views/UserFormView.vue:72
 msgctxt "web/views/UserFormView"
 msgid "Access"
 msgstr "授权"
 
-#: web/views/UserFormView.vue:38
+#: web/views/UserFormView.vue:64
 msgctxt "web/views/UserFormView"
 msgid "Access Tokens"
 msgstr "访问令牌"
 
-#: web/views/UserFormView.vue:87
+#: web/views/UserFormView.vue:14 web/views/user_actions.ts:21
+msgctxt "web/views/UserFormView"
+msgid "Activate"
+msgstr "启用"
+
+#: web/views/UserFormView.vue:344
+msgctxt "web/views/UserFormView"
+msgid "Activate failed"
+msgstr "启用失败"
+
+#: web/views/UserFormView.vue:48
+msgctxt "web/views/UserFormView"
+msgid "Active"
+msgstr "启用"
+
+#: web/views/UserFormView.vue:113
 msgctxt "web/views/UserFormView"
 msgid "Appearance"
 msgstr "外观"
 
-#: web/views/UserFormView.vue:221
+#: web/views/UserFormView.vue:20
+msgctxt "web/views/UserFormView"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/views/UserFormView.vue:376
 msgctxt "web/views/UserFormView"
 msgid "Change password"
 msgstr "更改密码"
@@ -3756,50 +3901,75 @@ msgctxt "web/views/UserFormView"
 msgid "Create User"
 msgstr "新建用户"
 
+#: web/views/UserFormView.vue:19 web/views/UserFormView.vue:24 web/views/user_actions.ts:26
+msgctxt "web/views/UserFormView"
+msgid "Deactivate"
+msgstr "停用"
+
+#: web/views/UserFormView.vue:363
+msgctxt "web/views/UserFormView"
+msgid "Deactivate failed"
+msgstr "停用失败"
+
+#: web/views/UserFormView.vue:17
+msgctxt "web/views/UserFormView"
+msgid "Deactivate user"
+msgstr "停用用户"
+
 #: web/views/user_actions.ts:16
 msgctxt "web/views/UserFormView"
 msgid "Delete User"
 msgstr "删除用户"
 
-#: web/views/user_actions.ts:16 web/views/user_actions.ts:22
+#: web/views/user_actions.ts:16 web/views/user_actions.ts:32
 msgctxt "web/views/UserFormView"
 msgid "Edit User"
 msgstr "编辑用户"
 
-#: web/views/UserFormView.vue:76
+#: web/views/UserFormView.vue:48
+msgctxt "web/views/UserFormView"
+msgid "Inactive"
+msgstr "停用"
+
+#: web/views/UserFormView.vue:102
 msgctxt "web/views/UserFormView"
 msgid "Locale"
 msgstr "区域"
 
-#: web/views/UserFormView.vue:37
+#: web/views/UserFormView.vue:63
 msgctxt "web/views/UserFormView"
 msgid "Login Sessions"
 msgstr "登录会话"
 
-#: web/views/UserFormView.vue:59
+#: web/views/UserFormView.vue:85
 msgctxt "web/views/UserFormView"
 msgid "Preferences"
 msgstr "偏好设置"
 
-#: web/views/UserFormView.vue:62
+#: web/views/UserFormView.vue:88
 msgctxt "web/views/UserFormView"
 msgid "Profile"
 msgstr "个人资料"
 
-#: web/views/UserFormView.vue:87
+#: web/views/UserFormView.vue:98
 msgctxt "web/views/UserFormView"
 msgid "Required"
 msgstr "必填"
 
-#: web/views/UserFormView.vue:82
+#: web/views/UserFormView.vue:108
 msgctxt "web/views/UserFormView"
 msgid "Select a time zone"
 msgstr "选择时区"
 
-#: web/views/UserFormView.vue:221 web/views/user_actions.ts:11
+#: web/views/UserFormView.vue:376 web/views/user_actions.ts:11
 msgctxt "web/views/UserFormView"
 msgid "Set password"
 msgstr "设置密码"
+
+#: web/views/UserFormView.vue:18
+msgctxt "web/views/UserFormView"
+msgid "The user stays on file but cannot sign in."
+msgstr "用户仍会保留，但不能登录。"
 
 #: web/views/user_actions.ts:17
 msgctxt "web/views/UserFormView"
@@ -3840,6 +4010,56 @@ msgstr "没有公司"
 msgctxt "web/views/UserGrantAccessField"
 msgid "Select Role"
 msgstr "选择角色"
+
+#: web/views/UserListView.vue:7
+msgctxt "web/views/UserListView"
+msgid "Activate"
+msgstr "启用"
+
+#: web/views/UserListView.vue:80
+msgctxt "web/views/UserListView"
+msgid "Activate failed"
+msgstr "启用失败"
+
+#: web/views/UserListView.vue:67
+msgctxt "web/views/UserListView"
+msgid "Cancel"
+msgstr "取消"
+
+#: web/views/UserListView.vue:11 web/views/UserListView.vue:66
+msgctxt "web/views/UserListView"
+msgid "Deactivate"
+msgstr "停用"
+
+#: web/views/UserListView.vue:80
+msgctxt "web/views/UserListView"
+msgid "Deactivate failed"
+msgstr "停用失败"
+
+#: web/views/UserListView.vue:61
+msgctxt "web/views/UserListView"
+msgid "Deactivate user"
+msgstr "停用用户"
+
+#: web/views/UserListView.vue:61
+msgctxt "web/views/UserListView"
+msgid "Deactivate users"
+msgstr "停用用户"
+
+#: web/views/UserListView.vue:47
+msgctxt "web/views/UserListView"
+msgid "Failed to update user state"
+msgstr "更新用户状态失败"
+
+#: web/views/UserListView.vue:65
+msgctxt "web/views/UserListView"
+msgid "Selected users stay on file but cannot sign in."
+msgstr "所选用户仍会保留，但不能登录。"
+
+#: web/views/UserListView.vue:64
+msgctxt "web/views/UserListView"
+msgid "The user stays on file but cannot sign in."
+msgstr "用户仍会保留，但不能登录。"
 
 #: web/views/user_role_actions.ts:10
 msgctxt "web/views/UserRoleFormView"
@@ -3997,6 +4217,10 @@ msgstr "未吊销"
 #~ msgstr "包含的角色"
 
 #~ msgctxt "auth.model.Role.fields"
+#~ msgid "Off means this role no longer grants permissions and cannot be assigned."
+#~ msgstr "关闭后该角色不再授予权限，也不能再分配。"
+
+#~ msgctxt "auth.model.Role.fields"
 #~ msgid "Permissions from included roles are merged into this role."
 #~ msgstr "所含角色的权限会合并进本角色。"
 
@@ -4135,6 +4359,10 @@ msgstr "未吊销"
 #~ msgctxt "auth.model.User.fields"
 #~ msgid "Number of login sessions for this user."
 #~ msgstr "该用户的登录会话数量。"
+
+#~ msgctxt "auth.model.User.fields"
+#~ msgid "Off means this user cannot sign in. The record is kept."
+#~ msgstr "关闭后该用户不能登录。记录仍会保留。"
 
 #~ msgctxt "auth.model.User.fields"
 #~ msgid "Preferences"

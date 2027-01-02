@@ -26,7 +26,6 @@ async function createUnit(categoryId: string, factor: string, isReference: boole
       IsReference: isReference,
       Factor: factor,
       Rounding: rounding ?? null,
-      IsActive: true,
     } as any,
     ['Id'] as any
   );
@@ -129,7 +128,6 @@ test('base.UoM Convert rejects a non-decimal Factor as InvalidArgument', async (
       CategoryId: categoryId,
       IsReference: false,
       Factor: '1',
-      IsActive: true,
     } as any,
     ['Id'] as any
   );

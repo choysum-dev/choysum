@@ -5,7 +5,7 @@ import { getRouteActionsFromMeta, type ModelActions } from '@/core/web/resource'
 import { baseMenus, baseSettingsAppMenu } from '../menu/menus';
 import { baseRoutes } from '../route/routes';
 import { addressActions } from '../views/address_actions';
-import { bankActions, bankActivateAction, bankDeactivateAction } from '../views/bank_actions';
+import { bankActions } from '../views/bank_actions';
 import { cityActions } from '../views/city_actions';
 import { companyActions, companyActivateAction, companyDeactivateAction } from '../views/company_actions';
 import { countryActions } from '../views/country_actions';
@@ -20,7 +20,7 @@ import {
 import { sequenceActions, sequenceActivateAction, sequenceDeactivateAction } from '../views/sequence_actions';
 import { sequenceIdempotencyActions } from '../views/sequence_idempotency_actions';
 import { stateActions } from '../views/state_actions';
-import { uomActions, uomActivateAction, uomDeactivateAction } from '../views/uom_actions';
+import { uomActions } from '../views/uom_actions';
 import { uomCategoryActions } from '../views/uom_category_actions';
 import {
   appSettingActions,
@@ -58,7 +58,7 @@ const collections = [
     detail: 'BankDetail',
     path: 'base/banks',
     model: 'base.Bank',
-    actions: [...crudActions(bankActions), 'base.action.bank_activate', 'base.action.bank_deactivate'],
+    actions: crudActions(bankActions),
     createActions: crudActions(bankActions),
   },
   {
@@ -134,7 +134,7 @@ const collections = [
     detail: 'UoMDetail',
     path: 'base/uoms',
     model: 'base.UoM',
-    actions: [...crudActions(uomActions), 'base.action.uo_m_activate', 'base.action.uo_m_deactivate'],
+    actions: crudActions(uomActions),
     createActions: crudActions(uomActions),
   },
 ] as const;
@@ -190,12 +190,8 @@ test('base resource wiring: shared action bundles match route literals', () => {
   expect(currencyDeactivateAction).toBe('base.action.currency_deactivate');
   expect(languageActivateAction).toBe('base.action.language_activate');
   expect(languageDeactivateAction).toBe('base.action.language_deactivate');
-  expect(bankActivateAction).toBe('base.action.bank_activate');
-  expect(bankDeactivateAction).toBe('base.action.bank_deactivate');
   expect(sequenceActivateAction).toBe('base.action.sequence_activate');
   expect(sequenceDeactivateAction).toBe('base.action.sequence_deactivate');
-  expect(uomActivateAction).toBe('base.action.uo_m_activate');
-  expect(uomDeactivateAction).toBe('base.action.uo_m_deactivate');
   expect(languageReloadTerminologyAction).toBe('base.action.language_reload_terminology');
   expect(translationTermEditAction).toBe('base.action.translation_term_edit');
   expect(appSettingActions.create).toBe('base.action.app_setting_create');

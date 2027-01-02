@@ -9,7 +9,6 @@ test('buildPartnerPageInitialValues: prefers active company when it is enabled',
     enabledCompanyIds: ['cmp-1', 'cmp-2'],
   });
   expect(values.CompanyId).toBe('cmp-2');
-  expect(values.IsActive).toBe(true);
   expect(values.IsCompany).toBe(true);
   expect(values.CustomerRank).toBe(0);
   expect(values.SupplierRank).toBe(0);

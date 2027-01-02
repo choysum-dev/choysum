@@ -131,7 +131,7 @@ func TestDBScheduleStoreUpdateNextRunAndDisable(t *testing.T) {
 	next := now.Add(5 * time.Minute)
 	sch := Schedule{
 		Id:                "sch-g9",
-		Active:            true,
+		IsActive:          true,
 		TargetApp:         "auth",
 		FullMethod:        "auth.User/Login",
 		PayloadTemplate:   []byte(`{}`),
@@ -169,7 +169,7 @@ func TestDBScheduleStoreUpdateNextRunAndDisable(t *testing.T) {
 	if !out.UpdatedAt.Equal(updatedAt) {
 		t.Fatalf("UpdatedAt = %v, want %v", out.UpdatedAt, updatedAt)
 	}
-	if !out.Active {
+	if !out.IsActive {
 		t.Fatal("schedule should still be active after UpdateNextRun")
 	}
 
@@ -180,7 +180,7 @@ func TestDBScheduleStoreUpdateNextRunAndDisable(t *testing.T) {
 	if err := db.First(&out, "id = ?", "sch-g9").Error; err != nil {
 		t.Fatalf("reload after disable: %v", err)
 	}
-	if out.Active {
+	if out.IsActive {
 		t.Fatal("schedule should be inactive after Disable")
 	}
 	if !out.UpdatedAt.Equal(disabledAt) {

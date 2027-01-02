@@ -67,47 +67,37 @@ msgctxt "base.model.Address.fields"
 msgid "ZIP"
 msgstr ""
 
-#: service/models/bank.ts:106
-msgctxt "base.model.Bank.fields"
-msgid "Active"
-msgstr ""
-
-#: service/models/bank.ts:117
+#: service/models/bank.ts:59
 msgctxt "base.model.Bank.fields"
 msgid "Address"
 msgstr ""
 
-#: service/models/bank.ts:94
+#: service/models/bank.ts:48
 msgctxt "base.model.Bank.fields"
 msgid "BIC"
 msgstr ""
 
-#: service/models/bank.ts:83
+#: service/models/bank.ts:37
 msgctxt "base.model.Bank.fields"
 msgid "Bank Country"
 msgstr ""
 
-#: service/models/bank.ts:95
+#: service/models/bank.ts:49
 msgctxt "base.model.Bank.fields"
 msgid "Bank Identifier Code (SWIFT), typically 8 or 11 characters."
 msgstr ""
 
-#: service/models/bank.ts:75
+#: service/models/bank.ts:29
 msgctxt "base.model.Bank.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/bank.ts:84
+#: service/models/bank.ts:38
 msgctxt "base.model.Bank.fields"
 msgid "Country of this bank. It can differ from the branch address country."
 msgstr ""
 
-#: service/models/bank.ts:107
-msgctxt "base.model.Bank.fields"
-msgid "Inactive banks stay on file but cannot be chosen on company bank accounts. After create, change this with Activate or Deactivate."
-msgstr ""
-
-#: service/models/bank.ts:67
+#: service/models/bank.ts:21
 msgctxt "base.model.Bank.fields"
 msgid "Name"
 msgstr ""
@@ -267,78 +257,73 @@ msgctxt "base.model.Company.fields"
 msgid "Website"
 msgstr ""
 
-#: service/models/company_bank_account.ts:55
+#: service/models/company_bank_account.ts:51
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Account Name"
 msgstr ""
 
-#: service/models/company_bank_account.ts:64
-#: service/models/company_bank_account.ts:71
+#: service/models/company_bank_account.ts:60
+#: service/models/company_bank_account.ts:67
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Account Number"
 msgstr ""
 
-#: service/models/company_bank_account.ts:86
+#: service/models/company_bank_account.ts:82
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Account Type"
 msgstr ""
 
-#: service/models/company_bank_account.ts:127
-msgctxt "base.model.CompanyBankAccount.fields"
-msgid "Active"
-msgstr ""
-
-#: service/models/company_bank_account.ts:46
+#: service/models/company_bank_account.ts:42
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Bank"
 msgstr ""
 
-#: service/models/company_bank_account.ts:110
+#: service/models/company_bank_account.ts:106
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Branch Name"
 msgstr ""
 
-#: service/models/company_bank_account.ts:79
+#: service/models/company_bank_account.ts:75
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Checking"
 msgstr ""
 
-#: service/models/company_bank_account.ts:36
+#: service/models/company_bank_account.ts:33
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/company_bank_account.ts:81
+#: service/models/company_bank_account.ts:77
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Corporate"
 msgstr ""
 
-#: service/models/company_bank_account.ts:118
+#: service/models/company_bank_account.ts:114
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Currency"
 msgstr ""
 
-#: service/models/company_bank_account.ts:94
+#: service/models/company_bank_account.ts:90
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "IBAN"
 msgstr ""
 
-#: service/models/company_bank_account.ts:72
+#: service/models/company_bank_account.ts:68
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Masked account number for display."
 msgstr ""
 
-#: service/models/company_bank_account.ts:82
+#: service/models/company_bank_account.ts:78
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Other"
 msgstr ""
 
-#: service/models/company_bank_account.ts:102
+#: service/models/company_bank_account.ts:98
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Routing Code"
 msgstr ""
 
-#: service/models/company_bank_account.ts:80
+#: service/models/company_bank_account.ts:76
 msgctxt "base.model.CompanyBankAccount.fields"
 msgid "Savings"
 msgstr ""
@@ -843,57 +828,47 @@ msgctxt "base.model.State.fields"
 msgid "Unique within the same country."
 msgstr ""
 
-#: service/models/uom.ts:153
-msgctxt "base.model.UoM.fields"
-msgid "Active"
-msgstr ""
-
-#: service/models/uom.ts:103
+#: service/models/uom.ts:54
 msgctxt "base.model.UoM.fields"
 msgid "Category"
 msgstr ""
 
-#: service/models/uom.ts:132
+#: service/models/uom.ts:83
 msgctxt "base.model.UoM.fields"
 msgid "Conversion Factor"
 msgstr ""
 
-#: service/models/uom.ts:154
-msgctxt "base.model.UoM.fields"
-msgid "Inactive units stay on file but cannot be chosen on documents. After create, change this with Activate or Deactivate."
-msgstr ""
-
-#: service/models/uom.ts:133
+#: service/models/uom.ts:84
 msgctxt "base.model.UoM.fields"
 msgid "Multiplier to convert this unit to the category reference unit."
 msgstr ""
 
-#: service/models/uom.ts:86
+#: service/models/uom.ts:37
 msgctxt "base.model.UoM.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/uom.ts:112
+#: service/models/uom.ts:63
 msgctxt "base.model.UoM.fields"
 msgid "One reference unit per category; its factor must be 1."
 msgstr ""
 
-#: service/models/uom.ts:142
+#: service/models/uom.ts:93
 msgctxt "base.model.UoM.fields"
 msgid "Optional rounding increment after conversion. Empty keeps full precision."
 msgstr ""
 
-#: service/models/uom.ts:111
+#: service/models/uom.ts:62
 msgctxt "base.model.UoM.fields"
 msgid "Reference Unit"
 msgstr ""
 
-#: service/models/uom.ts:141
+#: service/models/uom.ts:92
 msgctxt "base.model.UoM.fields"
 msgid "Rounding"
 msgstr ""
 
-#: service/models/uom.ts:93
+#: service/models/uom.ts:44
 msgctxt "base.model.UoM.fields"
 msgid "Symbol"
 msgstr ""
@@ -1128,28 +1103,6 @@ msgctxt "service/models/address"
 msgid "Zip is required for this country"
 msgstr ""
 
-#: service/models/bank.ts:156
-#: service/models/bank.ts:173
-msgctxt "service/models/bank"
-msgid "Bank not found"
-msgstr ""
-
-#: service/models/_bank_activate.ts:36
-msgctxt "service/models/bank"
-msgid "Cannot deactivate a bank that is used by a company bank account"
-msgstr ""
-
-#: service/models/bank.ts:149
-#: service/models/bank.ts:166
-msgctxt "service/models/bank"
-msgid "Ids is required"
-msgstr ""
-
-#: service/models/bank.ts:138
-msgctxt "service/models/bank"
-msgid "Use Bank.Activate or Bank.Deactivate to change active state"
-msgstr ""
-
 #: service/models/city.ts:95
 msgctxt "service/models/city"
 msgid "City Code must be unique within Country + State"
@@ -1289,27 +1242,27 @@ msgctxt "service/models/company"
 msgid "Use Company.Activate or Company.Deactivate to change active state"
 msgstr ""
 
-#: service/models/company_bank_account.ts:140
+#: service/models/company_bank_account.ts:127
 msgctxt "service/models/company_bank_account"
 msgid "AccountName is required"
 msgstr ""
 
-#: service/models/company_bank_account.ts:143
+#: service/models/company_bank_account.ts:130
 msgctxt "service/models/company_bank_account"
 msgid "AccountNo is required"
 msgstr ""
 
-#: service/models/company_bank_account.ts:148
+#: service/models/company_bank_account.ts:135
 msgctxt "service/models/company_bank_account"
 msgid "AccountType must be one of checking, savings, corporate, other"
 msgstr ""
 
-#: service/models/company_bank_account.ts:137
+#: service/models/company_bank_account.ts:124
 msgctxt "service/models/company_bank_account"
 msgid "BankId is required"
 msgstr ""
 
-#: service/models/company_bank_account.ts:134
+#: service/models/company_bank_account.ts:121
 msgctxt "service/models/company_bank_account"
 msgid "CompanyId is required"
 msgstr ""
@@ -1550,61 +1503,44 @@ msgctxt "service/models/state"
 msgid "State Code must be unique within Country"
 msgstr ""
 
-#: service/models/_uom_activate.ts:47
+#: service/models/_uom_delete.ts:44
 msgctxt "service/models/uom"
-msgid "Cannot deactivate the reference unit while other units in the category are active"
+msgid "Cannot delete the reference unit while other units in the category remain"
 msgstr ""
 
-#: service/models/uom.ts:174
+#: service/models/uom.ts:113
 msgctxt "service/models/uom"
 msgid "Each UoM category can only have one reference unit"
 msgstr ""
 
-#: service/models/uom.ts:180
+#: service/models/uom.ts:119
 msgctxt "service/models/uom"
 msgid "Each UoM category must have one reference unit"
 msgstr ""
 
-#: service/models/uom.ts:201
+#: service/models/uom.ts:140
 msgctxt "service/models/uom"
 msgid "Factor must be a valid decimal"
 msgstr ""
 
-#: service/models/uom.ts:200
+#: service/models/uom.ts:139
 msgctxt "service/models/uom"
 msgid "Factor must be greater than 0"
 msgstr ""
 
-#: service/models/uom.ts:254
-#: service/models/uom.ts:271
-msgctxt "service/models/uom"
-msgid "Ids is required"
-msgstr ""
-
-#: service/models/uom.ts:204
+#: service/models/uom.ts:143
 msgctxt "service/models/uom"
 msgid "Reference UoM must have Factor = 1"
 msgstr ""
 
-#: service/models/uom.ts:213
+#: service/models/uom.ts:152
 msgctxt "service/models/uom"
 msgid "Rounding must be a valid decimal"
 msgstr ""
 
-#: service/models/uom.ts:212
+#: service/models/uom.ts:151
 msgctxt "service/models/uom"
 msgid "Rounding must be greater than 0"
-msgstr ""
-
-#: service/models/uom.ts:261
-#: service/models/uom.ts:278
-msgctxt "service/models/uom"
-msgid "UoM not found"
-msgstr ""
-
-#: service/models/uom.ts:243
-msgctxt "service/models/uom"
-msgid "Use UoM.Activate or UoM.Deactivate to change active state"
 msgstr ""
 
 #: web/menu/menus.ts:59
@@ -2107,30 +2043,9 @@ msgctxt "web/views/AddressFormatFields"
 msgid "ZIP"
 msgstr ""
 
-#: web/views/BankFormView.vue:7
-#: web/views/bank_actions.ts:15
-msgctxt "web/views/BankFormView"
-msgid "Activate"
-msgstr ""
-
-#: web/views/BankFormView.vue:160
-msgctxt "web/views/BankFormView"
-msgid "Activate failed"
-msgstr ""
-
-#: web/views/BankFormView.vue:33
-msgctxt "web/views/BankFormView"
-msgid "Active"
-msgstr ""
-
 #: web/views/bank_actions.ts:11
 msgctxt "web/views/BankFormView"
 msgid "Bank"
-msgstr ""
-
-#: web/views/BankFormView.vue:13
-msgctxt "web/views/BankFormView"
-msgid "Cancel"
 msgstr ""
 
 #: web/views/bank_actions.ts:10
@@ -2143,23 +2058,6 @@ msgctxt "web/views/BankFormView"
 msgid "Create Bank"
 msgstr ""
 
-#: web/views/BankFormView.vue:12
-#: web/views/BankFormView.vue:17
-#: web/views/bank_actions.ts:20
-msgctxt "web/views/BankFormView"
-msgid "Deactivate"
-msgstr ""
-
-#: web/views/BankFormView.vue:10
-msgctxt "web/views/BankFormView"
-msgid "Deactivate bank"
-msgstr ""
-
-#: web/views/BankFormView.vue:179
-msgctxt "web/views/BankFormView"
-msgid "Deactivate failed"
-msgstr ""
-
 #: web/views/bank_actions.ts:10
 msgctxt "web/views/BankFormView"
 msgid "Delete Bank"
@@ -2170,85 +2068,24 @@ msgctxt "web/views/BankFormView"
 msgid "Edit Bank"
 msgstr ""
 
-#: web/views/BankFormView.vue:33
-msgctxt "web/views/BankFormView"
-msgid "Inactive"
-msgstr ""
-
-#: web/views/BankFormView.vue:43
+#: web/views/BankFormView.vue:27
 msgctxt "web/views/BankFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/BankFormView.vue:47
+#: web/views/BankFormView.vue:20
 msgctxt "web/views/BankFormView"
 msgid "Select Address"
 msgstr ""
 
-#: web/views/BankFormView.vue:44
+#: web/views/BankFormView.vue:17
 msgctxt "web/views/BankFormView"
 msgid "Select Country"
 msgstr ""
 
-#: web/views/BankFormView.vue:65
+#: web/views/BankFormView.vue:34
 msgctxt "web/views/BankFormView"
 msgid "The address country differs from the bank country."
-msgstr ""
-
-#: web/views/BankFormView.vue:11
-msgctxt "web/views/BankFormView"
-msgid "The bank stays on file but cannot be chosen on company bank accounts."
-msgstr ""
-
-#: web/views/BankListView.vue:7
-msgctxt "web/views/BankListView"
-msgid "Activate"
-msgstr ""
-
-#: web/views/BankListView.vue:72
-msgctxt "web/views/BankListView"
-msgid "Activate failed"
-msgstr ""
-
-#: web/views/BankListView.vue:59
-msgctxt "web/views/BankListView"
-msgid "Cancel"
-msgstr ""
-
-#: web/views/BankListView.vue:11
-#: web/views/BankListView.vue:58
-msgctxt "web/views/BankListView"
-msgid "Deactivate"
-msgstr ""
-
-#: web/views/BankListView.vue:53
-msgctxt "web/views/BankListView"
-msgid "Deactivate bank"
-msgstr ""
-
-#: web/views/BankListView.vue:53
-msgctxt "web/views/BankListView"
-msgid "Deactivate banks"
-msgstr ""
-
-#: web/views/BankListView.vue:72
-msgctxt "web/views/BankListView"
-msgid "Deactivate failed"
-msgstr ""
-
-#: web/views/BankListView.vue:39
-msgctxt "web/views/BankListView"
-msgid "Failed to update bank state"
-msgstr ""
-
-#: web/views/BankListView.vue:57
-msgctxt "web/views/BankListView"
-msgid "Selected banks stay on file but cannot be chosen on company bank accounts."
-msgstr ""
-
-#: web/views/BankListView.vue:56
-msgctxt "web/views/BankListView"
-msgid "The bank stays on file but cannot be chosen on company bank accounts."
 msgstr ""
 
 #: web/views/city_actions.ts:11
@@ -2291,7 +2128,7 @@ msgctxt "web/views/CityFormView"
 msgid "Select State/Province"
 msgstr ""
 
-#: web/views/CompanyBankAccountFormView.vue:24
+#: web/views/CompanyBankAccountFormView.vue:23
 msgctxt "web/views/CompanyBankAccountFormView"
 msgid "Required"
 msgstr ""
@@ -2342,12 +2179,12 @@ msgctxt "web/views/CompanyFormView"
 msgid "Bank Accounts"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:102
+#: web/views/CompanyFormView.vue:101
 msgctxt "web/views/CompanyFormView"
 msgid "Branch"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:96
+#: web/views/CompanyFormView.vue:95
 msgctxt "web/views/CompanyFormView"
 msgid "Branches"
 msgstr ""
@@ -2404,7 +2241,7 @@ msgctxt "web/views/CompanyFormView"
 msgid "Edit Bank Account"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:102
+#: web/views/CompanyFormView.vue:101
 msgctxt "web/views/CompanyFormView"
 msgid "Edit Branch"
 msgstr ""
@@ -2424,7 +2261,7 @@ msgctxt "web/views/CompanyFormView"
 msgid "New Bank Account"
 msgstr ""
 
-#: web/views/CompanyFormView.vue:102
+#: web/views/CompanyFormView.vue:101
 msgctxt "web/views/CompanyFormView"
 msgid "New Branch"
 msgstr ""
@@ -3250,27 +3087,6 @@ msgctxt "web/views/UoMCategoryFormView"
 msgid "Unit of Measure Category"
 msgstr ""
 
-#: web/views/UoMFormView.vue:7
-#: web/views/uom_actions.ts:15
-msgctxt "web/views/UoMFormView"
-msgid "Activate"
-msgstr ""
-
-#: web/views/UoMFormView.vue:148
-msgctxt "web/views/UoMFormView"
-msgid "Activate failed"
-msgstr ""
-
-#: web/views/UoMFormView.vue:33
-msgctxt "web/views/UoMFormView"
-msgid "Active"
-msgstr ""
-
-#: web/views/UoMFormView.vue:13
-msgctxt "web/views/UoMFormView"
-msgid "Cancel"
-msgstr ""
-
 #: web/views/uom_actions.ts:10
 msgctxt "web/views/UoMFormView"
 msgid "Copy Unit of Measure"
@@ -3279,23 +3095,6 @@ msgstr ""
 #: web/views/uom_actions.ts:10
 msgctxt "web/views/UoMFormView"
 msgid "Create Unit of Measure"
-msgstr ""
-
-#: web/views/UoMFormView.vue:12
-#: web/views/UoMFormView.vue:17
-#: web/views/uom_actions.ts:20
-msgctxt "web/views/UoMFormView"
-msgid "Deactivate"
-msgstr ""
-
-#: web/views/UoMFormView.vue:167
-msgctxt "web/views/UoMFormView"
-msgid "Deactivate failed"
-msgstr ""
-
-#: web/views/UoMFormView.vue:10
-msgctxt "web/views/UoMFormView"
-msgid "Deactivate unit of measure"
 msgstr ""
 
 #: web/views/uom_actions.ts:10
@@ -3308,80 +3107,19 @@ msgctxt "web/views/UoMFormView"
 msgid "Edit Unit of Measure"
 msgstr ""
 
-#: web/views/UoMFormView.vue:33
-msgctxt "web/views/UoMFormView"
-msgid "Inactive"
-msgstr ""
-
-#: web/views/UoMFormView.vue:42
+#: web/views/UoMFormView.vue:26
 msgctxt "web/views/UoMFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/UoMFormView.vue:43
+#: web/views/UoMFormView.vue:16
 msgctxt "web/views/UoMFormView"
 msgid "Select Category"
-msgstr ""
-
-#: web/views/UoMFormView.vue:11
-msgctxt "web/views/UoMFormView"
-msgid "The unit stays on file but cannot be chosen on documents."
 msgstr ""
 
 #: web/views/uom_actions.ts:11
 msgctxt "web/views/UoMFormView"
 msgid "Unit of Measure"
-msgstr ""
-
-#: web/views/UoMListView.vue:7
-msgctxt "web/views/UoMListView"
-msgid "Activate"
-msgstr ""
-
-#: web/views/UoMListView.vue:73
-msgctxt "web/views/UoMListView"
-msgid "Activate failed"
-msgstr ""
-
-#: web/views/UoMListView.vue:60
-msgctxt "web/views/UoMListView"
-msgid "Cancel"
-msgstr ""
-
-#: web/views/UoMListView.vue:11
-#: web/views/UoMListView.vue:59
-msgctxt "web/views/UoMListView"
-msgid "Deactivate"
-msgstr ""
-
-#: web/views/UoMListView.vue:73
-msgctxt "web/views/UoMListView"
-msgid "Deactivate failed"
-msgstr ""
-
-#: web/views/UoMListView.vue:54
-msgctxt "web/views/UoMListView"
-msgid "Deactivate unit of measure"
-msgstr ""
-
-#: web/views/UoMListView.vue:54
-msgctxt "web/views/UoMListView"
-msgid "Deactivate units of measure"
-msgstr ""
-
-#: web/views/UoMListView.vue:40
-msgctxt "web/views/UoMListView"
-msgid "Failed to update unit of measure state"
-msgstr ""
-
-#: web/views/UoMListView.vue:58
-msgctxt "web/views/UoMListView"
-msgid "Selected units stay on file but cannot be chosen on documents."
-msgstr ""
-
-#: web/views/UoMListView.vue:57
-msgctxt "web/views/UoMListView"
-msgid "The unit stays on file but cannot be chosen on documents."
 msgstr ""
 
 #: web/views/settings_actions.ts:13

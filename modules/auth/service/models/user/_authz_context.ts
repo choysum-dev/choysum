@@ -34,6 +34,29 @@ export async function maxUpdatedAt(model: SearchableForMaxUpdatedAt, cond: Untyp
   }
 }
 
+/** SQLite may return 0/1 for boolean columns; missing IsActive still counts as active. */
+function isInactiveRoleFlag(value: unknown): boolean {
+  return value === false || value === 0 || value === '0' || value === 'false';
+}
+
+/**
+ * Role ids that still grant permissions. Missing IsActive counts as active.
+ * Soft-deleted roles are absent from the default Search and drop out here.
+ */
+async function loadActiveRoleIdSet(roleIds: string[]): Promise<Set<string>> {
+  const ids = Array.from(new Set((roleIds || []).map(s => String(s || '').trim()).filter(Boolean)));
+  if (ids.length === 0) return new Set();
+  const rows = await Role.Search(['Id', 'in', ids], { fields: ['Id', 'IsActive'], limit: ids.length });
+  const active = new Set<string>();
+  for (const row of rows || []) {
+    const id = maybeId((row as { Id?: unknown }).Id);
+    if (!id) continue;
+    if (isInactiveRoleFlag((row as { IsActive?: unknown }).IsActive)) continue;
+    active.add(id);
+  }
+  return active;
+}
+
 /**
  * Expand direct roles through the full inheritance closure.
  */
@@ -70,6 +93,7 @@ export async function expandRoleClosure(directRoleIds: string[]): Promise<string
 
 /**
  * Compute effective global and company-scoped role coverage from user-role assignments.
+ * Inactive roles neither grant nor inherit; missing IsActive still counts as active.
  */
 export async function computeEffectiveRoleScopes(
   userRoles: Array<Projected<UserRole, ['RoleId', 'GrantCompanyId', 'GrantAllCompanies']>>
@@ -100,9 +124,22 @@ export async function computeEffectiveRoleScopes(
     return true;
   };
 
+  const edges = await RoleInheritance.Search([], { fields: ['ParentRoleId', 'ChildRoleId'], limit: 10000 });
+  const assignedRoleIds = Array.from(
+    new Set((userRoles || []).map(ur => maybeId(ur.RoleId)).filter(Boolean) as string[]),
+  );
+  const graphRoleIds = assignedRoleIds.slice();
+  for (const e of edges || []) {
+    const parentId = maybeId(e.ParentRoleId);
+    const childId = maybeId(e.ChildRoleId);
+    if (parentId) graphRoleIds.push(parentId);
+    if (childId) graphRoleIds.push(childId);
+  }
+  const activeRoleIds = await loadActiveRoleIdSet(graphRoleIds);
+
   for (const ur of userRoles || []) {
     const roleId = maybeId(ur.RoleId);
-    if (!roleId) continue;
+    if (!roleId || !activeRoleIds.has(roleId)) continue;
     if ((ur as { GrantAllCompanies?: unknown }).GrantAllCompanies === true) {
       mergeScope(roleId, null);
       continue;
@@ -112,15 +149,14 @@ export async function computeEffectiveRoleScopes(
     mergeScope(roleId, companyId);
   }
 
-  const directRoleIds = Array.from(new Set((userRoles || []).map(ur => maybeId(ur.RoleId)).filter(Boolean) as string[]));
+  const directRoleIds = Array.from(roleScopes.keys());
   if (directRoleIds.length === 0) return roleScopes;
 
-  const edges = await RoleInheritance.Search([], { fields: ['ParentRoleId', 'ChildRoleId'], limit: 10000 });
   const adj = new Map<string, string[]>();
   for (const e of edges || []) {
     const parentId = maybeId(e.ParentRoleId);
     const childId = maybeId(e.ChildRoleId);
-    if (parentId && childId) {
+    if (parentId && childId && activeRoleIds.has(parentId) && activeRoleIds.has(childId)) {
       if (!adj.has(parentId)) adj.set(parentId, []);
       adj.get(parentId)!.push(childId);
     }

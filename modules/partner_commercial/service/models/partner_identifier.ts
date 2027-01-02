@@ -11,6 +11,13 @@ import type Company from '@/base/service/models/company';
 import type Country from '@/base/service/models/country';
 import type Partner from '@/partner/service/models/partner';
 
+function toOptionalDate(value: unknown): Date | undefined {
+  if (value == null || value === '') return undefined;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? undefined : value;
+  const parsed = new Date(String(value));
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
 export type PartnerIdentifierLookupReq = {
   IdentifierType: string;
   Value: string;
@@ -82,7 +89,6 @@ export default class PartnerIdentifier extends BaseModel {
   @Field<Country>({
     type: 'ManyToOneId',
     relation: { targetModel: 'base.Country' },
-    condition: ['IsActive', '=', true],
     size: 20,
     index: true,
     string: _lt('Country', { scope: 'partner_commercial.model.PartnerIdentifier.fields' }),
@@ -101,16 +107,6 @@ export default class PartnerIdentifier extends BaseModel {
     }),
   })
   IsPrimary: boolean;
-
-  /** Whether the identifier row is active. */
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'partner_commercial.model.PartnerIdentifier.fields' }),
-  })
-  IsActive: boolean;
 
   /** Issuing authority for the identifier. */
   @Field({
@@ -266,7 +262,6 @@ export default class PartnerIdentifier extends BaseModel {
     'Value',
     'CountryId',
     'IsPrimary',
-    'IsActive',
     'IssuedBy',
     'ValidFrom',
     'ValidTo',
@@ -279,9 +274,21 @@ export default class PartnerIdentifier extends BaseModel {
   }
 
   /**
-   * Find a partner by an active commercial identifier within the session company.
+   * Reports whether `now` falls inside the optional ValidFrom/ValidTo window.
+   * Missing bounds leave that side of the window open. Inclusive on both ends.
+   */
+  private static isCurrentlyValid(row: { ValidFrom?: unknown; ValidTo?: unknown }, now: Date): boolean {
+    const from = toOptionalDate(row?.ValidFrom);
+    const to = toOptionalDate(row?.ValidTo);
+    if (from && from.getTime() > now.getTime()) return false;
+    if (to && to.getTime() < now.getTime()) return false;
+    return true;
+  }
+
+  /**
+   * Find a partner by a currently valid commercial identifier within the session company.
    * Type is matched lowercase and value uppercase, matching stored normalization.
-   * ValidFrom/ValidTo are not applied; callers that need a validity window must filter themselves.
+   * Rows outside ValidFrom/ValidTo are ignored; empty bounds stay open.
    */
   static async Lookup(req: PartnerIdentifierLookupReq): Promise<PartnerIdentifierLookupResp> {
     const companyId = String(getActiveCompanyId() || '').trim();
@@ -294,15 +301,16 @@ export default class PartnerIdentifier extends BaseModel {
           ['CompanyId', '=', companyId],
           ['IdentifierType', '=', identifierType],
           ['Value', '=', value],
-          ['IsActive', '=', true],
         ],
       },
-      { fields: ['Id', 'PartnerId'], limit: 2 }
+      { fields: ['Id', 'PartnerId', 'ValidFrom', 'ValidTo'], limit: 10000 }
     );
-    if ((rows?.length || 0) > 1) {
+    const now = new Date();
+    const live = (rows || []).filter(row => this.isCurrentlyValid(row, now));
+    if (live.length > 1) {
       fail(_t('Ambiguous partner identifier match', { scope: 'service/models/partner_identifier' }));
     }
-    const row = rows?.[0];
+    const row = live[0];
     const identifierId = String(row?.Id || '').trim();
     if (!identifierId) return { Found: false };
     const partnerId = normalizeRefId(row?.PartnerId) || '';

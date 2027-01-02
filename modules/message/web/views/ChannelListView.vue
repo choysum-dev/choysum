@@ -17,7 +17,6 @@ SPDX-License-Identifier: Apache-2.0
     <ChoyVarcharField prop="DisplayName" :store="store" />
     <ChoyVarcharField prop="Name" :store="store" />
     <ChoySelectionField prop="ChannelType" :store="store" />
-    <ChoyBooleanField prop="Active" :store="store" />
     <ChoyVarcharField prop="ChatPairKey" :store="store" />
     <ChoyManyToOneIdField prop="CompanyId" :store="store" />
   </ChoyListView>
@@ -29,7 +28,6 @@ import type Channel from '@/message/service/models/channel';
 import { useListViewExpose } from '@/web/web/composables/useListView';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
-  ChoyBooleanField,
   ChoyDatetimeField,
   ChoyListView,
   ChoyManyToOneIdField,

@@ -86,7 +86,7 @@ func (e *Execution) BeforeCreate(*gorm.DB) error {
 
 type Schedule struct {
 	Id                string         `gorm:"column:id;primaryKey"`
-	Active            bool           `gorm:"column:active"`
+	IsActive          bool           `gorm:"column:is_active"`
 	Name              string         `gorm:"column:name"`
 	TargetApp         string         `gorm:"column:target_app"`
 	FullMethod        string         `gorm:"column:full_method"`

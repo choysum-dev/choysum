@@ -16,7 +16,7 @@ async function listExpireSchedules(): Promise<Array<Record<string, unknown>>> {
     Schedule.Search(condition<ScheduleModel>({ And: [['Name', '=', scheduleName]] }), {
       fields: [
         'Id',
-        'Active',
+        'IsActive',
         'CronExpr',
         'Timezone',
         'TargetApp',
@@ -88,7 +88,7 @@ test('ensureSequenceIdempotencyExpireSchedule creates, updates, and leaves a mat
   await BaseSequenceIdempotencyExpireHooks.ensureSequenceIdempotencyExpireSchedule();
   items = await listExpireSchedules();
   expect(items.length).toBe(1);
-  expect(items[0].Active).toBe(true);
+  expect(items[0].IsActive).toBe(true);
   expect(String(items[0].CronExpr || '')).toBe('0 * * * *');
 
   const before = JSON.stringify(items[0]);
@@ -118,7 +118,7 @@ test('ensureSequenceIdempotencyExpireSchedule updates when any schedule field dr
   const scheduleId = String(items[0].Id || '');
 
   const drifts: Array<Record<string, unknown>> = [
-    { Active: false },
+    { IsActive: false },
     { CronExpr: '1 * * * *' },
     { Timezone: 'Asia/Shanghai' },
     { TargetApp: 'task' },
@@ -129,11 +129,15 @@ test('ensureSequenceIdempotencyExpireSchedule updates when any schedule field dr
     { TimeoutMs: 1500 },
   ];
   for (const drift of drifts) {
-    await withPermissionGraphBypass(() => Schedule.UpdateById(scheduleId, drift as any));
+    if (drift.IsActive === false) {
+      await withPermissionGraphBypass(() => Schedule.Deactivate({ Ids: [scheduleId] }));
+    } else {
+      await withPermissionGraphBypass(() => Schedule.UpdateById(scheduleId, drift as any));
+    }
     await withUser(actorUserId, () => BaseSequenceIdempotencyExpireHooks.ensureSequenceIdempotencyExpireSchedule());
     items = await listExpireSchedules();
     expect(items.length).toBe(1);
-    expect(items[0].Active).toBe(true);
+    expect(items[0].IsActive).toBe(true);
     expect(String(items[0].CronExpr || '')).toBe('0 * * * *');
     expect(String(items[0].Timezone || '')).toBe('UTC');
     expect(String(items[0].TargetApp || '')).toBe('base');

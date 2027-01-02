@@ -203,10 +203,10 @@ func TestScheduleStoreListDueSQLite(t *testing.T) {
 			t.Fatalf("migrate: %v", err)
 		}
 		rows := []Schedule{
-			{Id: "due", Active: true, TargetApp: "auth", FullMethod: "auth.User/Login", CronExpr: "* * * * *", Timezone: "UTC", NextRunAt: &past, CreatedAt: now, UpdatedAt: now},
-			{Id: "future", Active: true, TargetApp: "auth", FullMethod: "auth.User/Login", CronExpr: "* * * * *", Timezone: "UTC", NextRunAt: &future, CreatedAt: now, UpdatedAt: now},
-			{Id: "inactive", Active: false, TargetApp: "auth", FullMethod: "auth.User/Login", CronExpr: "* * * * *", Timezone: "UTC", NextRunAt: &past, CreatedAt: now, UpdatedAt: now},
-			{Id: "unset", Active: true, TargetApp: "auth", FullMethod: "auth.User/Login", CronExpr: "* * * * *", Timezone: "UTC", CreatedAt: now, UpdatedAt: now},
+			{Id: "due", IsActive: true, TargetApp: "auth", FullMethod: "auth.User/Login", CronExpr: "* * * * *", Timezone: "UTC", NextRunAt: &past, CreatedAt: now, UpdatedAt: now},
+			{Id: "future", IsActive: true, TargetApp: "auth", FullMethod: "auth.User/Login", CronExpr: "* * * * *", Timezone: "UTC", NextRunAt: &future, CreatedAt: now, UpdatedAt: now},
+			{Id: "inactive", IsActive: false, TargetApp: "auth", FullMethod: "auth.User/Login", CronExpr: "* * * * *", Timezone: "UTC", NextRunAt: &past, CreatedAt: now, UpdatedAt: now},
+			{Id: "unset", IsActive: true, TargetApp: "auth", FullMethod: "auth.User/Login", CronExpr: "* * * * *", Timezone: "UTC", CreatedAt: now, UpdatedAt: now},
 		}
 		for i := range rows {
 			rows[i].SchedulerUserId = "admin"

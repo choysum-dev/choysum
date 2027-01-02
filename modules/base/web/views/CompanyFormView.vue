@@ -196,7 +196,6 @@ SPDX-License-Identifier: Apache-2.0
                 prop="BankAccounts"
                 hide-label
                 :form-view="CompanyBankAccountFormView"
-                :default-record="{ IsActive: true }"
                 :create-dialog-title="_t('New Bank Account')"
                 :edit-dialog-title="_t('Edit Bank Account')"
                 :display-dialog-title="_t('Bank Account')"
@@ -204,7 +203,6 @@ SPDX-License-Identifier: Apache-2.0
                 <ChoyManyToOneField :store="store" prop="BankAccounts.BankId" />
                 <ChoyVarcharField :store="store" prop="BankAccounts.AccountName" />
                 <ChoyVarcharField :store="store" prop="BankAccounts.AccountNoMasked" />
-                <ChoyBooleanField :store="store" prop="BankAccounts.IsActive" />
               </ChoyOneToManyField>
             </ChoyTab>
             <ChoyTab

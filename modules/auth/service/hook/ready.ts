@@ -31,7 +31,7 @@ function payloadEquals(left: unknown, right: unknown): boolean {
 }
 
 function needsUpdate(existing: Partial<Schedule>, actorUserId: string): boolean {
-  if (existing.Active !== true) return true;
+  if (existing.IsActive !== true) return true;
   if ((existing.CronExpr || '').trim() !== cronExpr) return true;
   if ((existing.Timezone || '').trim() !== timezone) return true;
   if ((existing.TargetApp || '').trim() !== targetApp) return true;
@@ -49,7 +49,7 @@ async function listScheduleByName(name: string): Promise<Array<Partial<Schedule>
 
 async function createSchedule(actorUserId: string): Promise<void> {
   await ScheduleService.Create({
-    Active: true,
+    IsActive: true,
     Name: scheduleName,
     TargetApp: targetApp,
     FullMethod: fullMethod,
@@ -62,9 +62,11 @@ async function createSchedule(actorUserId: string): Promise<void> {
   });
 }
 
-async function updateSchedule(scheduleId: string, actorUserId: string): Promise<void> {
+async function updateSchedule(scheduleId: string, actorUserId: string, isActive: boolean): Promise<void> {
+  if (!isActive) {
+    await ScheduleService.Activate({ Ids: [scheduleId] });
+  }
   await ScheduleService.UpdateById(scheduleId, {
-    Active: true,
     CronExpr: cronExpr,
     Timezone: timezone,
     TargetApp: targetApp,
@@ -93,7 +95,7 @@ export class AuthSessionExpireHooks {
       return;
     }
     if (needsUpdate(existing, actorUserId)) {
-      await updateSchedule(existing.Id, actorUserId);
+      await updateSchedule(existing.Id, actorUserId, existing.IsActive === true);
     }
   }
 }

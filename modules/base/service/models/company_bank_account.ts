@@ -22,10 +22,7 @@ function maskAccountNo(accountNo: string): string {
 
 @Model('CompanyBankAccount', {
   companyField: 'CompanyId',
-  orderBy: [
-    { field: 'IsActive', order: 'desc' },
-    { field: 'AccountName', order: 'asc' },
-  ],
+  orderBy: [{ field: 'AccountName', order: 'asc' }],
 })
 export default class CompanyBankAccount extends BaseModel {
   @Field({
@@ -40,7 +37,6 @@ export default class CompanyBankAccount extends BaseModel {
   @Field({
     type: 'ManyToOne',
     relation: { targetModel: () => Bank, onDelete: 'RESTRICT' },
-    condition: ['IsActive', '=', true],
     notNull: true,
     index: true,
     string: _lt('Bank', { scope: 'base.model.CompanyBankAccount.fields' }),
@@ -118,15 +114,6 @@ export default class CompanyBankAccount extends BaseModel {
     string: _lt('Currency', { scope: 'base.model.CompanyBankAccount.fields' }),
   })
   CurrencyId?: Currency;
-
-  @Field({
-    type: 'boolean',
-    notNull: true,
-    default: () => true,
-    index: true,
-    string: _lt('Active', { scope: 'base.model.CompanyBankAccount.fields' }),
-  })
-  IsActive: boolean;
 
   @Constraint<CompanyBankAccount>(['CompanyId', 'BankId', 'AccountName', 'AccountNo', 'AccountType'])
   validateCompanyBankAccountConstraint(): void {

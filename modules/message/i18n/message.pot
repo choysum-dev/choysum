@@ -7,42 +7,37 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/channel.ts:263
-msgctxt "message.model.Channel.fields"
-msgid "Active"
-msgstr ""
-
-#: service/models/channel.ts:248
+#: service/models/channel.ts:246
 msgctxt "message.model.Channel.fields"
 msgid "Channel Type"
 msgstr ""
 
-#: service/models/channel.ts:276
+#: service/models/channel.ts:265
 msgctxt "message.model.Channel.fields"
 msgid "Chat Pair Key"
 msgstr ""
 
-#: service/models/channel.ts:286
+#: service/models/channel.ts:275
 msgctxt "message.model.Channel.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/channel.ts:254
+#: service/models/channel.ts:252
 msgctxt "message.model.Channel.fields"
 msgid "Description"
 msgstr ""
 
-#: service/models/channel.ts:322
+#: service/models/channel.ts:311
 msgctxt "message.model.Channel.fields"
 msgid "Display Name"
 msgstr ""
 
-#: service/models/channel.ts:297
+#: service/models/channel.ts:286
 msgctxt "message.model.Channel.fields"
 msgid "Member Count"
 msgstr ""
 
-#: service/models/channel.ts:234
+#: service/models/channel.ts:232
 msgctxt "message.model.Channel.fields"
 msgid "Name"
 msgstr ""
@@ -292,7 +287,7 @@ msgctxt "web/pages/MessageSubtypeList"
 msgid "Subtypes"
 msgstr ""
 
-#: web/pages/NotificationList.vue:9
+#: web/pages/NotificationList.vue:10
 msgctxt "web/pages/NotificationList"
 msgid "Notifications"
 msgstr ""
@@ -417,7 +412,7 @@ msgctxt "web/views/ChannelFormView"
 msgid "Channel"
 msgstr ""
 
-#: web/views/ChannelFormView.vue:37
+#: web/views/ChannelFormView.vue:34
 msgctxt "web/views/ChannelFormView"
 msgid "Chat"
 msgstr ""
@@ -442,7 +437,7 @@ msgctxt "web/views/ChannelFormView"
 msgid "Edit Channel"
 msgstr ""
 
-#: web/views/ChannelFormView.vue:31
+#: web/views/ChannelFormView.vue:30
 msgctxt "web/views/ChannelFormView"
 msgid "Required"
 msgstr ""
@@ -507,7 +502,7 @@ msgctxt "web/views/FollowerFormView"
 msgid "Follower"
 msgstr ""
 
-#: web/views/FollowerFormView.vue:23
+#: web/views/FollowerFormView.vue:24
 msgctxt "web/views/FollowerFormView"
 msgid "Required"
 msgstr ""
@@ -567,12 +562,12 @@ msgctxt "web/views/MessageSubtypeFormView"
 msgid "Edit Subtype"
 msgstr ""
 
-#: web/views/MessageSubtypeFormView.vue:28
+#: web/views/MessageSubtypeFormView.vue:29
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Platform seed subtype; Internal Name cannot be changed."
 msgstr ""
 
-#: web/views/MessageSubtypeFormView.vue:27
+#: web/views/MessageSubtypeFormView.vue:28
 msgctxt "web/views/MessageSubtypeFormView"
 msgid "Required"
 msgstr ""

@@ -115,7 +115,7 @@ async function companyPair(): Promise<{ mainId: string; childId: string; thirdId
           Name: uid(`Co${suffix}`),
           Code: uid(suffix).slice(0, 8),
           Timezone: 'UTC',
-          CurrencyId: (main as any).CurrencyId,
+          CurrencyId: String((main as any).CurrencyId?.Id || (main as any).CurrencyId || ''),
           IsActive: true,
         } as any,
         ['Id'] as any

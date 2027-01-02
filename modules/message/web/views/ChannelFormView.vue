@@ -46,9 +46,6 @@ SPDX-License-Identifier: Apache-2.0
             />
           </ChoyCol>
           <ChoyCol>
-            <ChoyBooleanField :store="store" prop="Active" />
-          </ChoyCol>
-          <ChoyCol>
             <ChoyManyToOneIdField :store="store" prop="CompanyId" readonly />
           </ChoyCol>
           <ChoyCol>
@@ -83,7 +80,6 @@ import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Channel from '@/message/service/models/channel';
 import { resolvePageStore } from '@/web/web/composables/usePageContext';
 import {
-  ChoyBooleanField,
   ChoyCol,
   ChoyFormAuditTab,
   ChoyFormSheetHeader,

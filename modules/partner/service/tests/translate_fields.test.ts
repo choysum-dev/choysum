@@ -115,7 +115,6 @@ test('partner: Name bilingual write/read unwraps by lang', async () => {
         Code: code,
         CompanyId: companyId,
         Notes: { en_US: 'note-en', zh_CN: zhNotes } as any,
-        IsActive: true,
         IsCompany: true,
       } as any,
       ['Id', 'Name', 'Notes', 'Code'] as any
@@ -148,7 +147,6 @@ test('partner_contact: Title bilingual write/read unwraps by lang', async () => 
         Name: uid('PartnerForContact'),
         Code: code,
         CompanyId: companyId,
-        IsActive: true,
         IsCompany: true,
       } as any,
       ['Id'] as any
@@ -162,7 +160,6 @@ test('partner_contact: Title bilingual write/read unwraps by lang', async () => 
         CompanyId: companyId,
         Name: uid('ContactScalar'),
         Title: 'Manager',
-        IsActive: true,
       } as any,
       ['Id', 'Title'] as any
     );
@@ -177,7 +174,6 @@ test('partner_contact: Title bilingual write/read unwraps by lang', async () => 
         Name: uid('ContactPerson'),
         Title: { en_US: enTitle, zh_CN: zhTitle } as any,
         Notes: { en_US: 'n-en', zh_CN: '备注' } as any,
-        IsActive: true,
       } as any,
       ['Id', 'Title', 'Notes'] as any
     );
@@ -198,7 +194,6 @@ test('partner_contact: Title bilingual write/read unwraps by lang', async () => 
         CompanyId: companyId,
         Name: uid('ContactDept'),
         Department: { en_US: enDept, zh_CN: zhDept } as any,
-        IsActive: true,
       } as any,
       ['Id', 'Department'] as any
     );

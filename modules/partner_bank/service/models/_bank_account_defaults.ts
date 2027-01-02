@@ -42,15 +42,27 @@ export function assertAccountType(value: unknown): string | null | undefined {
 /**
  * Pick the derived default bank account id for the requested direction.
  *
- * Filters out rows without an Id or with IsActive === false, then sorts
+ * Keeps rows that still exist and allow the requested direction, then sorts
  * deterministically by Id before selecting the first matching default.
  */
 export function pickDefaultBankAccountId(
-  accounts: Array<{ Id?: string; IsDefaultInbound?: boolean; IsDefaultOutbound?: boolean; IsActive?: boolean }> | undefined,
+  accounts:
+    | Array<{
+        Id?: string;
+        IsDefaultInbound?: boolean;
+        IsDefaultOutbound?: boolean;
+        AllowInbound?: boolean;
+        AllowOutbound?: boolean;
+      }>
+    | undefined,
   direction: 'inbound' | 'outbound'
 ): string | null {
   const rows = (accounts || [])
-    .filter(item => !!item?.Id && item?.IsActive !== false)
+    .filter(item => {
+      if (!item?.Id) return false;
+      if (direction === 'inbound') return item.AllowInbound !== false;
+      return item.AllowOutbound !== false;
+    })
     .sort((left, right) => String(left?.Id || '').localeCompare(String(right?.Id || '')));
 
   if (direction === 'inbound') {

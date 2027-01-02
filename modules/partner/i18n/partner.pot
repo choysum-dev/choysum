@@ -7,11 +7,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: service/models/partner.ts:98
-msgctxt "partner.model.Partner.fields"
-msgid "Active"
-msgstr ""
-
 #: service/models/partner.ts:72
 msgctxt "partner.model.Partner.fields"
 msgid "Code"
@@ -22,64 +17,64 @@ msgctxt "partner.model.Partner.fields"
 msgid "Company"
 msgstr ""
 
-#: service/models/partner.ts:224
-#: service/models/partner.ts:243
-#: service/models/partner.ts:262
+#: service/models/partner.ts:213
+#: service/models/partner.ts:232
+#: service/models/partner.ts:251
 msgctxt "partner.model.Partner.fields"
 msgid "Computed from contacts; edit contacts to change defaults."
 msgstr ""
 
-#: service/models/partner.ts:214
+#: service/models/partner.ts:203
 msgctxt "partner.model.Partner.fields"
 msgid "Contacts and Addresses"
 msgstr ""
 
-#: service/models/partner.ts:170
+#: service/models/partner.ts:159
 msgctxt "partner.model.Partner.fields"
 msgid "Country"
 msgstr ""
 
-#: service/models/partner.ts:121
+#: service/models/partner.ts:111
 msgctxt "partner.model.Partner.fields"
 msgid "Customer Rank"
 msgstr ""
 
-#: service/models/partner.ts:242
+#: service/models/partner.ts:231
 msgctxt "partner.model.Partner.fields"
 msgid "Default Billing Address"
 msgstr ""
 
-#: service/models/partner.ts:223
+#: service/models/partner.ts:212
 msgctxt "partner.model.Partner.fields"
 msgid "Default Contact"
 msgstr ""
 
-#: service/models/partner.ts:159
+#: service/models/partner.ts:149
 msgctxt "partner.model.Partner.fields"
 msgid "Default Currency"
 msgstr ""
 
-#: service/models/partner.ts:148
+#: service/models/partner.ts:138
 msgctxt "partner.model.Partner.fields"
 msgid "Default Language"
 msgstr ""
 
-#: service/models/partner.ts:261
+#: service/models/partner.ts:250
 msgctxt "partner.model.Partner.fields"
 msgid "Default Shipping Address"
 msgstr ""
 
-#: service/models/partner.ts:188
+#: service/models/partner.ts:177
 msgctxt "partner.model.Partner.fields"
 msgid "Email"
 msgstr ""
 
-#: service/models/partner.ts:179
+#: service/models/partner.ts:168
 msgctxt "partner.model.Partner.fields"
 msgid "External Reference"
 msgstr ""
 
-#: service/models/partner.ts:206
+#: service/models/partner.ts:195
 msgctxt "partner.model.Partner.fields"
 msgid "Mobile"
 msgstr ""
@@ -89,42 +84,42 @@ msgctxt "partner.model.Partner.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/partner.ts:122
+#: service/models/partner.ts:112
 msgctxt "partner.model.Partner.fields"
 msgid "Non-zero marks the partner as a customer; higher ranks sort first."
 msgstr ""
 
-#: service/models/partner.ts:135
+#: service/models/partner.ts:125
 msgctxt "partner.model.Partner.fields"
 msgid "Non-zero marks the partner as a supplier; higher ranks sort first."
 msgstr ""
 
-#: service/models/partner.ts:290
+#: service/models/partner.ts:279
 msgctxt "partner.model.Partner.fields"
 msgid "Notes"
 msgstr ""
 
-#: service/models/partner.ts:108
+#: service/models/partner.ts:98
 msgctxt "partner.model.Partner.fields"
 msgid "Organization"
 msgstr ""
 
-#: service/models/partner.ts:197
+#: service/models/partner.ts:186
 msgctxt "partner.model.Partner.fields"
 msgid "Phone"
 msgstr ""
 
-#: service/models/partner.ts:281
+#: service/models/partner.ts:270
 msgctxt "partner.model.Partner.fields"
 msgid "Sequence"
 msgstr ""
 
-#: service/models/partner.ts:134
+#: service/models/partner.ts:124
 msgctxt "partner.model.Partner.fields"
 msgid "Supplier Rank"
 msgstr ""
 
-#: service/models/partner.ts:109
+#: service/models/partner.ts:99
 msgctxt "partner.model.Partner.fields"
 msgid "Uncheck for an individual person rather than an organization."
 msgstr ""
@@ -132,11 +127,6 @@ msgstr ""
 #: service/models/partner.ts:73
 msgctxt "partner.model.Partner.fields"
 msgid "Unique within the company; stored in uppercase."
-msgstr ""
-
-#: service/models/partner_contact.ts:155
-msgctxt "partner.model.PartnerContact.fields"
-msgid "Active"
 msgstr ""
 
 #: service/models/partner_contact.ts:120
@@ -149,7 +139,7 @@ msgctxt "partner.model.PartnerContact.fields"
 msgid "Address Type"
 msgstr ""
 
-#: service/models/partner_contact.ts:173
+#: service/models/partner_contact.ts:163
 msgctxt "partner.model.PartnerContact.fields"
 msgid "Attention To"
 msgstr ""
@@ -184,7 +174,7 @@ msgctxt "partner.model.PartnerContact.fields"
 msgid "Name"
 msgstr ""
 
-#: service/models/partner_contact.ts:182
+#: service/models/partner_contact.ts:172
 msgctxt "partner.model.PartnerContact.fields"
 msgid "Notes"
 msgstr ""
@@ -209,7 +199,7 @@ msgctxt "partner.model.PartnerContact.fields"
 msgid "Role"
 msgstr ""
 
-#: service/models/partner_contact.ts:165
+#: service/models/partner_contact.ts:155
 msgctxt "partner.model.PartnerContact.fields"
 msgid "Sequence"
 msgstr ""
@@ -224,49 +214,49 @@ msgctxt "partner.model.PartnerContact.fields"
 msgid "billing/shipping/office/registered/other; drives partner default addresses."
 msgstr ""
 
-#: service/models/partner.ts:338
+#: service/models/partner.ts:326
 #: service/models/partner.ts:35
 msgctxt "service/models/partner"
 msgid "CompanyId is required"
 msgstr ""
 
-#: service/models/partner.ts:432
+#: service/models/partner.ts:420
 msgctxt "service/models/partner"
 msgid "CompanyId must match the active company"
 msgstr ""
 
-#: service/models/partner.ts:350
+#: service/models/partner.ts:338
 msgctxt "service/models/partner"
 msgid "Partner Code must be unique within the company"
 msgstr ""
 
-#: service/models/partner.ts:398
+#: service/models/partner.ts:386
 msgctxt "service/models/partner"
 msgid "Partner create returned an empty Id"
 msgstr ""
 
-#: service/models/partner_contact.ts:191
+#: service/models/partner_contact.ts:181
 msgctxt "service/models/partner_contact"
 msgid "AddressType must be one of billing, shipping, office, registered, other"
 msgstr ""
 
-#: service/models/partner_contact.ts:288
+#: service/models/partner_contact.ts:278
 msgctxt "service/models/partner_contact"
 msgid "CompanyId is required"
 msgstr ""
 
-#: service/models/partner_contact.ts:219
+#: service/models/partner_contact.ts:209
 msgctxt "service/models/partner_contact"
 msgid "Only one default %s contact is allowed for the same partner"
 msgstr ""
 
-#: service/models/partner_contact.ts:231
+#: service/models/partner_contact.ts:221
 msgctxt "service/models/partner_contact"
 msgid "PartnerContact requires at least Name, AddressId, Email, Phone, or Mobile"
 msgstr ""
 
-#: service/models/partner_contact.ts:203
-#: service/models/partner_contact.ts:287
+#: service/models/partner_contact.ts:193
+#: service/models/partner_contact.ts:277
 msgctxt "service/models/partner_contact"
 msgid "PartnerId is required"
 msgstr ""
@@ -308,7 +298,7 @@ msgstr ""
 
 #: web/pages/PartnerList.vue:2
 msgctxt "web/pages/PartnerList"
-msgid "Upload a UTF-8 CSV with columns Name, Code, IsActive, CustomerRank, SupplierRank."
+msgid "Upload a UTF-8 CSV with columns Name, Code, CustomerRank, SupplierRank."
 msgstr ""
 
 #: web/route/routes.ts:172
@@ -386,32 +376,32 @@ msgctxt "web/views/PartnerContactFormView"
 msgid "Select Address"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:88
+#: web/views/PartnerFormView.vue:85
 msgctxt "web/views/PartnerFormView"
 msgid "Add Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:105
+#: web/views/PartnerFormView.vue:99
 msgctxt "web/views/PartnerFormView"
 msgid "Address Type"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:78
+#: web/views/PartnerFormView.vue:77
 msgctxt "web/views/PartnerFormView"
 msgid "Billing Address"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:100
+#: web/views/PartnerFormView.vue:99
 msgctxt "web/views/PartnerFormView"
 msgid "Billing Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:45
+#: web/views/PartnerFormView.vue:42
 msgctxt "web/views/PartnerFormView"
 msgid "Commercial"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:86
+#: web/views/PartnerFormView.vue:83
 msgctxt "web/views/PartnerFormView"
 msgid "Contacts and Addresses"
 msgstr ""
@@ -426,17 +416,17 @@ msgctxt "web/views/PartnerFormView"
 msgid "Create Partner"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:95
+#: web/views/PartnerFormView.vue:92
 msgctxt "web/views/PartnerFormView"
 msgid "Default"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:64
+#: web/views/PartnerFormView.vue:61
 msgctxt "web/views/PartnerFormView"
 msgid "Defaults"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:112
+#: web/views/PartnerFormView.vue:106
 msgctxt "web/views/PartnerFormView"
 msgid "Delete"
 msgstr ""
@@ -446,12 +436,12 @@ msgctxt "web/views/PartnerFormView"
 msgid "Delete Partner"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:110
+#: web/views/PartnerFormView.vue:104
 msgctxt "web/views/PartnerFormView"
 msgid "Edit"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:88
+#: web/views/PartnerFormView.vue:85
 msgctxt "web/views/PartnerFormView"
 msgid "Edit Contact"
 msgstr ""
@@ -461,42 +451,37 @@ msgctxt "web/views/PartnerFormView"
 msgid "Edit Partner"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:107
+#: web/views/PartnerFormView.vue:101
 msgctxt "web/views/PartnerFormView"
 msgid "Email"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:108
+#: web/views/PartnerFormView.vue:107
 msgctxt "web/views/PartnerFormView"
 msgid "Finance Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:98
+#: web/views/PartnerFormView.vue:97
 msgctxt "web/views/PartnerFormView"
 msgid "General Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:98
-msgctxt "web/views/PartnerFormView"
-msgid "Inactive"
-msgstr ""
-
-#: web/views/PartnerFormView.vue:110
+#: web/views/PartnerFormView.vue:109
 msgctxt "web/views/PartnerFormView"
 msgid "Legal Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:88
+#: web/views/PartnerFormView.vue:85
 msgctxt "web/views/PartnerFormView"
 msgid "New Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:82
+#: web/views/PartnerFormView.vue:81
 msgctxt "web/views/PartnerFormView"
 msgid "Office Address"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:86
+#: web/views/PartnerFormView.vue:85
 msgctxt "web/views/PartnerFormView"
 msgid "Other"
 msgstr ""
@@ -506,17 +491,17 @@ msgctxt "web/views/PartnerFormView"
 msgid "Partner"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:108
+#: web/views/PartnerFormView.vue:102
 msgctxt "web/views/PartnerFormView"
 msgid "Phone"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:104
+#: web/views/PartnerFormView.vue:103
 msgctxt "web/views/PartnerFormView"
 msgid "Procurement Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:84
+#: web/views/PartnerFormView.vue:83
 msgctxt "web/views/PartnerFormView"
 msgid "Registered Address"
 msgstr ""
@@ -526,12 +511,12 @@ msgctxt "web/views/PartnerFormView"
 msgid "Required"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:103
+#: web/views/PartnerFormView.vue:97
 msgctxt "web/views/PartnerFormView"
 msgid "Role"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:106
+#: web/views/PartnerFormView.vue:105
 msgctxt "web/views/PartnerFormView"
 msgid "Sales Contact"
 msgstr ""
@@ -541,37 +526,37 @@ msgctxt "web/views/PartnerFormView"
 msgid "Select Company"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:60
+#: web/views/PartnerFormView.vue:57
 msgctxt "web/views/PartnerFormView"
 msgid "Select Country"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:57
+#: web/views/PartnerFormView.vue:54
 msgctxt "web/views/PartnerFormView"
 msgid "Select Currency"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:54
+#: web/views/PartnerFormView.vue:51
 msgctxt "web/views/PartnerFormView"
 msgid "Select Language"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:80
+#: web/views/PartnerFormView.vue:79
 msgctxt "web/views/PartnerFormView"
 msgid "Shipping Address"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:102
+#: web/views/PartnerFormView.vue:101
 msgctxt "web/views/PartnerFormView"
 msgid "Shipping Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:92
+#: web/views/PartnerFormView.vue:89
 msgctxt "web/views/PartnerFormView"
 msgid "Unnamed Contact"
 msgstr ""
 
-#: web/views/PartnerFormView.vue:88
+#: web/views/PartnerFormView.vue:85
 msgctxt "web/views/PartnerFormView"
 msgid "View Contact"
 msgstr ""

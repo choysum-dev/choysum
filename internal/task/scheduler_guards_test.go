@@ -83,7 +83,7 @@ func discardTaskLogger() *slog.Logger {
 func dueGuardSchedule(id, timezone, cron string, next *time.Time) *Schedule {
 	return &Schedule{
 		Id:                id,
-		Active:            true,
+		IsActive:          true,
 		TargetApp:         "auth",
 		FullMethod:        "auth.User/Login",
 		PayloadTemplate:   []byte(`{"email":"a@b.com"}`),
@@ -135,7 +135,7 @@ func TestSchedulerTickGuards(t *testing.T) {
 	t.Run("nil scope context uses background and disables a blank timezone", func(t *testing.T) {
 		store := &scriptScheduleStore{due: []taskcontract.ScheduleEntry{{
 			ID:         "blank-tz",
-			Active:     true,
+			IsActive:   true,
 			TargetApp:  "auth",
 			FullMethod: "auth.User/Login",
 			CronExpr:   "* * * * *",

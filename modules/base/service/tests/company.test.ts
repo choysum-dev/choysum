@@ -495,7 +495,7 @@ test('base.company bank account: required fields and masked number', async () =>
     } as any,
     ['Id'] as any
   );
-  const bank = await Bank.Create({ Name: uid('Bank'), IsActive: true } as any, ['Id'] as any);
+  const bank = await Bank.Create({ Name: uid('Bank') } as any, ['Id'] as any);
   const companyId = String((company as any).Id);
 
   await withContext(
@@ -510,7 +510,6 @@ test('base.company bank account: required fields and masked number', async () =>
           BankId: (bank as any).Id,
           AccountName: 'Main',
           AccountNo: '6222000011112222',
-          IsActive: true,
         } as any,
         ['Id', 'AccountNoMasked'] as any
       );
@@ -523,7 +522,6 @@ test('base.company bank account: required fields and masked number', async () =>
             BankId: (bank as any).Id,
             AccountName: '',
             AccountNo: '1',
-            IsActive: true,
           } as any,
           ['Id'] as any
         );

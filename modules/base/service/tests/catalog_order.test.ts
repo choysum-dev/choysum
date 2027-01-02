@@ -36,14 +36,8 @@ test('base catalog models: default list order uses active flag when present, the
   ]);
   expect(orderByOf(State)).toEqual([{ field: 'Name', order: 'asc' }]);
   expect(orderByOf(City)).toEqual([{ field: 'Name', order: 'asc' }]);
-  expect(orderByOf(Bank)).toEqual([
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Name', order: 'asc' },
-  ]);
-  expect(orderByOf(UoM)).toEqual([
-    { field: 'IsActive', order: 'desc' },
-    { field: 'Name', order: 'asc' },
-  ]);
+  expect(orderByOf(Bank)).toEqual([{ field: 'Name', order: 'asc' }]);
+  expect(orderByOf(UoM)).toEqual([{ field: 'Name', order: 'asc' }]);
   expect(orderByOf(UoMCategory)).toEqual([{ field: 'Name', order: 'asc' }]);
   expect(orderByOf(Sequence)).toEqual([
     { field: 'IsActive', order: 'desc' },

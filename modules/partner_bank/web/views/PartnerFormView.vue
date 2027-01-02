@@ -40,13 +40,6 @@ SPDX-License-Identifier: Apache-2.0
                   >
                     {{ _t('Default Outbound') }}
                   </ChoyBadge>
-                  <ChoyBadge
-                    v-if="item?.IsActive === false"
-                    variant="outline"
-                    class="px-1.5 py-0 text-[10px] font-normal"
-                  >
-                    {{ _t('Inactive') }}
-                  </ChoyBadge>
                 </div>
               </div>
               <div class="truncate text-xs text-muted-foreground">{{ _t('Bank') }} {{ item?.BankNameSnapshot || '-' }}</div>
@@ -129,7 +122,6 @@ export default defineComponent({
         AllowOutbound: true,
         IsDefaultInbound: false,
         IsDefaultOutbound: false,
-        IsActive: true,
       };
     }
 

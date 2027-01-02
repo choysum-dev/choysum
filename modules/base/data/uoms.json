@@ -55,8 +55,7 @@
         "CategoryId": { "ref": "base.uom_category_unit" },
         "IsReference": true,
         "Factor": "1",
-        "ReferenceSlotKey": "__REF__",
-        "IsActive": true
+        "ReferenceSlotKey": "__REF__"
       }
     },
     {
@@ -69,8 +68,7 @@
         "CategoryId": { "ref": "base.uom_category_weight" },
         "IsReference": true,
         "Factor": "1",
-        "ReferenceSlotKey": "__REF__",
-        "IsActive": true
+        "ReferenceSlotKey": "__REF__"
       }
     },
     {
@@ -83,8 +81,7 @@
         "CategoryId": { "ref": "base.uom_category_length" },
         "IsReference": true,
         "Factor": "1",
-        "ReferenceSlotKey": "__REF__",
-        "IsActive": true
+        "ReferenceSlotKey": "__REF__"
       }
     },
     {
@@ -97,8 +94,7 @@
         "CategoryId": { "ref": "base.uom_category_volume" },
         "IsReference": true,
         "Factor": "1",
-        "ReferenceSlotKey": "__REF__",
-        "IsActive": true
+        "ReferenceSlotKey": "__REF__"
       }
     },
     {
@@ -111,8 +107,7 @@
         "CategoryId": { "ref": "base.uom_category_time" },
         "IsReference": true,
         "Factor": "1",
-        "ReferenceSlotKey": "__REF__",
-        "IsActive": true
+        "ReferenceSlotKey": "__REF__"
       }
     }
   ]

@@ -16,7 +16,7 @@ async function listExpireSchedules(): Promise<Array<Record<string, unknown>>> {
     Schedule.Search(condition<ScheduleModel>({ And: [['Name', '=', scheduleName]] }), {
       fields: [
         'Id',
-        'Active',
+        'IsActive',
         'CronExpr',
         'Timezone',
         'TargetApp',
@@ -74,7 +74,7 @@ test('ensureSessionExpireSchedule creates, updates, and leaves a matching cron',
   await AuthSessionExpireHooks.ensureSessionExpireSchedule();
   items = await listExpireSchedules();
   expect(items.length).toBe(1);
-  expect(items[0].Active).toBe(true);
+  expect(items[0].IsActive).toBe(true);
   expect(String(items[0].CronExpr || '')).toBe('0 * * * *');
 
   const before = JSON.stringify(items[0]);
@@ -91,7 +91,7 @@ test('ensureSessionExpireSchedule updates when any schedule field drifts', async
   const scheduleId = String(items[0].Id || '');
 
   const drifts: Array<Record<string, unknown>> = [
-    { Active: false },
+    { IsActive: false },
     { CronExpr: '1 * * * *' },
     { Timezone: 'Asia/Shanghai' },
     { TargetApp: 'task' },
@@ -101,11 +101,15 @@ test('ensureSessionExpireSchedule updates when any schedule field drifts', async
     { TriggeredByUserId: 'other-user' },
   ];
   for (const drift of drifts) {
-    await withPermissionGraphBypass(() => Schedule.UpdateById(scheduleId, drift as any));
+    if (drift.IsActive === false) {
+      await withPermissionGraphBypass(() => Schedule.Deactivate({ Ids: [scheduleId] }));
+    } else {
+      await withPermissionGraphBypass(() => Schedule.UpdateById(scheduleId, drift as any));
+    }
     await withUser(actorUserId, () => AuthSessionExpireHooks.ensureSessionExpireSchedule());
     items = await listExpireSchedules();
     expect(items.length).toBe(1);
-    expect(items[0].Active).toBe(true);
+    expect(items[0].IsActive).toBe(true);
     expect(String(items[0].CronExpr || '')).toBe('0 * * * *');
     expect(String(items[0].Timezone || '')).toBe('UTC');
     expect(String(items[0].TargetApp || '')).toBe('auth');
