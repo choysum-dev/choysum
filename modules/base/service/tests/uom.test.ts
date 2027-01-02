@@ -142,6 +142,12 @@ test('base.uom: non-reference update still enforces positive Factor', async () =
   });
 });
 
+test('base.uom_category: Units is the inverse OneToMany of CategoryId', () => {
+  const units = MetadataStorage.instance.getModelMetadata(UoMCategory).fields.get('Units');
+  expect(units?.type).toBe('OneToMany');
+  expect(units?.relation?.inverseField).toBe('CategoryId');
+});
+
 test('base.uom: Name is translate and may repeat within CategoryId', async () => {
   const nameField = MetadataStorage.instance.getModelMetadata(UoM).fields.get('Name');
   expect(nameField?.translate).toBe(true);

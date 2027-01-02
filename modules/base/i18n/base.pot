@@ -475,7 +475,7 @@ msgstr ""
 
 #: service/models/exchange_rate.ts:91
 msgctxt "base.model.ExchangeRate.fields"
-msgid "Units of this currency per one unit of the company base currency."
+msgid "Units of this currency per one unit of the company base currency. Example: when the base currency is CNY, 1 CNY = ? USD is this rate for USD."
 msgstr ""
 
 #: service/models/language.ts:173
@@ -840,7 +840,7 @@ msgstr ""
 
 #: service/models/uom.ts:84
 msgctxt "base.model.UoM.fields"
-msgid "Multiplier to convert this unit to the category reference unit."
+msgid "Multiplier to convert this unit to the category reference unit. Example: 1 Dozen = 12 Units when Units is the reference."
 msgstr ""
 
 #: service/models/uom.ts:37
@@ -853,7 +853,7 @@ msgctxt "base.model.UoM.fields"
 msgid "One reference unit per category; its factor must be 1."
 msgstr ""
 
-#: service/models/uom.ts:93
+#: service/models/uom.ts:96
 msgctxt "base.model.UoM.fields"
 msgid "Optional rounding increment after conversion. Empty keeps full precision."
 msgstr ""
@@ -863,7 +863,7 @@ msgctxt "base.model.UoM.fields"
 msgid "Reference Unit"
 msgstr ""
 
-#: service/models/uom.ts:92
+#: service/models/uom.ts:95
 msgctxt "base.model.UoM.fields"
 msgid "Rounding"
 msgstr ""
@@ -873,14 +873,19 @@ msgctxt "base.model.UoM.fields"
 msgid "Symbol"
 msgstr ""
 
-#: service/models/uom_category.ts:28
+#: service/models/uom_category.ts:29
 msgctxt "base.model.UoMCategory.fields"
 msgid "Code"
 msgstr ""
 
-#: service/models/uom_category.ts:19
+#: service/models/uom_category.ts:20
 msgctxt "base.model.UoMCategory.fields"
 msgid "Name"
+msgstr ""
+
+#: service/models/uom_category.ts:36
+msgctxt "base.model.UoMCategory.fields"
+msgid "Units"
 msgstr ""
 
 #: service/models/_base_bridge.ts:57
@@ -1320,47 +1325,47 @@ msgctxt "service/models/currency"
 msgid "Use Currency.Activate or Currency.Deactivate to change active state"
 msgstr ""
 
-#: service/models/exchange_rate.ts:132
+#: service/models/exchange_rate.ts:135
 msgctxt "service/models/exchange_rate"
 msgid "%s is required"
 msgstr ""
 
-#: service/models/exchange_rate.ts:104
+#: service/models/exchange_rate.ts:107
 msgctxt "service/models/exchange_rate"
 msgid "Date is invalid"
 msgstr ""
 
-#: service/models/exchange_rate.ts:103
+#: service/models/exchange_rate.ts:106
 msgctxt "service/models/exchange_rate"
 msgid "Date is required"
 msgstr ""
 
-#: service/models/exchange_rate.ts:105
+#: service/models/exchange_rate.ts:108
 msgctxt "service/models/exchange_rate"
 msgid "Date must be YYYY-MM-DD"
 msgstr ""
 
-#: service/models/exchange_rate.ts:147
+#: service/models/exchange_rate.ts:150
 msgctxt "service/models/exchange_rate"
 msgid "ExchangeRate must be unique for CompanyId + CurrencyId + Date"
 msgstr ""
 
-#: service/models/exchange_rate.ts:157
+#: service/models/exchange_rate.ts:160
 msgctxt "service/models/exchange_rate"
 msgid "Rate must be a valid decimal"
 msgstr ""
 
-#: service/models/exchange_rate.ts:156
+#: service/models/exchange_rate.ts:159
 msgctxt "service/models/exchange_rate"
 msgid "Rate must be greater than 0"
 msgstr ""
 
-#: service/models/_language_activate.ts:121
+#: service/models/_language_activate.ts:114
 msgctxt "service/models/language"
 msgid "At least one language must stay active"
 msgstr ""
 
-#: service/models/_language_activate.ts:74
+#: service/models/_language_activate.ts:67
 msgctxt "service/models/language"
 msgid "Cannot deactivate a language that is currently used by contacts."
 msgstr ""
@@ -1426,7 +1431,7 @@ msgctxt "service/models/language"
 msgid "Terminology reload is not available in this runtime"
 msgstr ""
 
-#: service/models/_language_activate.ts:107
+#: service/models/_language_activate.ts:100
 msgctxt "service/models/language"
 msgid "The root language en_US cannot be deactivated"
 msgstr ""
@@ -1508,37 +1513,37 @@ msgctxt "service/models/uom"
 msgid "Cannot delete the reference unit while other units in the category remain"
 msgstr ""
 
-#: service/models/uom.ts:113
+#: service/models/uom.ts:116
 msgctxt "service/models/uom"
 msgid "Each UoM category can only have one reference unit"
 msgstr ""
 
-#: service/models/uom.ts:119
+#: service/models/uom.ts:122
 msgctxt "service/models/uom"
 msgid "Each UoM category must have one reference unit"
 msgstr ""
 
-#: service/models/uom.ts:140
+#: service/models/uom.ts:143
 msgctxt "service/models/uom"
 msgid "Factor must be a valid decimal"
 msgstr ""
 
-#: service/models/uom.ts:139
+#: service/models/uom.ts:142
 msgctxt "service/models/uom"
 msgid "Factor must be greater than 0"
 msgstr ""
 
-#: service/models/uom.ts:143
+#: service/models/uom.ts:146
 msgctxt "service/models/uom"
 msgid "Reference UoM must have Factor = 1"
 msgstr ""
 
-#: service/models/uom.ts:152
+#: service/models/uom.ts:155
 msgctxt "service/models/uom"
 msgid "Rounding must be a valid decimal"
 msgstr ""
 
-#: service/models/uom.ts:151
+#: service/models/uom.ts:154
 msgctxt "service/models/uom"
 msgid "Rounding must be greater than 0"
 msgstr ""
@@ -2316,53 +2321,63 @@ msgctxt "web/views/CompanyListView"
 msgid "Activate"
 msgstr ""
 
-#: web/views/CompanyListView.vue:76
+#: web/views/CompanyListView.vue:77
 msgctxt "web/views/CompanyListView"
 msgid "Activate failed"
 msgstr ""
 
-#: web/views/CompanyListView.vue:63
+#: web/views/CompanyListView.vue:64
 msgctxt "web/views/CompanyListView"
 msgid "Cancel"
 msgstr ""
 
+#: web/views/CompanyListView.vue:21
+msgctxt "web/views/CompanyListView"
+msgid "Country"
+msgstr ""
+
+#: web/views/CompanyListView.vue:24
+msgctxt "web/views/CompanyListView"
+msgid "Currency"
+msgstr ""
+
 #: web/views/CompanyListView.vue:11
-#: web/views/CompanyListView.vue:62
+#: web/views/CompanyListView.vue:63
 msgctxt "web/views/CompanyListView"
 msgid "Deactivate"
 msgstr ""
 
-#: web/views/CompanyListView.vue:57
+#: web/views/CompanyListView.vue:58
 msgctxt "web/views/CompanyListView"
 msgid "Deactivate companies"
 msgstr ""
 
-#: web/views/CompanyListView.vue:57
+#: web/views/CompanyListView.vue:58
 msgctxt "web/views/CompanyListView"
 msgid "Deactivate company"
 msgstr ""
 
-#: web/views/CompanyListView.vue:76
+#: web/views/CompanyListView.vue:77
 msgctxt "web/views/CompanyListView"
 msgid "Deactivate failed"
 msgstr ""
 
-#: web/views/CompanyListView.vue:43
+#: web/views/CompanyListView.vue:44
 msgctxt "web/views/CompanyListView"
 msgid "Failed to update company state"
 msgstr ""
 
-#: web/views/CompanyListView.vue:21
+#: web/views/CompanyListView.vue:28
 msgctxt "web/views/CompanyListView"
 msgid "Name"
 msgstr ""
 
-#: web/views/CompanyListView.vue:61
+#: web/views/CompanyListView.vue:62
 msgctxt "web/views/CompanyListView"
 msgid "Selected companies stay on file but cannot be chosen as a working company."
 msgstr ""
 
-#: web/views/CompanyListView.vue:60
+#: web/views/CompanyListView.vue:61
 msgctxt "web/views/CompanyListView"
 msgid "The company stays on file but cannot be chosen as a working company."
 msgstr ""
@@ -2632,7 +2647,8 @@ msgctxt "web/views/ExchangeRateFormView"
 msgid "Copy Exchange Rate"
 msgstr ""
 
-#: web/views/ExchangeRateCreateTitle.vue:84
+#: web/views/ExchangeRateCreateTitle.vue:81
+#: web/views/ExchangeRateCreateTitle.vue:87
 #: web/views/exchange_rate_actions.ts:10
 msgctxt "web/views/ExchangeRateFormView"
 msgid "Create Exchange Rate"
@@ -2679,7 +2695,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Activate"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:187
+#: web/views/LanguageFormView.vue:206
 msgctxt "web/views/LanguageFormView"
 msgid "Activate failed"
 msgstr ""
@@ -2704,12 +2720,12 @@ msgctxt "web/views/LanguageFormView"
 msgid "Create Language"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:87
+#: web/views/LanguageFormView.vue:97
 msgctxt "web/views/LanguageFormView"
 msgid "Currency & Person Name"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:74
+#: web/views/LanguageFormView.vue:77
 msgctxt "web/views/LanguageFormView"
 msgid "Date & Time"
 msgstr ""
@@ -2721,7 +2737,7 @@ msgctxt "web/views/LanguageFormView"
 msgid "Deactivate"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:209
+#: web/views/LanguageFormView.vue:228
 msgctxt "web/views/LanguageFormView"
 msgid "Deactivate failed"
 msgstr ""
@@ -2741,6 +2757,18 @@ msgctxt "web/views/LanguageFormView"
 msgid "Edit Language"
 msgstr ""
 
+#: web/views/LanguageFormView.vue:110
+#: web/views/LanguageFormView.vue:74
+#: web/views/LanguageFormView.vue:90
+msgctxt "web/views/LanguageFormView"
+msgid "Example"
+msgstr ""
+
+#: web/views/LanguageFormView.vue:75
+msgctxt "web/views/LanguageFormView"
+msgid "Friday"
+msgstr ""
+
 #: web/views/LanguageFormView.vue:41
 msgctxt "web/views/LanguageFormView"
 msgid "Inactive"
@@ -2749,6 +2777,11 @@ msgstr ""
 #: web/views/language_actions.ts:11
 msgctxt "web/views/LanguageFormView"
 msgid "Language"
+msgstr ""
+
+#: web/views/LanguageFormView.vue:71
+msgctxt "web/views/LanguageFormView"
+msgid "Monday"
 msgstr ""
 
 #: web/views/languageFormHelpers.ts:237
@@ -2761,19 +2794,30 @@ msgctxt "web/views/LanguageFormView"
 msgid "Number Format"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:54
+#: web/views/LanguageFormView.vue:55
 msgctxt "web/views/LanguageFormView"
 msgid "Person name format must include {FirstName} and/or {LastName}"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:53
+#: web/views/LanguageFormView.vue:54
 msgctxt "web/views/LanguageFormView"
 msgid "Required"
+msgstr ""
+
+#: web/views/LanguageFormView.vue:76
+msgctxt "web/views/LanguageFormView"
+msgid "Saturday"
 msgstr ""
 
 #: web/views/languageFormHelpers.ts:238
 msgctxt "web/views/LanguageFormView"
 msgid "Scanned %s installed modules; none provide i18n/%s.po."
+msgstr ""
+
+#: web/views/LanguageFormView.vue:70
+#: web/views/LanguageFormView.vue:78
+msgctxt "web/views/LanguageFormView"
+msgid "Sunday"
 msgstr ""
 
 #: web/views/languageFormHelpers.ts:224
@@ -2791,15 +2835,40 @@ msgctxt "web/views/LanguageFormView"
 msgid "This does not enable the language in Preferences or the guest switcher."
 msgstr ""
 
+#: web/views/LanguageFormView.vue:74
+msgctxt "web/views/LanguageFormView"
+msgid "Thursday"
+msgstr ""
+
+#: web/views/LanguageFormView.vue:72
+msgctxt "web/views/LanguageFormView"
+msgid "Tuesday"
+msgstr ""
+
 #: web/views/LanguageFormView.vue:25
 #: web/views/language_actions.ts:25
 msgctxt "web/views/LanguageFormView"
 msgid "Update translations"
 msgstr ""
 
-#: web/views/LanguageFormView.vue:234
+#: web/views/LanguageFormView.vue:253
 msgctxt "web/views/LanguageFormView"
 msgid "Update translations failed"
+msgstr ""
+
+#: web/views/LanguageFormView.vue:73
+msgctxt "web/views/LanguageFormView"
+msgid "Wednesday"
+msgstr ""
+
+#: web/views/LanguageFormView.vue:91
+msgctxt "web/views/LanguageFormView"
+msgid "Week starts on"
+msgstr ""
+
+#: web/views/LanguageFormView.vue:94
+msgctxt "web/views/LanguageFormView"
+msgid "YYYY year, MM month, DD day, HH hour, mm minute, ss second."
 msgstr ""
 
 #: web/views/LanguageFormView.vue:50
@@ -3077,7 +3146,7 @@ msgctxt "web/views/UoMCategoryFormView"
 msgid "Edit Unit of Measure Category"
 msgstr ""
 
-#: web/views/UoMCategoryFormView.vue:22
+#: web/views/UoMCategoryFormView.vue:25
 msgctxt "web/views/UoMCategoryFormView"
 msgid "Required"
 msgstr ""
@@ -3107,7 +3176,7 @@ msgctxt "web/views/UoMFormView"
 msgid "Edit Unit of Measure"
 msgstr ""
 
-#: web/views/UoMFormView.vue:26
+#: web/views/UoMFormView.vue:27
 msgctxt "web/views/UoMFormView"
 msgid "Required"
 msgstr ""
@@ -3117,9 +3186,29 @@ msgctxt "web/views/UoMFormView"
 msgid "Select Category"
 msgstr ""
 
+#: web/views/UoMFactorPreview.vue:52
+msgctxt "web/views/UoMFormView"
+msgid "Select a category to preview conversion."
+msgstr ""
+
+#: web/views/UoMFactorPreview.vue:53
+msgctxt "web/views/UoMFormView"
+msgid "This category has no reference unit yet."
+msgstr ""
+
+#: web/views/UoMFactorPreview.vue:54
+msgctxt "web/views/UoMFormView"
+msgid "This unit is the category reference. Factor is 1."
+msgstr ""
+
 #: web/views/uom_actions.ts:11
 msgctxt "web/views/UoMFormView"
 msgid "Unit of Measure"
+msgstr ""
+
+#: web/views/catalogSearchDefaults.ts:20
+msgctxt "web/views/catalogSearchDefaults@catalogActiveOnlyDefaultFilter"
+msgid "Active only"
 msgstr ""
 
 #: web/views/settings_actions.ts:13

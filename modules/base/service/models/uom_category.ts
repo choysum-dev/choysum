@@ -5,6 +5,7 @@ import { BaseModel, Field, Model } from '@/core/service';
 import { Constraint } from '@/core/service/api/constraint';
 import { _lt } from '../i18n';
 import { normalizeCodeOptional } from './_base_bridge';
+import UoM from './uom';
 
 @Model('UoMCategory', {
   orderBy: [{ field: 'Name', order: 'asc' }],
@@ -28,6 +29,13 @@ export default class UoMCategory extends BaseModel {
     string: _lt('Code', { scope: 'base.model.UoMCategory.fields' }),
   })
   Code?: string | null;
+
+  @Field({
+    type: 'OneToMany',
+    relation: { targetModel: () => UoM, inverseField: 'CategoryId' },
+    string: _lt('Units', { scope: 'base.model.UoMCategory.fields' }),
+  })
+  Units?: UoM[];
 
   @Constraint<UoMCategory>(['Code'])
   async validateUoMCategoryConstraint(): Promise<void> {

@@ -135,6 +135,9 @@ SPDX-License-Identifier: Apache-2.0
                   <ChoySelectionField :store="store" prop="Grouping" />
                 </ChoyCol>
               </ChoyGrid>
+              <p class="mt-3 text-sm text-muted-foreground" data-testid="language-form-number-preview">
+                {{ _t('Example') }}: {{ formatPreview(formData).number }}
+              </p>
             </ChoyTab>
             <ChoyTab :label="_t('Date & Time')" value="datetime" data-testid="language-form-datetime">
               <ChoyGrid :cols="12">
@@ -152,6 +155,13 @@ SPDX-License-Identifier: Apache-2.0
                   />
                 </ChoyCol>
               </ChoyGrid>
+              <p class="mt-3 text-sm text-muted-foreground" data-testid="language-form-datetime-preview">
+                {{ _t('Example') }}: {{ formatPreview(formData).datetime }}
+                · {{ _t('Week starts on') }} {{ firstDayLabel(formData) }}
+              </p>
+              <p class="mt-1 text-xs text-muted-foreground" data-testid="language-form-datetime-legend">
+                {{ _t('YYYY year, MM month, DD day, HH hour, mm minute, ss second.') }}
+              </p>
             </ChoyTab>
             <ChoyTab :label="_t('Currency & Person Name')" value="currency-name" data-testid="language-form-currency-name">
               <ChoyGrid :cols="12">
@@ -170,6 +180,9 @@ SPDX-License-Identifier: Apache-2.0
                   />
                 </ChoyCol>
               </ChoyGrid>
+              <p class="mt-3 text-sm text-muted-foreground" data-testid="language-form-currency-preview">
+                {{ _t('Example') }}: {{ formatPreview(formData).currency }}
+              </p>
             </ChoyTab>
             <ChoyFormAuditTab :store="store" data-testid="language-form-audit-tab" />
           </ChoyTabs>
@@ -228,6 +241,7 @@ import {
   shouldPreferBrowseReloadAfterLanguageAction,
   type LanguageRowOverride,
 } from './languageFormHelpers';
+import { buildLanguageFormatPreview } from './languageFormatPreview';
 
 defineOptions({ name: 'LanguageFormView', inheritAttrs: true });
 const { _t } = createTranslate('base', { scope: 'web/views/LanguageFormView' });
@@ -239,6 +253,24 @@ const props = defineProps<{ store?: ModelStore<Language>; recordId?: string; vie
 const { canAction } = usePermission();
 const store = resolvePageStore(props.store, 'LanguageFormView');
 const { recordId, viewMode } = props;
+
+function formatPreview(formData: Record<string, unknown> | undefined) {
+  return buildLanguageFormatPreview(formData);
+}
+
+function firstDayLabel(formData: Record<string, unknown> | undefined): string {
+  const raw = String(formData?.FirstDayOfWeek ?? '').trim();
+  const labels: Record<string, string> = {
+    '0': _t('Sunday'),
+    '1': _t('Monday'),
+    '2': _t('Tuesday'),
+    '3': _t('Wednesday'),
+    '4': _t('Thursday'),
+    '5': _t('Friday'),
+    '6': _t('Saturday'),
+  };
+  return labels[raw] || _t('Sunday');
+}
 
 type FormViewApi = {
   reloadDisplay?: () => Promise<void>;

@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
     ref="listRef"
     v-bind="$attrs"
     :store="store"
-    :searchView="ChoySearchView"
+    :searchView="CatalogActiveSearchView"
     :action-ids="{ create: languageActions.create, delete: languageActions.delete }"
   >
     <!-- Domain bulk workflow → after Delete in the selection toolbar. -->
@@ -56,6 +56,7 @@ import { createTranslate } from '@/web/web/i18n';
 import type { ModelStore } from '@/web/web/stores/modelStore';
 import type Language from '@/base/service/models/language';
 import { languageActions, languageActivateAction, languageDeactivateAction } from './language_actions';
+import CatalogActiveSearchView from './CatalogActiveSearchView.vue';
 import { selectedCatalogIdsForActive } from './catalogFormHelpers';
 import { reloadActiveLanguagesAfterLanguageSave } from './languageFormHelpers';
 import { usePermission } from '@/auth/web/composables/usePermission';
@@ -66,7 +67,6 @@ import {
   ChoyAction,
   ChoyBooleanField,
   ChoyListView,
-  ChoySearchView,
   ChoySelectionField,
   ChoyTableColumn,
   ChoyVarcharField,

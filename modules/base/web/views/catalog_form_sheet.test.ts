@@ -731,12 +731,72 @@ test('ExchangeRateFormView create title keeps raw ids out when Browse throws', a
     expect(title).toContain('2026-12-31');
     expect(title).not.toContain('cur-eur');
     expect(title).not.toContain('co-globex');
+    expect(title).not.toContain('Create Exchange Rate');
 
     mounted.unmount();
     mounted = null;
   } finally {
     mounted?.unmount();
     (globalThis as any).__choysumFeCreateModelStore = previousHook;
+    for (const Comp of stubTargets) restoreSfc(Comp);
+    restoreSfc(ChoyVarcharField as any);
+    restoreSfc(ChoyFormSheetHeader as any);
+    restoreSfc(ChoyFormView as any);
+  }
+});
+
+test('ExchangeRateFormView create title ignores a default date until a currency is chosen', async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const { router } = createFeStubRouter({
+    route: {
+      path: '/base/exchange-rates/new',
+      fullPath: '/base/exchange-rates/new',
+      params: {},
+      meta: { pageKind: 'create' },
+    },
+  });
+  const store = {
+    modelName: 'base.ExchangeRate',
+    storeId: 'exchange-rate-form-create-date-only',
+    state: { queryState: {}, result: { rows: [], total: 0 } },
+    metadata: { fields: {} },
+  };
+
+  let mounted: MountAppResult | null = null;
+  try {
+    for (const Comp of stubTargets) stubPassthrough(Comp);
+    stubField(ChoyVarcharField);
+    stubFormSheetHeader();
+    stubSfc(ChoyFormView as any, {
+      name: 'ChoyFormView',
+      props: ['store', 'recordId', 'viewMode', 'actionIds', 'titleProp'],
+      setup(props: any, { slots }: any) {
+        return () =>
+          h(
+            'div',
+            { 'data-stub': 'ChoyFormView', 'data-title-prop': props.titleProp },
+            slots.default?.({
+              viewMode: 'create',
+              formData: { Date: '2026-12-31', CompanyId: { Name: 'Acme' } },
+            }),
+          );
+      },
+    });
+
+    mounted = mountApp(ExchangeRateFormView as any, {
+      props: { store },
+      plugins: [pinia, router as any],
+    });
+    await flushPromises();
+
+    expect(mounted.q('[data-testid=exchange-rate-form-create-title]')?.textContent).toContain('Create Exchange Rate');
+    expect(mounted.q('[data-testid=exchange-rate-form-create-title]')?.textContent).not.toContain('2026-12-31');
+
+    mounted.unmount();
+    mounted = null;
+  } finally {
+    mounted?.unmount();
     for (const Comp of stubTargets) restoreSfc(Comp);
     restoreSfc(ChoyVarcharField as any);
     restoreSfc(ChoyFormSheetHeader as any);
@@ -789,7 +849,8 @@ test('ExchangeRateFormView create title falls back when draft fields are empty',
     });
     await flushPromises();
 
-    expect(mounted.q('[data-testid=exchange-rate-form-create-title]')?.textContent).toContain('not-a-date');
+    expect(mounted.q('[data-testid=exchange-rate-form-create-title]')?.textContent).toContain('Create Exchange Rate');
+    expect(mounted.q('[data-testid=exchange-rate-form-create-title]')?.textContent).not.toContain('not-a-date');
 
     mounted.unmount();
     mounted = null;

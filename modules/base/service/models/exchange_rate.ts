@@ -88,9 +88,12 @@ export default class ExchangeRate extends BaseModel {
     type: 'decimal',
     notNull: true,
     string: _lt('Exchange Rate', { scope: 'base.model.ExchangeRate.fields' }),
-    help: _lt('Units of this currency per one unit of the company base currency.', {
-      scope: 'base.model.ExchangeRate.fields',
-    }),
+    help: _lt(
+      'Units of this currency per one unit of the company base currency. Example: when the base currency is CNY, 1 CNY = ? USD is this rate for USD.',
+      {
+        scope: 'base.model.ExchangeRate.fields',
+      },
+    ),
   })
   Rate: Decimal;
 

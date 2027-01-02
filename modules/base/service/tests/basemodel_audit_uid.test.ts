@@ -39,6 +39,9 @@ function resetRequestContext(): void {
       'UoMCategory:write',
       'UoMCategory:create',
       'UoMCategory:delete',
+      // Create/Browse hydrates the Units inverse; category-only allowlists miss UoM reads.
+      'base.UoM:read',
+      'UoM:read',
     ],
     fieldRuleMode: 'skip',
   };

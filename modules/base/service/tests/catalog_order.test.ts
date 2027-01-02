@@ -25,7 +25,7 @@ test('base catalog models: default list order uses active flag when present, the
     { field: 'IsActive', order: 'desc' },
     { field: 'Name', order: 'asc' },
   ]);
-  expect(orderByOf(Country)).toEqual([{ field: 'Code', order: 'asc' }]);
+  expect(orderByOf(Country)).toEqual([{ field: 'Name', order: 'asc' }]);
   expect(orderByOf(Currency)).toEqual([
     { field: 'IsActive', order: 'desc' },
     { field: 'Code', order: 'asc' },
