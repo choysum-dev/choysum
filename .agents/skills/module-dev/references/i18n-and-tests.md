@@ -31,6 +31,16 @@ Extract / sync (module name or `--all` required; `sync` also needs `--lang`):
 Prefer updating msgids via extract rather than hand-editing catalogs when the
 tooling covers the path.
 
+CI terminology gate (empty `msgstr` fails): run
+`bash scripts/ci/i18n_status.sh`. That script is the source of truth for
+the CI command and flags.
+
+When a PR is under review, wait until every check on the current head is
+terminal before treating CI as finished. Read `codecov/patch` against the
+target in `codecov.yml`. An in-progress Codecov comment is incomplete
+until unit and Go coverage uploads for that head finish; re-read the
+report after those uploads land.
+
 ## Test decision tree
 
 | Need | Put tests in | Run with |
@@ -60,6 +70,7 @@ tests that lock:
 | --- | --- |
 | Constraints / XOR / closed enums | Negative Create/Update that must fail; happy path that passes. |
 | Soft delete / Restore | Restore only touches `onlyDeleted` rows; live Search excludes trash unless `withDeleted`. |
+| `IsActive` Activate / Deactivate | `UpdateById` cannot flip `IsActive`; Activate / Deactivate can. Cover empty `Ids`, a missing id (batch fails closed), and Browse miss after the row was loaded. |
 | CRUD bypass / secrets | Bypass scoped to the intended column; inbound hash/secret rejected outside install/`trusted*` / internal flags. |
 | Authz cache (permission-graph models) | Successful write triggers invalidate (targeted or all) — spy/helper assertion, not only “no throw”. |
 | Custom RPC + ACL | Positive path for the allowed role; **negative** path for a role missing RMA / blocked by RR (target id ≠ actor). |
@@ -78,7 +89,7 @@ Prefer tests that lock:
 | Layer | Prefer covering |
 | --- | --- |
 | 0 Action + router/menu | `resourceWiring`: route `actions` literals match `*_actions.ts` (incl. restore); Settings vs top-level menu paths stable; collection `viewKind` / `model` meta (sandbox exemplar). |
-| Page / view | Mount: `actionIds` reach List/Form; soft-delete restore id present when delete is; no accidental value-import of `@Model` if that regression was seen. |
+| Page / view | Mount: `actionIds` reach List/Form; soft-delete restore id present when delete is; `IsActive` models keep the flag read-only on List / Form / nested O2M and wire Activate / Deactivate; no accidental value-import of `@Model` if that regression was seen. |
 | Field | Widget choice / required presentation where custom; contract-row delete lock if Form special-cases it; nested O2M/M2M display open (index / `false` / host `@row-click`) when the Form changes those tables. |
 | Dialog | Behavior: submit calls dedicated handler/RPC (not generic Update for secrets); opener context props. |
 | Special shells | Guard redirects (setup/login); Login/Setup submit to session verbs; shell XPath anchor present when extending AppShell. |

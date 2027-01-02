@@ -202,6 +202,57 @@ Platform contract when soft delete is on:
 - Authz: seed **Method Access** for `Restore` / `RestoreById` alongside Delete when interactive restore is exposed ([initdata](./initdata.md)).
 - UI: routes / `defineModelActions` that already expose `*_delete` should pair `*_restore` ([web-resources](./web-resources.md)).
 
+### Active state (`IsActive`)
+
+Use boolean **`IsActive`**, not `Active`. Create may set the initial value.
+After the row exists, interactive `Update` / `UpdateById` must not flip
+`IsActive`. Dedicated **`Activate` / `Deactivate`** verbs own that change.
+Lifecycle exemplars: `base.Company`, `base.Currency`, `base.Language`,
+`base.Sequence`, `auth.User`, `auth.Role`, `task.Schedule`. Those models
+own the verbs; they are not all gate exemplars.
+
+Contract:
+
+- Field help says the inactive row stays on file and that later changes go
+  through Activate or Deactivate. Help exemplars: `base.Company`,
+  `base.Currency`, `base.Sequence`, `auth.User`, `auth.Role`.
+  `base.Language` and `task.Schedule` still describe only the inactive
+  effect; align their help when those fields are next edited.
+- `Activate` / `Deactivate` take one `{ Ids }` envelope, drop blank /
+  duplicate ids, fail closed when `Ids` is empty, and fail the whole batch
+  when any id is missing. Return records in request order.
+- Gate the `IsActive` write to the current **request** and current **row**
+  for the duration of that verb (`getCurrentReq` /
+  `getOrInitReqServiceState`, refcounted). Nested Activate on the same id
+  stays open until the outer call finishes. A gate on row A must not
+  authorize `UpdateById(IsActive)` on row B. A process-wide or module-level
+  map is not enough: another request must not observe this request's gate.
+  Gate exemplars: copy the request-state helpers
+  `withAuthIsActiveInternalWrite` (`auth.User` / `auth.Role`) and
+  `withScheduleIsActiveInternalWrite` (`task.Schedule`). Current base
+  implementations still keep a row-keyed map that is not request-scoped
+  (`Company` / `Currency`, and `createCatalogIsActiveWriteGate` for
+  `Language` / `Sequence`); do not copy those maps. Confirm the helper
+  names and that a cited gate is still request-scoped before copying. If a
+  base gate has moved onto request state, prefer that implementation.
+- After create, a write that would change `IsActive` without that gate
+  fails with a domain error that names the Activate / Deactivate verbs.
+- Writing the same `IsActive` value is a no-op, not a verb bypass.
+- Model-specific guards stay on the write path: last remaining active
+  company / currency / language, company parent/child and current working
+  company, sequence whose company is inactive, and similar product rules.
+- Lookups that pick a live catalog row (working company, role grants,
+  schedule dispatch) filter `IsActive = true`. Inactive rows stay
+  readable on Master Data / Access Control lists.
+- Not every catalog uses this policy. `Country` / `Bank` / `UoM` stay
+  without `IsActive` unless the product later needs the same lifecycle.
+  `message.Channel` has no stored Active flag.
+
+Authz: seed Method Access for `Activate` / `Deactivate` for the roles that
+may call them ([initdata](./initdata.md)). UI: keep `IsActive` read-only on
+List / Form and expose Activate / Deactivate actions
+([web-resources](./web-resources.md)).
+
 ### Mixins
 
 - Prefer an existing family mixin (`AuthzMutationModel`, attachment owners, …)
@@ -367,6 +418,8 @@ Conventions:
 When reviewing backend model behavior, report:
 
 - `@Model` / mixin mismatches (`companyField`, softDelete vs Restore pairing, missing authz base).
+- `IsActive` flipped through ordinary Update, `Active` instead of `IsActive`,
+  or Activate/Deactivate missing batch / write-gate / lookup-filter rules.
 - `tracking` on secrets / session working-set fields, or tracked models without an `audit` closure.
 - `MessageThreadModel` on join / rule / token rows; Comments Form without the mixin.
 - Missing or weak constraints / open enums / XOR only in UI.
